@@ -1,0 +1,8 @@
+### Result
+{"mobileHorizontalOverflow":false,"bodyRows":21}
+### Ran Playwright code
+```js
+await (async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#world").dataset.poseTick === "250", null, {timeout:15000}); await page.screenshot({path:"output/playwright/authored-final-overview.png"}); await page.mouse.move(790,590); await page.mouse.wheel(0,-720); await page.waitForTimeout(600); await page.screenshot({path:"output/playwright/authored-native-bodies.png"}); await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(250); await page.screenshot({path:"output/playwright/authored-mobile.png"}); const overflow=await page.evaluate(() => document.documentElement.scrollWidth>innerWidth); if(overflow) throw new Error("horizontal mobile overflow"); await page.setViewportSize({width:1920,height:1080}); await page.locator("#overview").click(); return {mobileHorizontalOverflow:false,bodyRows:await page.locator("#pose-list li").count()}; })(page);
+```
+### Events
+- New console entries: .playwright-cli/console-2026-09-16T20-01-38-006Z.log#L15

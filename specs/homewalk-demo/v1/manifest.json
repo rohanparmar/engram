@@ -18,7 +18,7 @@
     },
     {
       "path": "Cargo.lock",
-      "sha256": "96d276a72b5935b32e66c05e3c16553f3d5cad6e5001e07e4afc56f2a91ccf13"
+      "sha256": "f4c9a81dbacb909a34433f00e7392a48623d75b654291e5d622f86df2d3b958e"
     },
     {
       "path": "adapters/mcap/src/message_visit.rs",
@@ -330,7 +330,7 @@
     },
     {
       "path": "config/version-metadata.toml",
-      "sha256": "2652eaf62e631982efff7bb23224e06b37b0aad699d7419949a364883abdf54e"
+      "sha256": "2884f1f2f2d4ff03c3114fd4cc82c59ace20409ce8ec41721bd4bad119928c9e"
     },
     {
       "path": "crates/engram-core/Cargo.toml",
@@ -498,7 +498,7 @@
     },
     {
       "path": "crates/engram-core/src/lib.rs",
-      "sha256": "15ec961dde46d4bacf12cffd8e1ffd6ea320fff09536eab105431c3f0a3aa43c"
+      "sha256": "62d328c10c7b45c9be123b23b9afe425a0d49c5277546d1e1e1053e93678b330"
     },
     {
       "path": "crates/engram-core/src/model_binding.rs",
@@ -682,11 +682,11 @@
     },
     {
       "path": "db/migrations/manifest.sha256",
-      "sha256": "e73d419cd68aca237ee011af6a0c98b2ff27adac2f92115ecaeb68fc541ced46"
+      "sha256": "3e0bfc36beb0e2a98f92ae7265b520e878322caea92bc005d33a887da337fcdc"
     },
     {
       "path": "db/schema.sql",
-      "sha256": "7d0eba1bea2d10a019b939e4f2fe88afa676109f8dbff598ef1ca98f412d3cf5"
+      "sha256": "d2ad493f5addc4b719830d18e1b78152bd1974fe687b03144895f7593d94b67e"
     },
     {
       "path": "docs/rfcs/proposed-claim-edge-insertion-latch.md",
@@ -730,7 +730,7 @@
     },
     {
       "path": "gen/manifest.sha256",
-      "sha256": "706d13a74f6543b6944d21d5b89052d56471b2c3ffb1b1982873176c1c8565e1"
+      "sha256": "192a6a05a6a37da76c054520ef2ca28d786f18abc54abdc0c7de0c26a6ed586b"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -798,7 +798,7 @@
     },
     {
       "path": "proto/compatibility/draft-baselines/manifest.jsonl",
-      "sha256": "95949f83e31fb274d67f92288da0ed11d63b29472ffa6b61fa6f8d7e5ff0d1df"
+      "sha256": "e601a7b8d22e6bf08adc91d131565317ab5ae66e9cb371d7f905cd419f85a39e"
     },
     {
       "path": "proto/engram/v1/homewalk_demo.proto",
@@ -838,7 +838,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "50acddd127d3e343120e86da4bb4fab53803f1a9c86244136dd1e7ad5436b4ce"
+      "sha256": "cc79ea497253efc7573ed472736da318128d6e7907300e9b7ea07a13261e64d9"
     },
     {
       "path": "python/engram/crypto.py",
@@ -990,11 +990,11 @@
     },
     {
       "path": "services/hub/Cargo.toml",
-      "sha256": "27a6a7f7fa5fb956c8641e26767a8126653f3e215b04161090892878b9d13fb9"
+      "sha256": "1eb2169b8f811edc1b524a578851b1d753d26efc7163261cdbcea03b1abff6ce"
     },
     {
       "path": "services/hub/fuzz/Cargo.lock",
-      "sha256": "d4526165c46f39aec9e51ad4e8bf983ee21d268f9c8121af5b2712a48f33efc9"
+      "sha256": "1598797afe9f103920d7a5541002aee33f6ee59dd309bdef0bb488c36b67858a"
     },
     {
       "path": "services/hub/src/bin/engram-homewalk-operator.rs",
@@ -2474,7 +2474,7 @@
     },
     {
       "path": "tests/database_security.sql",
-      "sha256": "d8e0b85aa6c6173ca5815b600e268ac0bec081ec12433b536dee233cb859961c"
+      "sha256": "c921b6a0b4759aaebfdf78f580603121c56f983d83efeb7661c81c0314a984b5"
     },
     {
       "path": "tests/fixtures/homewalk_image_teaching.rs",
@@ -2946,7 +2946,7 @@
     },
     {
       "path": "tests/version_contracts.py",
-      "sha256": "e02956b24b8373ed405e1f82ee4ea2af1031e8e5e4fb464929565057b9169ab4"
+      "sha256": "daf5a3600caeb76b559238189b538b63ad46b131f9a6a6afca70c41746f74862"
     },
     {
       "path": "ui/inspector/app/entities/index.html",
@@ -2970,7 +2970,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "fcbb55ad7f1384155f17c2006ca00e057b7a121b6bba2547d1b6e6c621b04bd3"
+      "sha256": "e28552a7794caaf7bc9cd8d6d6d9122a93440a97f47da3653889c4bfd4459349"
     }
   ],
   "operation_contract_version": "engram.homewalk-operations/v2",

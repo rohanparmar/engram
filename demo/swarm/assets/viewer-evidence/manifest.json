@@ -1,0 +1,257 @@
+{
+  "schema_version": "engram.swarm-demo/viewer-qualification.v1",
+  "status": "PARTIAL_RECORDED_COMPONENT_PROOF",
+  "evidence_class": "RECORDED_NATIVE_PHYSICS_FIXTURE",
+  "review_base": "727604e7",
+  "date_local": "2026-09-17",
+  "timezone": "Asia/Kolkata",
+  "source_reference_commit": "187b94b209011b53b9a7fe8ea231b0a95f4a7956",
+  "scene_hash": "9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3",
+  "model_sha256": "5e7fd0423c35a5eb4970b5a16b657b1cf63d93e3a79a38a5ffb154fac402ee98",
+  "gaussians_loaded": 98684,
+  "native_body_poses": 21,
+  "native_visual_geometries": 42,
+  "browser_version": "152.0.7977.84",
+  "webgl_renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+  "external_http_blocked": true,
+  "live_calls": 0,
+  "paid_calls": 0,
+  "provider_key_used": false,
+  "runtime_processes_stopped": true,
+  "listener_5187_absent": true,
+  "root_gates": "PENDING_COORDINATOR_INTEGRATION",
+  "full_A02_A03_A27_G1": "NOT_CLAIMED",
+  "files": [
+    {
+      "path": "demo/swarm/assets/viewer-evidence/asset-regressions.json",
+      "sha256": "3d36953d9d99ba082737df266f2e64bcdfc9b996c3112369cf6dffd158491702",
+      "size_bytes": 335
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/asset-regressions.log",
+      "sha256": "66c10cb4b550fe627961868ea2312c72891bd58c8fac73d283ce1474e60f7ed0",
+      "size_bytes": 125
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-collider-basis.png",
+      "sha256": "63b81d6bd5072b1e8e068021a1a8185a23a527dc081f06cfb44864d7b6ca0843",
+      "size_bytes": 546597
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-corrupt-asset.png",
+      "sha256": "b00a97bfdfb9fbf8dd096e42532d944922f9f2e34948420f88d38d6d37df0845",
+      "size_bytes": 82553
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-disconnected.png",
+      "sha256": "b8cf1a6b28d239e902692796775faa5e7d0091ba9c69863d9a45c4d21633f041",
+      "size_bytes": 555925
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-final-overview.png",
+      "sha256": "56a8157e808a3ef57e2af91c530070fe73d75c2f22f72eb7abb4765ddbe01da4",
+      "size_bytes": 588058
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-mobile.png",
+      "sha256": "61e354a6d624771a732a0ef185145abe29d95eb8b1d3aea81be51fe391dd37a2",
+      "size_bytes": 249032
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authored-native-bodies.png",
+      "sha256": "00a05ed92a28da94cad38ac0bb0375ae4778a5284b4cfe5152bfb57a72a731a8",
+      "size_bytes": 1528036
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authoring-import-test.json",
+      "sha256": "92fa635bdc97d5082542e94602a55d0e1d3604c1bf01c498817b5cafa8adb5a3",
+      "size_bytes": 303
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/authoring-import-test.log",
+      "sha256": "1dd935566e54e8d6820f2832d578c7e92ab37d2875ad2381e9ce18769488507a",
+      "size_bytes": 98
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/build.json",
+      "sha256": "4d2d6175038a1b91561463a3130f0706a6b1e7d1610611b78dd97a54794767ac",
+      "size_bytes": 353
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/build.log.gz",
+      "sha256": "ba6fa02ab484dc8d22eeb5247c3b0496baaa80c1c01a7af66e3ed4b01768820f",
+      "size_bytes": 452
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/corrupt-asset.json",
+      "sha256": "f256aeeb26d5d312155107e855a2e14843863b6049405cc5b1964d615c21f10a",
+      "size_bytes": 1096
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/corrupt-asset.log",
+      "sha256": "16d15df52cc6b5a8728ca068b4deb438f90ce78b0333c44bbddf876657cf2dd3",
+      "size_bytes": 854
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/diff-check.json",
+      "sha256": "648ffc8c201d3d3789e2aa32af817f34f088f0823c20c5ec11e7525e6bb493fc",
+      "size_bytes": 216
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/final-browser.json",
+      "sha256": "9382fb75801922d8d6f7b73e2bda3344e8290a8ab52705c599666859944f9f83",
+      "size_bytes": 2884
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/final-browser.log",
+      "sha256": "74b8527363e9729d7533091581869163a41c301a0db7aec109668d481243a4e4",
+      "size_bytes": 4369
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/final-gpu-and-mobile.json",
+      "sha256": "f7af334b3e435d99f56448a90a087afad3dde118c750b071702dfe3fe33a8c32",
+      "size_bytes": 1408
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/final-gpu-and-mobile.log",
+      "sha256": "f15a3bf3d7ff93b8d102451f1cc68d7fa4c759f29a8c6592143829d57bdc0d06",
+      "size_bytes": 1107
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/fixture-provenance.json",
+      "sha256": "aac91f34fdfde2412e8a4a44ada1c9b300464017283db1cb2c6594e8c008404c",
+      "size_bytes": 410
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/native-settled-presentation.raw",
+      "sha256": "7f9d2dcf68ab77eea1b4e20e72b570ed94ef015581209a0f50b745050af45f43",
+      "size_bytes": 7756
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/presentation-tests.json",
+      "sha256": "ea092f51ece65f778e3ce3912407757472c11a329f12c1468454391aec3db952",
+      "size_bytes": 356
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/presentation-tests.log",
+      "sha256": "a570e800176fd475f7661608083cc4e0fae37a10db5b2c3711fb070ccf2d7a78",
+      "size_bytes": 628
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/prettier-check.json",
+      "sha256": "c7bfd13425272f4ec710608dbfc2dc80875faaf8fe139999fbc6e54f3eeec70e",
+      "size_bytes": 462
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/prettier-check.log",
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+      "size_bytes": 66
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/process-cleanup.json",
+      "sha256": "e6ac0e095549b36f84993a876141de670e07f8ee019f75f300a305c41ddabcc0",
+      "size_bytes": 681
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/ruff-check.json",
+      "sha256": "9ff12f0064294575e20e770d2963f8bb1fe87470a89df9e8cbfdee80ce0023d2",
+      "size_bytes": 412
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/ruff-check.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size_bytes": 19
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/ruff-format.json",
+      "sha256": "8a3f705071443cab57f0cc692f734d109501718005333e12cb8d524235cef3a6",
+      "size_bytes": 428
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/ruff-format.log",
+      "sha256": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd",
+      "size_bytes": 26
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/server-2.log",
+      "sha256": "1d59054691bf9791fb636168aa91377252af8409dd894c34cba1ca52b9e630e2",
+      "size_bytes": 3386
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/typecheck.json",
+      "sha256": "af385cbdcc8019983a53ca5118b84f85c689d215e8ffe9913a289f518efc9002",
+      "size_bytes": 405
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/typecheck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/unknown-body.json",
+      "sha256": "a39f03369a5810c188a86b0787b8dcdac6a86844dadf0bfc3a6b6c93527697d3",
+      "size_bytes": 1003
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/unknown-body.log",
+      "sha256": "0126f5e5a705cdd4d88db8860eaa391b1b5ab97808dfb0ded3365f8ecf34ea47",
+      "size_bytes": 702
+    },
+    {
+      "path": "demo/swarm/assets/viewer-evidence/wire-snapshot.raw",
+      "sha256": "8746e9d1278489182dde9ce9c42c1bb30ae98a1e7be9ab8cc1570720e529f5fb",
+      "size_bytes": 7752
+    }
+  ],
+  "implementation_files": [
+    {
+      "path": ".prettierignore",
+      "sha256": "2144aeaaff98c03a7e404059c11d6bf4362a59a2a0daa7539f344d16dfcff5be"
+    },
+    {
+      "path": "demo/swarm/assets/author_worksite.py",
+      "sha256": "1ff6b871b17017417e6775036844dff4a5af74902c74b95e3f9576c435d418f0"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "ui/swarm/package.json",
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "ui/swarm/src/assets.ts",
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "ui/swarm/src/main.ts",
+      "sha256": "b0f921b8f8fc5786f5ac4dc100f6c0d0570de3f23f7b61384c35ec0666b6ed40"
+    },
+    {
+      "path": "ui/swarm/src/presentation.ts",
+      "sha256": "f47151088f5aa0aef63f4a108b395edac305cfcc63d4ee769b59b64c0f448e9b"
+    },
+    {
+      "path": "ui/swarm/src/probes.ts",
+      "sha256": "9e6cbc1c5ba2823959652fe754c1b9570d86bb3f217a304134423d50aea68782"
+    },
+    {
+      "path": "ui/swarm/src/style.css",
+      "sha256": "300fd82ca4cdd4ec0a164e452a0cc0054ae5bbaaed5c783107b2eb8857033ef5"
+    },
+    {
+      "path": "ui/swarm/src/viewer.ts",
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "ui/swarm/tools/export-robot-visuals.mjs",
+      "sha256": "d3660d0ac190974ec8aa5f6249c0fcda38fb16888229d2a6df1a04245fd2e23b"
+    }
+  ]
+}

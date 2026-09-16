@@ -1,0 +1,20 @@
+{
+  "schema_version": "engram.swarm-demo/intent.v1",
+  "mission_id": "01900000-0000-7000-8000-000000000001",
+  "idempotency_key": "move-first-001",
+  "expected_revisions": {
+    "task.move-first": 0,
+    "robot.C1": 0
+  },
+  "operation": "REQUEST_SKILL",
+  "payload": {
+    "task_id": "move-first",
+    "robot_id": "C1",
+    "skill_request": {
+      "skill": "navigate",
+      "arguments": {
+        "destination_zone": "staging-a"
+      }
+    }
+  }
+}

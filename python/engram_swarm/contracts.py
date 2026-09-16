@@ -1,0 +1,233 @@
+"""Closed model-intent decoder; decoding grants no authority or physical success.
+
+JSON follows canonical protobuf JSON (base64 UUID bytes, decimal uint64 strings).
+The authenticated mission owner still checks current scope, policy, revision,
+capability and reservations before creating a command.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import math
+import re
+from uuid import UUID
+
+from google.protobuf import json_format
+from google.protobuf.message import DecodeError
+
+from engram.demo.v1 import swarm_pb2 as wire
+
+
+MAX_FRAME_BYTES = 1_048_576
+INTENT_VERSION = "engram.swarm-demo/intent.v1"
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\Z")
+
+
+class ContractError(ValueError):
+    """Stable public error without echoing untrusted input or private details."""
+
+    code = "INVALID_ARGUMENT"
+
+    def __init__(self):
+        super().__init__(self.code)
+
+
+def _require(condition: bool) -> None:
+    if not condition:
+        raise ContractError()
+
+
+def _uuid(value: bytes) -> str:
+    _require(len(value) == 16)
+    identifier = UUID(bytes=value)
+    _require(identifier.version == 7)
+    return str(identifier)
+
+
+def _name(value: str) -> None:
+    _require(NAME.fullmatch(value) is not None)
+
+
+def _pairs(items):
+    result = {}
+    for key, value in items:
+        _require(key not in result)
+        result[key] = value
+    return result
+
+
+def _nonfinite(_value):
+    raise ContractError()
+
+
+def _json_names(document, descriptor) -> None:
+    # Protobuf accepts snake_case aliases. At this security boundary, one exact
+    # JSON spelling prevents two keys from silently overwriting the same field.
+    _require(isinstance(document, dict))
+    fields = {field.json_name: field for field in descriptor.fields}
+    for name, value in document.items():
+        _require(name in fields)
+        field = fields[name]
+        values = value if field.is_repeated else [value]
+        _require(isinstance(values, list))
+        for child in values:
+            if field.message_type is not None:
+                _json_names(child, field.message_type)
+            elif field.type in {field.TYPE_UINT64, field.TYPE_FIXED64}:
+                _require(
+                    isinstance(child, str)
+                    and re.fullmatch(r"0|[1-9][0-9]{0,19}", child) is not None
+                )
+            elif field.type == field.TYPE_BYTES:
+                _require(isinstance(child, str))
+                _require(base64.b64encode(base64.b64decode(child, validate=True)).decode() == child)
+            elif field.type == field.TYPE_STRING:
+                _require(isinstance(child, str))
+
+
+def decode_intent_json(payload: bytes) -> wire.WorkerIntent:
+    """Reject duplicate/unknown fields, invalid identity, missing intent and bounds."""
+    _require(0 < len(payload) <= MAX_FRAME_BYTES)
+    try:
+        document = json.loads(payload, object_pairs_hook=_pairs, parse_constant=_nonfinite)
+        _json_names(document, wire.WorkerIntent.DESCRIPTOR)
+        intent = json_format.ParseDict(document, wire.WorkerIntent(), ignore_unknown_fields=False)
+    except (ValueError, TypeError, RecursionError, json_format.ParseError):
+        raise ContractError() from None
+    return _validate_intent(intent)
+
+
+def decode_intent_wire(payload: bytes) -> wire.WorkerIntent:
+    """Decode canonical protobuf bytes without duplicate or unknown fields."""
+    return _validate_intent(_decode_wire(payload, wire.WorkerIntent))
+
+
+def _decode_wire(payload, cls):
+    _require(0 < len(payload) <= MAX_FRAME_BYTES)
+    try:
+        message = cls.FromString(payload)
+        known = cls()
+        known.CopyFrom(message)
+        known.DiscardUnknownFields()
+        # This new unreleased boundary accepts one canonical encoding. Besides
+        # unknowns this rejects duplicate fields/oneofs, overlong varints and
+        # last-wins merges before any authority or observation is considered.
+        _require(known.SerializeToString(deterministic=True) == payload)
+    except (DecodeError, RecursionError):
+        raise ContractError() from None
+    return message
+
+
+def _skill(request) -> None:
+    skill = request.WhichOneof("operation")
+    _require(skill in {"navigate", "park"})
+    zone = request.navigate.destination_zone if skill == "navigate" else request.park.parking_zone
+    _name(zone)
+
+
+def _validate_intent(intent: wire.WorkerIntent) -> wire.WorkerIntent:
+    _require(intent.schema_version == INTENT_VERSION)
+    _uuid(intent.mission_id)
+    _name(intent.idempotency_key)
+    _require(1 <= len(intent.expected_revisions) <= 32)
+    aggregates = set()
+    for entry in intent.expected_revisions:
+        _name(entry.aggregate)
+        _require(entry.aggregate not in aggregates)
+        aggregates.add(entry.aggregate)
+    operation = intent.WhichOneof("operation")
+    if operation in {"assignment", "skill"}:
+        request = getattr(intent, operation)
+        _name(request.task_name)
+        robot = _uuid(request.robot_id)
+        _require(aggregates == {f"task.{request.task_name}", f"robot.{robot}"})
+        if operation == "skill":
+            _skill(request.request)
+    elif operation == "cancel":
+        execution = _uuid(intent.cancel.execution_id)
+        _require(aggregates == {f"execution.{execution}"})
+        reason = intent.cancel.reason
+        _require(bool(reason) and reason == reason.strip() and len(reason.encode()) <= 1024)
+    else:
+        raise ContractError()
+    return intent
+
+
+def _scope(scope) -> None:
+    for value in (scope.tenant_id, scope.site_id, scope.mission_id, scope.run_id):
+        _uuid(value)
+    _name(scope.purpose)
+
+
+def decode_command_wire(payload: bytes) -> wire.SkillCommand:
+    """Validate structure only; the gateway must authenticate/recheck every grant."""
+    command = _decode_wire(payload, wire.SkillCommand)
+    _require(command.schema_version == "engram.swarm-demo/command.v1")
+    _scope(command.scope)
+    for value in (command.execution_id, command.decision_id, command.robot_id):
+        _uuid(value)
+    for digest in (command.scene_sha256, command.binding_sha256, command.intent_sha256):
+        _require(len(digest) == 32)
+    _require(command.run_epoch > 0 and command.max_duration_ticks > 0)
+    _require(math.isfinite(command.max_speed_m_s) and command.max_speed_m_s > 0)
+    _require(command.evidence_class == "SIMULATED")
+    _skill(command.request)
+    lease = command.lease
+    _uuid(lease.lease_id)
+    _uuid(lease.gateway_boot_id)
+    _require(
+        lease.coordinator_generation > 0 and lease.assignment_fence > 0 and lease.policy_epoch > 0
+    )
+    _require(0 < lease.duration_ns <= lease.expires_monotonic_ns)
+    _require(0 < len(lease.resources) <= 64)
+    _require(list(lease.resources) == sorted(set(lease.resources)))
+    for resource in lease.resources:
+        _name(resource)
+    return command
+
+
+def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
+    """Validate a public sensor report; neither the agent nor this decoder verifies effects."""
+    observed = _decode_wire(payload, wire.RobotObservation)
+    _require(observed.schema_version == "engram.swarm-demo/observation.v1")
+    _scope(observed.scope)
+    for value in (observed.observation_id, observed.robot_id):
+        _uuid(value)
+    if observed.execution_id:
+        _uuid(observed.execution_id)
+    _name(observed.sensor_name)
+    clock = observed.sample_time
+    _require(clock.run_id == observed.scope.run_id and clock.epoch > 0)
+    _require(0 < clock.dt_numerator <= clock.dt_denominator)
+    _require(observed.valid_for_ticks > 0)
+    _require(len(observed.source_profile_sha256) == len(observed.evidence_sha256) == 32)
+    _require(observed.evidence_class == "SIMULATED")
+    reading = observed.WhichOneof("reading")
+    if not observed.available:
+        _require(reading is None)
+        return observed
+    _require(reading in {"odometry", "proximity"})
+    if reading == "odometry":
+        odometry = observed.odometry
+        pose = odometry.pose
+        values = (
+            pose.x_m,
+            pose.y_m,
+            pose.z_m,
+            pose.qx,
+            pose.qy,
+            pose.qz,
+            pose.qw,
+            odometry.speed_m_s,
+            odometry.position_uncertainty_m,
+        )
+        _require(all(math.isfinite(value) for value in values))
+        _require(abs(sum(value * value for value in values[3:7]) - 1) <= 1e-6)
+        _require(odometry.speed_m_s >= 0 and odometry.position_uncertainty_m >= 0)
+    else:
+        proximity = observed.proximity
+        _name(proximity.frame_name)
+        _require(math.isfinite(proximity.range_m) and math.isfinite(proximity.max_range_m))
+        _require(0 <= proximity.range_m <= proximity.max_range_m and proximity.max_range_m > 0)
+    return observed

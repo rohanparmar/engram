@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -59,6 +60,11 @@ class CiAcceptanceSelfTest(unittest.TestCase):
             repository = Path(temporary)
             directory = repository / prefix
             shutil.copytree(ROOT / prefix, directory)
+            swarm = Path("docs/campaigns/swarm-demo")
+            shutil.copytree(ROOT / swarm / "source-v1", repository / swarm / "source-v1")
+            shutil.copyfile(
+                ROOT / swarm / "source-v1-import.json", repository / swarm / "source-v1-import.json"
+            )
             original = directory / "validate_demo_bundle.py"
             manifest = directory / "MANIFEST.json"
             original_wire = original.read_bytes()
@@ -83,7 +89,7 @@ class CiAcceptanceSelfTest(unittest.TestCase):
                 original.unlink()
                 original.write_bytes(original_wire)
                 self.assertEqual(manifest.read_bytes(), manifest_wire)
-                self.assertEqual(len(CI_FORMAT.immutable_source_paths()), 11)
+                self.assertEqual(len(CI_FORMAT.immutable_source_paths()), 50)
 
     def test_whole_repository_sources_are_formatter_inputs(self) -> None:
         all_paths = CI_FORMAT.visible_paths()
@@ -97,12 +103,23 @@ class CiAcceptanceSelfTest(unittest.TestCase):
             "Engram_Agent_Task_Graph_v1.0.yaml",
             "pnpm-lock.yaml",
             "tests/conformance/cpp/dependencies.lock.json",
+            "demo/swarm/assets/authored-worksite-v1/scene-package.json",
+            "demo/swarm/assets/authored-worksite-v1/light-probes.json",
+            "demo/swarm/assets/authored-worksite-v1/navigation.json",
+            "demo/swarm/physics/g1-profile.json",
+            "demo/swarm/physics/qualification-evidence.json",
+            "demo/swarm/robots/g1-visuals.json",
         }
         self.assertEqual(CI_FORMAT.PRETTIER_EXCLUDED_PATHS, expected_exclusions)
-        ordinary_yaml = "config/ordinary.yaml"
-        all_paths = {*expected_exclusions, ordinary_yaml}
+        ordinary_paths = {
+            "config/ordinary.yaml",
+            "demo/swarm/assets/authored-worksite-v1/ordinary.json",
+            "demo/swarm/physics/ordinary.json",
+            "demo/swarm/robots/ordinary.json",
+        }
+        all_paths = expected_exclusions | ordinary_paths
         _, prettier_paths, _ = CI_FORMAT.formatter_inputs(all_paths, all_paths)
-        self.assertEqual(prettier_paths, [ordinary_yaml])
+        self.assertEqual(prettier_paths, sorted(ordinary_paths))
 
         with tempfile.TemporaryDirectory() as temporary:
             repository = Path(temporary)
@@ -167,6 +184,41 @@ class CiAcceptanceSelfTest(unittest.TestCase):
                     self.assertEqual(resolved, base)
                     with self.assertRaises(subprocess.CalledProcessError):
                         CI_FORMAT.check_whitespace(resolved)
+
+    def test_direct_prettier_traversal_preserves_generated_and_legacy_bytes(self) -> None:
+        # Execute format.sh's traversal arguments with the installed formatter,
+        # without package-manager setup or unrelated language gates.
+        command = next(
+            shlex.split(line)
+            for line in (ROOT / "scripts/format.sh").read_text().splitlines()
+            if line.strip().startswith("pnpm exec prettier ")
+        )
+        original = b"const x={a:1};\n"
+        preserved_paths = {
+            "ui/swarm/dist/generated.js": original,
+            "sdk/typescript/native-source/tests/fixtures/measurement-response.json": b'{"a":1}\n',
+        }
+        ordinary_paths = ("ui/swarm/src/ordinary.ts", "sdk/ordinary.ts")
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            shutil.copyfile(ROOT / ".prettierignore", repository / ".prettierignore")
+            for name, wire in (preserved_paths | dict.fromkeys(ordinary_paths, original)).items():
+                path = repository / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(wire)
+            completed = subprocess.run(
+                ["node", str(ROOT / "node_modules/prettier/bin/prettier.cjs"), *command[3:]],
+                cwd=repository,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            for name, wire in preserved_paths.items():
+                self.assertEqual((repository / name).read_bytes(), wire, name)
+            for name in ordinary_paths:
+                self.assertEqual((repository / name).read_bytes(), b"const x = { a: 1 };\n", name)
 
     def test_broken_format_is_rejected_by_rustfmt(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

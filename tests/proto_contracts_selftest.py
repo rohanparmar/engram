@@ -35,6 +35,17 @@ def make_bootstrap_manifest(root: Path, descriptor_bytes: bytes = b"descriptor")
 
 
 class ProtoContractsSelfTest(unittest.TestCase):
+    def test_demo_proto_is_bound_to_source_tree_hash(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            make_bootstrap_manifest(root)
+            before = proto_contracts.schema_tree_hash(root)
+            source = root / "proto/engram/demo/v1/swarm.proto"
+            source.parent.mkdir(parents=True)
+            source.write_text('syntax = "proto3";\npackage engram.demo.v1;\n')
+            self.assertNotEqual(before, proto_contracts.schema_tree_hash(root))
+            self.assertIn(source, proto_contracts.proto_sources(root))
+
     def test_nested_proto_changes_schema_tree_hash(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
