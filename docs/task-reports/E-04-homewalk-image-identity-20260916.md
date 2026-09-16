@@ -79,8 +79,20 @@ without the declared `jsonschema` dependency. The lint entry now selects the
 locked conformance/docs uv environment, matching the root test entry. All three
 offline package/sdist/isolated-install checks pass through that entry (receipt
 46, 4.213 seconds); no dependency or product behavior changed.
-Root `just lint`, `just test`, independent Standards/Spec reviews and final
-clean-source validation are pending. Actions remains disabled by user request.
+Strict documentation checks pass after correcting the handoff anchors and using
+an immutable source permalink from this report (receipt 50). Root lint receipt
+52 then reached Clippy. Its mechanical findings are repaired without changing
+input tags, database error mapping or test assertions. Four ordered integration
+fixture/test functions have documented, function-scoped line-count exceptions.
+The added receiver state also enlarged nested Inspector startup futures;
+boxing the existing shared configured-loader future avoids that growth across
+callers while preserving checks, errors and timeouts. Narrow workspace Clippy
+passes (receipt 57, 12.802 seconds). The unsuccessful lower-loader boxing probe
+is reverted and retained only in diagnostic receipts 55/56.
+
+Independent Standards/Spec reviews through `e525835c` report no active findings;
+the initial schema metadata finding is closed. Root `just lint`, `just test`,
+review of the final repair delta and final clean-source validation are pending. Actions remains disabled by user request.
 All completed test containers and volumes are removed by ownership-scoped
 cleanup; pre-existing volumes and private producer inputs are preserved.
 

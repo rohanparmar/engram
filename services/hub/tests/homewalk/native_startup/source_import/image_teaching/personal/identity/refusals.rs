@@ -55,6 +55,10 @@ async fn consume(f: &PersonalFixture, process: &Process, path: &str) -> (StatusC
     .await
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered expiry probe must observe valid authority at append and complete atomic rollback"
+)]
 async fn expire_after_append(
     f: &PersonalFixture,
     process: &Process,
@@ -167,6 +171,10 @@ async fn expire_after_append(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "pinned bounded originals, current HUMAN identity permissions and configured public refusals"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered public identity decisions, exact retries and authorization refusals share one owned fixture"
+)]
 async fn personal_image_identity_refuses_substitutions_and_revoked_review_without_effects() {
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
@@ -327,7 +335,7 @@ async fn personal_image_identity_is_explicit_and_legacy_receivers_stay_closed() 
             }
             1 => {
                 changed["image_identity_contract"] =
-                    "engram.homewalk-human-image-teaching/v1".into()
+                    "engram.homewalk-human-image-teaching/v1".into();
             }
             2 => changed["contract_version"] = "engram.local-homewalk-receiving/v9".into(),
             _ => changed["image_history_contract"] = "unsupported".into(),

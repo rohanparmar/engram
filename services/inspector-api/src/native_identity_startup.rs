@@ -61,7 +61,7 @@ pub(crate) async fn load_from(
     }
     tokio::time::timeout(
         std::time::Duration::from_secs(30),
-        load_configured(ownership, &read),
+        Box::pin(load_configured(ownership, &read)),
     )
     .await
     .map_err(|_| unavailable())?

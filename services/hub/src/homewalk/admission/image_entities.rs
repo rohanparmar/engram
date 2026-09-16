@@ -49,7 +49,7 @@ pub(super) async fn apply(
     // Lock all preexisting projections in canonical order; no name-based lookup.
     let mut ids = endpoints.iter().map(|e| e.id).collect::<Vec<_>>();
     ids.sort_unstable();
-    tx.query("SELECT entity_id FROM engram.entities WHERE entity_id=ANY($1) ORDER BY entity_id FOR SHARE", &[&ids]).await.map_err(database)?;
+    tx.query("SELECT entity_id FROM engram.entities WHERE entity_id=ANY($1) ORDER BY entity_id FOR SHARE", &[&ids]).await.map_err(|error| database(&error))?;
     for endpoint in endpoints {
         let ImageEntity {
             intent,
@@ -106,7 +106,7 @@ pub(super) async fn apply(
                     .map_err(|_| Error::Conflict)?;
                 }
                 let row = tx.query_opt("SELECT entity_id,alias_kind,alias_value,lower(valid_time),upper(valid_time),source_event_id,version,purpose_scope FROM engram.entity_aliases WHERE tenant_id=$1 AND site_id=$2 AND alias_id=$3",
-                    &[&context.tenant_id(), &context.site_id(), &alias_id]).await.map_err(database)?.ok_or(Error::Conflict)?;
+                    &[&context.tenant_id(), &context.site_id(), &alias_id]).await.map_err(|error| database(&error))?.ok_or(Error::Conflict)?;
                 if row.get::<_, Uuid>(0) != id
                     || row.get::<_, String>(1) != "NAME"
                     || row.get::<_, String>(2) != named.name
@@ -126,7 +126,7 @@ pub(super) async fn apply(
             }
         }
         let row = tx.query_opt("SELECT entity_type,status::text,merge_target_entity_id,privacy_scope,purpose_scope FROM engram.entities WHERE tenant_id=$1 AND site_id=$2 AND entity_id=$3",
-            &[&context.tenant_id(), &context.site_id(), &id]).await.map_err(database)?.ok_or(Error::AccessDenied)?;
+            &[&context.tenant_id(), &context.site_id(), &id]).await.map_err(|error| database(&error))?.ok_or(Error::AccessDenied)?;
         if row.get::<_, String>(0) != kind.as_str()
             || row.get::<_, String>(1) != "ACTIVE"
             || row.get::<_, Option<Uuid>>(2).is_some()
@@ -155,7 +155,7 @@ fn stamp(value: prost_types::Timestamp) -> Result<DateTime<Utc>, Error> {
 pub(super) fn uuid(bytes: &[u8]) -> Result<Uuid, Error> {
     Uuid::from_slice(bytes).map_err(|_| Error::InvalidEnvelope)
 }
-fn database(error: tokio_postgres::Error) -> Error {
+fn database(error: &tokio_postgres::Error) -> Error {
     if error.code().is_some_and(|code| code.code() == "P7505") {
         Error::UnsupportedContract
     } else {

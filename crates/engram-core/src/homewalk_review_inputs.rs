@@ -427,8 +427,9 @@ fn scan(
             (Node::ImageCorrection, 7) => (2, Some(Node::NormalLocationCorrection)),
             (Node::NormalLocationCorrection, 3) => (2, Some(Node::EntityValue)),
             (Node::ImageIdentity | Node::ImageTeaching, 5) => (2, Some(Node::TeachingImage)),
-            (Node::ImageIdentity, 7) => (2, Some(Node::ImageEntityIntent)),
-            (Node::ImageTeaching, 6 | 7) => (2, Some(Node::ImageEntityIntent)),
+            (Node::ImageIdentity, 7) | (Node::ImageTeaching, 6 | 7) => {
+                (2, Some(Node::ImageEntityIntent))
+            }
             (Node::ImageEntityIntent, 1) => (2, Some(Node::NamedImageEntity)),
             (Node::ImageEntityIntent, 3) => (2, Some(Node::ImagePoint)),
             (Node::HumanTeachingAssertion, 2) => (2, Some(Node::Teaching)),

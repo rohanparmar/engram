@@ -171,6 +171,10 @@ impl PersonalFixture {
         Self::with_permissions(fixture_profile, correction, false).await
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "explicit profile and HUMAN permissions are provisioned together in one owned fixture"
+    )]
     async fn with_permissions(
         fixture_profile: FixtureProfile,
         correction: bool,

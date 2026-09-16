@@ -91,6 +91,10 @@ async fn sdk(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "pinned bounded originals, public identity API and dedicated owned PostgreSQL restart"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "ordered public SDK admission, identity retry, cold database read and revocation share one owned fixture"
+)]
 async fn personal_image_identity_preserves_teaching_after_database_restart() {
     let cli = tokio::task::spawn_blocking(client::install_cli)
         .await
