@@ -18078,3 +18078,13 @@ checking that the root is not a symlink. Source links and protected bytes remain
 strictly checked. Added regressions cover valid installed links, adjacent source
 links and redirected install roots; red reproduced, then all nine tests passed.
 No external checkout or protected source was accessed or changed.
+
+## 2026-09-17 — Swarm execution profile contract checkpoint
+
+Additive draft26 links simulation execution facts to canonical action types and
+adds measured yaw rate plus independent presentation configuration/sequence.
+Models still cannot supply authority, observations or success. Sixteen contract
+tests and fifteen four-language goldens pass; old nine vector bytes/meanings
+remain unchanged. Candidate protocol checks pass after retaining the failed
+setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
+owner/runtime integration, fixed review and full acceptance remain pending.

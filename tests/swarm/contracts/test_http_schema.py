@@ -31,6 +31,9 @@ class HttpSchemaTests(unittest.TestCase):
             "presentation": "PresentationSnapshot",
         }
         for case in fixture["cases"]:
+            if case["kind"] == "execution":
+                self.assertNotIn("MissionExecutionEvent", document["components"]["schemas"])
+                continue  # Native server history is not a model-facing HTTP body.
             name = message_names[case["kind"]]
             schema = {"$ref": f"#/components/schemas/{name}", "components": document["components"]}
             validator = Draft202012Validator(schema)
