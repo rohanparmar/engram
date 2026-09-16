@@ -1,6 +1,6 @@
 # E-05: original acquisition clock binding and epoch refusal
 
-Status: IN_PROGRESS; bounded implementation checkpoint, not E-05 or joint
+Status: COMPLETE for this bounded clock-binding delivery; not E-05 or joint
 LOOP-A/B acceptance. Base `09b8c0c53069e9cc9315429ff124c9ba33a797ad`; branch
 `task/E-05-homewalk-qualified-observations-20260916`.
 
@@ -91,9 +91,9 @@ development runs do not attest a clean source commit.
   duplicate-field regression. It was changed to a char pattern; no suppression.
 - `23-clock-clippy`: the same complete core Clippy command passed in 3.755 seconds.
 
-Clean-source root gates and independent Standards/Spec reviews are pending in
-this checkpoint. No earlier branch's root results are used to claim this change
-passed.
+Clean-source root gates and independent Standards/Spec reviews were pending at
+the first checkpoint. Their final results appear below; no earlier branch's
+root results are used to claim this change passed.
 
 The first clean checkpoint `6049243b855b2d1e1e5ef6352ec47d31f833a59e` passed
 `25-root-fmt-6049243b` with unchanged source (4.339 seconds).
@@ -119,7 +119,7 @@ is implemented and named separately from native requirements and empirical proof
 No scope creep was found; the whole-goal observation-owner delta stays open.
 
 Initial totals: Standards 1 P2 plus 1 heuristic; Spec 2 P2. These are separate
-axes, not three distinct implementation bugs. Final-delta review is pending.
+axes, not three distinct implementation bugs. Final-delta results appear below.
 
 `27-expired-clock-epoch-red` reproduced the early-return defect through actual
 admission and PostgreSQL. `28-native-clock-review-red` produced sixteen passes
@@ -141,8 +141,8 @@ retained locally as `engram-clock-standards-758bf91d.md` and
 `33-root-fmt-758bf91d` passed in 4.560 seconds. Root lint
 `34-root-lint-758bf91d` caught identical match arms in the Inspector test helper;
 the equal-reason patterns were combined without changing test behavior or adding
-a suppression. The first full root test run remains pending; lint failures are
-retained, not presented as successful gates.
+a suppression. The first full root test run was still pending at that point;
+lint failures are retained, not presented as successful gates.
 
 Clean `35afffae9d62b789a1bd8a6146754e6defc0eca3` passed
 `35-root-fmt-35afffae` (4.547 seconds, source unchanged), while
@@ -151,7 +151,7 @@ the 100-line limit. Its negative input construction is now a separate helper,
 matching the adjacent teaching tests, with the same cases and assertions.
 `37-qualification-test-clippy` passed all-targets Clippy for both `engram-hub`
 and `engram-inspector-api` in 15.213 seconds. No lint suppression or production
-behavior change was introduced; clean root lint and test remain pending.
+behavior change was introduced. Final clean root results follow.
 
 Root gate commands use the existing pinned environment:
 
@@ -160,6 +160,72 @@ Root gate commands use the existing pinned environment:
 ./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just lint
 ./scripts/mise.sh exec -- uv run --frozen --group ci --group docs --group conformance just test
 ```
+
+## Final clean-source validation and review
+
+All three root commands passed on clean signed commit
+`612913513bc53cc937c1305de1469624eb792408`, tree
+`073e79d9897196f5552d9abb2cd3e60db62baf05`. Every receipt verifies unchanged
+source before and after the command. This final delivery update changes only
+documentation; it does not relabel the tested code pin.
+
+| Gate | Receipt | Seconds | Result |
+| --- | --- | --- | --- |
+| Format | `39-root-fmt-61291351.json` | 4.270 | PASS |
+| Lint | `40-root-lint-61291351.json` | 77.027 | PASS |
+| Test | `41-root-test-61291351.json` | 8182.480 | PASS |
+
+The local receipt directory contains each exact environment in `-config.json`
+and terminal log hashes in `gates-61291351-summary.json`. The root test log
+SHA-256 is `0d537f093471b5b5b90198d99da6e3f2906dc7b497ea301407d1ada1265e6a94`.
+The root gate passed 454 site-ledger selections, 35 fresh-database projection
+guards, four-language golden conformance and 256 seeded property cases.
+The three configured producer input groups (3def/29ff, b830 and bounded
+22ba9d8/ba715806) ran with the pinned previous receiver. These are original
+producer-authored synthetic fixtures and synthetic actors/teachings, not an
+attended iPhone capture or empirical qualification evidence.
+
+The complete ignored-registration audit is `41-coverage-inventory.json`.
+Of 654 ignored Rust registrations in the workspace stage, 504 had already
+passed in the same root run. Another 137 are shared-source Inspector fixture
+registrations whose canonical Hub cases passed. Ten additional legacy original
+input cases then passed on the same clean, unchanged code pin in receipts
+`42-legacy-core-61291351.json` (4.472 seconds) and
+`43-legacy-hub-61291351.json` (6.404 seconds):
+
+```sh
+./scripts/mise.sh exec -- cargo test --locked -p engram-core --test homewalk_personal_access --test homewalk_personal_manifest_validation --test homewalk_personal_material -- --ignored
+./scripts/mise.sh exec -- cargo test --locked -p engram-hub --test homewalk_personal_app_source_material -- --ignored
+```
+
+The following opt-in checks remain explicitly NOT_RUN for this delivery:
+
+- `pinned_original_example_allows_same_byte_input_path_collision`: the separate
+  upstream-example input was not selected; it is not vendored.
+- `personal_bounded_original_teaching_reopens_after_receiver_restart`: the
+  separate receiver-only/conversational selector was not selected. The database
+  restart journey passed here; the earlier conversational receipt at `c2001dec`
+  is separate evidence and is not attributed to this code pin.
+- `projected_mcap_is_accepted_by_configured_rerun_cli`: the official Rerun binary
+  opt-in was not configured.
+- `tests/persistent_demo.py::PersistentProfileTests.test_real_services_restart_without_replacing_owned_state`:
+  `ENGRAM_PERSISTENT_DEMO_INTEGRATION=1` was not selected; Docker was available.
+
+### Standards final review
+
+Zero active findings at `61291351`. The prior P2 and nonblocking duplication
+heuristic remain resolved. The final test-helper edits preserve cases and
+assertions, DCO and clean root evidence. The independent report is retained as
+`reviews/engram-clock-standards-61291351.md` in the local receipt directory.
+
+### Spec final review
+
+Zero active findings at `61291351`. Both prior P2 findings remain resolved;
+the decoder, descriptor and clock contract are unchanged from the reviewed
+fixes. The independent report is `reviews/engram-clock-spec-61291351.md`.
+Qualified observation composition and whole-goal acceptance remain separate.
+
+Final totals: Standards 0 active findings; Spec 0 active findings.
 
 ## Compatibility, safety, provenance and operations
 
@@ -178,17 +244,21 @@ handoff remain unchanged. Rollback removes this additive module/descriptor and
 reverts the measurement composition change; it needs no database reset.
 
 Actions stays disabled by direct user instruction. One checkout and one owned
-optimized Cargo target are used. Disposable database resources are removed by
-the harness, preserving the initial 90 Docker volumes. The target is tracked in
-the local `ownership.json` and will be removed after its checks finish.
+optimized Cargo target were used. After the tests, no containers remained and
+the exact initial 90 Docker volumes were preserved, with no additions or
+missing entries. The target is tracked in local `ownership.json`; final cleanup
+receipts retain its ownership and removal checks outside the source tree.
 
 ## Remaining acceptance
 
 Source-to-session arithmetic is not a measured UTC epoch or clock/frame/model
 qualification report. Those actual reports remain unavailable; the user has
 already confirmed this and is not being asked again. Required software work
-continues on authenticated qualification inputs, positive observation admission,
+remains on authenticated qualification inputs, positive observation admission,
 canonical observation/history reads and current identity/evidence composition.
 The Homewalk-owned runner must then exercise actual producer input, cold restart,
 second observation/history, ambiguity/correction/reversal, corrupt or denied
 evidence and a fresh public consumer. This checkpoint does not replace that run.
+The user requested current work be merged and closed before supplying the next
+milestone documents. This closes the implemented slice; it does not mark those
+remaining capabilities DONE or start their implementation.

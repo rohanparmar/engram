@@ -17948,3 +17948,25 @@ the [task report](task-reports/E-05-homewalk-clock-binding-20260916.md).
 No policy, consent, generated EMP binding, canonical projection guard or existing
 SDK handoff is replaced. One worktree and one owned build target are used;
 Actions remains disabled and test cleanup targets only owned Docker resources.
+
+## 2026-09-16 - E-05 clock binding validated delivery and milestone closeout
+
+Clean signed `612913513bc53cc937c1305de1469624eb792408` passed root format,
+lint and test with unchanged source (4.270, 77.027 and 8182.480 seconds).
+The test gate passed 454 site-ledger selections, 35 fresh-database projection
+guards, four-language conformance and 256 seeded property cases. Ten additional
+legacy original-input cases passed on the same clean code pin. Independent
+Standards and Spec reviews each have zero active findings. The
+[task report](task-reports/E-05-homewalk-clock-binding-20260916.md) records
+exact commands, failed attempts, skips, hashes and remaining acceptance limits.
+Producer inputs remain synthetic fixtures; no attended device capture,
+empirical qualification or full LOOP-A/B result is claimed. No test containers
+remain, and the exact original 90 Docker volumes are preserved.
+
+The user requested closure of current work before the next milestone documents.
+PR251 delivers the bounded clock/epoch fix. Automated dependency proposals
+PR237 through PR243 were closed as deferred without merging unvalidated pins;
+issue32's Actions re-enable reminder was closed as superseded. Actions remains
+disabled. Historical checkpoints and validation evidence are preserved while
+cleanup stays limited to verified owned resources. This documentation-only
+entry does not change the validated runtime or mark remaining campaign work DONE.
