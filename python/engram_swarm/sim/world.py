@@ -1,0 +1,689 @@
+"""One authoritative MuJoCo world. This module never verifies canonical effects.
+
+Only trusted transport calls this interface. Sensor samples are distinct from
+presentation poses; neither exposes mutable native state arrays to agents.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import math
+import xml.etree.ElementTree as ET
+
+import mujoco
+import numpy as np
+
+from .controllers import CommandStatus, DriveController, MotionCommand
+from .profiles import PhysicsError, WorldProfile, load_profile
+
+
+@dataclass(frozen=True)
+class Pose:
+    x_m: float
+    y_m: float
+    z_m: float
+    quaternion_xyzw: tuple[float, float, float, float]
+
+    @property
+    def yaw_rad(self) -> float:
+        x, y, z, w = self.quaternion_xyzw
+        return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+
+
+@dataclass(frozen=True)
+class ProximityReading:
+    frame_name: str
+    range_m: float
+    max_range_m: float
+
+
+@dataclass(frozen=True)
+class RobotSample:
+    robot_name: str
+    execution_id: str | None
+    run_id: str
+    epoch: int
+    tick: int
+    pose: Pose
+    speed_m_s: float
+    yaw_rate_rad_s: float
+    proximity: tuple[ProximityReading, ...]
+    contact_count: int
+    non_support_contact_count: int
+    contact_normal_force_n: float
+    wheel_positions_rad: tuple[float, float]
+    wheel_velocities_rad_s: tuple[float, float]
+    motor_torques_nm: tuple[float, float]
+    source_profile_sha256: str
+    sensor_profile_id: str = "engram.swarm.ideal-own-odometry-rays-contact.v1"
+
+
+@dataclass(frozen=True)
+class BodyPose:
+    body_name: str
+    pose: Pose
+
+
+@dataclass(frozen=True)
+class WorldFrame:
+    run_id: str
+    epoch: int
+    tick: int
+    dt_numerator: int
+    dt_denominator: int
+    robots: tuple[RobotSample, ...]
+    presentation: tuple[BodyPose, ...]
+    commands: tuple[CommandStatus, ...]
+
+
+@dataclass(frozen=True)
+class BodyDynamics:
+    body_name: str
+    mass_kg: float
+    inertial_pose: Pose
+    principal_inertia_kg_m2: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class VisualGeometry:
+    name: str
+    body_name: str
+    kind: str
+    size_m: tuple[float, float, float]
+    local_pose: Pose
+    rgba: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class Contact:
+    geometry_names: tuple[str, str]
+    distance_m: float
+    position_m: tuple[float, float, float]
+    normal_force_n: float
+
+
+@dataclass(frozen=True)
+class EvaluatorSnapshot:
+    """Private diagnostic copies; never serialize into an agent observation."""
+
+    run_id: str
+    epoch: int
+    tick: int
+    engine_version: str
+    source_profile_sha256: str
+    model_sha256: str
+    qpos: tuple[float, ...]
+    qvel: tuple[float, ...]
+    qacc: tuple[float, ...]
+    wheel_controls_rad_s: tuple[float, ...]
+    actuator_forces_nm: tuple[float, ...]
+    bodies: tuple[BodyDynamics, ...]
+    contacts: tuple[Contact, ...]
+    fault_reason: str | None
+    audience: str = "PRIVATE_EVALUATOR"
+
+
+def _numbers(values) -> str:
+    return " ".join(str(float(value)) for value in values)
+
+
+def _static_world(profile: WorldProfile, mjcf: str, expected_sha256: str) -> ET.Element:
+    """Accept only the hash-bound static box recipe used by the authored scene."""
+
+    def reject(reason: str) -> None:
+        raise PhysicsError("INVALID_SCENE", reason)
+
+    if not isinstance(mjcf, str) or len(mjcf.encode()) > 1_000_000:
+        reject("SCENE_SIZE_OUT_OF_BOUNDS")
+    if hashlib.sha256(mjcf.encode()).hexdigest() != expected_sha256:
+        reject("SCENE_DIGEST_MISMATCH")
+    if "<!" in mjcf:
+        reject("XML_DECLARATIONS_FORBIDDEN")
+    try:
+        root = ET.fromstring(mjcf)
+    except ET.ParseError as error:
+        raise PhysicsError("INVALID_SCENE", "MALFORMED_XML") from error
+    if (
+        root.tag != "mujoco"
+        or set(root.attrib) - {"model"}
+        or [n.tag for n in root] != ["option", "worldbody"]
+    ):
+        reject("STATIC_RECIPE_ONLY")
+    option, world = root
+    if (
+        set(option.attrib) != {"timestep", "gravity"}
+        or len(option)
+        or world.attrib
+        or not 1 <= len(world) <= 256
+    ):
+        reject("STATIC_RECIPE_ONLY")
+
+    def numbers(raw: str, count: int) -> tuple[float, ...]:
+        try:
+            values = tuple(map(float, raw.split()))
+        except ValueError as error:
+            raise PhysicsError("INVALID_SCENE", "INVALID_NUMBER") from error
+        if len(values) != count or not all(math.isfinite(v) for v in values):
+            reject("INVALID_NUMBER")
+        return values
+
+    if numbers(option.attrib["timestep"], 1) != (profile.dt,) or numbers(
+        option.attrib["gravity"], 3
+    ) != (0.0, 0.0, -9.81):
+        reject("PHYSICS_PROFILE_MISMATCH")
+    geometry = {}
+    for geom in world:
+        if (
+            geom.tag != "geom"
+            or len(geom)
+            or set(geom.attrib) - {"name", "type", "pos", "size", "quat", "rgba", "friction"}
+        ):
+            reject("STATIC_BOXES_ONLY")
+        name = geom.get("name", "")
+        if (
+            not name
+            or len(name) > 100
+            or "." in name
+            or name in geometry
+            or geom.get("type") != "box"
+        ):
+            reject("STATIC_BOXES_ONLY")
+        position = numbers(geom.get("pos", ""), 3)
+        size = numbers(geom.get("size", ""), 3)
+        quaternion = numbers(geom.get("quat", "1 0 0 0"), 4)
+        rgba = numbers(geom.get("rgba", ""), 4)
+        friction = numbers(geom.get("friction", "1 0.005 0.0001"), 3)
+        if (
+            not all(0 < v <= 100 for v in size)
+            or not all(abs(v) <= 100 for v in position)
+            or not all(0 <= v <= 1 for v in rgba)
+            or rgba[3] != 1
+            or not all(0 <= v <= 10 for v in friction)
+            or quaternion != (1.0, 0.0, 0.0, 0.0)
+        ):
+            reject("UNQUALIFIED_BOX_PARAMETERS")
+        geometry[name] = (position, size)
+    if geometry.get("floor") != ((0.0, 0.0, -0.15), (*profile.pad_half_size_m, 0.15)):
+        reject("FLOOR_PROFILE_MISMATCH")
+    for obstacle in profile.obstacles:
+        if geometry.get(obstacle.name) != (obstacle.position_m, obstacle.half_size_m):
+            reject("OBSTACLE_PROFILE_MISMATCH")
+    return world
+
+
+def _model_xml(profile: WorldProfile, static_world: ET.Element | None = None) -> str:
+    root = ET.Element("mujoco", model=profile.profile_id)
+    ET.SubElement(root, "compiler", angle="radian", inertiafromgeom="true")
+    ET.SubElement(
+        root,
+        "option",
+        timestep=str(profile.dt),
+        gravity="0 0 -9.81",
+        integrator="implicitfast",
+        iterations="50",
+    )
+    world = ET.SubElement(root, "worldbody") if static_world is None else static_world
+    if static_world is not None:
+        root.append(world)
+    else:
+        ET.SubElement(
+            world,
+            "geom",
+            name="authored-pad",
+            type="box",
+            size=_numbers((*profile.pad_half_size_m, 0.15)),
+            pos="0 0 -0.15",
+            friction="0.8 0.005 0.0001",
+            rgba="0.35 0.38 0.40 1",
+        )
+        for obstacle in profile.obstacles:
+            ET.SubElement(
+                world,
+                "geom",
+                name=obstacle.name,
+                type="box",
+                size=_numbers(obstacle.half_size_m),
+                pos=_numbers(obstacle.position_m),
+                rgba="0.75 0.22 0.18 1",
+            )
+    actuators = ET.SubElement(root, "actuator")
+    sensors = ET.SubElement(root, "sensor")
+    for robot in profile.robots:
+        name = robot.name
+        body = ET.SubElement(
+            world,
+            "body",
+            name=f"{name}.base",
+            pos=_numbers((*robot.start_xy_m, 0.22)),
+            quat=_numbers(
+                (math.cos(robot.start_yaw_rad / 2), 0, 0, math.sin(robot.start_yaw_rad / 2))
+            ),
+        )
+        ET.SubElement(body, "freejoint", name=f"{name}.free")
+        ET.SubElement(
+            body,
+            "geom",
+            name=f"{name}.chassis",
+            type="box",
+            size=_numbers(robot.half_size_m),
+            mass=str(robot.chassis_mass_kg),
+            rgba=_numbers(robot.rgba),
+        )
+        ET.SubElement(
+            body,
+            "geom",
+            name=f"{name}.sensor-mast",
+            type="box",
+            size="0.03 0.03 0.20",
+            pos="-0.12 0 0.24",
+            mass="0.4",
+            rgba="0.15 0.17 0.19 1",
+        )
+        for x in (-0.29, 0.29):
+            ET.SubElement(
+                body,
+                "geom",
+                name=f"{name}.caster.{x}",
+                type="sphere",
+                size="0.035",
+                pos=_numbers((x, 0, -0.185)),
+                mass="0.2",
+                priority="1",
+                friction="0.001 0.0001 0.0001",
+                rgba="0.1 0.1 0.1 1",
+            )
+        for side, y in (("left", profile.track_width_m / 2), ("right", -profile.track_width_m / 2)):
+            wheel_name = f"{name}.wheel.{side}"
+            wheel = ET.SubElement(
+                body, "body", name=wheel_name, pos=_numbers((0, y, profile.wheel_radius_m - 0.22))
+            )
+            ET.SubElement(
+                wheel,
+                "joint",
+                name=wheel_name,
+                type="hinge",
+                axis="0 1 0",
+                damping="0.05",
+                armature="0.01",
+            )
+            ET.SubElement(
+                wheel,
+                "geom",
+                name=wheel_name,
+                type="cylinder",
+                size=_numbers((profile.wheel_radius_m, profile.wheel_half_width_m)),
+                quat="0.7071067811865476 0.7071067811865476 0 0",
+                mass=str(profile.wheel_mass_kg),
+                priority="1",
+                friction="1.2 0.005 0.0001",
+                rgba="0.08 0.09 0.10 1",
+            )
+            ET.SubElement(
+                actuators,
+                "velocity",
+                name=wheel_name,
+                joint=wheel_name,
+                kv=str(profile.velocity_gain),
+                ctrllimited="true",
+                ctrlrange=_numbers((-profile.max_wheel_speed_rad_s, profile.max_wheel_speed_rad_s)),
+                forcelimited="true",
+                forcerange=_numbers((-profile.max_motor_torque_nm, profile.max_motor_torque_nm)),
+            )
+            ET.SubElement(sensors, "jointpos", name=f"{wheel_name}.position", joint=wheel_name)
+            ET.SubElement(sensors, "jointvel", name=f"{wheel_name}.velocity", joint=wheel_name)
+        for kind, suffix in (
+            ("framepos", "position"),
+            ("framequat", "quaternion"),
+            ("framelinvel", "velocity"),
+            ("frameangvel", "angular-velocity"),
+        ):
+            ET.SubElement(
+                sensors, kind, name=f"{name}.{suffix}", objtype="xbody", objname=f"{name}.base"
+            )
+    return ET.tostring(root, encoding="unicode")
+
+
+class World:
+    """Single-thread-owned simulation; transport owns authorization and durability."""
+
+    def __init__(
+        self,
+        run_id: str,
+        epoch: int = 1,
+        profile: WorldProfile | None = None,
+        *,
+        static_scene_mjcf: str | None = None,
+        static_scene_sha256: str | None = None,
+    ):
+        self.profile = profile or load_profile()
+        self.profile.validate()
+        if (
+            not isinstance(run_id, str)
+            or not 1 <= len(run_id) <= 128
+            or type(epoch) is not int
+            or epoch < 1
+        ):
+            raise PhysicsError("INVALID_RUN", "RUN_AND_POSITIVE_EPOCH_REQUIRED")
+        if mujoco.__version__ != self.profile.engine_version:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "ENGINE_VERSION_MISMATCH")
+        self.run_id, self.epoch, self.tick = run_id, epoch, 0
+        if static_scene_mjcf is None and static_scene_sha256 is not None:
+            raise PhysicsError("INVALID_SCENE", "SCENE_BYTES_REQUIRED")
+        static_world = (
+            None
+            if static_scene_mjcf is None
+            else _static_world(self.profile, static_scene_mjcf, static_scene_sha256)
+        )
+        self.static_scene_sha256 = static_scene_sha256
+        self.mjcf = _model_xml(self.profile, static_world)
+        self.model_sha256 = hashlib.sha256(self.mjcf.encode()).hexdigest()
+        self._model = mujoco.MjModel.from_xml_string(self.mjcf)
+        self._data = mujoco.MjData(self._model)
+        self._robots = {robot.name: robot for robot in self.profile.robots}
+        self._zones = {zone.name: zone for zone in self.profile.zones}
+        self._commands: dict[str, DriveController] = {}
+        self._active: dict[str, DriveController] = {}
+        self._body_ids = {name: self._model.body(f"{name}.base").id for name in self._robots}
+        self._free_qpos = tuple(
+            int(self._model.joint(f"{name}.free").qposadr[0]) for name in self._robots
+        )
+        self._free_dof = tuple(
+            int(self._model.joint(f"{name}.free").dofadr[0]) for name in self._robots
+        )
+        self._floor_id = self._model.geom("authored-pad" if static_world is None else "floor").id
+        self._actuators = {
+            name: tuple(
+                self._model.actuator(f"{name}.wheel.{side}").id for side in ("left", "right")
+            )
+            for name in self._robots
+        }
+        self._fault_reason: str | None = None
+        mujoco.mj_forward(self._model, self._data)
+        self._check_native_state()
+
+    @property
+    def sim_time_s(self) -> float:
+        return float(self._data.time)
+
+    def submit(self, command: MotionCommand) -> CommandStatus:
+        if (
+            not isinstance(command, MotionCommand)
+            or not isinstance(command.execution_id, str)
+            or not 1 <= len(command.execution_id) <= 128
+        ):
+            raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
+        previous = self._commands.get(command.execution_id)
+        if previous is not None:
+            if previous.command != command:
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+            return previous.status()
+        self._require_healthy()
+        if command.robot_name not in self._robots:
+            raise PhysicsError("UNKNOWN_ROBOT", "PROFILE_MAPPING_REQUIRED")
+        if self._robots[command.robot_name].parked_replacement:
+            raise PhysicsError("PARKED_REPLACEMENT", "REJOIN_NOT_IMPLEMENTED")
+        if command.kind not in {"navigate", "park", "hold"}:
+            raise PhysicsError("INVALID_COMMAND", "UNKNOWN_SKILL")
+        if (command.kind == "hold" and command.zone_name is not None) or (
+            command.kind != "hold" and command.zone_name not in self._zones
+        ):
+            raise PhysicsError("INVALID_COMMAND", "NAMED_ZONE_REQUIRED")
+        if (
+            type(command.max_duration_ticks) is not int
+            or not 1 <= command.max_duration_ticks <= self.profile.max_command_ticks
+        ):
+            raise PhysicsError("INVALID_COMMAND", "DURATION_OUT_OF_BOUNDS")
+        if (
+            type(command.max_speed_m_s) not in {float, int}
+            or not math.isfinite(command.max_speed_m_s)
+            or not 0 <= command.max_speed_m_s <= self.profile.max_speed_m_s
+            or (command.kind != "hold" and command.max_speed_m_s == 0)
+        ):
+            raise PhysicsError("INVALID_COMMAND", "SPEED_OUT_OF_BOUNDS")
+        active = self._active.get(command.robot_name)
+        if active and not active.terminal:
+            raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+        controller = DriveController(command, self.tick)
+        self._commands[command.execution_id] = controller
+        self._active[command.robot_name] = controller
+        return controller.status()
+
+    def command_status(self, execution_id: str) -> CommandStatus:
+        return self._execution(execution_id).status()
+
+    def cancel(self, execution_id: str) -> CommandStatus:
+        return self._execution(execution_id).cancel(self.tick)
+
+    def _execution(self, execution_id: str) -> DriveController:
+        if execution_id not in self._commands:
+            raise PhysicsError("UNKNOWN_EXECUTION", "EXECUTION_NOT_ACCEPTED")
+        return self._commands[execution_id]
+
+    def _sensor(self, name: str) -> tuple[float, ...]:
+        sensor = self._model.sensor(name)
+        return tuple(
+            float(v) for v in self._data.sensordata[sensor.adr[0] : sensor.adr[0] + sensor.dim[0]]
+        )
+
+    @staticmethod
+    def _pose(position, quaternion) -> Pose:
+        w, x, y, z = quaternion
+        return Pose(*map(float, position), (float(x), float(y), float(z), float(w)))
+
+    def observe(self, robot_name: str) -> RobotSample:
+        self._require_healthy()
+        if robot_name not in self._robots:
+            raise PhysicsError("UNKNOWN_ROBOT", "PROFILE_MAPPING_REQUIRED")
+        body_id = self._body_ids[robot_name]
+        pose = self._pose(
+            self._sensor(f"{robot_name}.position"), self._sensor(f"{robot_name}.quaternion")
+        )
+        origin = np.array((pose.x_m, pose.y_m, pose.z_m + 0.03))
+        ranges = []
+        for label, offset in (("front-left", 0.3), ("front", 0.0), ("front-right", -0.3)):
+            heading = pose.yaw_rad + offset
+            distance = mujoco.mj_ray(
+                self._model,
+                self._data,
+                origin,
+                np.array((math.cos(heading), math.sin(heading), 0.0)),
+                None,
+                True,
+                body_id,
+                None,
+            )
+            maximum = self.profile.proximity_max_range_m
+            ranges.append(
+                ProximityReading(
+                    f"{robot_name}.proximity.{label}",
+                    min(maximum, distance) if distance >= 0 else maximum,
+                    maximum,
+                )
+            )
+        contact_count = non_support = 0
+        normal_force = 0.0
+        for index in range(self._data.ncon):
+            contact = self._data.contact[index]
+            roots = tuple(self._model.body_rootid[self._model.geom_bodyid[g]] for g in contact.geom)
+            if body_id not in roots:
+                continue
+            contact_count += 1
+            non_support += int(self._floor_id not in contact.geom)
+            force = np.zeros(6)
+            mujoco.mj_contactForce(self._model, self._data, index, force)
+            normal_force += abs(float(force[0]))
+        velocity = self._sensor(f"{robot_name}.velocity")
+        controller = self._active.get(robot_name)
+        return RobotSample(
+            robot_name,
+            controller.command.execution_id if controller else None,
+            self.run_id,
+            self.epoch,
+            self.tick,
+            pose,
+            math.sqrt(sum(v * v for v in velocity)),
+            self._sensor(f"{robot_name}.angular-velocity")[2],
+            tuple(ranges),
+            contact_count,
+            non_support,
+            normal_force,
+            tuple(
+                self._sensor(f"{robot_name}.wheel.{side}.position")[0] for side in ("left", "right")
+            ),
+            tuple(
+                self._sensor(f"{robot_name}.wheel.{side}.velocity")[0] for side in ("left", "right")
+            ),
+            tuple(float(self._data.actuator_force[i]) for i in self._actuators[robot_name]),
+            self.profile.sha256,
+        )
+
+    def step(self, ticks: int = 1) -> WorldFrame:
+        self._require_healthy()
+        if type(ticks) is not int or not 1 <= ticks <= self.profile.max_command_ticks:
+            raise PhysicsError("INVALID_STEP", "TICKS_OUT_OF_BOUNDS")
+        for _ in range(ticks):
+            for controller in self._active.values():
+                if self.tick >= controller.accepted_tick + controller.command.max_duration_ticks:
+                    controller.request_stop(self.tick, "DEADLINE_EXCEEDED")
+                if (
+                    controller.phase == "STOP_REQUESTED"
+                    and self.tick - controller.updated_tick >= self.profile.max_stop_ticks
+                ):
+                    self._fail_closed("STOP_TIMEOUT")
+            if self.tick % self.profile.control_every_ticks == 0:
+                for name, controller in self._active.items():
+                    zone = self._zones.get(controller.command.zone_name)
+                    controls = controller.update(self.observe(name), zone, self.profile, self.tick)
+                    self._data.ctrl[list(self._actuators[name])] = controls
+            try:
+                mujoco.mj_step(self._model, self._data)
+                self.tick += 1
+                self._check_native_state()
+                mujoco.mj_forward(self._model, self._data)
+                self._check_native_state()
+            except PhysicsError:
+                raise
+            except Exception:
+                self._fail_closed("NATIVE_EXCEPTION")
+        return self.snapshot()
+
+    def _require_healthy(self) -> None:
+        if self._fault_reason is not None:
+            raise PhysicsError("PHYSICS_FAULT", self._fault_reason)
+
+    def _fail_closed(self, reason: str) -> None:
+        self._fault_reason = reason
+        self._data.ctrl[:] = 0.0
+        for controller in self._active.values():
+            if not controller.terminal:
+                controller.transition("UNKNOWN", self.tick, reason)
+        raise PhysicsError("PHYSICS_FAULT", reason)
+
+    def _check_native_state(self) -> None:
+        for array in (
+            self._data.qpos,
+            self._data.qvel,
+            self._data.qacc,
+            self._data.ctrl,
+            self._data.sensordata,
+            self._data.actuator_force,
+        ):
+            if not np.isfinite(array).all():
+                self._fail_closed("NONFINITE_NATIVE_STATE")
+        if any(warning.number for warning in self._data.warning):
+            self._fail_closed("NATIVE_WARNING")
+        if not math.isclose(self.sim_time_s, self.tick * self.profile.dt, rel_tol=0, abs_tol=1e-7):
+            self._fail_closed("SIM_CLOCK_DIVERGED")
+        if np.any(np.abs(self._data.ctrl) > self.profile.max_wheel_speed_rad_s + 1e-8) or np.any(
+            np.abs(self._data.actuator_force) > self.profile.max_motor_torque_nm + 1e-8
+        ):
+            self._fail_closed("ACTUATOR_BOUND_EXCEEDED")
+        for qpos, dof in zip(self._free_qpos, self._free_dof):
+            velocity = self._data.qvel[dof : dof + 6]
+            if (
+                np.linalg.norm(velocity[:3]) > self.profile.max_measured_speed_m_s
+                or np.linalg.norm(velocity[3:]) > self.profile.max_measured_angular_speed_rad_s
+            ):
+                self._fail_closed("MOTION_ENVELOPE_EXCEEDED")
+            position = self._data.qpos[qpos : qpos + 3]
+            if (
+                any(abs(v) >= bound for v, bound in zip(position[:2], self.profile.pad_half_size_m))
+                or not 0.05 <= position[2] <= 0.5
+            ):
+                self._fail_closed("BASE_OUTSIDE_PAD_ENVELOPE")
+
+    def snapshot(self) -> WorldFrame:
+        poses = tuple(
+            BodyPose(self._model.body(i).name, self._pose(self._data.xpos[i], self._data.xquat[i]))
+            for i in range(1, self._model.nbody)
+        )
+        return WorldFrame(
+            self.run_id,
+            self.epoch,
+            self.tick,
+            self.profile.dt_numerator,
+            self.profile.dt_denominator,
+            tuple(self.observe(name) for name in self._robots),
+            poses,
+            tuple(controller.status() for controller in self._commands.values()),
+        )
+
+    def evaluator_snapshot(self) -> EvaluatorSnapshot:
+        """Copy native evidence, including after fault; trusted evaluator only."""
+        bodies = tuple(
+            BodyDynamics(
+                self._model.body(i).name,
+                float(self._model.body_mass[i]),
+                self._pose(self._model.body_ipos[i], self._model.body_iquat[i]),
+                tuple(map(float, self._model.body_inertia[i])),
+            )
+            for i in range(1, self._model.nbody)
+        )
+        contacts = []
+        for index in range(self._data.ncon):
+            native = self._data.contact[index]
+            force = np.zeros(6)
+            mujoco.mj_contactForce(self._model, self._data, index, force)
+            contacts.append(
+                Contact(
+                    tuple(self._model.geom(g).name for g in native.geom),
+                    float(native.dist),
+                    tuple(map(float, native.pos)),
+                    abs(float(force[0])),
+                )
+            )
+        return EvaluatorSnapshot(
+            self.run_id,
+            self.epoch,
+            self.tick,
+            mujoco.__version__,
+            self.profile.sha256,
+            self.model_sha256,
+            tuple(map(float, self._data.qpos)),
+            tuple(map(float, self._data.qvel)),
+            tuple(map(float, self._data.qacc)),
+            tuple(map(float, self._data.ctrl)),
+            tuple(map(float, self._data.actuator_force)),
+            bodies,
+            tuple(contacts),
+            self._fault_reason,
+        )
+
+    def visual_geometry(self) -> tuple[VisualGeometry, ...]:
+        """Read-only compiled primitives, in each streamed body's local frame.
+
+        MuJoCo boxes use half extents; spheres use radius at size[0]; cylinders
+        use radius and half length at size[0:2], with intrinsic axis +Z.
+        """
+        return tuple(
+            VisualGeometry(
+                self._model.geom(i).name,
+                self._model.body(int(self._model.geom_bodyid[i])).name,
+                mujoco.mjtGeom(int(self._model.geom_type[i])).name.removeprefix("mjGEOM_").lower(),
+                tuple(map(float, self._model.geom_size[i])),
+                self._pose(self._model.geom_pos[i], self._model.geom_quat[i]),
+                tuple(map(float, self._model.geom_rgba[i])),
+            )
+            for i in range(self._model.ngeom)
+        )
