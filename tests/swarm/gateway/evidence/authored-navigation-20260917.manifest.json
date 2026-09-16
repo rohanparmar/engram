@@ -1,0 +1,11 @@
+{
+  "evidence_class": "NATIVE_AUTHORED_NAVIGATION_ONLY",
+  "archive": "authored-navigation-20260917.tar.gz",
+  "archive_sha256": "7ce32373a86de35bc8c9ee321f465b636eafd6d1969b46dff84ad9fe8ced292a",
+  "archive_bytes": 214219,
+  "file_count": 1740,
+  "asset_source_commit": "d958998acfdd2ed0171d5fb6bd9d8a6b3f6ec5e0",
+  "runtime_base_commit": "f0931a819d8232bb2d6039327a2616ed03d0932f",
+  "qualification_source_sha256": "90fbc423470dac1624e8860b7ab26a53bbf33d7f81e5d9ebce234c95352b2dfb",
+  "contents": "Two actual native attempts: public observation protobufs, exact synthetic qualification commands/configurations, original adapter report history, summaries, final process exit/stdout/stderr, immutable asset Git/hash provenance. No private cuts, presentation frames, journal or bootstrap credentials. No canonical Outcome, LIVE or G1 claim."
+}

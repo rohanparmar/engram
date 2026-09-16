@@ -1,0 +1,34 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "tests/swarm/gateway/qualify_authored.py",
+    "--asset-root",
+    ".cache/swarm-evidence/authored-navigation/assets-d958998a",
+    "--output",
+    ".cache/swarm-evidence/authored-navigation/attempt-01"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 10.045156250009313,
+  "stdout": "{\"G1_or_LIVE_claimed\": false, \"canonical_outcome_claimed\": false, \"command_sha256\": \"b64d752013c416bcac1e18b6060d10758e17e30ce174dceeb091e86951801f9e\", \"configuration_sha256\": \"4dcb307d8bad1a153a495e145de8dd4bbb2de5a1c830434c107eb96003ac3af6\", \"displacement_m\": 3.9429814193483006, \"elapsed_seconds\": 9.51445379096549, \"evidence_class\": \"NATIVE_AUTHORED_NAVIGATION_ONLY\", \"execution_id\": \"01a0ac85-6532-7e8c-a5be-1dee3bd84dc2\", \"execution_ticks\": 4230, \"execution_wall_observed_seconds\": 8.443875625, \"final_speed_m_s\": 4.4140694375868947e-11, \"final_xy_m\": [0.9429635739938095, -1.9999803798618863], \"front_proximity_m\": 1.4070368130580224, \"implementation\": {\"machine\": \"arm64\", \"mujoco\": \"3.13.0\", \"numpy\": \"2.5.3\", \"platform\": \"macOS-26.5-arm64-arm-64bit\", \"python\": \"3.12.13\", \"source_set_sha256\": \"e061690dfa3bfb9d85deeeb5de6553d8fccbe4e6f7a1655aa0755e8a1c6740b5\", \"source_sha256\": {\"contracts.py\": \"492be661c55bcae857ec0de13f52f61154aaeae44185408c344451c938e98d8c\", \"controllers.py\": \"8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71\", \"gateway_checkpoint.py\": \"4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e\", \"gateway_state.py\": \"fbd48c0fedeac78076c8b50bddb2f26feaf947fec168ac8dafa000ec8db3eb2d\", \"gateway_wire.py\": \"e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6\", \"profiles.py\": \"f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8\", \"transport.py\": \"5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367\", \"world.py\": \"200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc\"}}, \"initial_xy_m\": [-3.000017845326218, -1.9999953116691862], \"max_observed_speed_m_s\": 0.6087886157940579, \"model_sha256\": \"5e7fd0423c35a5eb4970b5a16b657b1cf63d93e3a79a38a5ffb154fac402ee98\", \"presentation_bodies\": 21, \"public_observation_count\": 860, \"report_cursors\": [1, 2, 3], \"reports\": [{\"phase\": \"ADAPTER_PHASE_ACCEPTED\", \"produced_at\": \"2026-09-16T23:20:18.554407Z\", \"produced_monotonic_ns\": 699183292, \"tick\": 300}, {\"phase\": \"ADAPTER_PHASE_STARTED\", \"produced_at\": \"2026-09-16T23:20:18.570989Z\", \"produced_monotonic_ns\": 715766542, \"tick\": 300}, {\"phase\": \"ADAPTER_PHASE_COMPLETED\", \"produced_at\": \"2026-09-16T23:20:26.998335Z\", \"produced_monotonic_ns\": 9143058917, \"tick\": 4530}], \"robot_name\": \"C1\", \"robot_visual_geometries\": 42, \"scene_sha256\": \"9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3\", \"sensor_names\": [\"C1.odometry\", \"C1.proximity.front\", \"C1.proximity.front-left\", \"C1.proximity.front-right\"], \"source_profile_sha256\": \"652557cecd867388de21a7b643735a9b4299c20373e9b873630c3af5690a3973\", \"static_boxes\": 22, \"static_scene_sha256\": \"5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b\", \"status\": \"PASS\", \"stopped_interval_ticks\": 180, \"target\": \"work-c1\", \"terminal_cut_bytes\": 116907, \"terminal_cut_sha256\": \"188c477bb3e8ccc08acee4f9912fffd1ca785c99f1ffdf99d834b9c76ee90cfe\"}\n",
+  "stderr": "",
+  "source_sha256": {
+    "tests/swarm/gateway/qualify_authored.py": "caeebb0d96dc4975507a0c55b8a0a061b040e85bcc2d6dc0e6014dedac849207",
+    "tests/swarm/gateway/test_transport.py": "b7b39fffd38b3e1f4f86a68d3cff8fa9edb639536583fb5273216cc65df8c793",
+    "python/engram_swarm/sim/world.py": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "python/engram_swarm/sim/controllers.py": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71",
+    "python/engram_swarm/sim/__init__.py": "6f65f22ef9b24ee0308a59b63582aeaf4e56d6349c577e0ef273805d7922b45b",
+    "python/engram_swarm/sim/gateway_wire.py": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6",
+    "python/engram_swarm/sim/gateway_state.py": "fbd48c0fedeac78076c8b50bddb2f26feaf947fec168ac8dafa000ec8db3eb2d",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e",
+    "python/engram_swarm/sim/profiles.py": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8",
+    "demo/swarm/physics/g1-profile.json": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee",
+    "demo/swarm/robots/g1-visuals.json": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+  }
+}
