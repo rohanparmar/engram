@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "classification": "LOCAL_FORCED_TOOL_AND_OS_LIFECYCLE_FIXTURES_NOT_LIVE",
+  "task": "SW-11",
+  "base_commit": "ed7ee70854cddb04845b104a0bf71bc1d59e58ef",
+  "live_seconds_consumed": 0,
+  "archive": "SW-11-driver-review-20260917.tar.gz",
+  "archive_sha256": "90f9409fc943f647f17768b535e0b7649d2491ff3810579f3fe1c722a63be539",
+  "entries": [
+    {
+      "path": "01-nested-schema-red.json",
+      "bytes": 2812,
+      "sha256": "a08be34059811342e3845dc1002157ef5b4f9bd4daed82b364ea6e8c9935789c"
+    },
+    {
+      "path": "01-nested-schema-red.stderr",
+      "bytes": 2512,
+      "sha256": "3dd32aaa1769bb004fd770e54ba7f0eaa5abadde8ff85d1d00aa0d8cc51bf76a"
+    },
+    {
+      "path": "01-nested-schema-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "02-nested-schema-green.json",
+      "bytes": 2894,
+      "sha256": "90953e08ca0a41e9aebb31dea5690920a4b231308ecd98754bd248965e484ecc"
+    },
+    {
+      "path": "02-nested-schema-green.stderr",
+      "bytes": 98,
+      "sha256": "648c976320f2858da6648b98eb70f2d98c0dd04dfd28fd56737b52f9152ed231"
+    },
+    {
+      "path": "02-nested-schema-green.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "03-binary-replacement-red.json",
+      "bytes": 2921,
+      "sha256": "e11d863548e783014d3463d2e924e941ccc3edf2670e7e55d4afc8e03faf023b"
+    },
+    {
+      "path": "03-binary-replacement-red.stderr",
+      "bytes": 1860,
+      "sha256": "bdc686e86397ed5966af95d4126f790a152d0acdc452f96133449cdf3a10c83f"
+    },
+    {
+      "path": "03-binary-replacement-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "04-binary-replacement-green.json",
+      "bytes": 2923,
+      "sha256": "7c43b760bd435fe2f028d1d6e23ad09b5d137ae24ede232a3267ee29a6ac0a49"
+    },
+    {
+      "path": "04-binary-replacement-green.stderr",
+      "bytes": 275,
+      "sha256": "d791b94dcaed815a15cdc53917fddcdf630027f630e3d12f49121e6261b03624"
+    },
+    {
+      "path": "04-binary-replacement-green.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "05-orphan-lifecycle-red.json",
+      "bytes": 2912,
+      "sha256": "d30fb8c42ead4c697b8f315228f24c3cba40e4fed5f4c6a92c7fcf368a1f9d1e"
+    },
+    {
+      "path": "05-orphan-lifecycle-red.stderr",
+      "bytes": 3211,
+      "sha256": "79ba4098f3a9a08198ef18f627a2dc2b920832b88c26b556da4e16296f6eb694"
+    },
+    {
+      "path": "05-orphan-lifecycle-red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "06-orphan-lifecycle-green.json",
+      "bytes": 2915,
+      "sha256": "b9bc8ae3cf21dcb171ae4c598d147d0bb8248d28740ae7c7471c72f230056e1b"
+    },
+    {
+      "path": "06-orphan-lifecycle-green.stderr",
+      "bytes": 283,
+      "sha256": "3a0e63a05479f311fccd995036240251018aefaf44b013a633f57142a86077ab"
+    },
+    {
+      "path": "06-orphan-lifecycle-green.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "07-full-driver-green.json",
+      "bytes": 2769,
+      "sha256": "76f0c075b32fb8158277f5abd09c64c4b754d9ea7c41c8e0de4209b0e5127b11"
+    },
+    {
+      "path": "07-full-driver-green.stderr",
+      "bytes": 3804,
+      "sha256": "396870dce44c783b9ff3a36a4fa366a45f145f45a5fec1fb51ba946085404c04"
+    },
+    {
+      "path": "07-full-driver-green.stdout",
+      "bytes": 82,
+      "sha256": "168863698d1a4682e2d22405781c37464e09bd397614f668f04a167b8b010585"
+    },
+    {
+      "path": "prior-fixed/03-fixed-driver.json",
+      "bytes": 2639,
+      "sha256": "1680f32647ec0e39030532b80cef074acd1357ad4890d5a43d1c87e48ecfbc2c"
+    },
+    {
+      "path": "prior-fixed/03-fixed-driver.stderr",
+      "bytes": 2914,
+      "sha256": "f1f48a2b7711556d8c844a4e7829b6dd424a7d9bfbfc664c5a77ffe7d67f6420"
+    },
+    {
+      "path": "prior-fixed/03-fixed-driver.stdout",
+      "bytes": 82,
+      "sha256": "168863698d1a4682e2d22405781c37464e09bd397614f668f04a167b8b010585"
+    },
+    {
+      "path": "reviews/engram-driver-ed7ee708-standards.md",
+      "bytes": 2588,
+      "sha256": "cde070886b9d2ff7641d4da6be659cb548aa5c15893e405e2d19f51cc1d19f8a"
+    },
+    {
+      "path": "reviews/engram-driver-ed7ee708-spec.md",
+      "bytes": 2362,
+      "sha256": "b391ae5137e6713700c65c428b614a887ab8ed5f90e5ae21bb496cf70b9ec8e1"
+    },
+    {
+      "path": "08-interrupted-redundant-tool-download.json",
+      "bytes": 653,
+      "sha256": "4c412410b0bece52e917264dfd4ee393c4583bfda59079e2cb5c120aa4ba4363"
+    }
+  ],
+  "source_sha256": {
+    "python/engram_swarm/agents/codex.py": "3ed14dafab0c583b6c07ff89345c0dfb40b3f98af6b0dbba33c98a6c998cc666",
+    "python/engram_swarm/agents/budget.py": "b7d14289d823f4e740a2d4c8b4d3e0f705351a2fb4a81e31dd1f716bc8634de7",
+    "tests/swarm/agents/test_codex_driver.py": "ebe7ca3ab99a8e1a5b0470e7d78fe75cebdd7f00018fd4222542901733805eb3",
+    "tests/swarm/agents/test_budget.py": "ac1e98107f315d8542966496eef7c0f1bc0547cccb34992b5b1e601b82a8f6f7",
+    "tests/swarm/agents/run.py": "145b8aeebf69efa5e8709d874af43e40752a85ab88ab304079310fe827872207",
+    "tools/swarm/task_test.py": "05e34605f6b96dbda1fcf283b52fc7bdc7dedf8f78c7621f1864723241532276",
+    "pyproject.toml": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676",
+    "uv.lock": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+  },
+  "limitations": [
+    "Development checks before fixed-source rerun and follow-up review.",
+    "One actual forked OS lifecycle peer substitutes the process-creation seam; no native model claim for that case.",
+    "No LIVE or mission acceptance established."
+  ]
+}

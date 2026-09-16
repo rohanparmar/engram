@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import stat
 import tempfile
 import time
 import tomllib
@@ -110,6 +111,113 @@ def _decode(raw: bytes):
         return json.loads(raw, object_pairs_hook=_unique, parse_constant=nonfinite)
     except (ValueError, UnicodeError, RecursionError) as error:
         raise DriverError("INVALID_PROTOCOL") from error
+
+
+def _closed_schema(schema: dict) -> None:
+    """Conservative strict subset: typed values, closed objects, local references."""
+    active, visited = set(), set()
+    supported = {
+        "$schema",
+        "$ref",
+        "$defs",
+        "definitions",
+        "type",
+        "properties",
+        "required",
+        "additionalProperties",
+        "items",
+        "anyOf",
+        "oneOf",
+        "allOf",
+        "enum",
+        "const",
+        "title",
+        "description",
+        "default",
+        "examples",
+        "format",
+        "pattern",
+        "minLength",
+        "maxLength",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "minProperties",
+        "maxProperties",
+    }
+
+    def check(node):
+        if not isinstance(node, dict):
+            raise DriverError("INVALID_TOOL_SCHEMA")
+        if id(node) in active or set(node) - supported:
+            raise DriverError("INVALID_TOOL_SCHEMA")
+        if id(node) in visited:
+            return
+        active.add(id(node))
+        reference = node.get("$ref")
+        if reference is not None:
+            if not isinstance(reference, str) or not reference.startswith("#/"):
+                raise DriverError("INVALID_TOOL_SCHEMA")
+            target = schema
+            try:
+                for token in reference[2:].split("/"):
+                    target = target[token.replace("~1", "/").replace("~0", "~")]
+            except (KeyError, TypeError) as error:
+                raise DriverError("INVALID_TOOL_SCHEMA") from error
+            check(target)
+        alternatives = [
+            child for keyword in ("anyOf", "oneOf", "allOf") for child in node.get(keyword, [])
+        ]
+        kind = node.get("type")
+        if kind is None and reference is None and not alternatives:
+            raise DriverError("INVALID_TOOL_SCHEMA")
+        kinds = kind if isinstance(kind, list) else [kind]
+        if "object" in kinds:
+            properties = node.get("properties", {})
+            if node.get("additionalProperties") is not False or set(
+                node.get("required", [])
+            ) != set(properties):
+                raise DriverError("INVALID_TOOL_SCHEMA")
+            for value in properties.values():
+                check(value)
+        if "array" in kinds:
+            check(node.get("items"))
+        for child in alternatives:
+            check(child)
+        for key in ("$defs", "definitions"):
+            for child in node.get(key, {}).values():
+                check(child)
+        active.remove(id(node))
+        visited.add(id(node))
+
+    check(schema)
+
+
+def _snapshot_binary(source: Path, destination: Path) -> None:
+    """Execute only a private copy whose actual bytes match the native pin."""
+    try:
+        descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(descriptor, "rb") as original, destination.open("xb") as snapshot:
+            metadata = os.fstat(original.fileno())
+            if not stat.S_ISREG(metadata.st_mode) or not 0 < metadata.st_size <= 268_435_456:
+                raise DriverError("DRIVER_PIN_MISMATCH")
+            digest, size = hashlib.sha256(), 0
+            while chunk := original.read(1_048_576):
+                size += len(chunk)
+                if size > 268_435_456:
+                    raise DriverError("DRIVER_PIN_MISMATCH")
+                digest.update(chunk)
+                snapshot.write(chunk)
+            if digest.hexdigest() != NATIVE_SHA256:
+                raise DriverError("DRIVER_PIN_MISMATCH")
+        destination.chmod(0o500)
+    except OSError as error:
+        raise DriverError("DRIVER_UNAVAILABLE") from error
 
 
 @dataclass(frozen=True)
@@ -276,6 +384,7 @@ class CodexDriver:
                 raise DriverError("INVALID_TOOL_SCHEMA")
             try:
                 jsonschema.Draft202012Validator.check_schema(tool.input_schema)
+                _closed_schema(tool.input_schema)
             except jsonschema.SchemaError as error:
                 raise DriverError("INVALID_TOOL_SCHEMA") from error
             specifications.append(
@@ -288,11 +397,6 @@ class CodexDriver:
             )
         if len(_json(specifications)) > 32_768:
             raise DriverError("INVALID_TOOL_SCHEMA")
-        try:
-            if hashlib.sha256(self.binary.read_bytes()).hexdigest() != NATIVE_SHA256:
-                raise DriverError("DRIVER_PIN_MISMATCH")
-        except OSError as error:
-            raise DriverError("DRIVER_UNAVAILABLE") from error
         started = time.monotonic()
         receipt = {
             "classification": "LOCAL_FORCED_TOOL_FIXTURE_NOT_LIVE"
@@ -322,6 +426,7 @@ class CodexDriver:
             if duration <= 0:
                 raise DriverError("BUDGET_EXHAUSTED", receipt)
         process = None
+        processes = []
         stderr_task = None
         failure = None
         text = ""
@@ -329,9 +434,12 @@ class CodexDriver:
             directory = Path(temporary)
             try:
                 async with asyncio.timeout(duration):
+                    executable = directory / "codex"
+                    _snapshot_binary(self.binary, executable)
+                    receipt["executable_snapshot_verified"] = True
                     # Bundled-only is read-only and never contacts the model service.
                     catalog_process = await asyncio.create_subprocess_exec(
-                        str(self.binary),
+                        str(executable),
                         "debug",
                         "models",
                         "--bundled",
@@ -342,6 +450,7 @@ class CodexDriver:
                         start_new_session=True,
                     )
                     process = catalog_process
+                    processes.append(process)
                     bundled, _ = await catalog_process.communicate()
                     if catalog_process.returncode != 0 or len(bundled) > 4_194_304:
                         raise DriverError("DRIVER_PIN_MISMATCH")
@@ -359,7 +468,7 @@ class CodexDriver:
                     catalog_path.write_bytes(selected)
                     catalog_path.chmod(0o600)
                     process = await asyncio.create_subprocess_exec(
-                        str(self.binary),
+                        str(executable),
                         *_configuration(catalog_path, self.fixture_url, receipt),
                         cwd=directory,
                         env=environment,
@@ -370,6 +479,7 @@ class CodexDriver:
                         limit=MAX_FRAME,
                     )
                     receipt["process_id"] = process.pid
+                    processes.append(process)
                     receipt["children_alive"] = 1
 
                     async def drain_stderr():
@@ -398,20 +508,38 @@ class CodexDriver:
                 failure = DriverError("INVALID_PROTOCOL", receipt)
                 failure.__cause__ = error
             finally:
-                if process is not None and process.returncode is None:
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    await process.wait()
+                try:
+                    async with asyncio.timeout(1.5):
+                        # The leader may already have exited while its descendants
+                        # keep pipes open. Reconcile every owned process group.
+                        for child in reversed(processes):
+                            try:
+                                os.killpg(child.pid, signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass
+                        drains = [child.wait() for child in processes]
+                        drains += [child.stdout.read() for child in processes]
+                        if stderr_task is not None:
+                            drains.append(stderr_task)
+                        results = await asyncio.gather(*drains, return_exceptions=True)
+                        for result in results:
+                            if isinstance(result, DriverError):
+                                failure = DriverError(result.code, receipt)
+                            elif isinstance(result, BaseException):
+                                raise DriverError("DRIVER_CLEANUP_FAILED")
+                        for child in processes:
+                            while True:
+                                try:
+                                    os.killpg(child.pid, 0)
+                                except ProcessLookupError:
+                                    break
+                                await asyncio.sleep(0.01)
+                        receipt["children_alive"] = 0
+                except (OSError, TimeoutError, DriverError):
+                    receipt["children_alive"] = None
+                    failure = DriverError("DRIVER_CLEANUP_FAILED", receipt)
                 if process is not None:
                     receipt["process_exit"] = process.returncode
-                    receipt["children_alive"] = 0
-                if stderr_task is not None:
-                    try:
-                        await stderr_task
-                    except DriverError as error:
-                        failure = DriverError(error.code, receipt)
                 receipt["elapsed_seconds"] = round(time.monotonic() - started, 6)
         if failure:
             receipt["status"] = failure.code
