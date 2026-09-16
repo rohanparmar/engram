@@ -577,6 +577,7 @@ dependencies = [
  "engram-identity",
  "engram-ledger",
  "engram-mcap-adapter",
+ "engram-mission",
  "engram-query",
  "engram-replay",
  "engram-telemetry",
@@ -643,6 +644,13 @@ dependencies = [
  "mcap",
  "rustix",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "engram-mission"
+version = "0.1.0-dev.0"
+dependencies = [
+ "uuid",
 ]
 
 [[package]]
