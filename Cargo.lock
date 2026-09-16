@@ -675,6 +675,7 @@ dependencies = [
  "ed25519-dalek",
  "engram-append",
  "engram-core",
+ "engram-decision",
  "engram-edge",
  "engram-evidence",
  "engram-identity",

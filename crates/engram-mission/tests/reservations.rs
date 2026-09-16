@@ -119,3 +119,44 @@ fn supervisor_replacement_fences_the_session_without_changing_reserved_effects()
     );
     assert_eq!(state, before);
 }
+
+#[test]
+fn only_verified_stopped_execution_releases_resources_and_completed_tasks_stay_closed() {
+    use engram_mission::{TaskConclusion, TaskStatus};
+    let mut state = MissionSnapshot::create(definition()).unwrap();
+    let robot = state.definition.robot_ids[0];
+    let request = AssignmentRequest {
+        task_name: "move-first".into(),
+        robot_id: robot,
+        expected_task_revision: 1,
+        expected_robot_revision: 1,
+    };
+    state.assign(&request).unwrap();
+    state.begin_execution("move-first", robot, 2).unwrap();
+    assert_eq!(state.tasks["move-first"].status, TaskStatus::Running);
+    state
+        .conclude_execution("move-first", robot, 3, TaskConclusion::Unknown)
+        .unwrap();
+    assert_eq!(state.tasks["move-first"].status, TaskStatus::OutcomeUnknown);
+    assert_eq!(
+        state.resources["pad.alpha"].owner.as_deref(),
+        Some("move-first")
+    );
+    state
+        .conclude_execution("move-first", robot, 4, TaskConclusion::VerifiedStopped)
+        .unwrap();
+    assert_eq!(state.tasks["move-first"].status, TaskStatus::Verified);
+    assert_eq!(state.resources["pad.alpha"].owner, None);
+    assert_eq!(state.resources["pad.alpha"].fence, 1);
+    assert_eq!(state.tasks["move-first"].assignment_fence, 1);
+    let before = state.clone();
+    assert_eq!(
+        state.assign(&AssignmentRequest {
+            expected_task_revision: 5,
+            expected_robot_revision: 5,
+            ..request
+        }),
+        Err(MissionError::ResourceBusy)
+    );
+    assert_eq!(state, before);
+}
