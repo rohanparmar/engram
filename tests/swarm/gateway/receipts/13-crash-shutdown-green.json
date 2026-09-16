@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests/swarm/gateway",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 17.076144,
+  "stdout": "",
+  "stderr": "test_authenticated_hello_uses_a_fresh_boot_and_session (test_transport.NativeGatewayTests.test_authenticated_hello_uses_a_fresh_boot_and_session) ... ok\ntest_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset (test_transport.NativeGatewayTests.test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset) ... ok\ntest_initialized_native_world_advances_without_network_and_separates_presentation (test_transport.NativeGatewayTests.test_initialized_native_world_advances_without_network_and_separates_presentation) ... ok\ntest_lease_expires_and_stops_without_a_model_or_network_roundtrip (test_transport.NativeGatewayTests.test_lease_expires_and_stops_without_a_model_or_network_roundtrip) ... ok\ntest_malformed_and_replayed_sessions_cannot_block_native_clock (test_transport.NativeGatewayTests.test_malformed_and_replayed_sessions_cannot_block_native_clock) ... ok\ntest_operator_revokes_active_and_pending_leases_before_further_control (test_transport.NativeGatewayTests.test_operator_revokes_active_and_pending_leases_before_further_control) ... ok\ntest_operator_shutdown_waits_for_native_stopping (test_transport.NativeGatewayTests.test_operator_shutdown_waits_for_native_stopping) ... ok\ntest_response_loss_reconciles_original_identity_without_duplicate_control (test_transport.NativeGatewayTests.test_response_loss_reconciles_original_identity_without_duplicate_control) ... ok\ntest_two_original_commands_move_in_one_world_and_cancel_after_measured_stop (test_transport.NativeGatewayTests.test_two_original_commands_move_in_one_world_and_cancel_after_measured_stop) ... ok\ntest_wrong_scope_binding_fence_and_deadline_never_accept_motion (test_transport.NativeGatewayTests.test_wrong_scope_binding_fence_and_deadline_never_accept_motion) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 16.855s\n\nOK\n"
+}
