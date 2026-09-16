@@ -18048,3 +18048,13 @@ dynamic tool worked; native execution/read routes were rejected; the remaining
 skills helper had an empty catalog. This used a local fake provider and no LIVE
 model calls. [SW-11](task-reports/SW-11.md) retains the tested metadata overrides,
 remaining boundary work, exact hashes and the distinction from live acceptance.
+
+## 2026-09-17 — SW-11 interrupted budget refund correction
+
+Independent Standards review reproduced a partial-write crash that understated
+retained LIVE usage. A new child-process regression failed before the fix. The
+writer now durably invalidates the same locked file before replacement; partial
+records fail closed and never restart the allowance. All seven budget checks
+passed after correction. Review, red/green logs and reproduction are preserved
+in the SW-11 refund evidence archive. Spec review still records the unimplemented
+production driver and LIVE qualification; no provider request was made.
