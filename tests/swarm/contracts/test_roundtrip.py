@@ -24,6 +24,7 @@ MESSAGES = {
     "history": wire.MissionHistoryEvent,
     "presentation": wire.PresentationSnapshot,
     "execution": wire.MissionExecutionEvent,
+    "gateway": wire.GatewayFrame,
 }
 
 

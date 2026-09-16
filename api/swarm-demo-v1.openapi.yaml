@@ -8,7 +8,7 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "eac61ac8c7552376df7701f0f18ba26b3bf9d46e644f15223f42d5b6d0aec50e",
+  "x-descriptor-sha256": "5832cfc5150a0c8858a9a3937fc51283e2a18c57aaea83b6186f67e7724ac158",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {
@@ -1107,10 +1107,10 @@
                     {
                       "type": "string",
                       "contentEncoding": "base64",
-                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                      "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
                     },
                   "presentationSequence":
-                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                    { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
                 },
               "required":
                 [
@@ -1123,6 +1123,8 @@
                   "sourceKind",
                   "energyMultiplier",
                   "wearMultiplier",
+                  "configurationSha256",
+                  "presentationSequence",
                 ],
             },
         },

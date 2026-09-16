@@ -516,3 +516,97 @@ message SimulationExecutionVerified {
   // Each observation ID resolves to admitted source/robot/run/execution data.
   repeated bytes observation_event_ids = 4;
 }
+
+// Private authenticated local transport. Never exposed as model/HTTP tool input.
+// HMAC-SHA256 over domain "engram.swarm-demo/gateway.v1\0" followed by
+// canonical deterministic frame bytes with authentication_tag empty.
+message GatewayFrame {
+  string schema_version = 1; // engram.swarm-demo/gateway.v1
+  string credential_name = 2;
+  uint64 sequence = 3;
+  bytes request_id = 4;
+  bytes gateway_boot_id = 5;
+  bytes session_nonce = 6;
+  bytes authentication_tag = 7;
+  oneof payload {
+    GatewayHello hello = 10;
+    GatewayInitialize initialize = 11;
+    GatewayGrant grant = 12;
+    SkillCommand execute = 13;
+    GatewayObserve observe = 14;
+    GatewayCancel cancel = 15;
+    GatewayReconcile reconcile = 16;
+    GatewayPresentation presentation = 17;
+    GatewayShutdown shutdown = 18;
+    GatewayReply reply = 19;
+    GatewayRevoke revoke = 20;
+  }
+}
+message GatewayHello { bytes client_nonce = 1; }
+message GatewayRobotBinding {
+  bytes robot_id = 1;
+  string robot_name = 2;
+  uint64 assignment_fence = 3;
+}
+message GatewaySkillBinding {
+  SimulationSkillBinding binding = 1;
+  // Exact sorted names from the accepted task's assignment, including its
+  // task/robot/zone resources. No prefix or wildcard authorization.
+  repeated string resources = 2;
+}
+message GatewayInitialize {
+  Scope scope = 1;
+  uint64 run_epoch = 2;
+  bytes scene_sha256 = 3;
+  bytes source_profile_sha256 = 4;
+  bytes model_sha256 = 5;
+  bytes static_scene_sha256 = 6;
+  bytes static_scene_mjcf = 7;
+  uint64 coordinator_generation = 8;
+  uint64 policy_epoch = 9;
+  repeated GatewayRobotBinding robots = 10;
+  repeated GatewaySkillBinding skills = 11;
+  uint64 max_lease_duration_ns = 12;
+}
+message GatewayGrant {
+  // Exact already committed canonical command; deadline is positive and based
+  // on authenticated Hello's boot-relative clock. Gateway never rewrites it.
+  SkillCommand command = 1;
+}
+message GatewayObserve { repeated bytes robot_ids = 1; }
+message GatewayCancel { bytes execution_id = 1; }
+message GatewayReconcile { repeated bytes execution_ids = 1; }
+message GatewayRevoke {
+  repeated bytes lease_ids = 1;
+  string reason = 2; // trusted bounded reason key, no secret/debug text
+}
+message GatewayPresentation {}
+message GatewayShutdown {}
+message GatewayReply {
+  uint64 gateway_monotonic_ns = 1;
+  oneof result {
+    GatewayHelloReply hello = 2;
+    GatewayReady ready = 3;
+    SkillCommand grant = 4;
+    GatewayReports reports = 5;
+    GatewayObservations observations = 6;
+    GatewayPresentationFrame presentation = 7;
+    Error error = 8;
+    GatewayAck ack = 9;
+  }
+}
+message GatewayHelloReply {
+  bytes client_nonce = 1;
+  string adapter_id = 2;
+  bool initialized = 3;
+  bytes configuration_sha256 = 4;
+}
+message GatewayReady { bytes configuration_sha256 = 1; }
+message GatewayReports { repeated AdapterReport reports = 1; }
+message GatewayObservations { repeated RobotObservation observations = 1; }
+message GatewayPresentationFrame {
+  SimulationTime time = 1;
+  bytes scene_sha256 = 2;
+  repeated PresentationBody bodies = 3;
+}
+message GatewayAck {}
