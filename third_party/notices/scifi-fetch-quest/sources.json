@@ -1,0 +1,55 @@
+{
+  "source_repository": "https://github.com/isaac-mason/scifi-fetch-quest",
+  "source_commit": "187b94b209011b53b9a7fe8ea231b0a95f4a7956",
+  "checked_date": "2026-09-17",
+  "author_as_declared": "Isaac Mason",
+  "code_license_as_declared": "MIT",
+  "standalone_license_file_at_pin": false,
+  "bundled_asset_rights_status": "UNKNOWN",
+  "copied_upstream_code_files": [],
+  "redistributed_upstream_assets": [],
+  "candidate_port_sources": [
+    {
+      "path": "src/index.ts",
+      "sha256": "7d97ae9f16446ddb7820bfbf4276ee0613ca0126ab776fd73e6f17ff9fdd6e4d",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/index.ts",
+      "planned_adaptation": "Renderer/Spark/SplatMesh/OrbitControls setup; omit quest and body updates.",
+      "copied_in_this_slice": false
+    },
+    {
+      "path": "src/scene.ts",
+      "sha256": "61a3f5a9592c43d585712bed4c792a58fa5822f395389c376178c05b18aae6f9",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/scene.ts",
+      "planned_adaptation": "Replace source scene positions with explicit scene/view transforms.",
+      "copied_in_this_slice": false
+    },
+    {
+      "path": "src/collider-load.ts",
+      "sha256": "84583470fdae5041d3a496661b91be46c9a6bbf7a4b879b0c76ffb7f455d1fd0",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/collider-load.ts",
+      "planned_adaptation": "Render collider loading only; no whole-room physics convexification.",
+      "copied_in_this_slice": false
+    },
+    {
+      "path": "src/light-probes.ts",
+      "sha256": "e5ab4a066bd71ffab14402e189116c73f334252608682b14090cfbb0a9f53543",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/light-probes.ts",
+      "planned_adaptation": "Probe format and runtime lighting; baking remains optional.",
+      "copied_in_this_slice": false
+    },
+    {
+      "path": "src/shadows.ts",
+      "sha256": "08b8c7991318616ec8f99e321f36c7eedf0231a2bc2b145dde95526a2d4d4f45",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/shadows.ts",
+      "planned_adaptation": "Replace Crashcat query coupling with a render-only collider query.",
+      "copied_in_this_slice": false
+    },
+    {
+      "path": "src/performance.ts",
+      "sha256": "698f2f44ae05dbea054b5b867948faf3e3f0699000708a31ada95b27950913ed",
+      "source_url": "https://github.com/isaac-mason/scifi-fetch-quest/blob/187b94b209011b53b9a7fe8ea231b0a95f4a7956/src/performance.ts",
+      "planned_adaptation": "Spark LOD controls.",
+      "copied_in_this_slice": false
+    }
+  ]
+}
