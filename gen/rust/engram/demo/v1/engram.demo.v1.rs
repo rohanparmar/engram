@@ -315,6 +315,155 @@ pub struct IntentReceipt {
     #[prost(message, optional, tag="8")]
     pub error: ::core::option::Option<Error>,
 }
+/// Trusted mission owner payload in a canonical signed Event. Requesters never
+/// supply this record. Admission matches the exact event/type/version registry.
+/// Sequence allocation, Event append and derived projection share one database
+/// transaction; sequence starts at one and advances under the mission lock.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionHistoryEvent {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub coordinator_generation: u64,
+    #[prost(string, tag="5")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="6")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Mission-local committed order, never a global sequence allocation order.
+    #[prost(uint64, tag="10")]
+    pub mission_sequence: u64,
+    #[prost(oneof="mission_history_event::Operation", tags="7, 8, 9")]
+    pub operation: ::core::option::Option<mission_history_event::Operation>,
+}
+/// Nested message and enum types in `MissionHistoryEvent`.
+pub mod mission_history_event {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag="7")]
+        Created(super::MissionCreated),
+        #[prost(message, tag="8")]
+        Assigned(super::TaskAssigned),
+        #[prost(message, tag="9")]
+        SupervisorReplaced(super::SupervisorReplaced),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionCreated {
+    #[prost(bytes="vec", tag="1")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub operator_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub supervisor_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="7")]
+    pub tasks: ::prost::alloc::vec::Vec<MissionTaskDefinition>,
+    #[prost(bytes="vec", repeated, tag="8")]
+    pub robot_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    #[prost(string, tag="9")]
+    pub evidence_class: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionTaskDefinition {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub resources: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Assignment grants task/resource ownership only; it is not execution authority
+/// and establishes no physical custody, observed effect or successful Outcome.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TaskAssigned {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub previous_task_revision: u64,
+    #[prost(uint64, tag="4")]
+    pub previous_robot_revision: u64,
+    #[prost(uint64, tag="5")]
+    pub assignment_fence: u64,
+    #[prost(string, repeated, tag="6")]
+    pub resources: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SupervisorReplaced {
+    #[prost(bytes="vec", tag="1")]
+    pub supervisor_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub previous_generation: u64,
+}
+/// Presentation-only pose of an immutable, registered native model body. This
+/// channel is inaccessible to model workers and does not constitute evidence.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PresentationBody {
+    #[prost(string, tag="1")]
+    pub body_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub pose: ::core::option::Option<Pose>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PresentationEvent {
+    #[prost(uint64, tag="1")]
+    pub cursor: u64,
+    #[prost(string, tag="2")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub summary: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub subject_name: ::prost::alloc::string::String,
+}
+/// Each SSE event named "snapshot" carries one complete read-only snapshot.
+/// Resume sends another complete snapshot. Cursor is durable mission history;
+/// unchanged cursor with newer physics time is valid. Regressing cursor/time or
+/// mismatched scene/run/scope must never drive local animation or state changes.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PresentationSnapshot {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(message, optional, tag="3")]
+    pub time: ::core::option::Option<SimulationTime>,
+    #[prost(enumeration="RunMode", tag="4")]
+    pub mode: i32,
+    #[prost(bytes="vec", tag="5")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub cursor: u64,
+    #[prost(message, repeated, tag="7")]
+    pub bodies: ::prost::alloc::vec::Vec<PresentationBody>,
+    #[prost(enumeration="MissionPhase", tag="8")]
+    pub mission_phase: i32,
+    #[prost(uint32, tag="9")]
+    pub simulated_body_count: u32,
+    #[prost(uint32, tag="10")]
+    pub active_robot_count: u32,
+    #[prost(uint32, tag="11")]
+    pub parked_robot_count: u32,
+    #[prost(uint32, tag="12")]
+    pub logical_agent_count: u32,
+    #[prost(uint32, tag="13")]
+    pub active_model_calls: u32,
+    #[prost(enumeration="SourceKind", tag="14")]
+    pub source_kind: i32,
+    #[prost(double, tag="15")]
+    pub energy_multiplier: f64,
+    #[prost(double, tag="16")]
+    pub wear_multiplier: f64,
+    #[prost(message, repeated, tag="17")]
+    pub events: ::prost::alloc::vec::Vec<PresentationEvent>,
+}
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.

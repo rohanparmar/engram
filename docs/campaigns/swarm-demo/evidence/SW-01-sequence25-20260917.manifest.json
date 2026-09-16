@@ -1,0 +1,70 @@
+{
+  "schema_version": "engram.swarm-evidence/v1",
+  "classification": "DEVELOPMENT_NOT_PRODUCT_ACCEPTANCE",
+  "candidate_base": "497084fbbcad13b7ced879c358cd590bfccf3ba4",
+  "descriptor_sha256": "d19b81cae012dce6d7dae1147c29e943e446d9f1bd803fc6cdcba41f295222ff",
+  "archive": "SW-01-sequence25-20260917.tar.gz",
+  "sha256": "bc7102c93239b9b0496e7656a1b2452cc719466def2ed3c3bbe09f1cde657bf7",
+  "files": [
+    {
+      "path": "green-02.json",
+      "bytes": 120,
+      "sha256": "d1598296851230b995e8b0696038a376a4ab1c9a072f112aa0ceba98721ededd"
+    },
+    {
+      "path": "green-02.stderr",
+      "bytes": 2861,
+      "sha256": "caad6e4c246060cd090da6985d55e2965b451955baf26309b56133a3a9231f48"
+    },
+    {
+      "path": "green-02.stdout",
+      "bytes": 4804,
+      "sha256": "6ae69c961dbc9572e3885bd059bc4df28b63cd1e7663820b5b78e3d0373accb5"
+    },
+    {
+      "path": "green.json",
+      "bytes": 120,
+      "sha256": "025aff6fb66fc7740241b377882fa34d816d24da3937e5fdac0c1314db630735"
+    },
+    {
+      "path": "green.stderr",
+      "bytes": 3632,
+      "sha256": "e96fd3946b354228c8f0d428d03ce7a5ecea4b85b9a1ec483eab864e3c8153e3"
+    },
+    {
+      "path": "green.stdout",
+      "bytes": 4991,
+      "sha256": "a840635af757e8322e0bcadfcab9f157152bb09e7ed70da6d24df8829e89a5aa"
+    },
+    {
+      "path": "proto-candidate.json",
+      "bytes": 116,
+      "sha256": "fc9479ae10c69f8de1bd18596ae391cdd1eb6143acdddcbc2f16372e61b0bd34"
+    },
+    {
+      "path": "proto-candidate.stderr",
+      "bytes": 109,
+      "sha256": "1ae11e2bd0266c3d59ff90ed9b5abbd5524cc0d43ab8b0c642b9dbf4fd2402ab"
+    },
+    {
+      "path": "proto-candidate.stdout",
+      "bytes": 1799,
+      "sha256": "7174f903d46e5ef369eeb4837184fa9e75c7ab4175535b86cf25f348937445e4"
+    },
+    {
+      "path": "red.json",
+      "bytes": 229,
+      "sha256": "fe8c25c1da19a82e31aaa2c54441bd1a38dff02a70b64c614b799eebadd64a4a"
+    },
+    {
+      "path": "red.stderr",
+      "bytes": 1216,
+      "sha256": "0c527f1870f9ba26a9e2a02f57daa0c95135281d0e0d501b304530ed3221b61b"
+    },
+    {
+      "path": "red.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

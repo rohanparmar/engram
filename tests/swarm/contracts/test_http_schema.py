@@ -27,6 +27,8 @@ class HttpSchemaTests(unittest.TestCase):
             "receipt": "IntentReceipt",
             "command": "SkillCommand",
             "observation": "RobotObservation",
+            "history": "MissionHistoryEvent",
+            "presentation": "PresentationSnapshot",
         }
         for case in fixture["cases"]:
             name = message_names[case["kind"]]
