@@ -247,7 +247,12 @@ actors and HUMAN assertions are synthetic test inputs; this is not phone capture
 or a user teaching. The source uncertainty remains the original unbounded
 `18446744073709551615` nanoseconds, never zero. No empirical clock/frame/quality
 or model reports were supplied. LOOP-B qualified physical observations and the
-Homewalk-owned producer-to-memory acceptance runner remain open. Inspector
+Homewalk-owned producer-to-memory acceptance runner remain open. Engram's positive
+native/model qualification and qualified-observation read composition also still
+require implementation for this source. The evaluator unconditionally emits
+`NativeQualificationUnavailable` and `ModelQualificationUnavailable`; supplying
+reports alone will not enable LOOP-B. This bounded teaching delivery does not
+close that implementation work. Inspector
 identity-reader/v1 serves its legacy verified-import identity/teaching path and
 retains a separate 64 MiB source limit. It does not compose personal source-import
 memory; the bounded journey uses Hub public memory/evidence APIs and the SDK.
