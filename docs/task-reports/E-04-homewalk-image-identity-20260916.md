@@ -60,7 +60,20 @@ corrupt and unavailable original evidence, closed v10 startup and legacy v9
 route absence. A missing native document correctly returns typed retryable 503;
 corrupt bytes return 403. Receipt 27 failed because the test expected 403 for a
 missing file; receipt 29 passes the corrected expectation without a runtime change.
-Post-lock grant-expiry checks are in progress.
+The clean signed `ecf49669ee3d424cecdfdddca1539436c76446d2` checkpoint passed
+both post-append grant-expiry cases (IMPORT and the original HUMAN REVIEW).
+Each grant was observed valid when the final database append began, then
+expired during an instrumented delay in the disposable test database. HTTP
+returned 403, no identity was readable and the complete durable table inventory
+was unchanged. Production deadlines were not altered. Receipt 37 took 145.839
+seconds; the test itself took 90.38 seconds. Earlier probes 31/34/35 failed to
+reach the intended barrier before their short grant expired during source
+verification; their failures remain retained and are not post-append evidence.
+
+Clean checkpoint formatting passed (receipt 39, 4.402 seconds). Root lint
+receipt 40 failed because build metadata still advertised schema 45 after
+migration 0046. The canonical metadata and its Rust/Python version assertions
+are updated to 46; the narrow static version check passes (receipt 41).
 Root `just lint`, `just test`, independent Standards/Spec reviews and final
 clean-source validation are pending. Actions remains disabled by user request.
 All completed test containers and volumes are removed by ownership-scoped

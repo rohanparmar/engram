@@ -326,7 +326,7 @@
     },
     {
       "path": "config/version-metadata.toml",
-      "sha256": "411bec03ea65a40644aa61e8ce23fd75273bae99cbffd69af1580ba59c917c23"
+      "sha256": "2652eaf62e631982efff7bb23224e06b37b0aad699d7419949a364883abdf54e"
     },
     {
       "path": "crates/engram-core/Cargo.toml",
@@ -618,7 +618,7 @@
     },
     {
       "path": "crates/engram-version/src/lib.rs",
-      "sha256": "ce26d83d4cb0291c0a05f5048c0ebb9e8b916da9f6e0ef1e6f929026850fab57"
+      "sha256": "79a604fcb4beb92d8528a5bb28d49a2deb51acd3dacb0a3ea771f3cae087bd65"
     },
     {
       "path": "db/migrations/0036_homewalk_current_consent.sql",
@@ -2926,7 +2926,7 @@
     },
     {
       "path": "tests/version_contracts.py",
-      "sha256": "c2f1f2ad13e19a4e614d6b73c0be0a51bfdfc3ec9097e2d41950cc95e540a3af"
+      "sha256": "e02956b24b8373ed405e1f82ee4ea2af1031e8e5e4fb464929565057b9169ab4"
     },
     {
       "path": "ui/inspector/app/entities/index.html",
