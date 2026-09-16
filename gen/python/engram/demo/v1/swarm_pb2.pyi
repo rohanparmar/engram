@@ -1,5 +1,8 @@
+import datetime
+
 from engram.v1 import authorization_pb2 as _authorization_pb2
 from engram.v1 import skill_ir_pb2 as _skill_ir_pb2
+from google.protobuf import timestamp_pb2 as _timestamp_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -433,7 +436,7 @@ class RobotObservation(_message.Message):
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ...) -> None: ...
 
 class AdapterReport(_message.Message):
-    __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error")
+    __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error", "produced_at", "produced_monotonic_ns")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
     GATEWAY_BOOT_ID_FIELD_NUMBER: _ClassVar[int]
@@ -443,6 +446,8 @@ class AdapterReport(_message.Message):
     OBSERVATION_IDS_FIELD_NUMBER: _ClassVar[int]
     EFFECT_CHECKPOINT_SHA256_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
+    PRODUCED_AT_FIELD_NUMBER: _ClassVar[int]
+    PRODUCED_MONOTONIC_NS_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     execution_id: bytes
     gateway_boot_id: bytes
@@ -452,7 +457,9 @@ class AdapterReport(_message.Message):
     observation_ids: _containers.RepeatedScalarFieldContainer[bytes]
     effect_checkpoint_sha256: bytes
     error: Error
-    def __init__(self, schema_version: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., report_cursor: _Optional[int] = ..., phase: _Optional[_Union[AdapterPhase, str]] = ..., observation_ids: _Optional[_Iterable[bytes]] = ..., effect_checkpoint_sha256: _Optional[bytes] = ..., error: _Optional[_Union[Error, _Mapping]] = ...) -> None: ...
+    produced_at: _timestamp_pb2.Timestamp
+    produced_monotonic_ns: int
+    def __init__(self, schema_version: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., report_cursor: _Optional[int] = ..., phase: _Optional[_Union[AdapterPhase, str]] = ..., observation_ids: _Optional[_Iterable[bytes]] = ..., effect_checkpoint_sha256: _Optional[bytes] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., produced_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., produced_monotonic_ns: _Optional[int] = ...) -> None: ...
 
 class VerificationResult(_message.Message):
     __slots__ = ("verification_id", "execution_id", "verdict", "predicate", "verifier_profile_sha256", "observation_ids", "evidence_sha256", "task_revision")
