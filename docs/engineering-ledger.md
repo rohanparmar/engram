@@ -18078,3 +18078,7 @@ checking that the root is not a symlink. Source links and protected bytes remain
 strictly checked. Added regressions cover valid installed links, adjacent source
 links and redirected install roots; red reproduced, then all nine tests passed.
 No external checkout or protected source was accessed or changed.
+
+### 2026-09-17 — Swarm migration version metadata correction
+
+The clean faeb9534 integration passed the native component suites, mission PostgreSQL suite, and exact `just fmt`. Exact `just lint` exposed stale database metadata (46 versus canonical migration 0047). Updated the declared schema version and runtime CLI expectation to 47; migration bytes and existing protocol release metadata remain unchanged. The failed attempt is retained in `.cache/swarm-evidence/root-faeb9534-recovery/10-root-lint.*`. Full fixed-revision lint/test and campaign acceptance remain pending.

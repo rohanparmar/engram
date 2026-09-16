@@ -242,7 +242,7 @@ class RuntimeVersionContracts(unittest.TestCase):
         self.assertEqual(document["build_timestamp"], "2026-08-05T10:30:00Z")
         self.assertEqual(document["build_timestamp_unix_seconds"], 1_785_925_800)
         self.assertEqual(document["emp"]["stability"], "DRAFT_NOT_RELEASED")
-        self.assertEqual(document["database_schema_version"], 46)
+        self.assertEqual(document["database_schema_version"], 47)
         self.assertEqual(document["model_versions"], [])
         self.assertEqual(document["policy_versions"], [])
 
