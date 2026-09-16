@@ -18058,3 +18058,14 @@ records fail closed and never restart the allowance. All seven budget checks
 passed after correction. Review, red/green logs and reproduction are preserved
 in the SW-11 refund evidence archive. Spec review still records the unimplemented
 production driver and LIVE qualification; no provider request was made.
+
+## 2026-09-17 — Integrate frozen swarm components for G1
+
+Integrated reviewed typed contracts, native base physics, the original GPU-checked
+Gaussian worksite/viewer, durable mission assignments and the corrected LIVE time
+accounting primitive. Retained the mission fixed-commit PostgreSQL process/replay
+receipts and canonical migration/security red/green logs. Contracts at b9790dee
+passed exact root fmt (5.183s) and lint (146.307s), clean before and after; both
+independent review axes found no new defect in that bounded addition. Combined
+root checks remain pending. No LIVE provider call, full action loop or acceptance
+rehearsal has run; task and acceptance status remain explicitly incomplete.
