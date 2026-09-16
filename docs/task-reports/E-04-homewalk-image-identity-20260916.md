@@ -74,6 +74,11 @@ Clean checkpoint formatting passed (receipt 39, 4.402 seconds). Root lint
 receipt 40 failed because build metadata still advertised schema 45 after
 migration 0046. The canonical metadata and its Rust/Python version assertions
 are updated to 46; the narrow static version check passes (receipt 41).
+Root lint receipt 44 then exposed that its package test used bare mise Python
+without the declared `jsonschema` dependency. The lint entry now selects the
+locked conformance/docs uv environment, matching the root test entry. All three
+offline package/sdist/isolated-install checks pass through that entry (receipt
+46, 4.213 seconds); no dependency or product behavior changed.
 Root `just lint`, `just test`, independent Standards/Spec reviews and final
 clean-source validation are pending. Actions remains disabled by user request.
 All completed test containers and volumes are removed by ownership-scoped
