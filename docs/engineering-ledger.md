@@ -18067,3 +18067,11 @@ The gateway now captures original host UTC and Hello boot-relative monotonic obs
 ## 2026-09-17 — Correct immutable Procedure reuse and bounded artifact opening
 
 Independent Spec review reproduced a shared Procedure/version causing profile admission to collide with the canonical key. The owner now reuses only an exactly equivalent supported version in scope and preserves its original source; changed content rolls back. Independent Standards review reproduced a same-owner CAS FIFO blocking before type validation; nonblocking open now yields AdmissionDenied, proved through an owned child with a three-second deadline. All 12 PostgreSQL/native owner tests pass (4.35 seconds), scoped Rust formatting and Hub all-target Clippy pass, and red/green receipts are retained in execution qualification. The separate P1 current-Cedar-policy correction and human approval assessment remain open; no new operative policy activation, root gate or G1 claim is made. Migration 0048 remains unchanged.
+
+### 2026-09-17 — Merge the reviewed first swarm checkpoint
+
+PR #252 merged at `e4c53310a19cef9275d8dad0fb0807226c265f44`; GitHub and local main agree, and the merge tree exactly equals reviewed `62e38abb`. Exact formatting and lint passed. The full test remained running when the operator explicitly instructed, “Just merge anyway, and we can reconcile if the cases failed.” That instruction changes the timing of this merge only; the background run continues and its terminal result remains to be reconciled. The merge receipt retains the instruction, exact parents/tree, and pending check state. Runtime/Cedar/G1 and full campaign acceptance are not included in this foundation merge.
+
+### 2026-09-17 — Pin the actual Cedar evaluator dependency
+
+The later execution review found a hardcoded policy Allow. Added exact Cedar 4.12.0 without extension/experimental features, preserving all existing package identities and checksums and synchronizing both Cargo locks. Managed explicit setup, locked offline metadata and the existing lockfile check passed; receipts are archived. This checkpoint supplies packages only: the evaluator correction, exact bundle approval, operative activation and combined runtime acceptance remain pending. No model call or LIVE time was consumed.
