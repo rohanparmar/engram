@@ -297,6 +297,11 @@ def vectors():
         },
         "reportEventId": identifier(53),
     }
+    report_with_clock = {
+        **reported["report"],
+        "producedAt": "2026-09-16T22:20:00.123456789Z",
+        "producedMonotonicNs": "9007199254740993",
+    }
     verified = {
         "verification": {
             "verificationId": identifier(54),
@@ -377,6 +382,16 @@ def vectors():
                     },
                 },
             ),
+            (
+                "report-clock",
+                {
+                    **session,
+                    "reply": {
+                        "gatewayMonotonicNs": "9007199254740994",
+                        "reports": {"reports": [report_with_clock]},
+                    },
+                },
+            ),
         ]
     )
     gateway_vectors = []
@@ -395,6 +410,16 @@ def vectors():
     return (
         initial
         + [
+            (
+                "execution-report-clock",
+                "execution",
+                wire.MissionExecutionEvent,
+                {
+                    **execution,
+                    "idempotencyKey": "execution-report-clock",
+                    "reported": {**reported, "report": report_with_clock},
+                },
+            ),
             ("mission-created", "history", wire.MissionHistoryEvent, created),
             ("task-assigned", "history", wire.MissionHistoryEvent, assigned),
             ("supervisor-replaced", "history", wire.MissionHistoryEvent, replaced),

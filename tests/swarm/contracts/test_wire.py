@@ -73,6 +73,26 @@ class SwarmWireContractTests(unittest.TestCase):
         self.assertNotIn("SkillCommand", reachable)
         self.assertNotIn("RobotObservation", reachable)
         self.assertNotIn("VerificationResult", reachable)
+        self.assertNotIn("AdapterReport", reachable)
+
+    def test_report_retains_producer_clock_observations_separately_from_simulation_ticks(self):
+        from engram.demo.v1 import swarm_pb2
+
+        fields = swarm_pb2.AdapterReport.DESCRIPTOR.fields_by_name
+        self.assertEqual(fields["produced_at"].number, 10)
+        self.assertEqual(fields["produced_at"].message_type.full_name, "google.protobuf.Timestamp")
+        self.assertEqual(fields["produced_monotonic_ns"].number, 11)
+        self.assertEqual(
+            fields["produced_monotonic_ns"].type, fields["produced_monotonic_ns"].TYPE_UINT64
+        )
+        report = swarm_pb2.AdapterReport()
+        self.assertFalse(report.HasField("produced_at"))
+        report.produced_at.seconds = 1_789_592_400
+        report.produced_at.nanos = 123_456_789
+        report.produced_monotonic_ns = 9_007_199_254_740_993
+        recovered = swarm_pb2.AdapterReport.FromString(report.SerializeToString(deterministic=True))
+        self.assertEqual(recovered.produced_at.nanos, 123_456_789)
+        self.assertEqual(recovered.produced_monotonic_ns, 9_007_199_254_740_993)
 
 
 if __name__ == "__main__":

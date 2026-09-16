@@ -151,6 +151,45 @@
       "sha256": "00f480f7717e1442a75c401254c35e2f9cade47e56bb0828d6e05e0ce003f609"
     },
     {
+      "name": "execution-report-clock",
+      "kind": "execution",
+      "json": {
+        "schemaVersion": "swarm-mission-execution-v1",
+        "scope": {
+          "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+          "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+          "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+          "runId": "AZAAAAAAcACAAAAAAAAADA==",
+          "purpose": "swarm-demo"
+        },
+        "actorId": "AZAAAAAAcACAAAAAAAAACg==",
+        "coordinatorGeneration": "1",
+        "requestSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+        "missionSequence": "9007199254740993",
+        "idempotencyKey": "execution-report-clock",
+        "reported": {
+          "report": {
+            "schemaVersion": "engram.swarm-demo/adapter-report.v1",
+            "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+            "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+            "time": {
+              "runId": "AZAAAAAAcACAAAAAAAAADA==",
+              "epoch": "1",
+              "tick": "14999",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "reportCursor": "9007199254740993",
+            "phase": "ADAPTER_PHASE_UNKNOWN",
+            "producedAt": "2026-09-16T22:20:00.123456789Z",
+            "producedMonotonicNs": "9007199254740993"
+          },
+          "reportEventId": "AZAAAAAAcACAAAAAAAAANQ=="
+        }
+      },
+      "sha256": "ebe9e4490b3d7ac5a963984bd8b2f21a4708ec6f2d45cee9ee1af3cc5e34d818"
+    },
+    {
       "name": "mission-created",
       "kind": "history",
       "json": {
@@ -846,6 +885,43 @@
         "authenticationTag": "J8rj86GIvRF/Grv/ecWf2xHKLxHN9cyX5V5R6eaOesg="
       },
       "sha256": "30d1476cf6059476ab65da1c2c9ce4aa6f0ad48e96d9162cd3bdfc64d0624a51"
+    },
+    {
+      "name": "gateway-report-clock",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "reply": {
+          "gatewayMonotonicNs": "9007199254740994",
+          "reports": {
+            "reports": [
+              {
+                "schemaVersion": "engram.swarm-demo/adapter-report.v1",
+                "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+                "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+                "time": {
+                  "runId": "AZAAAAAAcACAAAAAAAAADA==",
+                  "epoch": "1",
+                  "tick": "14999",
+                  "dtNumerator": 1,
+                  "dtDenominator": 500
+                },
+                "reportCursor": "9007199254740993",
+                "phase": "ADAPTER_PHASE_UNKNOWN",
+                "producedAt": "2026-09-16T22:20:00.123456789Z",
+                "producedMonotonicNs": "9007199254740993"
+              }
+            ]
+          }
+        },
+        "authenticationTag": "vTh4o8wFOYUkSLqLaJ/ADTL5tkNwQ8iRwY+62582r6I="
+      },
+      "sha256": "481f581af7a55371a0579c1c775b3bf6db0c63c85bf6a2fc8859560bc137977d"
     }
   ]
 }

@@ -34,6 +34,7 @@
 #include "google/protobuf/unknown_field_set.h"
 #include "engram/v1/authorization.pb.h"
 #include "engram/v1/skill_ir.pb.h"
+#include "google/protobuf/timestamp.pb.h"
 // @@protoc_insertion_point(includes)
 
 // Must be included last.
@@ -9922,7 +9923,9 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AdapterReport final : public ::goog
     kEffectCheckpointSha256FieldNumber = 8,
     kTimeFieldNumber = 4,
     kErrorFieldNumber = 9,
+    kProducedAtFieldNumber = 10,
     kReportCursorFieldNumber = 5,
+    kProducedMonotonicNsFieldNumber = 11,
     kPhaseFieldNumber = 6,
   };
   // repeated bytes observation_ids = 7 [json_name = "observationIds"];
@@ -10044,6 +10047,22 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AdapterReport final : public ::goog
   ::engram::demo::v1::Error* PROTOBUF_NONNULL _internal_mutable_error();
 
   public:
+  // .google.protobuf.Timestamp produced_at = 10 [json_name = "producedAt"];
+  [[nodiscard]] bool has_produced_at()
+      const;
+  void clear_produced_at() ;
+  [[nodiscard]] const ::google::protobuf::Timestamp& produced_at() const;
+  [[nodiscard]] ::google::protobuf::Timestamp* PROTOBUF_NULLABLE release_produced_at();
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL mutable_produced_at();
+  void set_allocated_produced_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_produced_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value);
+  ::google::protobuf::Timestamp* PROTOBUF_NULLABLE unsafe_arena_release_produced_at();
+
+  private:
+  const ::google::protobuf::Timestamp& _internal_produced_at() const;
+  ::google::protobuf::Timestamp* PROTOBUF_NONNULL _internal_mutable_produced_at();
+
+  public:
   // uint64 report_cursor = 5 [json_name = "reportCursor"];
   void clear_report_cursor() ;
   [[nodiscard]] ::uint64_t report_cursor() const;
@@ -10052,6 +10071,16 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AdapterReport final : public ::goog
   private:
   ::uint64_t _internal_report_cursor() const;
   void _internal_set_report_cursor(::uint64_t value);
+
+  public:
+  // uint64 produced_monotonic_ns = 11 [json_name = "producedMonotonicNs"];
+  void clear_produced_monotonic_ns() ;
+  [[nodiscard]] ::uint64_t produced_monotonic_ns() const;
+  void set_produced_monotonic_ns(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_produced_monotonic_ns() const;
+  void _internal_set_produced_monotonic_ns(::uint64_t value);
 
   public:
   // .engram.demo.v1.AdapterPhase phase = 6 [json_name = "phase"];
@@ -10068,8 +10097,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AdapterReport final : public ::goog
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<4, 9,
-                          2, 59,
+      ::google::protobuf::internal::TcParseTable<4, 11,
+                          3, 59,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
       const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
@@ -10104,7 +10133,9 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED AdapterReport final : public ::goog
     ::google::protobuf::internal::ArenaStringPtr effect_checkpoint_sha256_;
     ::engram::demo::v1::SimulationTime* PROTOBUF_NULLABLE time_;
     ::engram::demo::v1::Error* PROTOBUF_NULLABLE error_;
+    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE produced_at_;
     ::uint64_t report_cursor_;
+    ::uint64_t produced_monotonic_ns_;
     int phase_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -21864,7 +21895,7 @@ inline void AdapterReport::set_allocated_time(::engram::demo::v1::SimulationTime
 inline void AdapterReport::clear_report_cursor() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.report_cursor_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline ::uint64_t AdapterReport::report_cursor() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.AdapterReport.report_cursor)
@@ -21872,7 +21903,7 @@ inline ::uint64_t AdapterReport::report_cursor() const {
 }
 inline void AdapterReport::set_report_cursor(::uint64_t value) {
   _internal_set_report_cursor(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.AdapterReport.report_cursor)
 }
 inline ::uint64_t AdapterReport::_internal_report_cursor() const {
@@ -21888,7 +21919,7 @@ inline void AdapterReport::_internal_set_report_cursor(::uint64_t value) {
 inline void AdapterReport::clear_phase() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.phase_ = 0;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
 }
 inline ::engram::demo::v1::AdapterPhase AdapterReport::phase() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.AdapterReport.phase)
@@ -21896,7 +21927,7 @@ inline ::engram::demo::v1::AdapterPhase AdapterReport::phase() const {
 }
 inline void AdapterReport::set_phase(::engram::demo::v1::AdapterPhase value) {
   _internal_set_phase(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.AdapterReport.phase)
 }
 inline ::engram::demo::v1::AdapterPhase AdapterReport::_internal_phase() const {
@@ -22140,6 +22171,123 @@ inline void AdapterReport::set_allocated_error(::engram::demo::v1::Error* PROTOB
 
   _impl_.error_ = reinterpret_cast<::engram::demo::v1::Error*>(value);
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.AdapterReport.error)
+}
+
+// .google.protobuf.Timestamp produced_at = 10 [json_name = "producedAt"];
+inline bool AdapterReport::has_produced_at() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000080U);
+  PROTOBUF_ASSUME(!value || _impl_.produced_at_ != nullptr);
+  return value;
+}
+inline const ::google::protobuf::Timestamp& AdapterReport::_internal_produced_at() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::google::protobuf::Timestamp* p = _impl_.produced_at_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::google::protobuf::Timestamp>(&::google::protobuf::Timestamp_globals_);
+}
+inline const ::google::protobuf::Timestamp& AdapterReport::produced_at() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.AdapterReport.produced_at)
+  return _internal_produced_at();
+}
+inline void AdapterReport::unsafe_arena_set_allocated_produced_at(
+    ::google::protobuf::Timestamp* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.produced_at_);
+  }
+  _impl_.produced_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.AdapterReport.produced_at)
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NULLABLE AdapterReport::release_produced_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::google::protobuf::Timestamp* released = _impl_.produced_at_;
+  _impl_.produced_at_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NULLABLE AdapterReport::unsafe_arena_release_produced_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.AdapterReport.produced_at)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::google::protobuf::Timestamp* temp = _impl_.produced_at_;
+  _impl_.produced_at_ = nullptr;
+  return temp;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NONNULL AdapterReport::_internal_mutable_produced_at() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.produced_at_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::google::protobuf::Timestamp>(GetArena());
+    _impl_.produced_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(p);
+  }
+  return _impl_.produced_at_;
+}
+inline ::google::protobuf::Timestamp* PROTOBUF_NONNULL AdapterReport::mutable_produced_at()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  ::google::protobuf::Timestamp* _msg = _internal_mutable_produced_at();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.AdapterReport.produced_at)
+  return _msg;
+}
+inline void AdapterReport::set_allocated_produced_at(::google::protobuf::Timestamp* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.produced_at_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+  }
+
+  _impl_.produced_at_ = reinterpret_cast<::google::protobuf::Timestamp*>(value);
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.AdapterReport.produced_at)
+}
+
+// uint64 produced_monotonic_ns = 11 [json_name = "producedMonotonicNs"];
+inline void AdapterReport::clear_produced_monotonic_ns() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.produced_monotonic_ns_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+}
+inline ::uint64_t AdapterReport::produced_monotonic_ns() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.AdapterReport.produced_monotonic_ns)
+  return _internal_produced_monotonic_ns();
+}
+inline void AdapterReport::set_produced_monotonic_ns(::uint64_t value) {
+  _internal_set_produced_monotonic_ns(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.AdapterReport.produced_monotonic_ns)
+}
+inline ::uint64_t AdapterReport::_internal_produced_monotonic_ns() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.produced_monotonic_ns_;
+}
+inline void AdapterReport::_internal_set_produced_monotonic_ns(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.produced_monotonic_ns_ = value;
 }
 
 // -------------------------------------------------------------------
