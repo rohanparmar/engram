@@ -1,0 +1,16 @@
+{
+  "profile": "engram.swarm-mission-history/initial-v1",
+  "status": "draft-local-simulated-only",
+  "schema_version": "swarm-mission-history-v1",
+  "validator": "services/hub/src/mission/wire.rs::validate_payload",
+  "canonical_wire": "known-fields-only-prost-exact-reencoding",
+  "envelope_max_bytes": 1048576,
+  "maximum_tasks": 128,
+  "maximum_robots": 128,
+  "maximum_resources": 1024,
+  "maximum_assignment_resources": 64,
+  "replay_page_events": 64,
+  "admission_limits": "caller-depth-and-collection-limits",
+  "ordered_history": "mission-row-lock-contiguous-sequence",
+  "authority": "source-admitted-history-is-not-physical-permission"
+}
