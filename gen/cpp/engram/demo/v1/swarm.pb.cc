@@ -105,6 +105,44 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::SimulationExecutionVerified
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayFrame
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayHello
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayRobotBinding
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewaySkillBinding
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayInitialize
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayGrant
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayObserve
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayCancel
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayReconcile
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayRevoke
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayPresentation
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayShutdown
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayReply
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayHelloReply
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayReady
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayReports
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayObservations
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayPresentationFrame
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayAck
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
 };
 }  // namespace
 #endif
@@ -2691,6 +2729,1588 @@ const ::_pbi::ClassData* Lease_get_class_data() {
   return Lease_globals_.GetClassData();
 #else
   return Lease_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayShutdown::_Internal {
+ public:
+};
+
+constexpr GatewayShutdown::ParseTableT_ GatewayShutdown::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayShutdown,
+                            _impl_._cached_size_),  // no hasbits
+      0, // no _extensions_
+      0, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967295,  // skipmap
+      offsetof(ParseTableT_, field_names),  // no field_entries
+      0,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayShutdown>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, // no field_entries, or aux_entries
+    {{
+    }},
+  };
+}
+
+template <typename>
+constexpr GatewayShutdown::GatewayShutdown(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::internal::ZeroFieldsBase(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      ) {
+}
+inline void* PROTOBUF_NONNULL GatewayShutdown::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayShutdown(arena);
+}
+constexpr auto GatewayShutdown::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GatewayShutdown), alignof(GatewayShutdown));
+}
+constexpr auto GatewayShutdown::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayShutdown::MergeImpl,
+          ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<GatewayShutdown>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayShutdown::SharedDtor,
+          ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<GatewayShutdown>(), &GatewayShutdown::ByteSizeLong,
+              &GatewayShutdown::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayShutdown, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[49],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayShutdownGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayShutdownGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayShutdown_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayShutdown::InternalGenerateClassData_(
+            _default, &GatewayShutdown_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayShutdown>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayShutdownGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayShutdown _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayShutdown>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayShutdownGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayShutdownGlobalsTypeInternal GatewayShutdown_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayShutdown_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayShutdown_globals_.GetClassData();
+#else
+  return GatewayShutdown_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayRobotBinding::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayRobotBinding>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_._has_bits_);
+};
+
+constexpr GatewayRobotBinding::ParseTableT_ GatewayRobotBinding::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_._has_bits_),
+      0, // no _extensions_
+      3, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967288,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      3,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayRobotBinding>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // bytes robot_id = 1 [json_name = "robotId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.robot_id_)}},
+      // string robot_name = 2 [json_name = "robotName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.robot_name_)}},
+      // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayRobotBinding, _impl_.assignment_fence_), 2>(),
+       {24, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.assignment_fence_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes robot_id = 1 [json_name = "robotId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.robot_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // string robot_name = 2 [json_name = "robotName"];
+      {PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.robot_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+      {PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_.assignment_fence_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+    }},
+    // no aux_entries
+    {{
+      "\42\0\12\0\0\0\0\0"
+      "engram.demo.v1.GatewayRobotBinding"
+      "robot_name"
+    }},
+  };
+}
+
+
+inline constexpr GatewayRobotBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        robot_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        assignment_fence_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr GatewayRobotBinding::GatewayRobotBinding(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayRobotBinding::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayRobotBinding(arena);
+}
+constexpr auto GatewayRobotBinding::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayRobotBinding), alignof(GatewayRobotBinding));
+}
+constexpr auto GatewayRobotBinding::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayRobotBinding::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayRobotBinding>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayRobotBinding::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayRobotBinding>(), &GatewayRobotBinding::ByteSizeLong,
+              &GatewayRobotBinding::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayRobotBinding, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[40],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayRobotBindingGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayRobotBindingGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayRobotBinding_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayRobotBinding::InternalGenerateClassData_(
+            _default, &GatewayRobotBinding_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayRobotBinding>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayRobotBindingGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayRobotBinding _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayRobotBinding>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayRobotBindingGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayRobotBindingGlobalsTypeInternal GatewayRobotBinding_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayRobotBinding_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayRobotBinding_globals_.GetClassData();
+#else
+  return GatewayRobotBinding_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayRevoke::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayRevoke>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_._has_bits_);
+};
+
+constexpr GatewayRevoke::ParseTableT_ GatewayRevoke::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_._has_bits_),
+      0, // no _extensions_
+      2, 8,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967292,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      2,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayRevoke>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // string reason = 2 [json_name = "reason"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_.reason_)}},
+      // repeated bytes lease_ids = 1 [json_name = "leaseIds"];
+      {::_pbi::TcParser::FastBR1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_.lease_ids_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // repeated bytes lease_ids = 1 [json_name = "leaseIds"];
+      {PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_.lease_ids_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
+      // string reason = 2 [json_name = "reason"];
+      {PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_.reason_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+      "\34\0\6\0\0\0\0\0"
+      "engram.demo.v1.GatewayRevoke"
+      "reason"
+    }},
+  };
+}
+
+
+inline constexpr GatewayRevoke::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        lease_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayRevoke,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_.lease_ids_)>()
+         }
+        ,
+        reason_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr GatewayRevoke::GatewayRevoke(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayRevoke::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayRevoke(arena);
+}
+constexpr auto GatewayRevoke::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayRevoke), alignof(GatewayRevoke));
+}
+constexpr auto GatewayRevoke::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayRevoke::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayRevoke>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayRevoke::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayRevoke>(), &GatewayRevoke::ByteSizeLong,
+              &GatewayRevoke::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayRevoke, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[47],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayRevokeGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayRevokeGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayRevoke_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayRevoke::InternalGenerateClassData_(
+            _default, &GatewayRevoke_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayRevoke>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayRevokeGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayRevoke _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayRevoke>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayRevokeGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayRevokeGlobalsTypeInternal GatewayRevoke_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayRevoke_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayRevoke_globals_.GetClassData();
+#else
+  return GatewayRevoke_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayReconcile::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayReconcile>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayReconcile, _impl_._has_bits_);
+};
+
+constexpr GatewayReconcile::ParseTableT_ GatewayReconcile::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayReconcile, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReconcile>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // repeated bytes execution_ids = 1 [json_name = "executionIds"];
+      {::_pbi::TcParser::FastBR1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayReconcile, _impl_.execution_ids_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // repeated bytes execution_ids = 1 [json_name = "executionIds"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReconcile, _impl_.execution_ids_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayReconcile::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        execution_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayReconcile,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReconcile, _impl_.execution_ids_)>()
+         }
+     {}
+
+template <typename>
+constexpr GatewayReconcile::GatewayReconcile(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayReconcile::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayReconcile(arena);
+}
+constexpr auto GatewayReconcile::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayReconcile), alignof(GatewayReconcile));
+}
+constexpr auto GatewayReconcile::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayReconcile::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayReconcile>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayReconcile::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayReconcile>(), &GatewayReconcile::ByteSizeLong,
+              &GatewayReconcile::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayReconcile, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[46],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayReconcileGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayReconcileGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayReconcile_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayReconcile::InternalGenerateClassData_(
+            _default, &GatewayReconcile_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayReconcile>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayReconcileGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayReconcile _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayReconcile>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayReconcileGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayReconcileGlobalsTypeInternal GatewayReconcile_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayReconcile_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayReconcile_globals_.GetClassData();
+#else
+  return GatewayReconcile_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayReady::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayReady>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayReady, _impl_._has_bits_);
+};
+
+constexpr GatewayReady::ParseTableT_ GatewayReady::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayReady, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReady>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bytes configuration_sha256 = 1 [json_name = "configurationSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayReady, _impl_.configuration_sha256_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes configuration_sha256 = 1 [json_name = "configurationSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReady, _impl_.configuration_sha256_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayReady::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        configuration_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr GatewayReady::GatewayReady(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayReady::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayReady(arena);
+}
+constexpr auto GatewayReady::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayReady), alignof(GatewayReady));
+}
+constexpr auto GatewayReady::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayReady::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayReady>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayReady::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayReady>(), &GatewayReady::ByteSizeLong,
+              &GatewayReady::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayReady, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[52],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayReadyGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayReadyGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayReady_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayReady::InternalGenerateClassData_(
+            _default, &GatewayReady_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayReady>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayReadyGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayReady _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayReady>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayReadyGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayReadyGlobalsTypeInternal GatewayReady_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayReady_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayReady_globals_.GetClassData();
+#else
+  return GatewayReady_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayPresentation::_Internal {
+ public:
+};
+
+constexpr GatewayPresentation::ParseTableT_ GatewayPresentation::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayPresentation,
+                            _impl_._cached_size_),  // no hasbits
+      0, // no _extensions_
+      0, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967295,  // skipmap
+      offsetof(ParseTableT_, field_names),  // no field_entries
+      0,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayPresentation>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, // no field_entries, or aux_entries
+    {{
+    }},
+  };
+}
+
+template <typename>
+constexpr GatewayPresentation::GatewayPresentation(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::internal::ZeroFieldsBase(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      ) {
+}
+inline void* PROTOBUF_NONNULL GatewayPresentation::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayPresentation(arena);
+}
+constexpr auto GatewayPresentation::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GatewayPresentation), alignof(GatewayPresentation));
+}
+constexpr auto GatewayPresentation::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayPresentation::MergeImpl,
+          ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<GatewayPresentation>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayPresentation::SharedDtor,
+          ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<GatewayPresentation>(), &GatewayPresentation::ByteSizeLong,
+              &GatewayPresentation::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayPresentation, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[48],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayPresentationGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayPresentationGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayPresentation_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayPresentation::InternalGenerateClassData_(
+            _default, &GatewayPresentation_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayPresentation>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayPresentationGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayPresentation _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayPresentation>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayPresentationGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayPresentationGlobalsTypeInternal GatewayPresentation_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayPresentation_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayPresentation_globals_.GetClassData();
+#else
+  return GatewayPresentation_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayObserve::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayObserve>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayObserve, _impl_._has_bits_);
+};
+
+constexpr GatewayObserve::ParseTableT_ GatewayObserve::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayObserve, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayObserve>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // repeated bytes robot_ids = 1 [json_name = "robotIds"];
+      {::_pbi::TcParser::FastBR1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayObserve, _impl_.robot_ids_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // repeated bytes robot_ids = 1 [json_name = "robotIds"];
+      {PROTOBUF_FIELD_OFFSET(GatewayObserve, _impl_.robot_ids_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayObserve::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        robot_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayObserve,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObserve, _impl_.robot_ids_)>()
+         }
+     {}
+
+template <typename>
+constexpr GatewayObserve::GatewayObserve(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayObserve::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayObserve(arena);
+}
+constexpr auto GatewayObserve::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayObserve), alignof(GatewayObserve));
+}
+constexpr auto GatewayObserve::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayObserve::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayObserve>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayObserve::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayObserve>(), &GatewayObserve::ByteSizeLong,
+              &GatewayObserve::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayObserve, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[44],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayObserveGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayObserveGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayObserve_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayObserve::InternalGenerateClassData_(
+            _default, &GatewayObserve_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayObserve>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayObserveGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayObserve _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayObserve>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayObserveGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayObserveGlobalsTypeInternal GatewayObserve_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayObserve_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayObserve_globals_.GetClassData();
+#else
+  return GatewayObserve_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayHelloReply::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayHelloReply>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_._has_bits_);
+};
+
+constexpr GatewayHelloReply::ParseTableT_ GatewayHelloReply::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_._has_bits_),
+      0, // no _extensions_
+      4, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967280,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      4,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayHelloReply>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.configuration_sha256_)}},
+      // bytes client_nonce = 1 [json_name = "clientNonce"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.client_nonce_)}},
+      // string adapter_id = 2 [json_name = "adapterId"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.adapter_id_)}},
+      // bool initialized = 3 [json_name = "initialized"];
+      {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(GatewayHelloReply, _impl_.initialized_), 3>(),
+       {24, 3, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.initialized_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes client_nonce = 1 [json_name = "clientNonce"];
+      {PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.client_nonce_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // string adapter_id = 2 [json_name = "adapterId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.adapter_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bool initialized = 3 [json_name = "initialized"];
+      {PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.initialized_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
+      // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_.configuration_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+      "\40\0\12\0\0\0\0\0"
+      "engram.demo.v1.GatewayHelloReply"
+      "adapter_id"
+    }},
+  };
+}
+
+
+inline constexpr GatewayHelloReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        client_nonce_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        adapter_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        configuration_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        initialized_{false} {}
+
+template <typename>
+constexpr GatewayHelloReply::GatewayHelloReply(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayHelloReply::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayHelloReply(arena);
+}
+constexpr auto GatewayHelloReply::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayHelloReply), alignof(GatewayHelloReply));
+}
+constexpr auto GatewayHelloReply::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayHelloReply::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayHelloReply>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayHelloReply::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayHelloReply>(), &GatewayHelloReply::ByteSizeLong,
+              &GatewayHelloReply::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayHelloReply, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[51],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayHelloReplyGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayHelloReplyGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayHelloReply_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayHelloReply::InternalGenerateClassData_(
+            _default, &GatewayHelloReply_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayHelloReply>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayHelloReplyGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayHelloReply _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayHelloReply>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayHelloReplyGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayHelloReplyGlobalsTypeInternal GatewayHelloReply_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayHelloReply_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayHelloReply_globals_.GetClassData();
+#else
+  return GatewayHelloReply_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayHello::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayHello>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayHello, _impl_._has_bits_);
+};
+
+constexpr GatewayHello::ParseTableT_ GatewayHello::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayHello, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayHello>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bytes client_nonce = 1 [json_name = "clientNonce"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayHello, _impl_.client_nonce_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes client_nonce = 1 [json_name = "clientNonce"];
+      {PROTOBUF_FIELD_OFFSET(GatewayHello, _impl_.client_nonce_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayHello::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        client_nonce_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr GatewayHello::GatewayHello(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayHello::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayHello(arena);
+}
+constexpr auto GatewayHello::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayHello), alignof(GatewayHello));
+}
+constexpr auto GatewayHello::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayHello::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayHello>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayHello::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayHello>(), &GatewayHello::ByteSizeLong,
+              &GatewayHello::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayHello, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[39],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayHelloGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayHelloGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayHello_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayHello::InternalGenerateClassData_(
+            _default, &GatewayHello_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayHello>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayHelloGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayHello _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayHello>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayHelloGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayHelloGlobalsTypeInternal GatewayHello_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayHello_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayHello_globals_.GetClassData();
+#else
+  return GatewayHello_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayCancel::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayCancel>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayCancel, _impl_._has_bits_);
+};
+
+constexpr GatewayCancel::ParseTableT_ GatewayCancel::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayCancel, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayCancel>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bytes execution_id = 1 [json_name = "executionId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayCancel, _impl_.execution_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes execution_id = 1 [json_name = "executionId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayCancel, _impl_.execution_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayCancel::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        execution_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr GatewayCancel::GatewayCancel(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayCancel::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayCancel(arena);
+}
+constexpr auto GatewayCancel::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayCancel), alignof(GatewayCancel));
+}
+constexpr auto GatewayCancel::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayCancel::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayCancel>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayCancel::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayCancel>(), &GatewayCancel::ByteSizeLong,
+              &GatewayCancel::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayCancel, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[45],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayCancelGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayCancelGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayCancel_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayCancel::InternalGenerateClassData_(
+            _default, &GatewayCancel_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayCancel>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayCancelGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayCancel _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayCancel>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayCancelGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayCancelGlobalsTypeInternal GatewayCancel_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayCancel_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayCancel_globals_.GetClassData();
+#else
+  return GatewayCancel_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayAck::_Internal {
+ public:
+};
+
+constexpr GatewayAck::ParseTableT_ GatewayAck::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayAck,
+                            _impl_._cached_size_),  // no hasbits
+      0, // no _extensions_
+      0, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967295,  // skipmap
+      offsetof(ParseTableT_, field_names),  // no field_entries
+      0,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayAck>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, // no field_entries, or aux_entries
+    {{
+    }},
+  };
+}
+
+template <typename>
+constexpr GatewayAck::GatewayAck(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::internal::ZeroFieldsBase(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      ) {
+}
+inline void* PROTOBUF_NONNULL GatewayAck::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayAck(arena);
+}
+constexpr auto GatewayAck::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GatewayAck), alignof(GatewayAck));
+}
+constexpr auto GatewayAck::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayAck::MergeImpl,
+          ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<GatewayAck>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayAck::SharedDtor,
+          ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<GatewayAck>(), &GatewayAck::ByteSizeLong,
+              &GatewayAck::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayAck, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[56],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayAckGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayAckGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayAck_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayAck::InternalGenerateClassData_(
+            _default, &GatewayAck_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayAck>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayAckGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayAck _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayAck>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayAckGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayAckGlobalsTypeInternal GatewayAck_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayAck_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayAck_globals_.GetClassData();
+#else
+  return GatewayAck_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -6183,6 +7803,330 @@ const ::_pbi::ClassData* MissionHistoryEvent_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayReports::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayReports>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayReports, _impl_._has_bits_);
+};
+
+constexpr GatewayReports::ParseTableT_ GatewayReports::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayReports, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      1,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReports>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // repeated .engram.demo.v1.AdapterReport reports = 1 [json_name = "reports"];
+      {::_pbi::TcParser::FastMtR1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayReports, _impl_.reports_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // repeated .engram.demo.v1.AdapterReport reports = 1 [json_name = "reports"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReports, _impl_.reports_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::AdapterReport>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::AdapterReport_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayReports::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        reports_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayReports,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReports, _impl_.reports_)>()
+         }
+     {}
+
+template <typename>
+constexpr GatewayReports::GatewayReports(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayReports::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayReports(arena);
+}
+constexpr auto GatewayReports::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayReports), alignof(GatewayReports));
+}
+constexpr auto GatewayReports::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayReports::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayReports>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayReports::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayReports>(), &GatewayReports::ByteSizeLong,
+              &GatewayReports::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayReports, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[53],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayReportsGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayReportsGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayReports_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayReports::InternalGenerateClassData_(
+            _default, &GatewayReports_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayReports>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayReportsGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayReports _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayReports>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayReportsGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayReportsGlobalsTypeInternal GatewayReports_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayReports_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayReports_globals_.GetClassData();
+#else
+  return GatewayReports_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayPresentationFrame::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayPresentationFrame>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_._has_bits_);
+};
+
+constexpr GatewayPresentationFrame::ParseTableT_ GatewayPresentationFrame::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_._has_bits_),
+      0, // no _extensions_
+      3, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967288,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      3,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayPresentationFrame>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.SimulationTime time = 1 [json_name = "time"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.time_)}},
+      // bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.scene_sha256_)}},
+      // repeated .engram.demo.v1.PresentationBody bodies = 3 [json_name = "bodies"];
+      {::_pbi::TcParser::FastMtR1,
+       {26, 0, 1,
+        PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.bodies_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.SimulationTime time = 1 [json_name = "time"];
+      {PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.time_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.scene_sha256_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // repeated .engram.demo.v1.PresentationBody bodies = 3 [json_name = "bodies"];
+      {PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_.bodies_), _Internal::kHasBitsOffset + 0, 1, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationTime>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationTime_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::PresentationBody>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::PresentationBody_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayPresentationFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        bodies_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayPresentationFrame,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.bodies_)>()
+         }
+        ,
+        scene_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        time_{nullptr} {}
+
+template <typename>
+constexpr GatewayPresentationFrame::GatewayPresentationFrame(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayPresentationFrame::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayPresentationFrame(arena);
+}
+constexpr auto GatewayPresentationFrame::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayPresentationFrame), alignof(GatewayPresentationFrame));
+}
+constexpr auto GatewayPresentationFrame::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayPresentationFrame::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayPresentationFrame>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayPresentationFrame::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayPresentationFrame>(), &GatewayPresentationFrame::ByteSizeLong,
+              &GatewayPresentationFrame::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayPresentationFrame, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[55],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayPresentationFrameGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayPresentationFrameGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayPresentationFrame_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayPresentationFrame::InternalGenerateClassData_(
+            _default, &GatewayPresentationFrame_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayPresentationFrame>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayPresentationFrameGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayPresentationFrame _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayPresentationFrame>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayPresentationFrameGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayPresentationFrameGlobalsTypeInternal GatewayPresentationFrame_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayPresentationFrame_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayPresentationFrame_globals_.GetClassData();
+#else
+  return GatewayPresentationFrame_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class WorkerIntent::_Internal {
  public:
   using HasBits = decltype(::std::declval<WorkerIntent>()._impl_._has_bits_);
@@ -6386,6 +8330,506 @@ const ::_pbi::ClassData* WorkerIntent_get_class_data() {
   return WorkerIntent_globals_.GetClassData();
 #else
   return WorkerIntent_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayObservations::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayObservations>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayObservations, _impl_._has_bits_);
+};
+
+constexpr GatewayObservations::ParseTableT_ GatewayObservations::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayObservations, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      1,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayObservations>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // repeated .engram.demo.v1.RobotObservation observations = 1 [json_name = "observations"];
+      {::_pbi::TcParser::FastMtR1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayObservations, _impl_.observations_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // repeated .engram.demo.v1.RobotObservation observations = 1 [json_name = "observations"];
+      {PROTOBUF_FIELD_OFFSET(GatewayObservations, _impl_.observations_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::RobotObservation>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::RobotObservation_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayObservations::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        observations_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayObservations,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObservations, _impl_.observations_)>()
+         }
+     {}
+
+template <typename>
+constexpr GatewayObservations::GatewayObservations(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayObservations::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayObservations(arena);
+}
+constexpr auto GatewayObservations::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayObservations), alignof(GatewayObservations));
+}
+constexpr auto GatewayObservations::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayObservations::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayObservations>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayObservations::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayObservations>(), &GatewayObservations::ByteSizeLong,
+              &GatewayObservations::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayObservations, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[54],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayObservationsGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayObservationsGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayObservations_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayObservations::InternalGenerateClassData_(
+            _default, &GatewayObservations_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayObservations>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayObservationsGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayObservations _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayObservations>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayObservationsGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayObservationsGlobalsTypeInternal GatewayObservations_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayObservations_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayObservations_globals_.GetClassData();
+#else
+  return GatewayObservations_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayGrant::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayGrant>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayGrant, _impl_._has_bits_);
+};
+
+constexpr GatewayGrant::ParseTableT_ GatewayGrant::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayGrant, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      1,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayGrant>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // .engram.demo.v1.SkillCommand command = 1 [json_name = "command"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayGrant, _impl_.command_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.SkillCommand command = 1 [json_name = "command"];
+      {PROTOBUF_FIELD_OFFSET(GatewayGrant, _impl_.command_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SkillCommand>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SkillCommand_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayGrant::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        command_{nullptr} {}
+
+template <typename>
+constexpr GatewayGrant::GatewayGrant(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayGrant::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayGrant(arena);
+}
+constexpr auto GatewayGrant::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GatewayGrant), alignof(GatewayGrant));
+}
+constexpr auto GatewayGrant::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayGrant::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayGrant>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayGrant::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayGrant>(), &GatewayGrant::ByteSizeLong,
+              &GatewayGrant::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayGrant, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[43],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayGrantGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayGrantGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayGrant_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayGrant::InternalGenerateClassData_(
+            _default, &GatewayGrant_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayGrant>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayGrantGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayGrant _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayGrant>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayGrantGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayGrantGlobalsTypeInternal GatewayGrant_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayGrant_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayGrant_globals_.GetClassData();
+#else
+  return GatewayGrant_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayReply::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayReply>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_._has_bits_);
+  static constexpr ::int32_t kOneofCaseOffset =
+      PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_._oneof_case_);
+};
+
+constexpr GatewayReply::ParseTableT_ GatewayReply::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_._has_bits_),
+      0, // no _extensions_
+      9, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294966784,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      9,  // num_field_entries
+      8,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReply>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // uint64 gateway_monotonic_ns = 1 [json_name = "gatewayMonotonicNs"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayReply, _impl_.gateway_monotonic_ns_), 0>(),
+       {8, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.gateway_monotonic_ns_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // uint64 gateway_monotonic_ns = 1 [json_name = "gatewayMonotonicNs"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.gateway_monotonic_ns_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // .engram.demo.v1.GatewayHelloReply hello = 2 [json_name = "hello"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.hello_), _Internal::kOneofCaseOffset + 0, 0, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayReady ready = 3 [json_name = "ready"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.ready_), _Internal::kOneofCaseOffset + 0, 1, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SkillCommand grant = 4 [json_name = "grant"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.grant_), _Internal::kOneofCaseOffset + 0, 2, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayReports reports = 5 [json_name = "reports"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.reports_), _Internal::kOneofCaseOffset + 0, 3, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayObservations observations = 6 [json_name = "observations"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.observations_), _Internal::kOneofCaseOffset + 0, 4, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayPresentationFrame presentation = 7 [json_name = "presentation"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.presentation_), _Internal::kOneofCaseOffset + 0, 5, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.Error error = 8 [json_name = "error"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.error_), _Internal::kOneofCaseOffset + 0, 6, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayAck ack = 9 [json_name = "ack"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.ack_), _Internal::kOneofCaseOffset + 0, 7, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayHelloReply>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayHelloReply_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReady>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayReady_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SkillCommand>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SkillCommand_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReports>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayReports_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayObservations>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayObservations_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayPresentationFrame>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayPresentationFrame_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::Error>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::Error_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayAck>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayAck_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        gateway_monotonic_ns_{::uint64_t{0u}},
+        result_{},
+        _oneof_case_{} {}
+
+template <typename>
+constexpr GatewayReply::GatewayReply(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayReply::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayReply(arena);
+}
+constexpr auto GatewayReply::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GatewayReply), alignof(GatewayReply));
+}
+constexpr auto GatewayReply::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayReply::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayReply>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayReply::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayReply>(), &GatewayReply::ByteSizeLong,
+              &GatewayReply::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[50],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayReplyGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayReplyGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayReply_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayReply::InternalGenerateClassData_(
+            _default, &GatewayReply_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayReply>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayReplyGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayReply _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayReply>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayReplyGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayReplyGlobalsTypeInternal GatewayReply_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayReply_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayReply_globals_.GetClassData();
+#else
+  return GatewayReply_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -7298,6 +9742,167 @@ const ::_pbi::ClassData* SimulationExecutionProfile_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewaySkillBinding::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewaySkillBinding>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_._has_bits_);
+};
+
+constexpr GatewaySkillBinding::ParseTableT_ GatewaySkillBinding::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_._has_bits_),
+      0, // no _extensions_
+      2, 8,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967292,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      2,  // num_field_entries
+      1,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewaySkillBinding>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // repeated string resources = 2 [json_name = "resources"];
+      {::_pbi::TcParser::FastUR1,
+       {18, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_.resources_)}},
+      // .engram.demo.v1.SimulationSkillBinding binding = 1 [json_name = "binding"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_.binding_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.SimulationSkillBinding binding = 1 [json_name = "binding"];
+      {PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_.binding_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // repeated string resources = 2 [json_name = "resources"];
+      {PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_.resources_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kUtf8String | ::_fl::kRepSString)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationSkillBinding>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationSkillBinding_globals_},
+        #endif
+    }},
+    {{
+      "\42\0\11\0\0\0\0\0"
+      "engram.demo.v1.GatewaySkillBinding"
+      "resources"
+    }},
+  };
+}
+
+
+inline constexpr GatewaySkillBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        resources_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewaySkillBinding,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_.resources_)>()
+         }
+        ,
+        binding_{nullptr} {}
+
+template <typename>
+constexpr GatewaySkillBinding::GatewaySkillBinding(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewaySkillBinding::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewaySkillBinding(arena);
+}
+constexpr auto GatewaySkillBinding::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewaySkillBinding), alignof(GatewaySkillBinding));
+}
+constexpr auto GatewaySkillBinding::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewaySkillBinding::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewaySkillBinding>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewaySkillBinding::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewaySkillBinding>(), &GatewaySkillBinding::ByteSizeLong,
+              &GatewaySkillBinding::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewaySkillBinding, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[41],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewaySkillBindingGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewaySkillBindingGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewaySkillBinding_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewaySkillBinding::InternalGenerateClassData_(
+            _default, &GatewaySkillBinding_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewaySkillBinding>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewaySkillBindingGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewaySkillBinding _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewaySkillBinding>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewaySkillBindingGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewaySkillBindingGlobalsTypeInternal GatewaySkillBinding_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewaySkillBinding_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewaySkillBinding_globals_.GetClassData();
+#else
+  return GatewaySkillBinding_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class MissionExecutionEvent::_Internal {
  public:
   using HasBits = decltype(::std::declval<MissionExecutionEvent>()._impl_._has_bits_);
@@ -7528,6 +10133,544 @@ const ::_pbi::ClassData* MissionExecutionEvent_get_class_data() {
   return MissionExecutionEvent_globals_.GetClassData();
 #else
   return MissionExecutionEvent_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayInitialize::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayInitialize>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_._has_bits_);
+};
+
+constexpr GatewayInitialize::ParseTableT_ GatewayInitialize::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_._has_bits_),
+      0, // no _extensions_
+      12, 120,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294963200,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      12,  // num_field_entries
+      3,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayInitialize>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 7, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.scope_)}},
+      // uint64 run_epoch = 2 [json_name = "runEpoch"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayInitialize, _impl_.run_epoch_), 8>(),
+       {16, 8, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.run_epoch_)}},
+      // bytes scene_sha256 = 3 [json_name = "sceneSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.scene_sha256_)}},
+      // bytes source_profile_sha256 = 4 [json_name = "sourceProfileSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 3, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.source_profile_sha256_)}},
+      // bytes model_sha256 = 5 [json_name = "modelSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {42, 4, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.model_sha256_)}},
+      // bytes static_scene_sha256 = 6 [json_name = "staticSceneSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 5, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.static_scene_sha256_)}},
+      // bytes static_scene_mjcf = 7 [json_name = "staticSceneMjcf"];
+      {::_pbi::TcParser::FastBS1,
+       {58, 6, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.static_scene_mjcf_)}},
+      // uint64 coordinator_generation = 8 [json_name = "coordinatorGeneration"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayInitialize, _impl_.coordinator_generation_), 9>(),
+       {64, 9, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.coordinator_generation_)}},
+      // uint64 policy_epoch = 9 [json_name = "policyEpoch"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayInitialize, _impl_.policy_epoch_), 10>(),
+       {72, 10, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.policy_epoch_)}},
+      // repeated .engram.demo.v1.GatewayRobotBinding robots = 10 [json_name = "robots"];
+      {::_pbi::TcParser::FastMtR1,
+       {82, 0, 1,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.robots_)}},
+      // repeated .engram.demo.v1.GatewaySkillBinding skills = 11 [json_name = "skills"];
+      {::_pbi::TcParser::FastMtR1,
+       {90, 1, 2,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.skills_)}},
+      // uint64 max_lease_duration_ns = 12 [json_name = "maxLeaseDurationNs"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayInitialize, _impl_.max_lease_duration_ns_), 11>(),
+       {96, 11, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.max_lease_duration_ns_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.scope_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // uint64 run_epoch = 2 [json_name = "runEpoch"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.run_epoch_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes scene_sha256 = 3 [json_name = "sceneSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.scene_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes source_profile_sha256 = 4 [json_name = "sourceProfileSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.source_profile_sha256_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes model_sha256 = 5 [json_name = "modelSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.model_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes static_scene_sha256 = 6 [json_name = "staticSceneSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.static_scene_sha256_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes static_scene_mjcf = 7 [json_name = "staticSceneMjcf"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.static_scene_mjcf_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 coordinator_generation = 8 [json_name = "coordinatorGeneration"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.coordinator_generation_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 policy_epoch = 9 [json_name = "policyEpoch"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.policy_epoch_), _Internal::kHasBitsOffset + 10, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // repeated .engram.demo.v1.GatewayRobotBinding robots = 10 [json_name = "robots"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.robots_), _Internal::kHasBitsOffset + 0, 1, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // repeated .engram.demo.v1.GatewaySkillBinding skills = 11 [json_name = "skills"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.skills_), _Internal::kHasBitsOffset + 1, 2, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // uint64 max_lease_duration_ns = 12 [json_name = "maxLeaseDurationNs"];
+      {PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.max_lease_duration_ns_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::Scope>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::Scope_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayRobotBinding>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayRobotBinding_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewaySkillBinding>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewaySkillBinding_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayInitialize::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        robots_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayInitialize,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.robots_)>()
+         }
+        ,
+        skills_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayInitialize,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.skills_)>()
+         }
+        ,
+        scene_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        source_profile_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        model_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        static_scene_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        static_scene_mjcf_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        scope_{nullptr},
+        run_epoch_{::uint64_t{0u}},
+        coordinator_generation_{::uint64_t{0u}},
+        policy_epoch_{::uint64_t{0u}},
+        max_lease_duration_ns_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr GatewayInitialize::GatewayInitialize(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayInitialize::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayInitialize(arena);
+}
+constexpr auto GatewayInitialize::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayInitialize), alignof(GatewayInitialize));
+}
+constexpr auto GatewayInitialize::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayInitialize::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayInitialize>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayInitialize::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayInitialize>(), &GatewayInitialize::ByteSizeLong,
+              &GatewayInitialize::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[42],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayInitializeGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayInitializeGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayInitialize_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayInitialize::InternalGenerateClassData_(
+            _default, &GatewayInitialize_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayInitialize>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayInitializeGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayInitialize _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayInitialize>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayInitializeGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayInitializeGlobalsTypeInternal GatewayInitialize_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayInitialize_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayInitialize_globals_.GetClassData();
+#else
+  return GatewayInitialize_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayFrame::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayFrame>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_._has_bits_);
+  static constexpr ::int32_t kOneofCaseOffset =
+      PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._oneof_case_);
+};
+
+constexpr GatewayFrame::ParseTableT_ GatewayFrame::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_._has_bits_),
+      0, // no _extensions_
+      20, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4293919104,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      18,  // num_field_entries
+      11,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayFrame>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // string schema_version = 1 [json_name = "schemaVersion"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.schema_version_)}},
+      // string credential_name = 2 [json_name = "credentialName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.credential_name_)}},
+      // uint64 sequence = 3 [json_name = "sequence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayFrame, _impl_.sequence_), 6>(),
+       {24, 6, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.sequence_)}},
+      // bytes request_id = 4 [json_name = "requestId"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.request_id_)}},
+      // bytes gateway_boot_id = 5 [json_name = "gatewayBootId"];
+      {::_pbi::TcParser::FastBS1,
+       {42, 3, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.gateway_boot_id_)}},
+      // bytes session_nonce = 6 [json_name = "sessionNonce"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 4, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.session_nonce_)}},
+      // bytes authentication_tag = 7 [json_name = "authenticationTag"];
+      {::_pbi::TcParser::FastBS1,
+       {58, 5, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.authentication_tag_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string schema_version = 1 [json_name = "schemaVersion"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.schema_version_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string credential_name = 2 [json_name = "credentialName"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.credential_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // uint64 sequence = 3 [json_name = "sequence"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.sequence_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes request_id = 4 [json_name = "requestId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.request_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes gateway_boot_id = 5 [json_name = "gatewayBootId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.gateway_boot_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes session_nonce = 6 [json_name = "sessionNonce"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.session_nonce_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes authentication_tag = 7 [json_name = "authenticationTag"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.authentication_tag_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // .engram.demo.v1.GatewayHello hello = 10 [json_name = "hello"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.hello_), _Internal::kOneofCaseOffset + 0, 0, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayInitialize initialize = 11 [json_name = "initialize"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.initialize_), _Internal::kOneofCaseOffset + 0, 1, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayGrant grant = 12 [json_name = "grant"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.grant_), _Internal::kOneofCaseOffset + 0, 2, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SkillCommand execute = 13 [json_name = "execute"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.execute_), _Internal::kOneofCaseOffset + 0, 3, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayObserve observe = 14 [json_name = "observe"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.observe_), _Internal::kOneofCaseOffset + 0, 4, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayCancel cancel = 15 [json_name = "cancel"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.cancel_), _Internal::kOneofCaseOffset + 0, 5, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayReconcile reconcile = 16 [json_name = "reconcile"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.reconcile_), _Internal::kOneofCaseOffset + 0, 6, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayPresentation presentation = 17 [json_name = "presentation"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.presentation_), _Internal::kOneofCaseOffset + 0, 7, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayShutdown shutdown = 18 [json_name = "shutdown"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.shutdown_), _Internal::kOneofCaseOffset + 0, 8, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayReply reply = 19 [json_name = "reply"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.reply_), _Internal::kOneofCaseOffset + 0, 9, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayRevoke revoke = 20 [json_name = "revoke"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.revoke_), _Internal::kOneofCaseOffset + 0, 10, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayHello>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayHello_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayInitialize>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayInitialize_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayGrant>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayGrant_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SkillCommand>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SkillCommand_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayObserve>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayObserve_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayCancel>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayCancel_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReconcile>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayReconcile_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayPresentation>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayPresentation_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayShutdown>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayShutdown_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayReply>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayReply_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayRevoke>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayRevoke_globals_},
+        #endif
+    }},
+    {{
+      "\33\16\17\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+      "engram.demo.v1.GatewayFrame"
+      "schema_version"
+      "credential_name"
+    }},
+  };
+}
+
+
+inline constexpr GatewayFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        schema_version_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        credential_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        request_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        gateway_boot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        session_nonce_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        authentication_tag_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        sequence_{::uint64_t{0u}},
+        payload_{},
+        _oneof_case_{} {}
+
+template <typename>
+constexpr GatewayFrame::GatewayFrame(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayFrame::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayFrame(arena);
+}
+constexpr auto GatewayFrame::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayFrame), alignof(GatewayFrame));
+}
+constexpr auto GatewayFrame::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayFrame::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayFrame>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayFrame::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayFrame>(), &GatewayFrame::ByteSizeLong,
+              &GatewayFrame::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[38],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayFrameGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayFrameGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayFrame_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayFrame::InternalGenerateClassData_(
+            _default, &GatewayFrame_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayFrame>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayFrameGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayFrame _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayFrame>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayFrameGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayFrameGlobalsTypeInternal GatewayFrame_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayFrame_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayFrame_globals_.GetClassData();
+#else
+  return GatewayFrame_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -8142,6 +11285,183 @@ const ::uint32_t
         3,
         1,
         0,
+        0x085, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._oneof_case_[0]),
+        23, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.schema_version_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.credential_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.sequence_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.request_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.gateway_boot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.session_nonce_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.authentication_tag_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        0,
+        1,
+        6,
+        2,
+        3,
+        4,
+        5,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHello, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHello, _impl_.client_nonce_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRobotBinding, _impl_._has_bits_),
+        6, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRobotBinding, _impl_.robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRobotBinding, _impl_.robot_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRobotBinding, _impl_.assignment_fence_),
+        0,
+        1,
+        2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_._has_bits_),
+        5, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_.binding_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_.resources_),
+        1,
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_._has_bits_),
+        15, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.scope_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.run_epoch_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.scene_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.source_profile_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.model_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.static_scene_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.static_scene_mjcf_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.coordinator_generation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.policy_epoch_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.robots_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.skills_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.max_lease_duration_ns_),
+        7,
+        8,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        0,
+        1,
+        11,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayGrant, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayGrant, _impl_.command_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObserve, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObserve, _impl_.robot_ids_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayCancel, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayCancel, _impl_.execution_id_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReconcile, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReconcile, _impl_.execution_ids_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_._has_bits_),
+        5, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_.lease_ids_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_.reason_),
+        0,
+        1,
+        0x000, // bitmap
+        0x000, // bitmap
+        0x085, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_._oneof_case_[0]),
+        14, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.gateway_monotonic_ns_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
+        0,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        ~0u,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHelloReply, _impl_._has_bits_),
+        7, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHelloReply, _impl_.client_nonce_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHelloReply, _impl_.adapter_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHelloReply, _impl_.initialized_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayHelloReply, _impl_.configuration_sha256_),
+        0,
+        1,
+        3,
+        2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReady, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReady, _impl_.configuration_sha256_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReports, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReports, _impl_.reports_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObservations, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObservations, _impl_.observations_),
+        0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_._has_bits_),
+        6, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.time_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.scene_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.bodies_),
+        2,
+        1,
+        0,
+        0x000, // bitmap
 };
 
 static const ::_pbi::MigrationSchema
@@ -8184,6 +11504,25 @@ static const ::_pbi::MigrationSchema
         {567, sizeof(::engram::demo::v1::SimulationExecutionRequested)},
         {582, sizeof(::engram::demo::v1::SimulationExecutionReported)},
         {589, sizeof(::engram::demo::v1::SimulationExecutionVerified)},
+        {600, sizeof(::engram::demo::v1::GatewayFrame)},
+        {641, sizeof(::engram::demo::v1::GatewayHello)},
+        {646, sizeof(::engram::demo::v1::GatewayRobotBinding)},
+        {655, sizeof(::engram::demo::v1::GatewaySkillBinding)},
+        {662, sizeof(::engram::demo::v1::GatewayInitialize)},
+        {689, sizeof(::engram::demo::v1::GatewayGrant)},
+        {694, sizeof(::engram::demo::v1::GatewayObserve)},
+        {699, sizeof(::engram::demo::v1::GatewayCancel)},
+        {704, sizeof(::engram::demo::v1::GatewayReconcile)},
+        {709, sizeof(::engram::demo::v1::GatewayRevoke)},
+        {716, sizeof(::engram::demo::v1::GatewayPresentation)},
+        {717, sizeof(::engram::demo::v1::GatewayShutdown)},
+        {718, sizeof(::engram::demo::v1::GatewayReply)},
+        {741, sizeof(::engram::demo::v1::GatewayHelloReply)},
+        {752, sizeof(::engram::demo::v1::GatewayReady)},
+        {757, sizeof(::engram::demo::v1::GatewayReports)},
+        {762, sizeof(::engram::demo::v1::GatewayObservations)},
+        {767, sizeof(::engram::demo::v1::GatewayPresentationFrame)},
+        {776, sizeof(::engram::demo::v1::GatewayAck)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -8225,6 +11564,25 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::demo::v1::SimulationExecutionRequested_globals_,
         &::engram::demo::v1::SimulationExecutionReported_globals_,
         &::engram::demo::v1::SimulationExecutionVerified_globals_,
+        &::engram::demo::v1::GatewayFrame_globals_,
+        &::engram::demo::v1::GatewayHello_globals_,
+        &::engram::demo::v1::GatewayRobotBinding_globals_,
+        &::engram::demo::v1::GatewaySkillBinding_globals_,
+        &::engram::demo::v1::GatewayInitialize_globals_,
+        &::engram::demo::v1::GatewayGrant_globals_,
+        &::engram::demo::v1::GatewayObserve_globals_,
+        &::engram::demo::v1::GatewayCancel_globals_,
+        &::engram::demo::v1::GatewayReconcile_globals_,
+        &::engram::demo::v1::GatewayRevoke_globals_,
+        &::engram::demo::v1::GatewayPresentation_globals_,
+        &::engram::demo::v1::GatewayShutdown_globals_,
+        &::engram::demo::v1::GatewayReply_globals_,
+        &::engram::demo::v1::GatewayHelloReply_globals_,
+        &::engram::demo::v1::GatewayReady_globals_,
+        &::engram::demo::v1::GatewayReports_globals_,
+        &::engram::demo::v1::GatewayObservations_globals_,
+        &::engram::demo::v1::GatewayPresentationFrame_globals_,
+        &::engram::demo::v1::GatewayAck_globals_,
 };
 const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
@@ -8507,69 +11865,152 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "outcome\030\002 \001(\0132\030.engram.v1.ActionOutcomeR"
     "\007outcome\022(\n\020outcome_event_id\030\003 \001(\014R\016outc"
     "omeEventId\0222\n\025observation_event_ids\030\004 \003("
-    "\014R\023observationEventIds*g\n\007RunMode\022\030\n\024RUN"
-    "_MODE_UNSPECIFIED\020\000\022\032\n\026RUN_MODE_DETERMIN"
-    "ISTIC\020\001\022\021\n\rRUN_MODE_LIVE\020\002\022\023\n\017RUN_MODE_R"
-    "EPLAY\020\003*~\n\nSourceKind\022\033\n\027SOURCE_KIND_UNS"
-    "PECIFIED\020\000\022\030\n\024SOURCE_KIND_AUTHORED\020\001\022\031\n\025"
-    "SOURCE_KIND_GENERATED\020\002\022\036\n\032SOURCE_KIND_M"
-    "IXED_DECLARED\020\003*\353\001\n\013ProcessRole\022\034\n\030PROCE"
-    "SS_ROLE_UNSPECIFIED\020\000\022\031\n\025PROCESS_ROLE_OP"
-    "ERATOR\020\001\022\033\n\027PROCESS_ROLE_SUPERVISOR\020\002\022\027\n"
-    "\023PROCESS_ROLE_WORKER\020\003\022\027\n\023PROCESS_ROLE_D"
-    "RIVER\020\004\022\031\n\025PROCESS_ROLE_VERIFIER\020\005\022\035\n\031PR"
-    "OCESS_ROLE_PRESENTATION\020\006\022\032\n\026PROCESS_ROL"
-    "E_EVALUATOR\020\007*\276\002\n\014MissionPhase\022\035\n\031MISSIO"
-    "N_PHASE_UNSPECIFIED\020\000\022\031\n\025MISSION_PHASE_C"
-    "REATED\020\001\022\032\n\026MISSION_PHASE_PLANNING\020\002\022\027\n\023"
-    "MISSION_PHASE_READY\020\003\022\031\n\025MISSION_PHASE_R"
-    "UNNING\020\004\022\033\n\027MISSION_PHASE_VERIFYING\020\005\022\032\n"
-    "\026MISSION_PHASE_COMPLETE\020\006\022\030\n\024MISSION_PHA"
-    "SE_PAUSED\020\007\022\034\n\030MISSION_PHASE_RECOVERING\020"
-    "\010\022\031\n\025MISSION_PHASE_BLOCKED\020\t\022\030\n\024MISSION_"
-    "PHASE_FAILED\020\n*\304\002\n\tTaskState\022\032\n\026TASK_STA"
-    "TE_UNSPECIFIED\020\000\022\026\n\022TASK_STATE_BLOCKED\020\001"
-    "\022\024\n\020TASK_STATE_READY\020\002\022\027\n\023TASK_STATE_RES"
-    "ERVED\020\003\022\026\n\022TASK_STATE_RUNNING\020\004\022\030\n\024TASK_"
-    "STATE_VERIFYING\020\005\022\027\n\023TASK_STATE_VERIFIED"
-    "\020\006\022\033\n\027TASK_STATE_NEEDS_REPLAN\020\007\022\025\n\021TASK_"
-    "STATE_FAILED\020\010\022\036\n\032TASK_STATE_OUTCOME_UNK"
-    "NOWN\020\t\022\033\n\027TASK_STATE_TRANSFERRING\020\n\022\030\n\024T"
-    "ASK_STATE_CANCELLED\020\013*\272\002\n\017WorkerLifecycl"
-    "e\022 \n\034WORKER_LIFECYCLE_UNSPECIFIED\020\000\022\033\n\027W"
-    "ORKER_LIFECYCLE_ACTIVE\020\001\022\034\n\030WORKER_LIFEC"
-    "YCLE_DERATED\020\002\022%\n!WORKER_LIFECYCLE_SERVI"
-    "CE_REQUIRED\020\003\022\036\n\032WORKER_LIFECYCLE_SERVIC"
-    "ING\020\004\022!\n\035WORKER_LIFECYCLE_REQUALIFYING\020\005"
-    "\022\034\n\030WORKER_LIFECYCLE_RETIRED\020\006\022\031\n\025WORKER"
-    "_LIFECYCLE_HOLD\020\007\022\'\n#WORKER_LIFECYCLE_PA"
-    "RKED_REPLACEMENT\020\010*\375\004\n\tErrorCode\022\032\n\026ERRO"
-    "R_CODE_UNSPECIFIED\020\000\022\037\n\033ERROR_CODE_INVAL"
-    "ID_ARGUMENT\020\001\022\033\n\027ERROR_CODE_SCOPE_DENIED"
-    "\020\002\022\035\n\031ERROR_CODE_STALE_REVISION\020\003\022\034\n\030ERR"
-    "OR_CODE_RESOURCE_BUSY\020\004\022\"\n\036ERROR_CODE_CA"
-    "PABILITY_MISMATCH\020\005\022 \n\034ERROR_CODE_ENERGY"
-    "_INFEASIBLE\020\006\022 \n\034ERROR_CODE_HEALTH_INELI"
-    "GIBLE\020\007\022#\n\037ERROR_CODE_EVIDENCE_UNAVAILAB"
-    "LE\020\010\022 \n\034ERROR_CODE_STALE_OBSERVATION\020\t\022\035"
-    "\n\031ERROR_CODE_UNKNOWN_EFFECT\020\n\022\"\n\036ERROR_C"
-    "ODE_UNSUPPORTED_PROFILE\020\013\022 \n\034ERROR_CODE_"
-    "DEPENDENCY_FAILED\020\014\022\033\n\027ERROR_CODE_RATE_L"
-    "IMITED\020\r\022 \n\034ERROR_CODE_MODEL_UNAVAILABLE"
-    "\020\016\022\037\n\033ERROR_CODE_BUDGET_EXHAUSTED\020\017\022#\n\037E"
-    "RROR_CODE_IDEMPOTENCY_CONFLICT\020\020\022\034\n\030ERRO"
-    "R_CODE_ASSET_MISSING\020\021\022\"\n\036ERROR_CODE_PHY"
-    "SICS_UNAVAILABLE\020\022*\223\002\n\014AdapterPhase\022\035\n\031A"
-    "DAPTER_PHASE_UNSPECIFIED\020\000\022\032\n\026ADAPTER_PH"
-    "ASE_ACCEPTED\020\001\022\031\n\025ADAPTER_PHASE_STARTED\020"
-    "\002\022\036\n\032ADAPTER_PHASE_CHECKPOINTED\020\003\022 \n\034ADA"
-    "PTER_PHASE_STOP_REQUESTED\020\004\022\031\n\025ADAPTER_P"
-    "HASE_STOPPED\020\005\022\033\n\027ADAPTER_PHASE_COMPLETE"
-    "D\020\006\022\031\n\025ADAPTER_PHASE_UNKNOWN\020\007\022\030\n\024ADAPTE"
-    "R_PHASE_FAILED\020\010*\203\001\n\rEffectVerdict\022\036\n\032EF"
-    "FECT_VERDICT_UNSPECIFIED\020\000\022\033\n\027EFFECT_VER"
-    "DICT_VERIFIED\020\001\022\031\n\025EFFECT_VERDICT_FAILED"
-    "\020\002\022\032\n\026EFFECT_VERDICT_UNKNOWN\020\003b\006proto3"
+    "\014R\023observationEventIds\"\273\007\n\014GatewayFrame\022"
+    "%\n\016schema_version\030\001 \001(\tR\rschemaVersion\022\'"
+    "\n\017credential_name\030\002 \001(\tR\016credentialName\022"
+    "\032\n\010sequence\030\003 \001(\004R\010sequence\022\035\n\nrequest_i"
+    "d\030\004 \001(\014R\trequestId\022&\n\017gateway_boot_id\030\005 "
+    "\001(\014R\rgatewayBootId\022#\n\rsession_nonce\030\006 \001("
+    "\014R\014sessionNonce\022-\n\022authentication_tag\030\007 "
+    "\001(\014R\021authenticationTag\0224\n\005hello\030\n \001(\0132\034."
+    "engram.demo.v1.GatewayHelloH\000R\005hello\022C\n\n"
+    "initialize\030\013 \001(\0132!.engram.demo.v1.Gatewa"
+    "yInitializeH\000R\ninitialize\0224\n\005grant\030\014 \001(\013"
+    "2\034.engram.demo.v1.GatewayGrantH\000R\005grant\022"
+    "8\n\007execute\030\r \001(\0132\034.engram.demo.v1.SkillC"
+    "ommandH\000R\007execute\022:\n\007observe\030\016 \001(\0132\036.eng"
+    "ram.demo.v1.GatewayObserveH\000R\007observe\0227\n"
+    "\006cancel\030\017 \001(\0132\035.engram.demo.v1.GatewayCa"
+    "ncelH\000R\006cancel\022@\n\treconcile\030\020 \001(\0132 .engr"
+    "am.demo.v1.GatewayReconcileH\000R\treconcile"
+    "\022I\n\014presentation\030\021 \001(\0132#.engram.demo.v1."
+    "GatewayPresentationH\000R\014presentation\022=\n\010s"
+    "hutdown\030\022 \001(\0132\037.engram.demo.v1.GatewaySh"
+    "utdownH\000R\010shutdown\0224\n\005reply\030\023 \001(\0132\034.engr"
+    "am.demo.v1.GatewayReplyH\000R\005reply\0227\n\006revo"
+    "ke\030\024 \001(\0132\035.engram.demo.v1.GatewayRevokeH"
+    "\000R\006revokeB\t\n\007payload\"1\n\014GatewayHello\022!\n\014"
+    "client_nonce\030\001 \001(\014R\013clientNonce\"z\n\023Gatew"
+    "ayRobotBinding\022\031\n\010robot_id\030\001 \001(\014R\007robotI"
+    "d\022\035\n\nrobot_name\030\002 \001(\tR\trobotName\022)\n\020assi"
+    "gnment_fence\030\003 \001(\004R\017assignmentFence\"u\n\023G"
+    "atewaySkillBinding\022@\n\007binding\030\001 \001(\0132&.en"
+    "gram.demo.v1.SimulationSkillBindingR\007bin"
+    "ding\022\034\n\tresources\030\002 \003(\tR\tresources\"\272\004\n\021G"
+    "atewayInitialize\022+\n\005scope\030\001 \001(\0132\025.engram"
+    ".demo.v1.ScopeR\005scope\022\033\n\trun_epoch\030\002 \001(\004"
+    "R\010runEpoch\022!\n\014scene_sha256\030\003 \001(\014R\013sceneS"
+    "ha256\0222\n\025source_profile_sha256\030\004 \001(\014R\023so"
+    "urceProfileSha256\022!\n\014model_sha256\030\005 \001(\014R"
+    "\013modelSha256\022.\n\023static_scene_sha256\030\006 \001("
+    "\014R\021staticSceneSha256\022*\n\021static_scene_mjc"
+    "f\030\007 \001(\014R\017staticSceneMjcf\0225\n\026coordinator_"
+    "generation\030\010 \001(\004R\025coordinatorGeneration\022"
+    "!\n\014policy_epoch\030\t \001(\004R\013policyEpoch\022;\n\006ro"
+    "bots\030\n \003(\0132#.engram.demo.v1.GatewayRobot"
+    "BindingR\006robots\022;\n\006skills\030\013 \003(\0132#.engram"
+    ".demo.v1.GatewaySkillBindingR\006skills\0221\n\025"
+    "max_lease_duration_ns\030\014 \001(\004R\022maxLeaseDur"
+    "ationNs\"F\n\014GatewayGrant\0226\n\007command\030\001 \001(\013"
+    "2\034.engram.demo.v1.SkillCommandR\007command\""
+    "-\n\016GatewayObserve\022\033\n\trobot_ids\030\001 \003(\014R\010ro"
+    "botIds\"2\n\rGatewayCancel\022!\n\014execution_id\030"
+    "\001 \001(\014R\013executionId\"7\n\020GatewayReconcile\022#"
+    "\n\rexecution_ids\030\001 \003(\014R\014executionIds\"D\n\rG"
+    "atewayRevoke\022\033\n\tlease_ids\030\001 \003(\014R\010leaseId"
+    "s\022\026\n\006reason\030\002 \001(\tR\006reason\"\025\n\023GatewayPres"
+    "entation\"\021\n\017GatewayShutdown\"\247\004\n\014GatewayR"
+    "eply\0220\n\024gateway_monotonic_ns\030\001 \001(\004R\022gate"
+    "wayMonotonicNs\0229\n\005hello\030\002 \001(\0132!.engram.d"
+    "emo.v1.GatewayHelloReplyH\000R\005hello\0224\n\005rea"
+    "dy\030\003 \001(\0132\034.engram.demo.v1.GatewayReadyH\000"
+    "R\005ready\0224\n\005grant\030\004 \001(\0132\034.engram.demo.v1."
+    "SkillCommandH\000R\005grant\022:\n\007reports\030\005 \001(\0132\036"
+    ".engram.demo.v1.GatewayReportsH\000R\007report"
+    "s\022I\n\014observations\030\006 \001(\0132#.engram.demo.v1"
+    ".GatewayObservationsH\000R\014observations\022N\n\014"
+    "presentation\030\007 \001(\0132(.engram.demo.v1.Gate"
+    "wayPresentationFrameH\000R\014presentation\022-\n\005"
+    "error\030\010 \001(\0132\025.engram.demo.v1.ErrorH\000R\005er"
+    "ror\022.\n\003ack\030\t \001(\0132\032.engram.demo.v1.Gatewa"
+    "yAckH\000R\003ackB\010\n\006result\"\252\001\n\021GatewayHelloRe"
+    "ply\022!\n\014client_nonce\030\001 \001(\014R\013clientNonce\022\035"
+    "\n\nadapter_id\030\002 \001(\tR\tadapterId\022 \n\013initial"
+    "ized\030\003 \001(\010R\013initialized\0221\n\024configuration"
+    "_sha256\030\004 \001(\014R\023configurationSha256\"A\n\014Ga"
+    "tewayReady\0221\n\024configuration_sha256\030\001 \001(\014"
+    "R\023configurationSha256\"I\n\016GatewayReports\022"
+    "7\n\007reports\030\001 \003(\0132\035.engram.demo.v1.Adapte"
+    "rReportR\007reports\"[\n\023GatewayObservations\022"
+    "D\n\014observations\030\001 \003(\0132 .engram.demo.v1.R"
+    "obotObservationR\014observations\"\253\001\n\030Gatewa"
+    "yPresentationFrame\0222\n\004time\030\001 \001(\0132\036.engra"
+    "m.demo.v1.SimulationTimeR\004time\022!\n\014scene_"
+    "sha256\030\002 \001(\014R\013sceneSha256\0228\n\006bodies\030\003 \003("
+    "\0132 .engram.demo.v1.PresentationBodyR\006bod"
+    "ies\"\014\n\nGatewayAck*g\n\007RunMode\022\030\n\024RUN_MODE"
+    "_UNSPECIFIED\020\000\022\032\n\026RUN_MODE_DETERMINISTIC"
+    "\020\001\022\021\n\rRUN_MODE_LIVE\020\002\022\023\n\017RUN_MODE_REPLAY"
+    "\020\003*~\n\nSourceKind\022\033\n\027SOURCE_KIND_UNSPECIF"
+    "IED\020\000\022\030\n\024SOURCE_KIND_AUTHORED\020\001\022\031\n\025SOURC"
+    "E_KIND_GENERATED\020\002\022\036\n\032SOURCE_KIND_MIXED_"
+    "DECLARED\020\003*\353\001\n\013ProcessRole\022\034\n\030PROCESS_RO"
+    "LE_UNSPECIFIED\020\000\022\031\n\025PROCESS_ROLE_OPERATO"
+    "R\020\001\022\033\n\027PROCESS_ROLE_SUPERVISOR\020\002\022\027\n\023PROC"
+    "ESS_ROLE_WORKER\020\003\022\027\n\023PROCESS_ROLE_DRIVER"
+    "\020\004\022\031\n\025PROCESS_ROLE_VERIFIER\020\005\022\035\n\031PROCESS"
+    "_ROLE_PRESENTATION\020\006\022\032\n\026PROCESS_ROLE_EVA"
+    "LUATOR\020\007*\276\002\n\014MissionPhase\022\035\n\031MISSION_PHA"
+    "SE_UNSPECIFIED\020\000\022\031\n\025MISSION_PHASE_CREATE"
+    "D\020\001\022\032\n\026MISSION_PHASE_PLANNING\020\002\022\027\n\023MISSI"
+    "ON_PHASE_READY\020\003\022\031\n\025MISSION_PHASE_RUNNIN"
+    "G\020\004\022\033\n\027MISSION_PHASE_VERIFYING\020\005\022\032\n\026MISS"
+    "ION_PHASE_COMPLETE\020\006\022\030\n\024MISSION_PHASE_PA"
+    "USED\020\007\022\034\n\030MISSION_PHASE_RECOVERING\020\010\022\031\n\025"
+    "MISSION_PHASE_BLOCKED\020\t\022\030\n\024MISSION_PHASE"
+    "_FAILED\020\n*\304\002\n\tTaskState\022\032\n\026TASK_STATE_UN"
+    "SPECIFIED\020\000\022\026\n\022TASK_STATE_BLOCKED\020\001\022\024\n\020T"
+    "ASK_STATE_READY\020\002\022\027\n\023TASK_STATE_RESERVED"
+    "\020\003\022\026\n\022TASK_STATE_RUNNING\020\004\022\030\n\024TASK_STATE"
+    "_VERIFYING\020\005\022\027\n\023TASK_STATE_VERIFIED\020\006\022\033\n"
+    "\027TASK_STATE_NEEDS_REPLAN\020\007\022\025\n\021TASK_STATE"
+    "_FAILED\020\010\022\036\n\032TASK_STATE_OUTCOME_UNKNOWN\020"
+    "\t\022\033\n\027TASK_STATE_TRANSFERRING\020\n\022\030\n\024TASK_S"
+    "TATE_CANCELLED\020\013*\272\002\n\017WorkerLifecycle\022 \n\034"
+    "WORKER_LIFECYCLE_UNSPECIFIED\020\000\022\033\n\027WORKER"
+    "_LIFECYCLE_ACTIVE\020\001\022\034\n\030WORKER_LIFECYCLE_"
+    "DERATED\020\002\022%\n!WORKER_LIFECYCLE_SERVICE_RE"
+    "QUIRED\020\003\022\036\n\032WORKER_LIFECYCLE_SERVICING\020\004"
+    "\022!\n\035WORKER_LIFECYCLE_REQUALIFYING\020\005\022\034\n\030W"
+    "ORKER_LIFECYCLE_RETIRED\020\006\022\031\n\025WORKER_LIFE"
+    "CYCLE_HOLD\020\007\022\'\n#WORKER_LIFECYCLE_PARKED_"
+    "REPLACEMENT\020\010*\375\004\n\tErrorCode\022\032\n\026ERROR_COD"
+    "E_UNSPECIFIED\020\000\022\037\n\033ERROR_CODE_INVALID_AR"
+    "GUMENT\020\001\022\033\n\027ERROR_CODE_SCOPE_DENIED\020\002\022\035\n"
+    "\031ERROR_CODE_STALE_REVISION\020\003\022\034\n\030ERROR_CO"
+    "DE_RESOURCE_BUSY\020\004\022\"\n\036ERROR_CODE_CAPABIL"
+    "ITY_MISMATCH\020\005\022 \n\034ERROR_CODE_ENERGY_INFE"
+    "ASIBLE\020\006\022 \n\034ERROR_CODE_HEALTH_INELIGIBLE"
+    "\020\007\022#\n\037ERROR_CODE_EVIDENCE_UNAVAILABLE\020\010\022"
+    " \n\034ERROR_CODE_STALE_OBSERVATION\020\t\022\035\n\031ERR"
+    "OR_CODE_UNKNOWN_EFFECT\020\n\022\"\n\036ERROR_CODE_U"
+    "NSUPPORTED_PROFILE\020\013\022 \n\034ERROR_CODE_DEPEN"
+    "DENCY_FAILED\020\014\022\033\n\027ERROR_CODE_RATE_LIMITE"
+    "D\020\r\022 \n\034ERROR_CODE_MODEL_UNAVAILABLE\020\016\022\037\n"
+    "\033ERROR_CODE_BUDGET_EXHAUSTED\020\017\022#\n\037ERROR_"
+    "CODE_IDEMPOTENCY_CONFLICT\020\020\022\034\n\030ERROR_COD"
+    "E_ASSET_MISSING\020\021\022\"\n\036ERROR_CODE_PHYSICS_"
+    "UNAVAILABLE\020\022*\223\002\n\014AdapterPhase\022\035\n\031ADAPTE"
+    "R_PHASE_UNSPECIFIED\020\000\022\032\n\026ADAPTER_PHASE_A"
+    "CCEPTED\020\001\022\031\n\025ADAPTER_PHASE_STARTED\020\002\022\036\n\032"
+    "ADAPTER_PHASE_CHECKPOINTED\020\003\022 \n\034ADAPTER_"
+    "PHASE_STOP_REQUESTED\020\004\022\031\n\025ADAPTER_PHASE_"
+    "STOPPED\020\005\022\033\n\027ADAPTER_PHASE_COMPLETED\020\006\022\031"
+    "\n\025ADAPTER_PHASE_UNKNOWN\020\007\022\030\n\024ADAPTER_PHA"
+    "SE_FAILED\020\010*\203\001\n\rEffectVerdict\022\036\n\032EFFECT_"
+    "VERDICT_UNSPECIFIED\020\000\022\033\n\027EFFECT_VERDICT_"
+    "VERIFIED\020\001\022\031\n\025EFFECT_VERDICT_FAILED\020\002\022\032\n"
+    "\026EFFECT_VERDICT_UNKNOWN\020\003b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps[2] = {
@@ -8580,13 +12021,13 @@ static ::absl::once_flag descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_onc
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto = {
     false,
     false,
-    13678,
+    16993,
     descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto,
     "engram/demo/v1/swarm.proto",
     &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_once,
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps,
     2,
-    38,
+    57,
     schemas,
     file_message_globals,
     TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto::offsets,
@@ -23469,6 +26910,5417 @@ void SimulationExecutionVerified::InternalSwap(SimulationExecutionVerified* PROT
 
 ::google::protobuf::Metadata SimulationExecutionVerified::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+void GatewayFrame::set_allocated_hello(::engram::demo::v1::GatewayHello* PROTOBUF_NULLABLE hello) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (hello) {
+    ::google::protobuf::Arena* submessage_arena = hello->GetArena();
+    if (message_arena != submessage_arena) {
+      hello = ::google::protobuf::internal::GetOwnedMessage(message_arena, hello, submessage_arena);
+    }
+    set_has_hello();
+    _impl_.payload_.hello_ = hello;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.hello)
+}
+void GatewayFrame::set_allocated_initialize(::engram::demo::v1::GatewayInitialize* PROTOBUF_NULLABLE initialize) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (initialize) {
+    ::google::protobuf::Arena* submessage_arena = initialize->GetArena();
+    if (message_arena != submessage_arena) {
+      initialize = ::google::protobuf::internal::GetOwnedMessage(message_arena, initialize, submessage_arena);
+    }
+    set_has_initialize();
+    _impl_.payload_.initialize_ = initialize;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.initialize)
+}
+void GatewayFrame::set_allocated_grant(::engram::demo::v1::GatewayGrant* PROTOBUF_NULLABLE grant) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (grant) {
+    ::google::protobuf::Arena* submessage_arena = grant->GetArena();
+    if (message_arena != submessage_arena) {
+      grant = ::google::protobuf::internal::GetOwnedMessage(message_arena, grant, submessage_arena);
+    }
+    set_has_grant();
+    _impl_.payload_.grant_ = grant;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.grant)
+}
+void GatewayFrame::set_allocated_execute(::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE execute) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (execute) {
+    ::google::protobuf::Arena* submessage_arena = execute->GetArena();
+    if (message_arena != submessage_arena) {
+      execute = ::google::protobuf::internal::GetOwnedMessage(message_arena, execute, submessage_arena);
+    }
+    set_has_execute();
+    _impl_.payload_.execute_ = execute;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.execute)
+}
+void GatewayFrame::set_allocated_observe(::engram::demo::v1::GatewayObserve* PROTOBUF_NULLABLE observe) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (observe) {
+    ::google::protobuf::Arena* submessage_arena = observe->GetArena();
+    if (message_arena != submessage_arena) {
+      observe = ::google::protobuf::internal::GetOwnedMessage(message_arena, observe, submessage_arena);
+    }
+    set_has_observe();
+    _impl_.payload_.observe_ = observe;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.observe)
+}
+void GatewayFrame::set_allocated_cancel(::engram::demo::v1::GatewayCancel* PROTOBUF_NULLABLE cancel) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (cancel) {
+    ::google::protobuf::Arena* submessage_arena = cancel->GetArena();
+    if (message_arena != submessage_arena) {
+      cancel = ::google::protobuf::internal::GetOwnedMessage(message_arena, cancel, submessage_arena);
+    }
+    set_has_cancel();
+    _impl_.payload_.cancel_ = cancel;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.cancel)
+}
+void GatewayFrame::set_allocated_reconcile(::engram::demo::v1::GatewayReconcile* PROTOBUF_NULLABLE reconcile) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (reconcile) {
+    ::google::protobuf::Arena* submessage_arena = reconcile->GetArena();
+    if (message_arena != submessage_arena) {
+      reconcile = ::google::protobuf::internal::GetOwnedMessage(message_arena, reconcile, submessage_arena);
+    }
+    set_has_reconcile();
+    _impl_.payload_.reconcile_ = reconcile;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.reconcile)
+}
+void GatewayFrame::set_allocated_presentation(::engram::demo::v1::GatewayPresentation* PROTOBUF_NULLABLE presentation) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (presentation) {
+    ::google::protobuf::Arena* submessage_arena = presentation->GetArena();
+    if (message_arena != submessage_arena) {
+      presentation = ::google::protobuf::internal::GetOwnedMessage(message_arena, presentation, submessage_arena);
+    }
+    set_has_presentation();
+    _impl_.payload_.presentation_ = presentation;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.presentation)
+}
+void GatewayFrame::set_allocated_shutdown(::engram::demo::v1::GatewayShutdown* PROTOBUF_NULLABLE shutdown) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (shutdown) {
+    ::google::protobuf::Arena* submessage_arena = shutdown->GetArena();
+    if (message_arena != submessage_arena) {
+      shutdown = ::google::protobuf::internal::GetOwnedMessage(message_arena, shutdown, submessage_arena);
+    }
+    set_has_shutdown();
+    _impl_.payload_.shutdown_ = shutdown;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.shutdown)
+}
+void GatewayFrame::set_allocated_reply(::engram::demo::v1::GatewayReply* PROTOBUF_NULLABLE reply) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (reply) {
+    ::google::protobuf::Arena* submessage_arena = reply->GetArena();
+    if (message_arena != submessage_arena) {
+      reply = ::google::protobuf::internal::GetOwnedMessage(message_arena, reply, submessage_arena);
+    }
+    set_has_reply();
+    _impl_.payload_.reply_ = reply;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.reply)
+}
+void GatewayFrame::set_allocated_revoke(::engram::demo::v1::GatewayRevoke* PROTOBUF_NULLABLE revoke) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (revoke) {
+    ::google::protobuf::Arena* submessage_arena = revoke->GetArena();
+    if (message_arena != submessage_arena) {
+      revoke = ::google::protobuf::internal::GetOwnedMessage(message_arena, revoke, submessage_arena);
+    }
+    set_has_revoke();
+    _impl_.payload_.revoke_ = revoke;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.revoke)
+}
+GatewayFrame::GatewayFrame(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFrame_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayFrame)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayFrame& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        schema_version_(arena, from.schema_version_),
+        credential_name_(arena, from.credential_name_),
+        request_id_(arena, from.request_id_),
+        gateway_boot_id_(arena, from.gateway_boot_id_),
+        session_nonce_(arena, from.session_nonce_),
+        authentication_tag_(arena, from.authentication_tag_),
+        payload_{},
+        _oneof_case_{from._oneof_case_[0]} {}
+
+GatewayFrame::GatewayFrame(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayFrame& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFrame_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayFrame* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.sequence_ = from._impl_.sequence_;
+  switch (payload_case()) {
+    case PAYLOAD_NOT_SET:
+      break;
+      case kHello:
+        _impl_.payload_.hello_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.hello_);
+        break;
+      case kInitialize:
+        _impl_.payload_.initialize_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.initialize_);
+        break;
+      case kGrant:
+        _impl_.payload_.grant_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.grant_);
+        break;
+      case kExecute:
+        _impl_.payload_.execute_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.execute_);
+        break;
+      case kObserve:
+        _impl_.payload_.observe_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.observe_);
+        break;
+      case kCancel:
+        _impl_.payload_.cancel_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.cancel_);
+        break;
+      case kReconcile:
+        _impl_.payload_.reconcile_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.reconcile_);
+        break;
+      case kPresentation:
+        _impl_.payload_.presentation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.presentation_);
+        break;
+      case kShutdown:
+        _impl_.payload_.shutdown_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.shutdown_);
+        break;
+      case kReply:
+        _impl_.payload_.reply_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.reply_);
+        break;
+      case kRevoke:
+        _impl_.payload_.revoke_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.revoke_);
+        break;
+  }
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayFrame)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        schema_version_(arena),
+        credential_name_(arena),
+        request_id_(arena),
+        gateway_boot_id_(arena),
+        session_nonce_(arena),
+        authentication_tag_(arena),
+        payload_{},
+        _oneof_case_{} {}
+
+inline void GatewayFrame::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.sequence_ = {};
+}
+GatewayFrame::~GatewayFrame() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayFrame)
+  SharedDtor(*this);
+}
+inline void GatewayFrame::SharedDtor(MessageLite& self) {
+  GatewayFrame& this_ = static_cast<GatewayFrame&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.schema_version_.Destroy();
+  this_._impl_.credential_name_.Destroy();
+  this_._impl_.request_id_.Destroy();
+  this_._impl_.gateway_boot_id_.Destroy();
+  this_._impl_.session_nonce_.Destroy();
+  this_._impl_.authentication_tag_.Destroy();
+  if (this_.has_payload()) {
+    this_.clear_payload();
+  }
+  this_._impl_.~Impl_();
+}
+
+void GatewayFrame::clear_payload() {
+// @@protoc_insertion_point(one_of_clear_start:engram.demo.v1.GatewayFrame)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  switch (payload_case()) {
+    case kHello: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.hello_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.hello_);
+      }
+      break;
+    }
+    case kInitialize: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.initialize_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.initialize_);
+      }
+      break;
+    }
+    case kGrant: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.grant_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.grant_);
+      }
+      break;
+    }
+    case kExecute: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.execute_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.execute_);
+      }
+      break;
+    }
+    case kObserve: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.observe_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.observe_);
+      }
+      break;
+    }
+    case kCancel: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.cancel_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.cancel_);
+      }
+      break;
+    }
+    case kReconcile: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.reconcile_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.reconcile_);
+      }
+      break;
+    }
+    case kPresentation: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.presentation_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.presentation_);
+      }
+      break;
+    }
+    case kShutdown: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.shutdown_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.shutdown_);
+      }
+      break;
+    }
+    case kReply: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.reply_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.reply_);
+      }
+      break;
+    }
+    case kRevoke: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.revoke_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.revoke_);
+      }
+      break;
+    }
+    case PAYLOAD_NOT_SET: {
+      break;
+    }
+  }
+  _impl_._oneof_case_[0] = PAYLOAD_NOT_SET;
+}
+
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayFrame_class_data_ =
+        GatewayFrame::InternalGenerateClassData_(GatewayFrame_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFrame::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFrame_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayFrame_class_data_.tc_table);
+  return GatewayFrame_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFrame::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFrame_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayFrame_globals_));
+  return GatewayFrame_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayFrame::ParseTableT_
+    GatewayFrame::_table_ =
+        GatewayFrame::InternalGenerateParseTable_(GatewayFrame_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayFrame::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayFrame)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.schema_version_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.credential_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.request_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.gateway_boot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.session_nonce_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      _impl_.authentication_tag_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.sequence_ = ::uint64_t{0u};
+  clear_payload();
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayFrame::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayFrame& this_ = static_cast<const GatewayFrame&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayFrame::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayFrame& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayFrame)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string schema_version = 1 [json_name = "schemaVersion"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_schema_version().empty()) {
+      const ::std::string& _s = this_._internal_schema_version();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewayFrame.schema_version");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string credential_name = 2 [json_name = "credentialName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_credential_name().empty()) {
+      const ::std::string& _s = this_._internal_credential_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewayFrame.credential_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // uint64 sequence = 3 [json_name = "sequence"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (this_._internal_sequence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_sequence(), target);
+    }
+  }
+
+  // bytes request_id = 4 [json_name = "requestId"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_request_id().empty()) {
+      const ::std::string& _s = this_._internal_request_id();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  // bytes gateway_boot_id = 5 [json_name = "gatewayBootId"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_gateway_boot_id().empty()) {
+      const ::std::string& _s = this_._internal_gateway_boot_id();
+      target = stream->WriteBytesMaybeAliased(5, _s, target);
+    }
+  }
+
+  // bytes session_nonce = 6 [json_name = "sessionNonce"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_session_nonce().empty()) {
+      const ::std::string& _s = this_._internal_session_nonce();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  // bytes authentication_tag = 7 [json_name = "authenticationTag"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (!this_._internal_authentication_tag().empty()) {
+      const ::std::string& _s = this_._internal_authentication_tag();
+      target = stream->WriteBytesMaybeAliased(7, _s, target);
+    }
+  }
+
+  switch (this_.payload_case()) {
+    case kHello: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          10, *this_._impl_.payload_.hello_, this_._impl_.payload_.hello_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kInitialize: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          11, *this_._impl_.payload_.initialize_, this_._impl_.payload_.initialize_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kGrant: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          12, *this_._impl_.payload_.grant_, this_._impl_.payload_.grant_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kExecute: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          13, *this_._impl_.payload_.execute_, this_._impl_.payload_.execute_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kObserve: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          14, *this_._impl_.payload_.observe_, this_._impl_.payload_.observe_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kCancel: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          15, *this_._impl_.payload_.cancel_, this_._impl_.payload_.cancel_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kReconcile: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          16, *this_._impl_.payload_.reconcile_, this_._impl_.payload_.reconcile_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kPresentation: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          17, *this_._impl_.payload_.presentation_, this_._impl_.payload_.presentation_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kShutdown: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          18, *this_._impl_.payload_.shutdown_, this_._impl_.payload_.shutdown_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kReply: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          19, *this_._impl_.payload_.reply_, this_._impl_.payload_.reply_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kRevoke: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          20, *this_._impl_.payload_.revoke_, this_._impl_.payload_.revoke_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    default:
+      break;
+  }
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayFrame)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayFrame::ByteSizeLong(const MessageLite& base) {
+  const GatewayFrame& this_ = static_cast<const GatewayFrame&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayFrame::ByteSizeLong() const {
+  const GatewayFrame& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayFrame)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    // string schema_version = 1 [json_name = "schemaVersion"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_schema_version().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_schema_version());
+      }
+    }
+    // string credential_name = 2 [json_name = "credentialName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_credential_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_credential_name());
+      }
+    }
+    // bytes request_id = 4 [json_name = "requestId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_request_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_request_id());
+      }
+    }
+    // bytes gateway_boot_id = 5 [json_name = "gatewayBootId"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_gateway_boot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_gateway_boot_id());
+      }
+    }
+    // bytes session_nonce = 6 [json_name = "sessionNonce"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_session_nonce().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_session_nonce());
+      }
+    }
+    // bytes authentication_tag = 7 [json_name = "authenticationTag"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!this_._internal_authentication_tag().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_authentication_tag());
+      }
+    }
+    // uint64 sequence = 3 [json_name = "sequence"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (this_._internal_sequence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_sequence());
+      }
+    }
+  }
+  switch (this_.payload_case()) {
+    // .engram.demo.v1.GatewayHello hello = 10 [json_name = "hello"];
+    case kHello: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.hello_);
+      break;
+    }
+    // .engram.demo.v1.GatewayInitialize initialize = 11 [json_name = "initialize"];
+    case kInitialize: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.initialize_);
+      break;
+    }
+    // .engram.demo.v1.GatewayGrant grant = 12 [json_name = "grant"];
+    case kGrant: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.grant_);
+      break;
+    }
+    // .engram.demo.v1.SkillCommand execute = 13 [json_name = "execute"];
+    case kExecute: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.execute_);
+      break;
+    }
+    // .engram.demo.v1.GatewayObserve observe = 14 [json_name = "observe"];
+    case kObserve: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.observe_);
+      break;
+    }
+    // .engram.demo.v1.GatewayCancel cancel = 15 [json_name = "cancel"];
+    case kCancel: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.cancel_);
+      break;
+    }
+    // .engram.demo.v1.GatewayReconcile reconcile = 16 [json_name = "reconcile"];
+    case kReconcile: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.reconcile_);
+      break;
+    }
+    // .engram.demo.v1.GatewayPresentation presentation = 17 [json_name = "presentation"];
+    case kPresentation: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.presentation_);
+      break;
+    }
+    // .engram.demo.v1.GatewayShutdown shutdown = 18 [json_name = "shutdown"];
+    case kShutdown: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.shutdown_);
+      break;
+    }
+    // .engram.demo.v1.GatewayReply reply = 19 [json_name = "reply"];
+    case kReply: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.reply_);
+      break;
+    }
+    // .engram.demo.v1.GatewayRevoke revoke = 20 [json_name = "revoke"];
+    case kRevoke: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.revoke_);
+      break;
+    }
+    case PAYLOAD_NOT_SET: {
+      break;
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayFrame::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayFrame*>(&to_msg);
+  auto& from = static_cast<const GatewayFrame&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayFrame)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_schema_version().empty()) {
+        _this->_internal_set_schema_version(from._internal_schema_version());
+      } else {
+        if (_this->_impl_.schema_version_.IsDefault()) {
+          _this->_internal_set_schema_version("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_credential_name().empty()) {
+        _this->_internal_set_credential_name(from._internal_credential_name());
+      } else {
+        if (_this->_impl_.credential_name_.IsDefault()) {
+          _this->_internal_set_credential_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_request_id().empty()) {
+        _this->_internal_set_request_id(from._internal_request_id());
+      } else {
+        if (_this->_impl_.request_id_.IsDefault()) {
+          _this->_internal_set_request_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_gateway_boot_id().empty()) {
+        _this->_internal_set_gateway_boot_id(from._internal_gateway_boot_id());
+      } else {
+        if (_this->_impl_.gateway_boot_id_.IsDefault()) {
+          _this->_internal_set_gateway_boot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_session_nonce().empty()) {
+        _this->_internal_set_session_nonce(from._internal_session_nonce());
+      } else {
+        if (_this->_impl_.session_nonce_.IsDefault()) {
+          _this->_internal_set_session_nonce("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!from._internal_authentication_tag().empty()) {
+        _this->_internal_set_authentication_tag(from._internal_authentication_tag());
+      } else {
+        if (_this->_impl_.authentication_tag_.IsDefault()) {
+          _this->_internal_set_authentication_tag("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (from._internal_sequence() != 0) {
+        _this->_impl_.sequence_ = from._impl_.sequence_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  if (const uint32_t oneof_from_case =
+          from._impl_._oneof_case_[0]) {
+    const uint32_t oneof_to_case = _this->_impl_._oneof_case_[0];
+    const bool oneof_needs_init = oneof_to_case != oneof_from_case;
+    if (oneof_needs_init) {
+      if (oneof_to_case != 0) {
+        _this->clear_payload();
+      }
+      _this->_impl_._oneof_case_[0] = oneof_from_case;
+    }
+
+    switch (oneof_from_case) {
+      case kHello: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.hello_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.hello_);
+        } else {
+          _this->_impl_.payload_.hello_->MergeFrom(*from._impl_.payload_.hello_);
+        }
+        break;
+      }
+      case kInitialize: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.initialize_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.initialize_);
+        } else {
+          _this->_impl_.payload_.initialize_->MergeFrom(*from._impl_.payload_.initialize_);
+        }
+        break;
+      }
+      case kGrant: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.grant_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.grant_);
+        } else {
+          _this->_impl_.payload_.grant_->MergeFrom(*from._impl_.payload_.grant_);
+        }
+        break;
+      }
+      case kExecute: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.execute_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.execute_);
+        } else {
+          _this->_impl_.payload_.execute_->MergeFrom(*from._impl_.payload_.execute_);
+        }
+        break;
+      }
+      case kObserve: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.observe_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.observe_);
+        } else {
+          _this->_impl_.payload_.observe_->MergeFrom(*from._impl_.payload_.observe_);
+        }
+        break;
+      }
+      case kCancel: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.cancel_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.cancel_);
+        } else {
+          _this->_impl_.payload_.cancel_->MergeFrom(*from._impl_.payload_.cancel_);
+        }
+        break;
+      }
+      case kReconcile: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.reconcile_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.reconcile_);
+        } else {
+          _this->_impl_.payload_.reconcile_->MergeFrom(*from._impl_.payload_.reconcile_);
+        }
+        break;
+      }
+      case kPresentation: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.presentation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.presentation_);
+        } else {
+          _this->_impl_.payload_.presentation_->MergeFrom(*from._impl_.payload_.presentation_);
+        }
+        break;
+      }
+      case kShutdown: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.shutdown_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.shutdown_);
+        } else {
+          _this->_impl_.payload_.shutdown_->MergeFrom(*from._impl_.payload_.shutdown_);
+        }
+        break;
+      }
+      case kReply: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.reply_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.reply_);
+        } else {
+          _this->_impl_.payload_.reply_->MergeFrom(*from._impl_.payload_.reply_);
+        }
+        break;
+      }
+      case kRevoke: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.revoke_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.revoke_);
+        } else {
+          _this->_impl_.payload_.revoke_->MergeFrom(*from._impl_.payload_.revoke_);
+        }
+        break;
+      }
+      case PAYLOAD_NOT_SET:
+        break;
+    }
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayFrame::CopyFrom(const GatewayFrame& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayFrame)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayFrame::InternalSwap(GatewayFrame* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.schema_version_, &other->_impl_.schema_version_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.credential_name_, &other->_impl_.credential_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.request_id_, &other->_impl_.request_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.gateway_boot_id_, &other->_impl_.gateway_boot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.session_nonce_, &other->_impl_.session_nonce_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.authentication_tag_, &other->_impl_.authentication_tag_, arena);
+  swap(_impl_.sequence_, other->_impl_.sequence_);
+  swap(_impl_.payload_, other->_impl_.payload_);
+  swap(_impl_._oneof_case_[0], other->_impl_._oneof_case_[0]);
+}
+
+::google::protobuf::Metadata GatewayFrame::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayHello::GatewayHello(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayHello_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayHello)
+}
+PROTOBUF_NDEBUG_INLINE GatewayHello::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayHello& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        client_nonce_(arena, from.client_nonce_) {}
+
+GatewayHello::GatewayHello(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayHello& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayHello_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayHello* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayHello)
+}
+PROTOBUF_NDEBUG_INLINE GatewayHello::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        client_nonce_(arena) {}
+
+inline void GatewayHello::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayHello::~GatewayHello() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayHello)
+  SharedDtor(*this);
+}
+inline void GatewayHello::SharedDtor(MessageLite& self) {
+  GatewayHello& this_ = static_cast<GatewayHello&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.client_nonce_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayHello_class_data_ =
+        GatewayHello::InternalGenerateClassData_(GatewayHello_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayHello::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayHello_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayHello_class_data_.tc_table);
+  return GatewayHello_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayHello::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayHello_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayHello_globals_));
+  return GatewayHello_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayHello::ParseTableT_
+    GatewayHello::_table_ =
+        GatewayHello::InternalGenerateParseTable_(GatewayHello_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayHello::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayHello)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.client_nonce_.ClearNonDefaultToEmpty();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayHello::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayHello& this_ = static_cast<const GatewayHello&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayHello::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayHello& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayHello)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes client_nonce = 1 [json_name = "clientNonce"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_client_nonce().empty()) {
+      const ::std::string& _s = this_._internal_client_nonce();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayHello)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayHello::ByteSizeLong(const MessageLite& base) {
+  const GatewayHello& this_ = static_cast<const GatewayHello&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayHello::ByteSizeLong() const {
+  const GatewayHello& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayHello)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // bytes client_nonce = 1 [json_name = "clientNonce"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_client_nonce().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_client_nonce());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayHello::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayHello*>(&to_msg);
+  auto& from = static_cast<const GatewayHello&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayHello)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!from._internal_client_nonce().empty()) {
+      _this->_internal_set_client_nonce(from._internal_client_nonce());
+    } else {
+      if (_this->_impl_.client_nonce_.IsDefault()) {
+        _this->_internal_set_client_nonce("");
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayHello::CopyFrom(const GatewayHello& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayHello)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayHello::InternalSwap(GatewayHello* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.client_nonce_, &other->_impl_.client_nonce_, arena);
+}
+
+::google::protobuf::Metadata GatewayHello::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayRobotBinding::GatewayRobotBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayRobotBinding_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayRobotBinding)
+}
+PROTOBUF_NDEBUG_INLINE GatewayRobotBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayRobotBinding& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        robot_id_(arena, from.robot_id_),
+        robot_name_(arena, from.robot_name_) {}
+
+GatewayRobotBinding::GatewayRobotBinding(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayRobotBinding& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayRobotBinding_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayRobotBinding* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.assignment_fence_ = from._impl_.assignment_fence_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayRobotBinding)
+}
+PROTOBUF_NDEBUG_INLINE GatewayRobotBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        robot_id_(arena),
+        robot_name_(arena) {}
+
+inline void GatewayRobotBinding::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.assignment_fence_ = {};
+}
+GatewayRobotBinding::~GatewayRobotBinding() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayRobotBinding)
+  SharedDtor(*this);
+}
+inline void GatewayRobotBinding::SharedDtor(MessageLite& self) {
+  GatewayRobotBinding& this_ = static_cast<GatewayRobotBinding&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.robot_id_.Destroy();
+  this_._impl_.robot_name_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayRobotBinding_class_data_ =
+        GatewayRobotBinding::InternalGenerateClassData_(GatewayRobotBinding_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayRobotBinding::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayRobotBinding_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayRobotBinding_class_data_.tc_table);
+  return GatewayRobotBinding_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayRobotBinding::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayRobotBinding_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayRobotBinding_globals_));
+  return GatewayRobotBinding_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayRobotBinding::ParseTableT_
+    GatewayRobotBinding::_table_ =
+        GatewayRobotBinding::InternalGenerateParseTable_(GatewayRobotBinding_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayRobotBinding::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayRobotBinding)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.robot_name_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.assignment_fence_ = ::uint64_t{0u};
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayRobotBinding::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayRobotBinding& this_ = static_cast<const GatewayRobotBinding&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayRobotBinding::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayRobotBinding& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayRobotBinding)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes robot_id = 1 [json_name = "robotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_robot_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string robot_name = 2 [json_name = "robotName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_robot_name().empty()) {
+      const ::std::string& _s = this_._internal_robot_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewayRobotBinding.robot_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_assignment_fence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_assignment_fence(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayRobotBinding)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayRobotBinding::ByteSizeLong(const MessageLite& base) {
+  const GatewayRobotBinding& this_ = static_cast<const GatewayRobotBinding&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayRobotBinding::ByteSizeLong() const {
+  const GatewayRobotBinding& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayRobotBinding)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    // bytes robot_id = 1 [json_name = "robotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_robot_id());
+      }
+    }
+    // string robot_name = 2 [json_name = "robotName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_robot_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_robot_name());
+      }
+    }
+    // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_assignment_fence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_assignment_fence());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayRobotBinding::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayRobotBinding*>(&to_msg);
+  auto& from = static_cast<const GatewayRobotBinding&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayRobotBinding)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_robot_id().empty()) {
+        _this->_internal_set_robot_id(from._internal_robot_id());
+      } else {
+        if (_this->_impl_.robot_id_.IsDefault()) {
+          _this->_internal_set_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_robot_name().empty()) {
+        _this->_internal_set_robot_name(from._internal_robot_name());
+      } else {
+        if (_this->_impl_.robot_name_.IsDefault()) {
+          _this->_internal_set_robot_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_assignment_fence() != 0) {
+        _this->_impl_.assignment_fence_ = from._impl_.assignment_fence_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayRobotBinding::CopyFrom(const GatewayRobotBinding& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayRobotBinding)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayRobotBinding::InternalSwap(GatewayRobotBinding* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.robot_id_, &other->_impl_.robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.robot_name_, &other->_impl_.robot_name_, arena);
+  swap(_impl_.assignment_fence_, other->_impl_.assignment_fence_);
+}
+
+::google::protobuf::Metadata GatewayRobotBinding::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewaySkillBinding::GatewaySkillBinding(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewaySkillBinding_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewaySkillBinding)
+}
+PROTOBUF_NDEBUG_INLINE GatewaySkillBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewaySkillBinding& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        resources_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewaySkillBinding,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_.resources_)>()
+          , from.resources_
+        }
+     {}
+
+GatewaySkillBinding::GatewaySkillBinding(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewaySkillBinding& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewaySkillBinding_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewaySkillBinding* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.binding_ = (CheckHasBit(cached_has_bits, 0x00000002U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.binding_)
+                : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewaySkillBinding)
+}
+PROTOBUF_NDEBUG_INLINE GatewaySkillBinding::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        resources_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewaySkillBinding,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewaySkillBinding, _impl_.resources_)>()
+         }
+     {}
+
+inline void GatewaySkillBinding::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.binding_ = {};
+}
+GatewaySkillBinding::~GatewaySkillBinding() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewaySkillBinding)
+  SharedDtor(*this);
+}
+inline void GatewaySkillBinding::SharedDtor(MessageLite& self) {
+  GatewaySkillBinding& this_ = static_cast<GatewaySkillBinding&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.binding_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewaySkillBinding_class_data_ =
+        GatewaySkillBinding::InternalGenerateClassData_(GatewaySkillBinding_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewaySkillBinding::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewaySkillBinding_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewaySkillBinding_class_data_.tc_table);
+  return GatewaySkillBinding_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewaySkillBinding::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewaySkillBinding_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewaySkillBinding_globals_));
+  return GatewaySkillBinding_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewaySkillBinding::ParseTableT_
+    GatewaySkillBinding::_table_ =
+        GatewaySkillBinding::InternalGenerateParseTable_(GatewaySkillBinding_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewaySkillBinding::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewaySkillBinding)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.resources_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(_impl_.binding_ != nullptr);
+      _impl_.binding_->Clear();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewaySkillBinding::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewaySkillBinding& this_ = static_cast<const GatewaySkillBinding&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewaySkillBinding::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewaySkillBinding& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewaySkillBinding)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.SimulationSkillBinding binding = 1 [json_name = "binding"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.binding_, this_._impl_.binding_->GetCachedSize(), target,
+        stream);
+  }
+
+  // repeated string resources = 2 [json_name = "resources"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (int i = 0, n = this_._internal_resources_size(); i < n; ++i) {
+      const auto& s = this_._internal_resources().Get(i);
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          s.data(), static_cast<int>(s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewaySkillBinding.resources");
+      target = stream->WriteString(2, s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewaySkillBinding)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewaySkillBinding::ByteSizeLong(const MessageLite& base) {
+  const GatewaySkillBinding& this_ = static_cast<const GatewaySkillBinding&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewaySkillBinding::ByteSizeLong() const {
+  const GatewaySkillBinding& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewaySkillBinding)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    // repeated string resources = 2 [json_name = "resources"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_resources().size());
+      for (int i = 0, n = this_._internal_resources().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::StringSize(
+            this_._internal_resources().Get(i));
+      }
+    }
+    // .engram.demo.v1.SimulationSkillBinding binding = 1 [json_name = "binding"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.binding_);
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewaySkillBinding::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewaySkillBinding*>(&to_msg);
+  auto& from = static_cast<const GatewaySkillBinding&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewaySkillBinding)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_resources()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_resources());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(from._impl_.binding_ != nullptr);
+      if (_this->_impl_.binding_ == nullptr) {
+        _this->_impl_.binding_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.binding_);
+      } else {
+        _this->_impl_.binding_->MergeFrom(*from._impl_.binding_);
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewaySkillBinding::CopyFrom(const GatewaySkillBinding& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewaySkillBinding)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewaySkillBinding::InternalSwap(GatewaySkillBinding* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.resources_.InternalSwap(&other->_impl_.resources_);
+  swap(_impl_.binding_, other->_impl_.binding_);
+}
+
+::google::protobuf::Metadata GatewaySkillBinding::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayInitialize::GatewayInitialize(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayInitialize_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayInitialize)
+}
+PROTOBUF_NDEBUG_INLINE GatewayInitialize::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayInitialize& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        robots_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayInitialize,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.robots_)>()
+          , from.robots_
+        }
+        ,
+        skills_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayInitialize,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.skills_)>()
+          , from.skills_
+        }
+        ,
+        scene_sha256_(arena, from.scene_sha256_),
+        source_profile_sha256_(arena, from.source_profile_sha256_),
+        model_sha256_(arena, from.model_sha256_),
+        static_scene_sha256_(arena, from.static_scene_sha256_),
+        static_scene_mjcf_(arena, from.static_scene_mjcf_) {}
+
+GatewayInitialize::GatewayInitialize(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayInitialize& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayInitialize_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayInitialize* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000080U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
+                : nullptr;
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, run_epoch_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, run_epoch_),
+           offsetof(Impl_, max_lease_duration_ns_) -
+               offsetof(Impl_, run_epoch_) +
+               sizeof(Impl_::max_lease_duration_ns_));
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayInitialize)
+}
+PROTOBUF_NDEBUG_INLINE GatewayInitialize::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        robots_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayInitialize,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.robots_)>()
+         }
+        ,
+        skills_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayInitialize,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayInitialize, _impl_.skills_)>()
+         }
+        ,
+        scene_sha256_(arena),
+        source_profile_sha256_(arena),
+        model_sha256_(arena),
+        static_scene_sha256_(arena),
+        static_scene_mjcf_(arena) {}
+
+inline void GatewayInitialize::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, scope_),
+           0,
+           offsetof(Impl_, max_lease_duration_ns_) -
+               offsetof(Impl_, scope_) +
+               sizeof(Impl_::max_lease_duration_ns_));
+}
+GatewayInitialize::~GatewayInitialize() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayInitialize)
+  SharedDtor(*this);
+}
+inline void GatewayInitialize::SharedDtor(MessageLite& self) {
+  GatewayInitialize& this_ = static_cast<GatewayInitialize&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.scene_sha256_.Destroy();
+  this_._impl_.source_profile_sha256_.Destroy();
+  this_._impl_.model_sha256_.Destroy();
+  this_._impl_.static_scene_sha256_.Destroy();
+  this_._impl_.static_scene_mjcf_.Destroy();
+  delete this_._impl_.scope_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayInitialize_class_data_ =
+        GatewayInitialize::InternalGenerateClassData_(GatewayInitialize_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayInitialize::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayInitialize_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayInitialize_class_data_.tc_table);
+  return GatewayInitialize_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayInitialize::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayInitialize_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayInitialize_globals_));
+  return GatewayInitialize_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayInitialize::ParseTableT_
+    GatewayInitialize::_table_ =
+        GatewayInitialize::InternalGenerateParseTable_(GatewayInitialize_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayInitialize::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayInitialize)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.robots_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.skills_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.scene_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.source_profile_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.model_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      _impl_.static_scene_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      _impl_.static_scene_mjcf_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      ABSL_DCHECK(_impl_.scope_ != nullptr);
+      _impl_.scope_->Clear();
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    ::memset(&_impl_.run_epoch_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.max_lease_duration_ns_) -
+        reinterpret_cast<char*>(&_impl_.run_epoch_)) + sizeof(_impl_.max_lease_duration_ns_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayInitialize::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayInitialize& this_ = static_cast<const GatewayInitialize&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayInitialize::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayInitialize& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayInitialize)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
+        stream);
+  }
+
+  // uint64 run_epoch = 2 [json_name = "runEpoch"];
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (this_._internal_run_epoch() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          2, this_._internal_run_epoch(), target);
+    }
+  }
+
+  // bytes scene_sha256 = 3 [json_name = "sceneSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_scene_sha256().empty()) {
+      const ::std::string& _s = this_._internal_scene_sha256();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // bytes source_profile_sha256 = 4 [json_name = "sourceProfileSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_source_profile_sha256().empty()) {
+      const ::std::string& _s = this_._internal_source_profile_sha256();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  // bytes model_sha256 = 5 [json_name = "modelSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_model_sha256().empty()) {
+      const ::std::string& _s = this_._internal_model_sha256();
+      target = stream->WriteBytesMaybeAliased(5, _s, target);
+    }
+  }
+
+  // bytes static_scene_sha256 = 6 [json_name = "staticSceneSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (!this_._internal_static_scene_sha256().empty()) {
+      const ::std::string& _s = this_._internal_static_scene_sha256();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  // bytes static_scene_mjcf = 7 [json_name = "staticSceneMjcf"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (!this_._internal_static_scene_mjcf().empty()) {
+      const ::std::string& _s = this_._internal_static_scene_mjcf();
+      target = stream->WriteBytesMaybeAliased(7, _s, target);
+    }
+  }
+
+  // uint64 coordinator_generation = 8 [json_name = "coordinatorGeneration"];
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (this_._internal_coordinator_generation() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          8, this_._internal_coordinator_generation(), target);
+    }
+  }
+
+  // uint64 policy_epoch = 9 [json_name = "policyEpoch"];
+  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (this_._internal_policy_epoch() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          9, this_._internal_policy_epoch(), target);
+    }
+  }
+
+  // repeated .engram.demo.v1.GatewayRobotBinding robots = 10 [json_name = "robots"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_robots_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_robots().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              10, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  // repeated .engram.demo.v1.GatewaySkillBinding skills = 11 [json_name = "skills"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_skills_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_skills().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              11, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  // uint64 max_lease_duration_ns = 12 [json_name = "maxLeaseDurationNs"];
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (this_._internal_max_lease_duration_ns() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          12, this_._internal_max_lease_duration_ns(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayInitialize)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayInitialize::ByteSizeLong(const MessageLite& base) {
+  const GatewayInitialize& this_ = static_cast<const GatewayInitialize&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayInitialize::ByteSizeLong() const {
+  const GatewayInitialize& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayInitialize)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    // repeated .engram.demo.v1.GatewayRobotBinding robots = 10 [json_name = "robots"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_robots_size();
+      for (const auto& msg : this_._internal_robots()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // repeated .engram.demo.v1.GatewaySkillBinding skills = 11 [json_name = "skills"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 1UL * this_._internal_skills_size();
+      for (const auto& msg : this_._internal_skills()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // bytes scene_sha256 = 3 [json_name = "sceneSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_scene_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_scene_sha256());
+      }
+    }
+    // bytes source_profile_sha256 = 4 [json_name = "sourceProfileSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_source_profile_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_source_profile_sha256());
+      }
+    }
+    // bytes model_sha256 = 5 [json_name = "modelSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_model_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_model_sha256());
+      }
+    }
+    // bytes static_scene_sha256 = 6 [json_name = "staticSceneSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!this_._internal_static_scene_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_static_scene_sha256());
+      }
+    }
+    // bytes static_scene_mjcf = 7 [json_name = "staticSceneMjcf"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (!this_._internal_static_scene_mjcf().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_static_scene_mjcf());
+      }
+    }
+    // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    // uint64 run_epoch = 2 [json_name = "runEpoch"];
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (this_._internal_run_epoch() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_run_epoch());
+      }
+    }
+    // uint64 coordinator_generation = 8 [json_name = "coordinatorGeneration"];
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (this_._internal_coordinator_generation() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_coordinator_generation());
+      }
+    }
+    // uint64 policy_epoch = 9 [json_name = "policyEpoch"];
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (this_._internal_policy_epoch() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_policy_epoch());
+      }
+    }
+    // uint64 max_lease_duration_ns = 12 [json_name = "maxLeaseDurationNs"];
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (this_._internal_max_lease_duration_ns() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_max_lease_duration_ns());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayInitialize::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayInitialize*>(&to_msg);
+  auto& from = static_cast<const GatewayInitialize&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayInitialize)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_robots()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_robots());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _this->_internal_mutable_skills()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_skills());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_scene_sha256().empty()) {
+        _this->_internal_set_scene_sha256(from._internal_scene_sha256());
+      } else {
+        if (_this->_impl_.scene_sha256_.IsDefault()) {
+          _this->_internal_set_scene_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_source_profile_sha256().empty()) {
+        _this->_internal_set_source_profile_sha256(from._internal_source_profile_sha256());
+      } else {
+        if (_this->_impl_.source_profile_sha256_.IsDefault()) {
+          _this->_internal_set_source_profile_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_model_sha256().empty()) {
+        _this->_internal_set_model_sha256(from._internal_model_sha256());
+      } else {
+        if (_this->_impl_.model_sha256_.IsDefault()) {
+          _this->_internal_set_model_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!from._internal_static_scene_sha256().empty()) {
+        _this->_internal_set_static_scene_sha256(from._internal_static_scene_sha256());
+      } else {
+        if (_this->_impl_.static_scene_sha256_.IsDefault()) {
+          _this->_internal_set_static_scene_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (!from._internal_static_scene_mjcf().empty()) {
+        _this->_internal_set_static_scene_mjcf(from._internal_static_scene_mjcf());
+      } else {
+        if (_this->_impl_.static_scene_mjcf_.IsDefault()) {
+          _this->_internal_set_static_scene_mjcf("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      ABSL_DCHECK(from._impl_.scope_ != nullptr);
+      if (_this->_impl_.scope_ == nullptr) {
+        _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
+      } else {
+        _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (from._internal_run_epoch() != 0) {
+        _this->_impl_.run_epoch_ = from._impl_.run_epoch_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (from._internal_coordinator_generation() != 0) {
+        _this->_impl_.coordinator_generation_ = from._impl_.coordinator_generation_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (from._internal_policy_epoch() != 0) {
+        _this->_impl_.policy_epoch_ = from._impl_.policy_epoch_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (from._internal_max_lease_duration_ns() != 0) {
+        _this->_impl_.max_lease_duration_ns_ = from._impl_.max_lease_duration_ns_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayInitialize::CopyFrom(const GatewayInitialize& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayInitialize)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayInitialize::InternalSwap(GatewayInitialize* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.robots_.InternalSwap(&other->_impl_.robots_);
+  _impl_.skills_.InternalSwap(&other->_impl_.skills_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.scene_sha256_, &other->_impl_.scene_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.source_profile_sha256_, &other->_impl_.source_profile_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.model_sha256_, &other->_impl_.model_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.static_scene_sha256_, &other->_impl_.static_scene_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.static_scene_mjcf_, &other->_impl_.static_scene_mjcf_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.max_lease_duration_ns_)
+      + sizeof(GatewayInitialize::_impl_.max_lease_duration_ns_)
+      - PROTOBUF_FIELD_OFFSET(GatewayInitialize, _impl_.scope_)>(
+          reinterpret_cast<char*>(&_impl_.scope_),
+          reinterpret_cast<char*>(&other->_impl_.scope_));
+}
+
+::google::protobuf::Metadata GatewayInitialize::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayGrant::GatewayGrant(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayGrant_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayGrant)
+}
+PROTOBUF_NDEBUG_INLINE GatewayGrant::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayGrant& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+GatewayGrant::GatewayGrant(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayGrant& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayGrant_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayGrant* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.command_ = (CheckHasBit(cached_has_bits, 0x00000001U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.command_)
+                : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayGrant)
+}
+PROTOBUF_NDEBUG_INLINE GatewayGrant::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0} {}
+
+inline void GatewayGrant::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.command_ = {};
+}
+GatewayGrant::~GatewayGrant() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayGrant)
+  SharedDtor(*this);
+}
+inline void GatewayGrant::SharedDtor(MessageLite& self) {
+  GatewayGrant& this_ = static_cast<GatewayGrant&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.command_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayGrant_class_data_ =
+        GatewayGrant::InternalGenerateClassData_(GatewayGrant_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayGrant::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayGrant_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayGrant_class_data_.tc_table);
+  return GatewayGrant_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayGrant::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayGrant_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayGrant_globals_));
+  return GatewayGrant_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayGrant::ParseTableT_
+    GatewayGrant::_table_ =
+        GatewayGrant::InternalGenerateParseTable_(GatewayGrant_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayGrant::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayGrant)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    ABSL_DCHECK(_impl_.command_ != nullptr);
+    _impl_.command_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayGrant::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayGrant& this_ = static_cast<const GatewayGrant&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayGrant::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayGrant& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayGrant)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.SkillCommand command = 1 [json_name = "command"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.command_, this_._impl_.command_->GetCachedSize(), target,
+        stream);
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayGrant)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayGrant::ByteSizeLong(const MessageLite& base) {
+  const GatewayGrant& this_ = static_cast<const GatewayGrant&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayGrant::ByteSizeLong() const {
+  const GatewayGrant& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayGrant)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // .engram.demo.v1.SkillCommand command = 1 [json_name = "command"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.command_);
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayGrant::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayGrant*>(&to_msg);
+  auto& from = static_cast<const GatewayGrant&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayGrant)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    ABSL_DCHECK(from._impl_.command_ != nullptr);
+    if (_this->_impl_.command_ == nullptr) {
+      _this->_impl_.command_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.command_);
+    } else {
+      _this->_impl_.command_->MergeFrom(*from._impl_.command_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayGrant::CopyFrom(const GatewayGrant& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayGrant)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayGrant::InternalSwap(GatewayGrant* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.command_, other->_impl_.command_);
+}
+
+::google::protobuf::Metadata GatewayGrant::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayObserve::GatewayObserve(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayObserve_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayObserve)
+}
+PROTOBUF_NDEBUG_INLINE GatewayObserve::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayObserve& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        robot_ids_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayObserve,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObserve, _impl_.robot_ids_)>()
+          , from.robot_ids_
+        }
+     {}
+
+GatewayObserve::GatewayObserve(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayObserve& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayObserve_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayObserve* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayObserve)
+}
+PROTOBUF_NDEBUG_INLINE GatewayObserve::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        robot_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayObserve,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObserve, _impl_.robot_ids_)>()
+         }
+     {}
+
+inline void GatewayObserve::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayObserve::~GatewayObserve() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayObserve)
+  SharedDtor(*this);
+}
+inline void GatewayObserve::SharedDtor(MessageLite& self) {
+  GatewayObserve& this_ = static_cast<GatewayObserve&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayObserve_class_data_ =
+        GatewayObserve::InternalGenerateClassData_(GatewayObserve_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayObserve::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayObserve_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayObserve_class_data_.tc_table);
+  return GatewayObserve_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayObserve::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayObserve_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayObserve_globals_));
+  return GatewayObserve_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayObserve::ParseTableT_
+    GatewayObserve::_table_ =
+        GatewayObserve::InternalGenerateParseTable_(GatewayObserve_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayObserve::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayObserve)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.robot_ids_.Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayObserve::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayObserve& this_ = static_cast<const GatewayObserve&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayObserve::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayObserve& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayObserve)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // repeated bytes robot_ids = 1 [json_name = "robotIds"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (int i = 0, n = this_._internal_robot_ids_size(); i < n; ++i) {
+      const auto& s = this_._internal_robot_ids().Get(i);
+      target = stream->WriteBytes(1, s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayObserve)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayObserve::ByteSizeLong(const MessageLite& base) {
+  const GatewayObserve& this_ = static_cast<const GatewayObserve&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayObserve::ByteSizeLong() const {
+  const GatewayObserve& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayObserve)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+   {
+    // repeated bytes robot_ids = 1 [json_name = "robotIds"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_robot_ids().size());
+      for (int i = 0, n = this_._internal_robot_ids().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::BytesSize(
+            this_._internal_robot_ids().Get(i));
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayObserve::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayObserve*>(&to_msg);
+  auto& from = static_cast<const GatewayObserve&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayObserve)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _this->_internal_mutable_robot_ids()->InternalMergeFromWithArena(
+        ::google::protobuf::MessageLite::internal_visibility(), arena,
+        from._internal_robot_ids());
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayObserve::CopyFrom(const GatewayObserve& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayObserve)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayObserve::InternalSwap(GatewayObserve* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.robot_ids_.InternalSwap(&other->_impl_.robot_ids_);
+}
+
+::google::protobuf::Metadata GatewayObserve::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayCancel::GatewayCancel(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayCancel_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayCancel)
+}
+PROTOBUF_NDEBUG_INLINE GatewayCancel::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayCancel& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        execution_id_(arena, from.execution_id_) {}
+
+GatewayCancel::GatewayCancel(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayCancel& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayCancel_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayCancel* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayCancel)
+}
+PROTOBUF_NDEBUG_INLINE GatewayCancel::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        execution_id_(arena) {}
+
+inline void GatewayCancel::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayCancel::~GatewayCancel() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayCancel)
+  SharedDtor(*this);
+}
+inline void GatewayCancel::SharedDtor(MessageLite& self) {
+  GatewayCancel& this_ = static_cast<GatewayCancel&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.execution_id_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayCancel_class_data_ =
+        GatewayCancel::InternalGenerateClassData_(GatewayCancel_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayCancel::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayCancel_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayCancel_class_data_.tc_table);
+  return GatewayCancel_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayCancel::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayCancel_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayCancel_globals_));
+  return GatewayCancel_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayCancel::ParseTableT_
+    GatewayCancel::_table_ =
+        GatewayCancel::InternalGenerateParseTable_(GatewayCancel_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayCancel::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayCancel)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.execution_id_.ClearNonDefaultToEmpty();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayCancel::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayCancel& this_ = static_cast<const GatewayCancel&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayCancel::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayCancel& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayCancel)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes execution_id = 1 [json_name = "executionId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_execution_id().empty()) {
+      const ::std::string& _s = this_._internal_execution_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayCancel)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayCancel::ByteSizeLong(const MessageLite& base) {
+  const GatewayCancel& this_ = static_cast<const GatewayCancel&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayCancel::ByteSizeLong() const {
+  const GatewayCancel& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayCancel)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // bytes execution_id = 1 [json_name = "executionId"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_execution_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_execution_id());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayCancel::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayCancel*>(&to_msg);
+  auto& from = static_cast<const GatewayCancel&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayCancel)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!from._internal_execution_id().empty()) {
+      _this->_internal_set_execution_id(from._internal_execution_id());
+    } else {
+      if (_this->_impl_.execution_id_.IsDefault()) {
+        _this->_internal_set_execution_id("");
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayCancel::CopyFrom(const GatewayCancel& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayCancel)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayCancel::InternalSwap(GatewayCancel* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.execution_id_, &other->_impl_.execution_id_, arena);
+}
+
+::google::protobuf::Metadata GatewayCancel::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayReconcile::GatewayReconcile(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReconcile_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayReconcile)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReconcile::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayReconcile& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        execution_ids_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayReconcile,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReconcile, _impl_.execution_ids_)>()
+          , from.execution_ids_
+        }
+     {}
+
+GatewayReconcile::GatewayReconcile(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayReconcile& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReconcile_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayReconcile* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayReconcile)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReconcile::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        execution_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayReconcile,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReconcile, _impl_.execution_ids_)>()
+         }
+     {}
+
+inline void GatewayReconcile::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayReconcile::~GatewayReconcile() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayReconcile)
+  SharedDtor(*this);
+}
+inline void GatewayReconcile::SharedDtor(MessageLite& self) {
+  GatewayReconcile& this_ = static_cast<GatewayReconcile&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayReconcile_class_data_ =
+        GatewayReconcile::InternalGenerateClassData_(GatewayReconcile_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReconcile::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReconcile_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayReconcile_class_data_.tc_table);
+  return GatewayReconcile_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReconcile::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReconcile_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayReconcile_globals_));
+  return GatewayReconcile_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayReconcile::ParseTableT_
+    GatewayReconcile::_table_ =
+        GatewayReconcile::InternalGenerateParseTable_(GatewayReconcile_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayReconcile::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayReconcile)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.execution_ids_.Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayReconcile::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayReconcile& this_ = static_cast<const GatewayReconcile&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayReconcile::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayReconcile& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayReconcile)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // repeated bytes execution_ids = 1 [json_name = "executionIds"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (int i = 0, n = this_._internal_execution_ids_size(); i < n; ++i) {
+      const auto& s = this_._internal_execution_ids().Get(i);
+      target = stream->WriteBytes(1, s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayReconcile)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayReconcile::ByteSizeLong(const MessageLite& base) {
+  const GatewayReconcile& this_ = static_cast<const GatewayReconcile&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayReconcile::ByteSizeLong() const {
+  const GatewayReconcile& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayReconcile)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+   {
+    // repeated bytes execution_ids = 1 [json_name = "executionIds"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_execution_ids().size());
+      for (int i = 0, n = this_._internal_execution_ids().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::BytesSize(
+            this_._internal_execution_ids().Get(i));
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayReconcile::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayReconcile*>(&to_msg);
+  auto& from = static_cast<const GatewayReconcile&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayReconcile)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _this->_internal_mutable_execution_ids()->InternalMergeFromWithArena(
+        ::google::protobuf::MessageLite::internal_visibility(), arena,
+        from._internal_execution_ids());
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayReconcile::CopyFrom(const GatewayReconcile& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayReconcile)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayReconcile::InternalSwap(GatewayReconcile* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.execution_ids_.InternalSwap(&other->_impl_.execution_ids_);
+}
+
+::google::protobuf::Metadata GatewayReconcile::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayRevoke::GatewayRevoke(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayRevoke_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayRevoke)
+}
+PROTOBUF_NDEBUG_INLINE GatewayRevoke::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayRevoke& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        lease_ids_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayRevoke,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_.lease_ids_)>()
+          , from.lease_ids_
+        }
+        ,
+        reason_(arena, from.reason_) {}
+
+GatewayRevoke::GatewayRevoke(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayRevoke& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayRevoke_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayRevoke* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayRevoke)
+}
+PROTOBUF_NDEBUG_INLINE GatewayRevoke::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        lease_ids_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayRevoke,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayRevoke, _impl_.lease_ids_)>()
+         }
+        ,
+        reason_(arena) {}
+
+inline void GatewayRevoke::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayRevoke::~GatewayRevoke() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayRevoke)
+  SharedDtor(*this);
+}
+inline void GatewayRevoke::SharedDtor(MessageLite& self) {
+  GatewayRevoke& this_ = static_cast<GatewayRevoke&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.reason_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayRevoke_class_data_ =
+        GatewayRevoke::InternalGenerateClassData_(GatewayRevoke_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayRevoke::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayRevoke_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayRevoke_class_data_.tc_table);
+  return GatewayRevoke_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayRevoke::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayRevoke_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayRevoke_globals_));
+  return GatewayRevoke_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayRevoke::ParseTableT_
+    GatewayRevoke::_table_ =
+        GatewayRevoke::InternalGenerateParseTable_(GatewayRevoke_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayRevoke::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayRevoke)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.lease_ids_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.reason_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayRevoke::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayRevoke& this_ = static_cast<const GatewayRevoke&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayRevoke::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayRevoke& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayRevoke)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // repeated bytes lease_ids = 1 [json_name = "leaseIds"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (int i = 0, n = this_._internal_lease_ids_size(); i < n; ++i) {
+      const auto& s = this_._internal_lease_ids().Get(i);
+      target = stream->WriteBytes(1, s, target);
+    }
+  }
+
+  // string reason = 2 [json_name = "reason"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_reason().empty()) {
+      const ::std::string& _s = this_._internal_reason();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewayRevoke.reason");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayRevoke)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayRevoke::ByteSizeLong(const MessageLite& base) {
+  const GatewayRevoke& this_ = static_cast<const GatewayRevoke&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayRevoke::ByteSizeLong() const {
+  const GatewayRevoke& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayRevoke)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    // repeated bytes lease_ids = 1 [json_name = "leaseIds"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_lease_ids().size());
+      for (int i = 0, n = this_._internal_lease_ids().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::BytesSize(
+            this_._internal_lease_ids().Get(i));
+      }
+    }
+    // string reason = 2 [json_name = "reason"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_reason().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_reason());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayRevoke::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayRevoke*>(&to_msg);
+  auto& from = static_cast<const GatewayRevoke&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayRevoke)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_lease_ids()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_lease_ids());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_reason().empty()) {
+        _this->_internal_set_reason(from._internal_reason());
+      } else {
+        if (_this->_impl_.reason_.IsDefault()) {
+          _this->_internal_set_reason("");
+        }
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayRevoke::CopyFrom(const GatewayRevoke& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayRevoke)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayRevoke::InternalSwap(GatewayRevoke* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.lease_ids_.InternalSwap(&other->_impl_.lease_ids_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.reason_, &other->_impl_.reason_, arena);
+}
+
+::google::protobuf::Metadata GatewayRevoke::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayPresentation::GatewayPresentation(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayPresentation_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayPresentation)
+}
+GatewayPresentation::GatewayPresentation(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayPresentation& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayPresentation_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayPresentation* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayPresentation)
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayPresentation_class_data_ =
+        GatewayPresentation::InternalGenerateClassData_(GatewayPresentation_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayPresentation::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayPresentation_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayPresentation_class_data_.tc_table);
+  return GatewayPresentation_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayPresentation::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayPresentation_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayPresentation_globals_));
+  return GatewayPresentation_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayPresentation::ParseTableT_
+    GatewayPresentation::_table_ =
+        GatewayPresentation::InternalGenerateParseTable_(GatewayPresentation_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+
+
+
+
+
+
+
+::google::protobuf::Metadata GatewayPresentation::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayShutdown::GatewayShutdown(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayShutdown_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayShutdown)
+}
+GatewayShutdown::GatewayShutdown(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayShutdown& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayShutdown_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayShutdown* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayShutdown)
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayShutdown_class_data_ =
+        GatewayShutdown::InternalGenerateClassData_(GatewayShutdown_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayShutdown::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayShutdown_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayShutdown_class_data_.tc_table);
+  return GatewayShutdown_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayShutdown::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayShutdown_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayShutdown_globals_));
+  return GatewayShutdown_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayShutdown::ParseTableT_
+    GatewayShutdown::_table_ =
+        GatewayShutdown::InternalGenerateParseTable_(GatewayShutdown_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+
+
+
+
+
+
+
+::google::protobuf::Metadata GatewayShutdown::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+void GatewayReply::set_allocated_hello(::engram::demo::v1::GatewayHelloReply* PROTOBUF_NULLABLE hello) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (hello) {
+    ::google::protobuf::Arena* submessage_arena = hello->GetArena();
+    if (message_arena != submessage_arena) {
+      hello = ::google::protobuf::internal::GetOwnedMessage(message_arena, hello, submessage_arena);
+    }
+    set_has_hello();
+    _impl_.result_.hello_ = hello;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.hello)
+}
+void GatewayReply::set_allocated_ready(::engram::demo::v1::GatewayReady* PROTOBUF_NULLABLE ready) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (ready) {
+    ::google::protobuf::Arena* submessage_arena = ready->GetArena();
+    if (message_arena != submessage_arena) {
+      ready = ::google::protobuf::internal::GetOwnedMessage(message_arena, ready, submessage_arena);
+    }
+    set_has_ready();
+    _impl_.result_.ready_ = ready;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.ready)
+}
+void GatewayReply::set_allocated_grant(::engram::demo::v1::SkillCommand* PROTOBUF_NULLABLE grant) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (grant) {
+    ::google::protobuf::Arena* submessage_arena = grant->GetArena();
+    if (message_arena != submessage_arena) {
+      grant = ::google::protobuf::internal::GetOwnedMessage(message_arena, grant, submessage_arena);
+    }
+    set_has_grant();
+    _impl_.result_.grant_ = grant;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.grant)
+}
+void GatewayReply::set_allocated_reports(::engram::demo::v1::GatewayReports* PROTOBUF_NULLABLE reports) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (reports) {
+    ::google::protobuf::Arena* submessage_arena = reports->GetArena();
+    if (message_arena != submessage_arena) {
+      reports = ::google::protobuf::internal::GetOwnedMessage(message_arena, reports, submessage_arena);
+    }
+    set_has_reports();
+    _impl_.result_.reports_ = reports;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.reports)
+}
+void GatewayReply::set_allocated_observations(::engram::demo::v1::GatewayObservations* PROTOBUF_NULLABLE observations) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (observations) {
+    ::google::protobuf::Arena* submessage_arena = observations->GetArena();
+    if (message_arena != submessage_arena) {
+      observations = ::google::protobuf::internal::GetOwnedMessage(message_arena, observations, submessage_arena);
+    }
+    set_has_observations();
+    _impl_.result_.observations_ = observations;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.observations)
+}
+void GatewayReply::set_allocated_presentation(::engram::demo::v1::GatewayPresentationFrame* PROTOBUF_NULLABLE presentation) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (presentation) {
+    ::google::protobuf::Arena* submessage_arena = presentation->GetArena();
+    if (message_arena != submessage_arena) {
+      presentation = ::google::protobuf::internal::GetOwnedMessage(message_arena, presentation, submessage_arena);
+    }
+    set_has_presentation();
+    _impl_.result_.presentation_ = presentation;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.presentation)
+}
+void GatewayReply::set_allocated_error(::engram::demo::v1::Error* PROTOBUF_NULLABLE error) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (error) {
+    ::google::protobuf::Arena* submessage_arena = error->GetArena();
+    if (message_arena != submessage_arena) {
+      error = ::google::protobuf::internal::GetOwnedMessage(message_arena, error, submessage_arena);
+    }
+    set_has_error();
+    _impl_.result_.error_ = error;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.error)
+}
+void GatewayReply::set_allocated_ack(::engram::demo::v1::GatewayAck* PROTOBUF_NULLABLE ack) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (ack) {
+    ::google::protobuf::Arena* submessage_arena = ack->GetArena();
+    if (message_arena != submessage_arena) {
+      ack = ::google::protobuf::internal::GetOwnedMessage(message_arena, ack, submessage_arena);
+    }
+    set_has_ack();
+    _impl_.result_.ack_ = ack;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.ack)
+}
+GatewayReply::GatewayReply(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReply_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayReply)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayReply& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        result_{},
+        _oneof_case_{from._oneof_case_[0]} {}
+
+GatewayReply::GatewayReply(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayReply& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReply_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayReply* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.gateway_monotonic_ns_ = from._impl_.gateway_monotonic_ns_;
+  switch (result_case()) {
+    case RESULT_NOT_SET:
+      break;
+      case kHello:
+        _impl_.result_.hello_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.hello_);
+        break;
+      case kReady:
+        _impl_.result_.ready_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.ready_);
+        break;
+      case kGrant:
+        _impl_.result_.grant_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.grant_);
+        break;
+      case kReports:
+        _impl_.result_.reports_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.reports_);
+        break;
+      case kObservations:
+        _impl_.result_.observations_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.observations_);
+        break;
+      case kPresentation:
+        _impl_.result_.presentation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.presentation_);
+        break;
+      case kError:
+        _impl_.result_.error_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.error_);
+        break;
+      case kAck:
+        _impl_.result_.ack_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.ack_);
+        break;
+  }
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayReply)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        result_{},
+        _oneof_case_{} {}
+
+inline void GatewayReply::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.gateway_monotonic_ns_ = {};
+}
+GatewayReply::~GatewayReply() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayReply)
+  SharedDtor(*this);
+}
+inline void GatewayReply::SharedDtor(MessageLite& self) {
+  GatewayReply& this_ = static_cast<GatewayReply&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  if (this_.has_result()) {
+    this_.clear_result();
+  }
+  this_._impl_.~Impl_();
+}
+
+void GatewayReply::clear_result() {
+// @@protoc_insertion_point(one_of_clear_start:engram.demo.v1.GatewayReply)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  switch (result_case()) {
+    case kHello: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.hello_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.hello_);
+      }
+      break;
+    }
+    case kReady: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.ready_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.ready_);
+      }
+      break;
+    }
+    case kGrant: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.grant_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.grant_);
+      }
+      break;
+    }
+    case kReports: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.reports_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.reports_);
+      }
+      break;
+    }
+    case kObservations: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.observations_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.observations_);
+      }
+      break;
+    }
+    case kPresentation: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.presentation_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.presentation_);
+      }
+      break;
+    }
+    case kError: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.error_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.error_);
+      }
+      break;
+    }
+    case kAck: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.ack_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.ack_);
+      }
+      break;
+    }
+    case RESULT_NOT_SET: {
+      break;
+    }
+  }
+  _impl_._oneof_case_[0] = RESULT_NOT_SET;
+}
+
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayReply_class_data_ =
+        GatewayReply::InternalGenerateClassData_(GatewayReply_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReply::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReply_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayReply_class_data_.tc_table);
+  return GatewayReply_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReply::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReply_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayReply_globals_));
+  return GatewayReply_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayReply::ParseTableT_
+    GatewayReply::_table_ =
+        GatewayReply::InternalGenerateParseTable_(GatewayReply_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayReply::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayReply)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.gateway_monotonic_ns_ = ::uint64_t{0u};
+  clear_result();
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayReply::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayReply& this_ = static_cast<const GatewayReply&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayReply::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayReply& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayReply)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // uint64 gateway_monotonic_ns = 1 [json_name = "gatewayMonotonicNs"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (this_._internal_gateway_monotonic_ns() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          1, this_._internal_gateway_monotonic_ns(), target);
+    }
+  }
+
+  switch (this_.result_case()) {
+    case kHello: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          2, *this_._impl_.result_.hello_, this_._impl_.result_.hello_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kReady: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          3, *this_._impl_.result_.ready_, this_._impl_.result_.ready_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kGrant: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          4, *this_._impl_.result_.grant_, this_._impl_.result_.grant_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kReports: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          5, *this_._impl_.result_.reports_, this_._impl_.result_.reports_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kObservations: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          6, *this_._impl_.result_.observations_, this_._impl_.result_.observations_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kPresentation: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          7, *this_._impl_.result_.presentation_, this_._impl_.result_.presentation_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kError: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          8, *this_._impl_.result_.error_, this_._impl_.result_.error_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kAck: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          9, *this_._impl_.result_.ack_, this_._impl_.result_.ack_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    default:
+      break;
+  }
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayReply)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayReply::ByteSizeLong(const MessageLite& base) {
+  const GatewayReply& this_ = static_cast<const GatewayReply&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayReply::ByteSizeLong() const {
+  const GatewayReply& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayReply)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // uint64 gateway_monotonic_ns = 1 [json_name = "gatewayMonotonicNs"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (this_._internal_gateway_monotonic_ns() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_gateway_monotonic_ns());
+      }
+    }
+  }
+  switch (this_.result_case()) {
+    // .engram.demo.v1.GatewayHelloReply hello = 2 [json_name = "hello"];
+    case kHello: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.hello_);
+      break;
+    }
+    // .engram.demo.v1.GatewayReady ready = 3 [json_name = "ready"];
+    case kReady: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.ready_);
+      break;
+    }
+    // .engram.demo.v1.SkillCommand grant = 4 [json_name = "grant"];
+    case kGrant: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.grant_);
+      break;
+    }
+    // .engram.demo.v1.GatewayReports reports = 5 [json_name = "reports"];
+    case kReports: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.reports_);
+      break;
+    }
+    // .engram.demo.v1.GatewayObservations observations = 6 [json_name = "observations"];
+    case kObservations: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.observations_);
+      break;
+    }
+    // .engram.demo.v1.GatewayPresentationFrame presentation = 7 [json_name = "presentation"];
+    case kPresentation: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.presentation_);
+      break;
+    }
+    // .engram.demo.v1.Error error = 8 [json_name = "error"];
+    case kError: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.error_);
+      break;
+    }
+    // .engram.demo.v1.GatewayAck ack = 9 [json_name = "ack"];
+    case kAck: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.ack_);
+      break;
+    }
+    case RESULT_NOT_SET: {
+      break;
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayReply::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayReply*>(&to_msg);
+  auto& from = static_cast<const GatewayReply&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayReply)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (from._internal_gateway_monotonic_ns() != 0) {
+      _this->_impl_.gateway_monotonic_ns_ = from._impl_.gateway_monotonic_ns_;
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  if (const uint32_t oneof_from_case =
+          from._impl_._oneof_case_[0]) {
+    const uint32_t oneof_to_case = _this->_impl_._oneof_case_[0];
+    const bool oneof_needs_init = oneof_to_case != oneof_from_case;
+    if (oneof_needs_init) {
+      if (oneof_to_case != 0) {
+        _this->clear_result();
+      }
+      _this->_impl_._oneof_case_[0] = oneof_from_case;
+    }
+
+    switch (oneof_from_case) {
+      case kHello: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.hello_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.hello_);
+        } else {
+          _this->_impl_.result_.hello_->MergeFrom(*from._impl_.result_.hello_);
+        }
+        break;
+      }
+      case kReady: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.ready_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.ready_);
+        } else {
+          _this->_impl_.result_.ready_->MergeFrom(*from._impl_.result_.ready_);
+        }
+        break;
+      }
+      case kGrant: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.grant_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.grant_);
+        } else {
+          _this->_impl_.result_.grant_->MergeFrom(*from._impl_.result_.grant_);
+        }
+        break;
+      }
+      case kReports: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.reports_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.reports_);
+        } else {
+          _this->_impl_.result_.reports_->MergeFrom(*from._impl_.result_.reports_);
+        }
+        break;
+      }
+      case kObservations: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.observations_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.observations_);
+        } else {
+          _this->_impl_.result_.observations_->MergeFrom(*from._impl_.result_.observations_);
+        }
+        break;
+      }
+      case kPresentation: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.presentation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.presentation_);
+        } else {
+          _this->_impl_.result_.presentation_->MergeFrom(*from._impl_.result_.presentation_);
+        }
+        break;
+      }
+      case kError: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.error_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.error_);
+        } else {
+          _this->_impl_.result_.error_->MergeFrom(*from._impl_.result_.error_);
+        }
+        break;
+      }
+      case kAck: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.ack_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.ack_);
+        } else {
+          _this->_impl_.result_.ack_->MergeFrom(*from._impl_.result_.ack_);
+        }
+        break;
+      }
+      case RESULT_NOT_SET:
+        break;
+    }
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayReply::CopyFrom(const GatewayReply& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayReply)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayReply::InternalSwap(GatewayReply* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.gateway_monotonic_ns_, other->_impl_.gateway_monotonic_ns_);
+  swap(_impl_.result_, other->_impl_.result_);
+  swap(_impl_._oneof_case_[0], other->_impl_._oneof_case_[0]);
+}
+
+::google::protobuf::Metadata GatewayReply::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayHelloReply::GatewayHelloReply(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayHelloReply_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayHelloReply)
+}
+PROTOBUF_NDEBUG_INLINE GatewayHelloReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayHelloReply& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        client_nonce_(arena, from.client_nonce_),
+        adapter_id_(arena, from.adapter_id_),
+        configuration_sha256_(arena, from.configuration_sha256_) {}
+
+GatewayHelloReply::GatewayHelloReply(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayHelloReply& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayHelloReply_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayHelloReply* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.initialized_ = from._impl_.initialized_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayHelloReply)
+}
+PROTOBUF_NDEBUG_INLINE GatewayHelloReply::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        client_nonce_(arena),
+        adapter_id_(arena),
+        configuration_sha256_(arena) {}
+
+inline void GatewayHelloReply::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.initialized_ = {};
+}
+GatewayHelloReply::~GatewayHelloReply() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayHelloReply)
+  SharedDtor(*this);
+}
+inline void GatewayHelloReply::SharedDtor(MessageLite& self) {
+  GatewayHelloReply& this_ = static_cast<GatewayHelloReply&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.client_nonce_.Destroy();
+  this_._impl_.adapter_id_.Destroy();
+  this_._impl_.configuration_sha256_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayHelloReply_class_data_ =
+        GatewayHelloReply::InternalGenerateClassData_(GatewayHelloReply_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayHelloReply::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayHelloReply_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayHelloReply_class_data_.tc_table);
+  return GatewayHelloReply_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayHelloReply::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayHelloReply_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayHelloReply_globals_));
+  return GatewayHelloReply_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayHelloReply::ParseTableT_
+    GatewayHelloReply::_table_ =
+        GatewayHelloReply::InternalGenerateParseTable_(GatewayHelloReply_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayHelloReply::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayHelloReply)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.client_nonce_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.adapter_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.configuration_sha256_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.initialized_ = false;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayHelloReply::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayHelloReply& this_ = static_cast<const GatewayHelloReply&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayHelloReply::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayHelloReply& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayHelloReply)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes client_nonce = 1 [json_name = "clientNonce"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_client_nonce().empty()) {
+      const ::std::string& _s = this_._internal_client_nonce();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string adapter_id = 2 [json_name = "adapterId"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_adapter_id().empty()) {
+      const ::std::string& _s = this_._internal_adapter_id();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.GatewayHelloReply.adapter_id");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bool initialized = 3 [json_name = "initialized"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_initialized() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteBoolToArray(
+          3, this_._internal_initialized(), target);
+    }
+  }
+
+  // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_configuration_sha256().empty()) {
+      const ::std::string& _s = this_._internal_configuration_sha256();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayHelloReply)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayHelloReply::ByteSizeLong(const MessageLite& base) {
+  const GatewayHelloReply& this_ = static_cast<const GatewayHelloReply&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayHelloReply::ByteSizeLong() const {
+  const GatewayHelloReply& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayHelloReply)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    // bytes client_nonce = 1 [json_name = "clientNonce"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_client_nonce().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_client_nonce());
+      }
+    }
+    // string adapter_id = 2 [json_name = "adapterId"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_adapter_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_adapter_id());
+      }
+    }
+    // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_configuration_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_configuration_sha256());
+      }
+    }
+    // bool initialized = 3 [json_name = "initialized"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_initialized() != 0) {
+        total_size += 2;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayHelloReply::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayHelloReply*>(&to_msg);
+  auto& from = static_cast<const GatewayHelloReply&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayHelloReply)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_client_nonce().empty()) {
+        _this->_internal_set_client_nonce(from._internal_client_nonce());
+      } else {
+        if (_this->_impl_.client_nonce_.IsDefault()) {
+          _this->_internal_set_client_nonce("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_adapter_id().empty()) {
+        _this->_internal_set_adapter_id(from._internal_adapter_id());
+      } else {
+        if (_this->_impl_.adapter_id_.IsDefault()) {
+          _this->_internal_set_adapter_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_configuration_sha256().empty()) {
+        _this->_internal_set_configuration_sha256(from._internal_configuration_sha256());
+      } else {
+        if (_this->_impl_.configuration_sha256_.IsDefault()) {
+          _this->_internal_set_configuration_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_initialized() != 0) {
+        _this->_impl_.initialized_ = from._impl_.initialized_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayHelloReply::CopyFrom(const GatewayHelloReply& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayHelloReply)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayHelloReply::InternalSwap(GatewayHelloReply* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.client_nonce_, &other->_impl_.client_nonce_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.adapter_id_, &other->_impl_.adapter_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.configuration_sha256_, &other->_impl_.configuration_sha256_, arena);
+  swap(_impl_.initialized_, other->_impl_.initialized_);
+}
+
+::google::protobuf::Metadata GatewayHelloReply::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayReady::GatewayReady(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReady_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayReady)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReady::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayReady& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        configuration_sha256_(arena, from.configuration_sha256_) {}
+
+GatewayReady::GatewayReady(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayReady& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReady_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayReady* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayReady)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReady::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        configuration_sha256_(arena) {}
+
+inline void GatewayReady::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayReady::~GatewayReady() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayReady)
+  SharedDtor(*this);
+}
+inline void GatewayReady::SharedDtor(MessageLite& self) {
+  GatewayReady& this_ = static_cast<GatewayReady&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.configuration_sha256_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayReady_class_data_ =
+        GatewayReady::InternalGenerateClassData_(GatewayReady_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReady::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReady_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayReady_class_data_.tc_table);
+  return GatewayReady_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReady::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReady_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayReady_globals_));
+  return GatewayReady_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayReady::ParseTableT_
+    GatewayReady::_table_ =
+        GatewayReady::InternalGenerateParseTable_(GatewayReady_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayReady::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayReady)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.configuration_sha256_.ClearNonDefaultToEmpty();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayReady::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayReady& this_ = static_cast<const GatewayReady&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayReady::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayReady& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayReady)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes configuration_sha256 = 1 [json_name = "configurationSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_configuration_sha256().empty()) {
+      const ::std::string& _s = this_._internal_configuration_sha256();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayReady)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayReady::ByteSizeLong(const MessageLite& base) {
+  const GatewayReady& this_ = static_cast<const GatewayReady&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayReady::ByteSizeLong() const {
+  const GatewayReady& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayReady)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // bytes configuration_sha256 = 1 [json_name = "configurationSha256"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_configuration_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_configuration_sha256());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayReady::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayReady*>(&to_msg);
+  auto& from = static_cast<const GatewayReady&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayReady)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!from._internal_configuration_sha256().empty()) {
+      _this->_internal_set_configuration_sha256(from._internal_configuration_sha256());
+    } else {
+      if (_this->_impl_.configuration_sha256_.IsDefault()) {
+        _this->_internal_set_configuration_sha256("");
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayReady::CopyFrom(const GatewayReady& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayReady)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayReady::InternalSwap(GatewayReady* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.configuration_sha256_, &other->_impl_.configuration_sha256_, arena);
+}
+
+::google::protobuf::Metadata GatewayReady::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayReports::GatewayReports(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReports_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayReports)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReports::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayReports& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        reports_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayReports,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReports, _impl_.reports_)>()
+          , from.reports_
+        }
+     {}
+
+GatewayReports::GatewayReports(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayReports& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayReports_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayReports* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayReports)
+}
+PROTOBUF_NDEBUG_INLINE GatewayReports::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        reports_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayReports,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReports, _impl_.reports_)>()
+         }
+     {}
+
+inline void GatewayReports::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayReports::~GatewayReports() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayReports)
+  SharedDtor(*this);
+}
+inline void GatewayReports::SharedDtor(MessageLite& self) {
+  GatewayReports& this_ = static_cast<GatewayReports&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayReports_class_data_ =
+        GatewayReports::InternalGenerateClassData_(GatewayReports_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReports::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReports_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayReports_class_data_.tc_table);
+  return GatewayReports_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayReports::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayReports_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayReports_globals_));
+  return GatewayReports_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayReports::ParseTableT_
+    GatewayReports::_table_ =
+        GatewayReports::InternalGenerateParseTable_(GatewayReports_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayReports::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayReports)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.reports_.Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayReports::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayReports& this_ = static_cast<const GatewayReports&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayReports::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayReports& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayReports)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // repeated .engram.demo.v1.AdapterReport reports = 1 [json_name = "reports"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_reports_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_reports().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              1, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayReports)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayReports::ByteSizeLong(const MessageLite& base) {
+  const GatewayReports& this_ = static_cast<const GatewayReports&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayReports::ByteSizeLong() const {
+  const GatewayReports& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayReports)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+   {
+    // repeated .engram.demo.v1.AdapterReport reports = 1 [json_name = "reports"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_reports_size();
+      for (const auto& msg : this_._internal_reports()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayReports::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayReports*>(&to_msg);
+  auto& from = static_cast<const GatewayReports&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayReports)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _this->_internal_mutable_reports()->InternalMergeFromWithArena(
+        ::google::protobuf::MessageLite::internal_visibility(), arena,
+        from._internal_reports());
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayReports::CopyFrom(const GatewayReports& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayReports)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayReports::InternalSwap(GatewayReports* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.reports_.InternalSwap(&other->_impl_.reports_);
+}
+
+::google::protobuf::Metadata GatewayReports::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayObservations::GatewayObservations(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayObservations_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayObservations)
+}
+PROTOBUF_NDEBUG_INLINE GatewayObservations::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayObservations& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        observations_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayObservations,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObservations, _impl_.observations_)>()
+          , from.observations_
+        }
+     {}
+
+GatewayObservations::GatewayObservations(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayObservations& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayObservations_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayObservations* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayObservations)
+}
+PROTOBUF_NDEBUG_INLINE GatewayObservations::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        observations_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayObservations,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayObservations, _impl_.observations_)>()
+         }
+     {}
+
+inline void GatewayObservations::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+GatewayObservations::~GatewayObservations() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayObservations)
+  SharedDtor(*this);
+}
+inline void GatewayObservations::SharedDtor(MessageLite& self) {
+  GatewayObservations& this_ = static_cast<GatewayObservations&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayObservations_class_data_ =
+        GatewayObservations::InternalGenerateClassData_(GatewayObservations_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayObservations::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayObservations_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayObservations_class_data_.tc_table);
+  return GatewayObservations_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayObservations::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayObservations_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayObservations_globals_));
+  return GatewayObservations_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayObservations::ParseTableT_
+    GatewayObservations::_table_ =
+        GatewayObservations::InternalGenerateParseTable_(GatewayObservations_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayObservations::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayObservations)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _impl_.observations_.Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayObservations::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayObservations& this_ = static_cast<const GatewayObservations&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayObservations::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayObservations& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayObservations)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // repeated .engram.demo.v1.RobotObservation observations = 1 [json_name = "observations"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_observations_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_observations().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              1, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayObservations)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayObservations::ByteSizeLong(const MessageLite& base) {
+  const GatewayObservations& this_ = static_cast<const GatewayObservations&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayObservations::ByteSizeLong() const {
+  const GatewayObservations& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayObservations)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+   {
+    // repeated .engram.demo.v1.RobotObservation observations = 1 [json_name = "observations"];
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_observations_size();
+      for (const auto& msg : this_._internal_observations()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayObservations::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayObservations*>(&to_msg);
+  auto& from = static_cast<const GatewayObservations&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayObservations)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    _this->_internal_mutable_observations()->InternalMergeFromWithArena(
+        ::google::protobuf::MessageLite::internal_visibility(), arena,
+        from._internal_observations());
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayObservations::CopyFrom(const GatewayObservations& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayObservations)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayObservations::InternalSwap(GatewayObservations* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.observations_.InternalSwap(&other->_impl_.observations_);
+}
+
+::google::protobuf::Metadata GatewayObservations::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayPresentationFrame::GatewayPresentationFrame(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayPresentationFrame_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayPresentationFrame)
+}
+PROTOBUF_NDEBUG_INLINE GatewayPresentationFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayPresentationFrame& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        bodies_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayPresentationFrame,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.bodies_)>()
+          , from.bodies_
+        }
+        ,
+        scene_sha256_(arena, from.scene_sha256_) {}
+
+GatewayPresentationFrame::GatewayPresentationFrame(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayPresentationFrame& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayPresentationFrame_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayPresentationFrame* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.time_ = (CheckHasBit(cached_has_bits, 0x00000004U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.time_)
+                : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayPresentationFrame)
+}
+PROTOBUF_NDEBUG_INLINE GatewayPresentationFrame::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        bodies_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayPresentationFrame,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayPresentationFrame, _impl_.bodies_)>()
+         }
+        ,
+        scene_sha256_(arena) {}
+
+inline void GatewayPresentationFrame::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.time_ = {};
+}
+GatewayPresentationFrame::~GatewayPresentationFrame() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayPresentationFrame)
+  SharedDtor(*this);
+}
+inline void GatewayPresentationFrame::SharedDtor(MessageLite& self) {
+  GatewayPresentationFrame& this_ = static_cast<GatewayPresentationFrame&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.scene_sha256_.Destroy();
+  delete this_._impl_.time_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayPresentationFrame_class_data_ =
+        GatewayPresentationFrame::InternalGenerateClassData_(GatewayPresentationFrame_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayPresentationFrame::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayPresentationFrame_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayPresentationFrame_class_data_.tc_table);
+  return GatewayPresentationFrame_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayPresentationFrame::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayPresentationFrame_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayPresentationFrame_globals_));
+  return GatewayPresentationFrame_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayPresentationFrame::ParseTableT_
+    GatewayPresentationFrame::_table_ =
+        GatewayPresentationFrame::InternalGenerateParseTable_(GatewayPresentationFrame_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayPresentationFrame::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayPresentationFrame)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.bodies_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.scene_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      ABSL_DCHECK(_impl_.time_ != nullptr);
+      _impl_.time_->Clear();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayPresentationFrame::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayPresentationFrame& this_ = static_cast<const GatewayPresentationFrame&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayPresentationFrame::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayPresentationFrame& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayPresentationFrame)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.SimulationTime time = 1 [json_name = "time"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.time_, this_._impl_.time_->GetCachedSize(), target,
+        stream);
+  }
+
+  // bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_scene_sha256().empty()) {
+      const ::std::string& _s = this_._internal_scene_sha256();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // repeated .engram.demo.v1.PresentationBody bodies = 3 [json_name = "bodies"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_bodies_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_bodies().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              3, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayPresentationFrame)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayPresentationFrame::ByteSizeLong(const MessageLite& base) {
+  const GatewayPresentationFrame& this_ = static_cast<const GatewayPresentationFrame&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayPresentationFrame::ByteSizeLong() const {
+  const GatewayPresentationFrame& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayPresentationFrame)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    // repeated .engram.demo.v1.PresentationBody bodies = 3 [json_name = "bodies"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_bodies_size();
+      for (const auto& msg : this_._internal_bodies()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // bytes scene_sha256 = 2 [json_name = "sceneSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_scene_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_scene_sha256());
+      }
+    }
+    // .engram.demo.v1.SimulationTime time = 1 [json_name = "time"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.time_);
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayPresentationFrame::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayPresentationFrame*>(&to_msg);
+  auto& from = static_cast<const GatewayPresentationFrame&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayPresentationFrame)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_bodies()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_bodies());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_scene_sha256().empty()) {
+        _this->_internal_set_scene_sha256(from._internal_scene_sha256());
+      } else {
+        if (_this->_impl_.scene_sha256_.IsDefault()) {
+          _this->_internal_set_scene_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      ABSL_DCHECK(from._impl_.time_ != nullptr);
+      if (_this->_impl_.time_ == nullptr) {
+        _this->_impl_.time_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.time_);
+      } else {
+        _this->_impl_.time_->MergeFrom(*from._impl_.time_);
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayPresentationFrame::CopyFrom(const GatewayPresentationFrame& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayPresentationFrame)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayPresentationFrame::InternalSwap(GatewayPresentationFrame* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.bodies_.InternalSwap(&other->_impl_.bodies_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.scene_sha256_, &other->_impl_.scene_sha256_, arena);
+  swap(_impl_.time_, other->_impl_.time_);
+}
+
+::google::protobuf::Metadata GatewayPresentationFrame::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayAck::GatewayAck(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayAck_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayAck)
+}
+GatewayAck::GatewayAck(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayAck& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, GatewayAck_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayAck* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayAck)
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayAck_class_data_ =
+        GatewayAck::InternalGenerateClassData_(GatewayAck_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayAck::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayAck_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayAck_class_data_.tc_table);
+  return GatewayAck_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayAck::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayAck_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayAck_globals_));
+  return GatewayAck_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayAck::ParseTableT_
+    GatewayAck::_table_ =
+        GatewayAck::InternalGenerateParseTable_(GatewayAck_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+
+
+
+
+
+
+
+::google::protobuf::Metadata GatewayAck::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
 }
 // @@protoc_insertion_point(namespace_scope)
 }  // namespace v1

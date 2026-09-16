@@ -59,6 +59,8 @@ REQUIRED = {
         "sourceKind",
         "energyMultiplier",
         "wearMultiplier",
+        "configurationSha256",
+        "presentationSequence",
     ],
     "PresentationBody": ["bodyName", "pose"],
     "PresentationEvent": ["kind", "summary"],
@@ -105,6 +107,9 @@ def message_schema(message):
         schema["required"] = REQUIRED[message.name]
     if message.name in VERSIONS:
         properties["schemaVersion"] = {"const": VERSIONS[message.name]}
+    if message.name == "PresentationSnapshot":
+        properties["configurationSha256"]["pattern"] = r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+        properties["presentationSequence"]["pattern"] = r"^[1-9][0-9]{0,19}$"
     for oneof in message.oneofs:
         choices = [{"required": [field.json_name]} for field in oneof.fields]
         if message.name == "RobotObservation":
@@ -212,6 +217,7 @@ def document():
                 message.name: message_schema(message)
                 for message in wire.DESCRIPTOR.message_types_by_name.values()
                 if message.name not in SERVER_ONLY_MESSAGES
+                and not message.name.startswith("Gateway")
             },
         },
     }

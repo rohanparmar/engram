@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 from pathlib import Path
 import sys
@@ -317,42 +318,120 @@ def vectors():
         "outcomeEventId": identifier(56),
         "observationEventIds": [identifier(57)],
     }
-    return initial + [
-        ("mission-created", "history", wire.MissionHistoryEvent, created),
-        ("task-assigned", "history", wire.MissionHistoryEvent, assigned),
-        ("supervisor-replaced", "history", wire.MissionHistoryEvent, replaced),
-        ("presentation-snapshot", "presentation", wire.PresentationSnapshot, presentation),
+    frames = [
         (
-            "presentation-config",
-            "presentation",
-            wire.PresentationSnapshot,
+            "hello",
             {
-                **presentation,
-                "configurationSha256": blob(14),
-                "presentationSequence": "9007199254740993",
+                "schemaVersion": "engram.swarm-demo/gateway.v1",
+                "credentialName": "driver",
+                "sequence": "1",
+                "requestId": identifier(60),
+                "hello": {"clientNonce": blob(30)},
             },
         ),
-        (
-            "odometry-yaw-rate",
-            "observation",
-            wire.RobotObservation,
-            {**observation, "odometry": {**observation["odometry"], "yawRateRadS": 0.003}},
-        ),
-        *[
-            (
-                "execution-" + name,
-                "execution",
-                wire.MissionExecutionEvent,
-                {**execution, "idempotencyKey": "execution-" + name, name: value},
-            )
-            for name, value in [
-                ("configured", profile),
-                ("requested", requested),
-                ("reported", reported),
-                ("verified", verified),
-            ]
-        ],
     ]
+    session = {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "9007199254740993",
+        "requestId": identifier(61),
+        "gatewayBootId": identifier(24),
+        "sessionNonce": blob(31),
+    }
+    frames.extend(
+        [
+            (
+                "hello-reply",
+                {
+                    **session,
+                    "sequence": "1",
+                    "requestId": identifier(60),
+                    "reply": {
+                        "gatewayMonotonicNs": "9007199254740993",
+                        "hello": {
+                            "clientNonce": blob(30),
+                            "adapterId": "engram-sim/mujoco-swarm-v1",
+                            "initialized": True,
+                            "configurationSha256": blob(32),
+                        },
+                    },
+                },
+            ),
+            ("grant", {**session, "credentialName": "operator", "grant": {"command": command}}),
+            ("execute", {**session, "execute": command}),
+            (
+                "revoke",
+                {
+                    **session,
+                    "credentialName": "operator",
+                    "revoke": {"leaseIds": [identifier(23)], "reason": "authority_revoked"},
+                },
+            ),
+            (
+                "observations",
+                {
+                    **session,
+                    "reply": {
+                        "gatewayMonotonicNs": "9007199254740993",
+                        "observations": {"observations": [observation]},
+                    },
+                },
+            ),
+        ]
+    )
+    gateway_vectors = []
+    for name, document in frames:
+        frame = json_format.ParseDict(document, wire.GatewayFrame())
+        preimage = b"engram.swarm-demo/gateway.v1\0" + frame.SerializeToString(deterministic=True)
+        tag = hmac.digest(bytes([42]) * 32, preimage, "sha256")  # Public synthetic vector key.
+        gateway_vectors.append(
+            (
+                "gateway-" + name,
+                "gateway",
+                wire.GatewayFrame,
+                {**document, "authenticationTag": base64.b64encode(tag).decode()},
+            )
+        )
+    return (
+        initial
+        + [
+            ("mission-created", "history", wire.MissionHistoryEvent, created),
+            ("task-assigned", "history", wire.MissionHistoryEvent, assigned),
+            ("supervisor-replaced", "history", wire.MissionHistoryEvent, replaced),
+            ("presentation-snapshot", "presentation", wire.PresentationSnapshot, presentation),
+            (
+                "presentation-config",
+                "presentation",
+                wire.PresentationSnapshot,
+                {
+                    **presentation,
+                    "configurationSha256": blob(14),
+                    "presentationSequence": "9007199254740993",
+                },
+            ),
+            (
+                "odometry-yaw-rate",
+                "observation",
+                wire.RobotObservation,
+                {**observation, "odometry": {**observation["odometry"], "yawRateRadS": 0.003}},
+            ),
+            *[
+                (
+                    "execution-" + name,
+                    "execution",
+                    wire.MissionExecutionEvent,
+                    {**execution, "idempotencyKey": "execution-" + name, name: value},
+                )
+                for name, value in [
+                    ("configured", profile),
+                    ("requested", requested),
+                    ("reported", reported),
+                    ("verified", verified),
+                ]
+            ],
+        ]
+        + gateway_vectors
+    )
 
 
 def main():

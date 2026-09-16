@@ -18046,3 +18046,12 @@ tests and fifteen four-language goldens pass; old nine vector bytes/meanings
 remain unchanged. Candidate protocol checks pass after retaining the failed
 setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
 owner/runtime integration, fixed review and full acceptance remain pending.
+
+## 2026-09-17 — Swarm private gateway contract checkpoint
+
+Additive draft 27 defines the private role-authenticated physics transport and
+exact canonical command grant/revocation. Eighteen contract tests, 21 four-language
+vectors and candidate protocol checks pass; prior vectors are unchanged.
+Sequence 26 reviews are retained and their presentation HTTP schema gap is
+corrected with negative tests. Real transport, action loop, combined root gates
+and LIVE acceptance remain pending.
