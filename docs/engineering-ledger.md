@@ -18025,3 +18025,14 @@ canonical admission/reconciliation. Both reviews and failed worktree root-gate
 setup attempts are retained in the [report](task-reports/SW-01.md). Root
 implementation gates and all product acceptance remain pending. The operator's
 30-minute total LIVE limit is recorded separately from setup authorization.
+
+## 2026-09-17 — additive mission history and presentation wire records
+
+Unreleased descriptor sequence 25 binds mission creation, assignment and
+supervisor replacement to a mission-local transactional sequence. A separate
+full presentation snapshot carries trusted body poses and visible run metadata;
+it is outside model intent and observation evidence. Nine retained goldens now
+cross all four generated runtimes, including uint64 values above JavaScript's
+exact range. The thirteen-test contract suite and candidate protocol gate pass;
+failed development attempts are retained. Runtime owners, independent review
+and root implementation gates remain pending in the [SW-01 report](task-reports/SW-01.md).

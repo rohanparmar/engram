@@ -305,3 +305,94 @@ message IntentReceipt {
   bytes decision_id = 7;
   Error error = 8;
 }
+
+// Trusted mission owner payload in a canonical signed Event. Requesters never
+// supply this record. Admission matches the exact event/type/version registry.
+// Sequence allocation, Event append and derived projection share one database
+// transaction; sequence starts at one and advances under the mission lock.
+message MissionHistoryEvent {
+  string schema_version = 1;
+  Scope scope = 2;
+  bytes actor_id = 3;
+  uint64 coordinator_generation = 4;
+  string idempotency_key = 5;
+  bytes request_sha256 = 6;
+  oneof operation {
+    MissionCreated created = 7;
+    TaskAssigned assigned = 8;
+    SupervisorReplaced supervisor_replaced = 9;
+  }
+  // Mission-local committed order, never a global sequence allocation order.
+  uint64 mission_sequence = 10;
+}
+
+message MissionCreated {
+  bytes goal_sha256 = 1;
+  bytes design_sha256 = 2;
+  bytes scene_sha256 = 3;
+  bytes profile_sha256 = 4;
+  bytes operator_actor_id = 5;
+  bytes supervisor_actor_id = 6;
+  repeated MissionTaskDefinition tasks = 7;
+  repeated bytes robot_ids = 8;
+  string evidence_class = 9;
+}
+
+message MissionTaskDefinition {
+  string task_name = 1;
+  repeated string resources = 2;
+}
+
+// Assignment grants task/resource ownership only; it is not execution authority
+// and establishes no physical custody, observed effect or successful Outcome.
+message TaskAssigned {
+  string task_name = 1;
+  bytes robot_id = 2;
+  uint64 previous_task_revision = 3;
+  uint64 previous_robot_revision = 4;
+  uint64 assignment_fence = 5;
+  repeated string resources = 6;
+}
+
+message SupervisorReplaced {
+  bytes supervisor_actor_id = 1;
+  uint64 previous_generation = 2;
+}
+
+// Presentation-only pose of an immutable, registered native model body. This
+// channel is inaccessible to model workers and does not constitute evidence.
+message PresentationBody {
+  string body_name = 1;
+  Pose pose = 2;
+}
+
+message PresentationEvent {
+  uint64 cursor = 1;
+  string kind = 2;
+  string summary = 3;
+  string subject_name = 4;
+}
+
+// Each SSE event named "snapshot" carries one complete read-only snapshot.
+// Resume sends another complete snapshot. Cursor is durable mission history;
+// unchanged cursor with newer physics time is valid. Regressing cursor/time or
+// mismatched scene/run/scope must never drive local animation or state changes.
+message PresentationSnapshot {
+  string schema_version = 1;
+  Scope scope = 2;
+  SimulationTime time = 3;
+  RunMode mode = 4;
+  bytes scene_sha256 = 5;
+  uint64 cursor = 6;
+  repeated PresentationBody bodies = 7;
+  MissionPhase mission_phase = 8;
+  uint32 simulated_body_count = 9;
+  uint32 active_robot_count = 10;
+  uint32 parked_robot_count = 11;
+  uint32 logical_agent_count = 12;
+  uint32 active_model_calls = 13;
+  SourceKind source_kind = 14;
+  double energy_multiplier = 15;
+  double wear_multiplier = 16;
+  repeated PresentationEvent events = 17;
+}

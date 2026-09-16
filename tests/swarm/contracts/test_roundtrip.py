@@ -21,6 +21,8 @@ MESSAGES = {
     "receipt": wire.IntentReceipt,
     "command": wire.SkillCommand,
     "observation": wire.RobotObservation,
+    "history": wire.MissionHistoryEvent,
+    "presentation": wire.PresentationSnapshot,
 }
 
 

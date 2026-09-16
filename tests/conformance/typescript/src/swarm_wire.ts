@@ -6,6 +6,8 @@ import {
   IntentReceiptSchema,
   SkillCommandSchema,
   RobotObservationSchema,
+  MissionHistoryEventSchema,
+  PresentationSnapshotSchema,
 } from "../../../../gen/typescript/engram/demo/v1/swarm_pb.ts";
 
 const schemas: Record<string, DescMessage> = {
@@ -13,6 +15,8 @@ const schemas: Record<string, DescMessage> = {
   receipt: IntentReceiptSchema,
   command: SkillCommandSchema,
   observation: RobotObservationSchema,
+  history: MissionHistoryEventSchema,
+  presentation: PresentationSnapshotSchema,
 };
 const schema = schemas[process.argv[2] ?? ""];
 if (!schema) throw new Error("unsupported message kind");
