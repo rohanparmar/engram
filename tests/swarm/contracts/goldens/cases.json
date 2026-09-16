@@ -633,6 +633,219 @@
         }
       },
       "sha256": "85d889001051644b4821cc78d09887dda7ed3c5f8bf274e6da4990faf0e8496f"
+    },
+    {
+      "name": "gateway-hello",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "1",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPA==",
+        "hello": {
+          "clientNonce": "Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4="
+        },
+        "authenticationTag": "KTLhqiw023z1zjReOykPm9xwCe6iSF1tf6QRDkc18Ec="
+      },
+      "sha256": "fc4dd6ef9f4f7060ceb2dea1586ab22688b38783d12653e2c79d2c8393cc79d1"
+    },
+    {
+      "name": "gateway-hello-reply",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "1",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPA==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "reply": {
+          "gatewayMonotonicNs": "9007199254740993",
+          "hello": {
+            "clientNonce": "Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4=",
+            "adapterId": "engram-sim/mujoco-swarm-v1",
+            "initialized": true,
+            "configurationSha256": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          }
+        },
+        "authenticationTag": "sAOtzDtPTZY7S3feNXSQRM0OLLqn6k4pHrof8F4TscI="
+      },
+      "sha256": "c023f78ee30229c8f767ccface59dd11b9be646f7e3370f5430a4485db55925b"
+    },
+    {
+      "name": "gateway-grant",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "operator",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "grant": {
+          "command": {
+            "schemaVersion": "engram.swarm-demo/command.v1",
+            "scope": {
+              "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+              "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+              "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+              "runId": "AZAAAAAAcACAAAAAAAAADA==",
+              "purpose": "swarm-demo"
+            },
+            "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+            "decisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+            "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+            "runEpoch": "1",
+            "sceneSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+            "bindingSha256": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+            "intentSha256": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+            "lease": {
+              "leaseId": "AZAAAAAAcACAAAAAAAAAFw==",
+              "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+              "coordinatorGeneration": "1",
+              "assignmentFence": "7",
+              "policyEpoch": "1",
+              "expiresMonotonicNs": "9007199254740995",
+              "durationNs": "30000000000",
+              "resources": ["robot.C1", "zone.staging-a"]
+            },
+            "request": {
+              "navigate": {
+                "destinationZone": "staging-a"
+              }
+            },
+            "maxDurationTicks": "15000",
+            "maxSpeedMS": 0.4,
+            "evidenceClass": "SIMULATED"
+          }
+        },
+        "authenticationTag": "Y8wg/vmOR4MUfoC3hsEytAIt1PStYLrHoG14biqYYsc="
+      },
+      "sha256": "1b8e6581c2097318a03829256f9fa078026209300c238c67c435e63fa948dd52"
+    },
+    {
+      "name": "gateway-execute",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "execute": {
+          "schemaVersion": "engram.swarm-demo/command.v1",
+          "scope": {
+            "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+            "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+            "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+            "runId": "AZAAAAAAcACAAAAAAAAADA==",
+            "purpose": "swarm-demo"
+          },
+          "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+          "decisionId": "AZAAAAAAcACAAAAAAAAAFQ==",
+          "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+          "runEpoch": "1",
+          "sceneSha256": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+          "bindingSha256": "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+          "intentSha256": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+          "lease": {
+            "leaseId": "AZAAAAAAcACAAAAAAAAAFw==",
+            "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+            "coordinatorGeneration": "1",
+            "assignmentFence": "7",
+            "policyEpoch": "1",
+            "expiresMonotonicNs": "9007199254740995",
+            "durationNs": "30000000000",
+            "resources": ["robot.C1", "zone.staging-a"]
+          },
+          "request": {
+            "navigate": {
+              "destinationZone": "staging-a"
+            }
+          },
+          "maxDurationTicks": "15000",
+          "maxSpeedMS": 0.4,
+          "evidenceClass": "SIMULATED"
+        },
+        "authenticationTag": "6lo86wlFFKLe2SZp0wfTrnPXKfThy6xxRjPiDA2qOI8="
+      },
+      "sha256": "167c21ee6d518a7acdee96ba9e4570182d9228097d0126473430df3e1f537ca5"
+    },
+    {
+      "name": "gateway-revoke",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "operator",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "revoke": {
+          "leaseIds": ["AZAAAAAAcACAAAAAAAAAFw=="],
+          "reason": "authority_revoked"
+        },
+        "authenticationTag": "JaSF1LjkH757gnUE+Au9USu5Mr48NLjAWf250fXGF0U="
+      },
+      "sha256": "0622820b53041497a71878b31655549e1b13a624b731ed6f4b9a8851e203a86b"
+    },
+    {
+      "name": "gateway-observations",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "reply": {
+          "gatewayMonotonicNs": "9007199254740993",
+          "observations": {
+            "observations": [
+              {
+                "schemaVersion": "engram.swarm-demo/observation.v1",
+                "scope": {
+                  "tenantId": "AZAAAAAAcACAAAAAAAAACg==",
+                  "siteId": "AZAAAAAAcACAAAAAAAAACw==",
+                  "missionId": "AZAAAAAAcACAAAAAAAAAAQ==",
+                  "runId": "AZAAAAAAcACAAAAAAAAADA==",
+                  "purpose": "swarm-demo"
+                },
+                "observationId": "AZAAAAAAcACAAAAAAAAAGQ==",
+                "executionId": "AZAAAAAAcACAAAAAAAAAFA==",
+                "robotId": "AZAAAAAAcACAAAAAAAAAAg==",
+                "sensorName": "odometry",
+                "sampleTime": {
+                  "runId": "AZAAAAAAcACAAAAAAAAADA==",
+                  "epoch": "1",
+                  "tick": "14999",
+                  "dtNumerator": 1,
+                  "dtDenominator": 500
+                },
+                "sourceProfileSha256": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=",
+                "available": true,
+                "validForTicks": "20",
+                "evidenceSha256": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY=",
+                "evidenceClass": "SIMULATED",
+                "odometry": {
+                  "pose": {
+                    "xM": 1.25,
+                    "yM": -0.125,
+                    "zM": 0.15,
+                    "qw": 1
+                  },
+                  "speedMS": 1e-7,
+                  "positionUncertaintyM": 0.001
+                }
+              }
+            ]
+          }
+        },
+        "authenticationTag": "J8rj86GIvRF/Grv/ecWf2xHKLxHN9cyX5V5R6eaOesg="
+      },
+      "sha256": "30d1476cf6059476ab65da1c2c9ce4aa6f0ad48e96d9162cd3bdfc64d0624a51"
     }
   ]
 }

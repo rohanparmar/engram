@@ -40,6 +40,8 @@ int main(int argc, char** argv) {
       output = roundtrip<PresentationSnapshot>(input);
     } else if (kind == "execution") {
       output = roundtrip<MissionExecutionEvent>(input);
+    } else if (kind == "gateway") {
+      output = roundtrip<GatewayFrame>(input);
     } else {
       return 2;
     }
