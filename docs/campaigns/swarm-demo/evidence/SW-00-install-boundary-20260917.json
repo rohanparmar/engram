@@ -1,0 +1,39 @@
+{
+  "classification": "DEVELOPMENT_CHECKS_NOT_ACCEPTANCE",
+  "base_commit": "36f1a2df5891af36d9d107fa66f9181b96095fe4",
+  "problem": "scope guard traversed pnpm installed dependency links",
+  "records": [
+    {
+      "argv": [
+        ".venv/bin/python",
+        "tests/swarm/test_foundation.py"
+      ],
+      "exit_code": 1,
+      "duration_seconds": 1.2826346670044586,
+      "stdout": {
+        "text": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "text": "test_changed_handoff_or_receipt_fails_the_format_gate (__main__.FoundationTests.test_changed_handoff_or_receipt_fails_the_format_gate) ... ok\ntest_current_scope_and_protected_bytes (__main__.FoundationTests.test_current_scope_and_protected_bytes) ... FAIL\ntest_implemented_suite_runs_and_preserves_terminal_exit (__main__.FoundationTests.test_implemented_suite_runs_and_preserves_terminal_exit) ... ok\ntest_known_unimplemented_target_fails_explicitly (__main__.FoundationTests.test_known_unimplemented_target_fails_explicitly) ... ok\ntest_original_handoff_bytes_are_excluded_but_unlisted_sources_are_formatted (__main__.FoundationTests.test_original_handoff_bytes_are_excluded_but_unlisted_sources_are_formatted) ... ok\ntest_original_plan_validator_runs_on_preserved_sources (__main__.FoundationTests.test_original_plan_validator_runs_on_preserved_sources) ... ok\ntest_recipe_treats_target_as_data (__main__.FoundationTests.test_recipe_treats_target_as_data) ... ok\ntest_scope_guard_rejects_protected_edits_and_runtime_dependencies (__main__.FoundationTests.test_scope_guard_rejects_protected_edits_and_runtime_dependencies) ... FAIL\ntest_unknown_target_is_rejected (__main__.FoundationTests.test_unknown_target_is_rejected) ... ok\n\n======================================================================\nFAIL: test_current_scope_and_protected_bytes (__main__.FoundationTests.test_current_scope_and_protected_bytes)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-contracts/tests/swarm/test_foundation.py\", line 125, in test_current_scope_and_protected_bytes\n    self.assertEqual(result.returncode, 0, result.stderr)\nAssertionError: 1 != 0 : SWARM_SCOPE_FAILED: FORBIDDEN_SYMLINK: ui/swarm/node_modules/typescript\n\n\n======================================================================\nFAIL: test_scope_guard_rejects_protected_edits_and_runtime_dependencies (__main__.FoundationTests.test_scope_guard_rejects_protected_edits_and_runtime_dependencies)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-contracts/tests/swarm/test_foundation.py\", line 82, in test_scope_guard_rejects_protected_edits_and_runtime_dependencies\n    self.assertEqual(installed_result.returncode, 0, installed_result.stderr)\nAssertionError: 1 != 0 : SWARM_SCOPE_FAILED: FORBIDDEN_SYMLINK: ui/swarm/node_modules/typescript\n\n\n----------------------------------------------------------------------\nRan 9 tests in 1.249s\n\nFAILED (failures=2)\n",
+        "sha256": "c75225b28b242eaa55b4e8361254a1c7eefb2d53f5dd5c886684f7dfccb8789c"
+      }
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "tests/swarm/test_foundation.py"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 1.6186132079456002,
+      "stdout": {
+        "text": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "text": "test_changed_handoff_or_receipt_fails_the_format_gate (__main__.FoundationTests.test_changed_handoff_or_receipt_fails_the_format_gate) ... ok\ntest_current_scope_and_protected_bytes (__main__.FoundationTests.test_current_scope_and_protected_bytes) ... ok\ntest_implemented_suite_runs_and_preserves_terminal_exit (__main__.FoundationTests.test_implemented_suite_runs_and_preserves_terminal_exit) ... ok\ntest_known_unimplemented_target_fails_explicitly (__main__.FoundationTests.test_known_unimplemented_target_fails_explicitly) ... ok\ntest_original_handoff_bytes_are_excluded_but_unlisted_sources_are_formatted (__main__.FoundationTests.test_original_handoff_bytes_are_excluded_but_unlisted_sources_are_formatted) ... ok\ntest_original_plan_validator_runs_on_preserved_sources (__main__.FoundationTests.test_original_plan_validator_runs_on_preserved_sources) ... ok\ntest_recipe_treats_target_as_data (__main__.FoundationTests.test_recipe_treats_target_as_data) ... ok\ntest_scope_guard_rejects_protected_edits_and_runtime_dependencies (__main__.FoundationTests.test_scope_guard_rejects_protected_edits_and_runtime_dependencies) ... ok\ntest_unknown_target_is_rejected (__main__.FoundationTests.test_unknown_target_is_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 1.585s\n\nOK\n",
+        "sha256": "3a2d212eee4112e55cd447c4af278b2cc6f5df400f3f6f191068fddf4c7b9aca"
+      }
+    }
+  ]
+}
