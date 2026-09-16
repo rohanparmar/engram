@@ -55,9 +55,11 @@ Hello reports nanoseconds elapsed since a fresh UUIDv7 boot. The trusted owner
 uses that reading plus a bounded duration to commit the exact SkillCommand.
 Operator Grant installs those already committed bytes only when the boot
 matches and `now < expiry <= now + duration`. Delivery shortens usable time;
-Grant never rewrites or extends a deadline. Its command, Decision, scope, epoch,
-scene, binding, robot, policy/generation/fence and sorted exact task/robot/zone
-resources must match immutable Initialize input. The current base profile bounds
+Grant never rewrites or extends a deadline. The gateway checks command scope,
+epoch, scene, binding, robot, policy/generation/fence and sorted exact task/robot/zone
+resources against immutable Initialize input. It validates the Decision ID's
+UUIDv7 form; the trusted owner is responsible for canonical Decision admission
+and supplying the exact committed command. The current base profile bounds
 leases to 60 s and native command duration to 30,000 ticks. Configuration permits
 seven registered robots and at most 64 exact skill bindings; C3 cannot execute.
 A native named-zone target must match bound target XY/yaw. Only navigate/park
@@ -274,3 +276,10 @@ defect in the assigned producer seam. This implementing-agent review does not
 replace the parent's independent review. Canonical admission/reversal and Outcome
 lineage tests belong to the owner lane. Root fmt/lint/test, G1 and LIVE acceptance
 remain coordinator-owned and unclaimed here; no controller/profile/recipe changed.
+
+The [independent Standards review at `2d259356`](reviews/2d259356-standards.md)
+found no runtime defect and one P3 documentation error: Initialize does not carry
+a Decision reference. The authority description above now states the gateway's
+structural/configuration checks and the trusted owner's canonical admission
+responsibility. This documentation correction changes no runtime behavior;
+only the scoped diff and retained review were checked, with no tests rerun.
