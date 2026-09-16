@@ -18097,3 +18097,7 @@ vectors and candidate protocol checks pass; prior vectors are unchanged.
 Sequence 26 reviews are retained and their presentation HTTP schema gap is
 corrected with negative tests. Real transport, action loop, combined root gates
 and LIVE acceptance remain pending.
+
+## 2026-09-17 — Preserve gateway report production clocks
+
+Owner integration exposed that receipt UTC cannot truthfully stand for actuation UTC. Additive draft28 retains the original gateway report-production UTC observation and boot-relative monotonic time; it makes no tick-to-UTC or calibrated-clock claim. Timestamp JSON and nanosecond/large-uint64 wire regressions pass across four languages, all21 earlier vectors remain unchanged, and candidate protocol checks pass. The descriptor and receipt archive are recorded in SW-01. Gateway publication, owner admission/replay checks and canonical Outcome observation-time qualification must be integrated before any physical-effect claim; this schema checkpoint is not G1 acceptance.

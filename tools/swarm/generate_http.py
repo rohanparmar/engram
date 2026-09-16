@@ -38,6 +38,7 @@ REQUIRED = {
     "Navigate": ["destinationZone"],
     "Park": ["parkingZone"],
     "Scope": ["tenantId", "siteId", "missionId", "runId", "purpose"],
+    "AdapterReport": ["producedAt", "producedMonotonicNs"],
     "IntentReceipt": ["idempotencyKey", "intentSha256", "missionId"],
     "Error": ["code", "correlationId", "reason"],
     "MissionHistoryEvent": [
@@ -75,7 +76,9 @@ VERSIONS = {
 
 
 def field_schema(field):
-    if field.message_type:
+    if field.message_type and field.message_type.full_name == "google.protobuf.Timestamp":
+        schema = {"type": "string", "format": "date-time"}
+    elif field.message_type:
         schema = {"$ref": "#/components/schemas/" + field.message_type.name}
     elif field.enum_type:
         schema = {"type": "string", "enum": [value.name for value in field.enum_type.values]}
@@ -110,6 +113,8 @@ def message_schema(message):
     if message.name == "PresentationSnapshot":
         properties["configurationSha256"]["pattern"] = r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
         properties["presentationSequence"]["pattern"] = r"^[1-9][0-9]{0,19}$"
+    if message.name == "AdapterReport":
+        properties["producedMonotonicNs"]["pattern"] = r"^[1-9][0-9]{0,19}$"
     for oneof in message.oneofs:
         choices = [{"required": [field.json_name]} for field in oneof.fields]
         if message.name == "RobotObservation":

@@ -8,7 +8,7 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "5832cfc5150a0c8858a9a3937fc51283e2a18c57aaea83b6186f67e7724ac158",
+  "x-descriptor-sha256": "1a387fb552fd2ce9212e9807fe19a12c75048edfd46082e812031c452ab75a68",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {
@@ -731,7 +731,11 @@
                       "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
                     },
                   "error": { "$ref": "#/components/schemas/Error" },
+                  "producedAt": { "type": "string", "format": "date-time" },
+                  "producedMonotonicNs":
+                    { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
                 },
+              "required": ["producedAt", "producedMonotonicNs"],
             },
           "VerificationResult":
             {
