@@ -584,9 +584,11 @@ class CiSecuritySelfTest(unittest.TestCase):
         fake_go = fake_bin / "go"
         fake_go.write_text(
             f"""#!{sys.executable}
+import errno
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 
 arguments = sys.argv[1:]
@@ -640,16 +642,20 @@ elif arguments and arguments[0] == "build":
         raise SystemExit(2)
     output = Path(arguments[arguments.index("-o") + 1])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        "#!{sys.executable}\\n"
-        "import sys\\n"
-        "if sys.argv[1:] == ['--version']:\\n"
-        "    print('nats-server: v2.14.5')\\n"
-        "else:\\n"
-        "    raise SystemExit(2)\\n",
-        encoding="utf-8",
-    )
-    output.chmod(0o755)
+    # This native Python version witness is synthetic, never a Go build.
+    # Reuse executable identity: cold macOS launches of fresh files can stall
+    # before user code. Never chmod or write the hard-linked interpreter.
+    interpreter = Path(sys.executable).resolve(strict=True)
+    if not interpreter.is_file():
+        raise RuntimeError("fixture interpreter must be a regular file")
+    try:
+        os.link(interpreter, output)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        print("fixture EXDEV fallback: copying native Python interpreter", file=sys.stderr)
+        shutil.copyfile(interpreter, output)
+        shutil.copymode(interpreter, output)
 elif len(arguments) == 3 and arguments[:2] == ["version", "-m"]:
     print(f"{{arguments[2]}}: go1.26.7")
     print("\\tpath\\tgithub.com/nats-io/nats-server/v2")
@@ -691,7 +697,7 @@ else:
                     f"{revision} -X github.com/nats-io/nats-server/v2/server.serverVersion=v2.14.5"
                 ),
                 "version_arguments": ["--version"],
-                "expected_version": "nats-server: v2.14.5",
+                "expected_version": f"Python {platform.python_version()}",
             },
             "repository_inputs": {
                 "deploy/compose/nats/Dockerfile": (
@@ -809,7 +815,7 @@ else:
         changed_graph["graph"]["sha256"] = "0" * 64
         hostile_manifests.append(("graph", changed_graph, "module graph differs"))
         changed_build_version = copy.deepcopy(manifest)
-        changed_build_version["build"]["expected_version"] = "nats-server: v9.9.9"
+        changed_build_version["build"]["expected_version"] = "Python 0.0.0"
         hostile_manifests.append(
             ("built binary version", changed_build_version, "binary version differs")
         )
