@@ -15,6 +15,20 @@ sys.path.insert(0, str(ROOT / "gen/python"))
 from engram.demo.v1 import swarm_pb2 as wire  # noqa: E402
 
 OUTPUT = ROOT / "api/swarm-demo-v1.openapi.yaml"
+# These canonical server history/configuration records have no public HTTP
+# request/response route. Their referenced EMP payloads remain native protobuf.
+SERVER_ONLY_MESSAGES = {
+    "MissionExecutionEvent",
+    "SimulationWorkerBinding",
+    "SimulationSkillBinding",
+    "SimulationVerificationProfile",
+    "SimulationExecutionProfile",
+    "SimulationResourceFence",
+    "SimulationDecisionSnapshot",
+    "SimulationExecutionRequested",
+    "SimulationExecutionReported",
+    "SimulationExecutionVerified",
+}
 REQUIRED = {
     "WorkerIntent": ["schemaVersion", "missionId", "idempotencyKey", "expectedRevisions"],
     "AggregateRevision": ["aggregate", "revision"],
@@ -197,6 +211,7 @@ def document():
             "schemas": {
                 message.name: message_schema(message)
                 for message in wire.DESCRIPTOR.message_types_by_name.values()
+                if message.name not in SERVER_ONLY_MESSAGES
             },
         },
     }

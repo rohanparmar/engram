@@ -202,6 +202,9 @@ pub struct Odometry {
     pub speed_m_s: f64,
     #[prost(double, tag="3")]
     pub position_uncertainty_m: f64,
+    /// Public measured body yaw rate, required for stopped-duration verification.
+    #[prost(double, tag="4")]
+    pub yaw_rate_rad_s: f64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Proximity {
@@ -463,6 +466,220 @@ pub struct PresentationSnapshot {
     pub wear_multiplier: f64,
     #[prost(message, repeated, tag="17")]
     pub events: ::prost::alloc::vec::Vec<PresentationEvent>,
+    /// Frozen complete runtime configuration preimage, supplied by trusted setup.
+    #[prost(bytes="vec", tag="18")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Positive publisher-owned order within the authenticated presentation
+    /// session; may advance while mission cursor and physics time are unchanged.
+    #[prost(uint64, tag="19")]
+    pub presentation_sequence: u64,
+}
+/// Server-owned SIMULATED execution facts. These do not extend WorkerIntent.
+/// All IDs use raw UUIDv7; digests exactly 32 bytes; collection bounds in validator.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionExecutionEvent {
+    /// swarm-mission-execution-v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub coordinator_generation: u64,
+    #[prost(string, tag="5")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="6")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub mission_sequence: u64,
+    #[prost(oneof="mission_execution_event::Operation", tags="8, 9, 10, 11")]
+    pub operation: ::core::option::Option<mission_execution_event::Operation>,
+}
+/// Nested message and enum types in `MissionExecutionEvent`.
+pub mod mission_execution_event {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag="8")]
+        Configured(super::SimulationExecutionProfile),
+        #[prost(message, tag="9")]
+        Requested(super::SimulationExecutionRequested),
+        #[prost(message, tag="10")]
+        Reported(super::SimulationExecutionReported),
+        #[prost(message, tag="11")]
+        Verified(super::SimulationExecutionVerified),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationWorkerBinding {
+    #[prost(bytes="vec", tag="1")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    /// Distinct initially registered sensor signer; never the model worker.
+    #[prost(bytes="vec", tag="3")]
+    pub sensor_actor_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationSkillBinding {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    /// exactly one operator-approved navigate/park zone
+    #[prost(message, optional, tag="3")]
+    pub request: ::core::option::Option<SkillRequest>,
+    #[prost(message, optional, tag="4")]
+    pub procedure: ::core::option::Option<super::super::v1::ProcedureVersion>,
+    /// SHA256 of exact deterministic procedure bytes
+    #[prost(bytes="vec", tag="5")]
+    pub procedure_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// SHA256 of frozen binding preimage, documented by owner
+    #[prost(bytes="vec", tag="6")]
+    pub binding_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="7")]
+    pub manifest_version: ::prost::alloc::string::String,
+    #[prost(uint64, tag="8")]
+    pub manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="9")]
+    pub manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="10")]
+    pub max_duration_ticks: u64,
+    #[prost(double, tag="11")]
+    pub max_speed_m_s: f64,
+    /// Operator-frozen target for this accepted named zone; never model input.
+    #[prost(message, optional, tag="12")]
+    pub target_pose: ::core::option::Option<Pose>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationVerificationProfile {
+    #[prost(bytes="vec", tag="1")]
+    pub verifier_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(double, tag="2")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="3")]
+    pub heading_tolerance_rad: f64,
+    #[prost(double, tag="4")]
+    pub stopped_speed_m_s: f64,
+    #[prost(double, tag="5")]
+    pub stopped_yaw_rate_rad_s: f64,
+    #[prost(uint64, tag="6")]
+    pub stopped_duration_ticks: u64,
+    #[prost(uint64, tag="7")]
+    pub max_observation_age_ticks: u64,
+    #[prost(double, tag="8")]
+    pub max_position_uncertainty_m: f64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationExecutionProfile {
+    /// engram.swarm-demo/execution-profile.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub physics_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub driver_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub verifier_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub gateway_boot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub run_epoch: u64,
+    #[prost(bytes="vec", tag="8")]
+    pub authority_grant_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="9")]
+    pub authority_epoch: u64,
+    #[prost(uint64, tag="10")]
+    pub max_lease_duration_ns: u64,
+    #[prost(message, repeated, tag="11")]
+    pub workers: ::prost::alloc::vec::Vec<SimulationWorkerBinding>,
+    #[prost(message, repeated, tag="12")]
+    pub skills: ::prost::alloc::vec::Vec<SimulationSkillBinding>,
+    #[prost(message, optional, tag="13")]
+    pub verification: ::core::option::Option<SimulationVerificationProfile>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationResourceFence {
+    #[prost(string, tag="1")]
+    pub resource_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag="2")]
+    pub fence: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationDecisionSnapshot {
+    /// Server-built current facts. Hash the exact canonical known wire bytes.
+    #[prost(bytes="vec", tag="1")]
+    pub execution_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub authenticated_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag="4")]
+    pub task_revision: u64,
+    #[prost(uint64, tag="5")]
+    pub robot_revision: u64,
+    #[prost(uint64, tag="6")]
+    pub assignment_fence: u64,
+    #[prost(message, repeated, tag="7")]
+    pub resource_fences: ::prost::alloc::vec::Vec<SimulationResourceFence>,
+    #[prost(uint64, tag="8")]
+    pub manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="9")]
+    pub manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="10")]
+    pub authority_grant_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="11")]
+    pub authority_epoch: u64,
+    #[prost(uint64, tag="12")]
+    pub gateway_monotonic_ns: u64,
+    #[prost(uint64, tag="13")]
+    pub expires_monotonic_ns: u64,
+    /// Explicit local deterministic profile; not calibrated MemTrust/Cedar output.
+    #[prost(string, tag="14")]
+    pub policy_logic_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="15")]
+    pub current_state_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Gateway-observed current cut; verification must observe a later effect.
+    #[prost(uint64, tag="16")]
+    pub run_tick: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationExecutionRequested {
+    #[prost(message, optional, tag="1")]
+    pub intent: ::core::option::Option<WorkerIntent>,
+    #[prost(message, optional, tag="2")]
+    pub proposal: ::core::option::Option<super::super::v1::ActionProposal>,
+    #[prost(message, optional, tag="3")]
+    pub decision: ::core::option::Option<super::super::v1::AuthorizationDecision>,
+    #[prost(message, optional, tag="4")]
+    pub input: ::core::option::Option<SimulationDecisionSnapshot>,
+    /// Present iff decision USE committed; absent for retained denial.
+    #[prost(message, optional, tag="5")]
+    pub command: ::core::option::Option<SkillCommand>,
+    #[prost(bytes="vec", tag="6")]
+    pub decision_input_blake3: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationExecutionReported {
+    #[prost(message, optional, tag="1")]
+    pub report: ::core::option::Option<AdapterReport>,
+    /// UUIDv7 of the admitted driver Event; caller cannot supply report truth.
+    #[prost(bytes="vec", tag="2")]
+    pub report_event_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationExecutionVerified {
+    #[prost(message, optional, tag="1")]
+    pub verification: ::core::option::Option<VerificationResult>,
+    #[prost(message, optional, tag="2")]
+    pub outcome: ::core::option::Option<super::super::v1::ActionOutcome>,
+    #[prost(bytes="vec", tag="3")]
+    pub outcome_event_id: ::prost::alloc::vec::Vec<u8>,
+    /// Each observation ID resolves to admitted source/robot/run/execution data.
+    #[prost(bytes="vec", repeated, tag="4")]
+    pub observation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw

@@ -122,6 +122,9 @@ add_test(NAME engram_golden_event_unit COMMAND engram_golden_event_unit)
 
 add_executable(engram_swarm_wire
   swarm_wire.cpp
+  "${CMAKE_SOURCE_DIR}/gen/cpp/engram/v1/common.pb.cc"
+  "${CMAKE_SOURCE_DIR}/gen/cpp/engram/v1/skill_ir.pb.cc"
+  "${CMAKE_SOURCE_DIR}/gen/cpp/engram/v1/authorization.pb.cc"
   "${CMAKE_SOURCE_DIR}/gen/cpp/engram/demo/v1/swarm.pb.cc")
 target_include_directories(engram_swarm_wire SYSTEM PRIVATE "${CMAKE_SOURCE_DIR}/gen/cpp")
 target_link_libraries(engram_swarm_wire PRIVATE protobuf::libprotobuf)

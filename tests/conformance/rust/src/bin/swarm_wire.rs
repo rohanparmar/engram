@@ -5,12 +5,24 @@ use std::io::{self, Read, Write};
 use prost::Message;
 
 #[allow(clippy::all, clippy::pedantic, dead_code)]
-mod wire {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../gen/rust/engram/demo/v1/engram.demo.v1.rs"
-    ));
+mod engram {
+    pub mod v1 {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../gen/rust/engram/v1/engram.v1.rs"
+        ));
+    }
+    pub mod demo {
+        pub mod v1 {
+            include!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../gen/rust/engram/demo/v1/engram.demo.v1.rs"
+            ));
+        }
+    }
 }
+
+use engram::demo::v1 as wire;
 
 fn roundtrip<T: Message + Default>(bytes: &[u8]) -> Result<Vec<u8>, prost::DecodeError> {
     Ok(T::decode(bytes)?.encode_to_vec())
@@ -30,6 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "observation" => roundtrip::<wire::RobotObservation>(&input)?,
         "history" => roundtrip::<wire::MissionHistoryEvent>(&input)?,
         "presentation" => roundtrip::<wire::PresentationSnapshot>(&input)?,
+        "execution" => roundtrip::<wire::MissionExecutionEvent>(&input)?,
         _ => return Err("unsupported message kind".into()),
     };
     io::stdout().write_all(&output)?;

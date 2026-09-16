@@ -18084,3 +18084,13 @@ open.
 ### 2026-09-17 — Pin the generated shared-file catalog refresh
 
 The full root gate exposed a stale generated checksum catalog after legitimate shared dependency/schema changes. The unchanged canonical generator refreshed exactly thirteen current-file hashes, preserving all 740 paths and non-file metadata. Original catalog and protection-receipt bytes are retained; the scope guard authenticates the exact reviewed transition and every other 644 protected entry, without a blanket exemption. Nine foundation tests and the original C02 catalog test pass, including current/original catalog, receipt and shared-file tamper controls. Independent compatibility/candidate reviews found no source defect. Baseline exact root checks are terminal PASS; prior integration failures and all baseline receipts are archived. Clean integrated fmt/lint/test remain required before the first main merge. No LIVE, G1 or campaign completion is claimed, and the nonblocking mission setup-cleanup review item remains open.
+
+## 2026-09-17 — Swarm execution profile contract checkpoint
+
+Additive draft26 links simulation execution facts to canonical action types and
+adds measured yaw rate plus independent presentation configuration/sequence.
+Models still cannot supply authority, observations or success. Sixteen contract
+tests and fifteen four-language goldens pass; old nine vector bytes/meanings
+remain unchanged. Candidate protocol checks pass after retaining the failed
+setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
+owner/runtime integration, fixed review and full acceptance remain pending.

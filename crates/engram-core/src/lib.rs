@@ -39,14 +39,21 @@ pub mod signature;
 pub mod source_admission;
 pub mod sync;
 
-/// Generated unreleased simulation messages; these grant no physical authority.
 #[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
-pub mod demo {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../gen/rust/engram/demo/v1/engram.demo.v1.rs"
-    ));
+mod demo_bindings {
+    pub use crate::proto as v1;
+    pub mod demo {
+        pub mod v1 {
+            include!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../gen/rust/engram/demo/v1/engram.demo.v1.rs"
+            ));
+        }
+    }
 }
+
+/// Generated unreleased simulation messages; these grant no physical authority.
+pub use demo_bindings::demo::v1 as demo;
 
 /// Generated EMP messages and service boundaries.
 #[allow(clippy::all, clippy::pedantic, dead_code, missing_docs)]
