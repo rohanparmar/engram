@@ -21,6 +21,7 @@ def main():
         "CARGO_TARGET_DIR": str(ROOT / ".cache/swarm-cargo-target"),
         "COREPACK_ENABLE_NETWORK": "0",
         "UV_OFFLINE": "1",
+        "ENGRAM_MISE_NO_DOWNLOAD": "1",
     }
     cache = ROOT / ".cache/swarm-cpp-deps"
     build = ROOT / ".cache/swarm-cpp-build"
@@ -62,7 +63,12 @@ def main():
     ]
     for command in commands:
         print("RUN:", " ".join(command), flush=True)
-        result = subprocess.run(command, cwd=ROOT, env=environment, check=False)
+        result = subprocess.run(
+            [str(ROOT / "scripts/mise.sh"), "exec", "--", *command],
+            cwd=ROOT,
+            env=environment,
+            check=False,
+        )
         if result.returncode:
             return result.returncode
     print("SW-01 initial contract slice PASS; runtime provisioning and campaign acceptance NOT_RUN")

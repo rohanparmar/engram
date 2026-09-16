@@ -27,7 +27,10 @@ The operator subsequently specified a maximum of USD 100 for later API testing
 and said that a separate API key will be supplied the following day. This is a
 ceiling, not permission to infer a key source or charge API usage through another
 credential. The Codex driver remains separately selected. An operator wall-clock
-limit is still pending; no LIVE rehearsal or model preflight has run.
+limit was subsequently specified as **30 minutes total**. The LIVE budget is
+1,800 seconds across preflight, retries and rehearsals, retained across driver
+restarts. Setup, deterministic tests and local forced-provider fixtures do not
+consume this LIVE budget. No LIVE rehearsal or model preflight has run.
 
 All action proposals still cross the scoped Engram mission interface. A fresh
 supervisor must have a new process/session and only the immutable mission goal
