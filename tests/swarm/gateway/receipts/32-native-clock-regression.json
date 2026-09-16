@@ -1,0 +1,27 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests/swarm/gateway",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 22.709264,
+  "stdout": "",
+  "stderr": "test_export_refuses_nonfinite_state_without_mutating_controls_or_fault_latch (test_transport.NativeCheckpointTests.test_export_refuses_nonfinite_state_without_mutating_controls_or_fault_latch) ... ok\ntest_private_cas_propagates_fsync_failure_and_refuses_symlinks (test_transport.NativeCheckpointTests.test_private_cas_propagates_fsync_failure_and_refuses_symlinks) ... ok\ntest_private_integration_export_reloads_and_advances_like_the_original_native_world (test_transport.NativeCheckpointTests.test_private_integration_export_reloads_and_advances_like_the_original_native_world) ... ok\ntest_authenticated_hello_uses_a_fresh_boot_and_session (test_transport.NativeGatewayTests.test_authenticated_hello_uses_a_fresh_boot_and_session) ... ok\ntest_checkpoint_write_failure_is_unknown_and_stops_other_active_motion (test_transport.NativeGatewayTests.test_checkpoint_write_failure_is_unknown_and_stops_other_active_motion) ... ok\ntest_completed_grant_releases_native_slot_without_extending_or_waiting_for_its_lease (test_transport.NativeGatewayTests.test_completed_grant_releases_native_slot_without_extending_or_waiting_for_its_lease) ... ok\ntest_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset (test_transport.NativeGatewayTests.test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset) ... ok\ntest_initialized_native_world_advances_without_network_and_separates_presentation (test_transport.NativeGatewayTests.test_initialized_native_world_advances_without_network_and_separates_presentation) ... ok\ntest_lease_expires_and_stops_without_a_model_or_network_roundtrip (test_transport.NativeGatewayTests.test_lease_expires_and_stops_without_a_model_or_network_roundtrip) ... ok\ntest_malformed_and_replayed_sessions_cannot_block_native_clock (test_transport.NativeGatewayTests.test_malformed_and_replayed_sessions_cannot_block_native_clock) ... ok\ntest_operator_revokes_active_and_pending_leases_before_further_control (test_transport.NativeGatewayTests.test_operator_revokes_active_and_pending_leases_before_further_control) ... ok\ntest_operator_shutdown_waits_for_native_stopping (test_transport.NativeGatewayTests.test_operator_shutdown_waits_for_native_stopping) ... ok\ntest_response_loss_reconciles_original_identity_without_duplicate_control (test_transport.NativeGatewayTests.test_response_loss_reconciles_original_identity_without_duplicate_control) ... ok\ntest_terminal_report_references_a_complete_durable_cut_at_its_exact_tick (test_transport.NativeGatewayTests.test_terminal_report_references_a_complete_durable_cut_at_its_exact_tick) ... ok\ntest_two_original_commands_move_in_one_world_and_cancel_after_measured_stop (test_transport.NativeGatewayTests.test_two_original_commands_move_in_one_world_and_cancel_after_measured_stop) ... ok\ntest_unavailable_public_evidence_is_a_typed_error_and_native_clock_keeps_advancing (test_transport.NativeGatewayTests.test_unavailable_public_evidence_is_a_typed_error_and_native_clock_keeps_advancing) ... ok\ntest_wrong_scope_binding_fence_and_deadline_never_accept_motion (test_transport.NativeGatewayTests.test_wrong_scope_binding_fence_and_deadline_never_accept_motion) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 22.494s\n\nOK\n",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_state.py": "fbd48c0fedeac78076c8b50bddb2f26feaf947fec168ac8dafa000ec8db3eb2d",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "tests/swarm/gateway/test_transport.py": "b7b39fffd38b3e1f4f86a68d3cff8fa9edb639536583fb5273216cc65df8c793",
+    "proto/engram/demo/v1/swarm.proto": "b8470d14c19da7b79ed316556db5a3d4ad23dd226121d2014368566117d2a1db",
+    "proto/compatibility/draft-baselines/0028-swarm-report-clock.binpb": "e9159b04002dab4567d19ce5bddee7659d2c08e9ce20a49d197acd9226a4f88e"
+  }
+}
