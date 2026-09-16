@@ -75,6 +75,25 @@ class FoundationTests(unittest.TestCase):
             clean = run_guard()
             self.assertEqual(clean.returncode, 0, clean.stderr)
             self.assertIn("SWARM_SCOPE_PASS", clean.stdout)
+            installed = repository / "ui/swarm/node_modules"
+            installed.mkdir(parents=True)
+            (installed / "typescript").symlink_to(repository / "installed-typescript")
+            installed_result = run_guard()
+            self.assertEqual(installed_result.returncode, 0, installed_result.stderr)
+            source_link = repository / "ui/swarm/forbidden-source.ts"
+            source_link.symlink_to(repository / "outside-source.ts")
+            linked_result = run_guard()
+            self.assertNotEqual(linked_result.returncode, 0)
+            self.assertIn("FORBIDDEN_SYMLINK", linked_result.stderr)
+            source_link.unlink()
+            outside = repository / "outside-install"
+            installed.rename(outside)
+            installed.symlink_to(outside, target_is_directory=True)
+            linked_install = run_guard()
+            self.assertNotEqual(linked_install.returncode, 0)
+            self.assertIn("FORBIDDEN_SYMLINK", linked_install.stderr)
+            installed.unlink()
+            outside.rename(installed)
             graph = repository / "Engram_Agent_Task_Graph_v1.0.yaml"
             original = graph.read_bytes()
             graph.write_bytes(original + b"\n")

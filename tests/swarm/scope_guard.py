@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -30,6 +31,23 @@ def check_regular(path: Path) -> None:
         raise ValueError(f"FORBIDDEN_SYMLINK: {path.relative_to(ROOT)}")
 
 
+def runtime_files(path: Path):
+    if path.is_file():
+        yield path
+        return
+    for directory, subdirectories, files in os.walk(path, followlinks=False):
+        current = Path(directory)
+        for name in list(subdirectories):
+            child = current / name
+            check_regular(child)
+            # pnpm owns these installed links; the source and lockfile stay in
+            # scope. The install root itself must still be a real directory.
+            if child == ROOT / "ui/swarm/node_modules":
+                subdirectories.remove(name)
+        for name in files:
+            yield current / name
+
+
 def check_scope() -> int:
     receipt = ROOT / PROTECTION
     check_regular(receipt)
@@ -47,7 +65,7 @@ def check_scope() -> int:
         check_regular(path)
         if not path.exists():
             continue
-        for source in [path] if path.is_file() else path.rglob("*"):
+        for source in runtime_files(path):
             check_regular(source)
             if source.is_file() and b"homewalk" in source.read_bytes().lower():
                 raise ValueError(f"FORBIDDEN_DEPENDENCY: {source.relative_to(ROOT)}")

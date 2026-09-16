@@ -18069,3 +18069,12 @@ passed exact root fmt (5.183s) and lint (146.307s), clean before and after; both
 independent review axes found no new defect in that bounded addition. Combined
 root checks remain pending. No LIVE provider call, full action loop or acceptance
 rehearsal has run; task and acceptance status remain explicitly incomplete.
+
+## 2026-09-17 — Keep installed pnpm links outside the source guard
+
+The first combined fixed-revision suite failed on installed viewer dependency
+symlinks. The guard now prunes only its exact pnpm install directory after
+checking that the root is not a symlink. Source links and protected bytes remain
+strictly checked. Added regressions cover valid installed links, adjacent source
+links and redirected install roots; red reproduced, then all nine tests passed.
+No external checkout or protected source was accessed or changed.
