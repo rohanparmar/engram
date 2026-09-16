@@ -1,0 +1,4 @@
+Original test assets authored for Engram by Engram contributors in 2026.
+These tiny fixtures are distributed under the repository Apache License 2.0.
+They contain no scifi-fetch-quest, World Labs, captured-site, or third-party asset data.
+They are importer test evidence, not a qualified worksite or a robot model.

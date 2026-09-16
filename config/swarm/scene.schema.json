@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://engram.invalid/swarm-demo/runtime/v1/scene.schema.json",
+  "title": "Swarm local prepared scene package",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "engram.swarm-demo/scene.v1"
+    },
+    "scene_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "source_kind": {
+      "enum": ["GENERATED", "AUTHORED", "MIXED_DECLARED"]
+    },
+    "units": {
+      "const": "m"
+    },
+    "up_axis": {
+      "const": "Z"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "provenance": {
+            "enum": ["GENERATED", "AUTHORED", "CAPTURED", "DERIVED"]
+          },
+          "license_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "kind": {
+            "enum": [
+              "PHYSICS_RECIPE",
+              "SPLAT_RAD",
+              "SPLAT_SPZ",
+              "MESH_GLB",
+              "LIGHT_PROBES",
+              "NAVIGATION",
+              "RIGHTS_DOCUMENT",
+              "CAD_STEP"
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "rights": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": ["PERMITTED", "UNKNOWN", "RESTRICTED"]
+              },
+              "holder": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "license_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "redistribution_allowed": {
+                "type": "boolean"
+              },
+              "evidence_path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "required": [
+              "status",
+              "holder",
+              "license_id",
+              "redistribution_allowed",
+              "evidence_path"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "size_bytes",
+          "provenance",
+          "license_note",
+          "kind",
+          "rights"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "physics_recipe_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "view_from_scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "quaternion_xyzw": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": ["position_m", "quaternion_xyzw"]
+    },
+    "work_zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "center": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position_m": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "quaternion_xyzw": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": ["position_m", "quaternion_xyzw"]
+          },
+          "half_extents_m": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": ["id", "center", "half_extents_m"]
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "evidence_class": {
+      "const": "PREPARED_SIMULATION_ASSET"
+    },
+    "asset_schema_version": {
+      "const": "engram.swarm-demo/asset.v1"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scene_id",
+    "source_kind",
+    "units",
+    "up_axis",
+    "assets",
+    "physics_recipe_path",
+    "view_from_scene",
+    "work_zones",
+    "evidence_class",
+    "asset_schema_version"
+  ]
+}
