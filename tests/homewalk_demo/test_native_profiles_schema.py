@@ -24,6 +24,36 @@ def validator(name):
 
 
 class NativeProfilesSchema(unittest.TestCase):
+    def test_capture_clock_binding_is_explicit_closed_and_preserves_namespaces(self):
+        check = validator("homewalk-capture-clock-binding-v1.schema.json")
+        binding = {
+            "contract_version": "engram.homewalk-capture-clock-binding/v1",
+            "source_profile_sha256": "12" * 32,
+            "session_id": "hw:v2:session:" + "11" * 16 + ":" + "22" * 16,
+            "capture_clock_id": "clock:ios.device.monotonic",
+            "capture_segment_id": "13",
+            "capture_mapping_receipt_sha256": "34" * 32,
+            "native_mapping_sha256": "56" * 32,
+            "native_clock_id": "hw:v2:stream:" + "11" * 16 + ":" + "33" * 16,
+            "native_segment_id": "0",
+        }
+        check.validate(binding)
+        self.assertFalse(check.is_valid(binding | {"qualified": True}))
+        for key in binding:
+            with self.subTest(missing=key):
+                self.assertFalse(check.is_valid({k: v for k, v in binding.items() if k != key}))
+        for key, value in (
+            ("source_profile_sha256", "AB" * 32),
+            ("capture_segment_id", "0"),
+            ("capture_segment_id", "013"),
+            ("native_segment_id", "00"),
+            ("native_segment_id", 7),
+            ("capture_clock_id", binding["native_clock_id"]),
+            ("native_clock_id", binding["capture_clock_id"]),
+        ):
+            with self.subTest(field=key, invalid=value):
+                self.assertFalse(check.is_valid(binding | {key: value}))
+
     def test_explicit_profiles_reject_cross_version_and_unknown_or_missing_fields(self):
         fixtures = ROOT / "specs/homewalk-demo/v1/fixtures"
         installation = json.loads(

@@ -324,12 +324,12 @@ enum Field<'a> {
     Integer(u64),
     Bytes(&'a [u8]),
 }
-pub(super) struct Fields<'a> {
+pub(crate) struct Fields<'a> {
     values: [Option<Field<'a>>; 14],
     repeated: Vec<&'a [u8]>,
 }
 impl<'a> Fields<'a> {
-    pub(super) fn decode(
+    pub(crate) fn decode(
         mut wire: &'a [u8],
         maximum_tag: usize,
         integers: u16,
@@ -364,34 +364,37 @@ impl<'a> Fields<'a> {
         }
         Ok(Self { values, repeated })
     }
-    pub(super) fn bytes(&self, tag: usize) -> Result<&'a [u8], Error> {
+    pub(crate) fn bytes(&self, tag: usize) -> Result<&'a [u8], Error> {
         match self.values[tag] {
             Some(Field::Bytes(value)) => Ok(value),
             _ => Err(Error::InvalidHeader),
         }
     }
-    pub(super) fn text(&self, tag: usize) -> Result<&'a str, Error> {
+    pub(crate) fn text(&self, tag: usize) -> Result<&'a str, Error> {
         text(self.bytes(tag)?)
     }
-    pub(super) fn digest(&self, tag: usize) -> Result<&'a str, Error> {
+    pub(crate) fn digest(&self, tag: usize) -> Result<&'a str, Error> {
         let value = self.text(tag)?;
         check(validation::hex(value, 64))?;
         Ok(value)
     }
-    fn optional_text(&self, tag: usize) -> Result<Option<&'a str>, Error> {
+    pub(crate) fn optional_text(&self, tag: usize) -> Result<Option<&'a str>, Error> {
         if self.values[tag].is_some() {
             self.text(tag).map(Some)
         } else {
             Ok(None)
         }
     }
-    fn optional_integer(&self, tag: usize) -> Option<u64> {
+    pub(crate) fn optional_integer(&self, tag: usize) -> Option<u64> {
         match self.values[tag] {
             Some(Field::Integer(value)) => Some(value),
             _ => None,
         }
     }
-    pub(super) fn integer(&self, tag: usize) -> Result<u64, Error> {
+    pub(crate) fn integer(&self, tag: usize) -> Result<u64, Error> {
         self.optional_integer(tag).ok_or(Error::InvalidHeader)
+    }
+    pub(crate) fn repeated(&self) -> &[&'a [u8]] {
+        &self.repeated
     }
 }

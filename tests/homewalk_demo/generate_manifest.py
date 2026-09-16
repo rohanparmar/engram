@@ -9,6 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "specs/homewalk-demo/v1/manifest.json"
 ADDITIONS = (
+    "config/schema/homewalk-capture-clock-binding-v1.schema.json",
+    "crates/engram-core/src/homewalk_native_clock.rs",
+    "crates/engram-core/src/homewalk_native_clock/capture.rs",
+    "crates/engram-core/tests/homewalk_native_clock.rs",
+    "specs/homewalk-demo/v1/native-clock-binding.md",
     "api/homewalk-image-identity-v1.openapi.yaml",
     "config/schema-registry/homewalk-image-identity-v1-validator.json",
     "config/schema/homewalk-image-identity-v1.schema.json",

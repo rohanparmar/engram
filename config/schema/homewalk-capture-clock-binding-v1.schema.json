@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "engram.homewalk-capture-clock-binding/v1",
+  "description": "Explicit retained capture/native clock correspondence. It establishes no UTC epoch, empirical qualification, source permission, or policy activation. Exact bytes are externally SHA-256 pinned and limited to 16384 bytes. Duplicate keys reject before semantic use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "source_profile_sha256",
+    "session_id",
+    "capture_clock_id",
+    "capture_segment_id",
+    "capture_mapping_receipt_sha256",
+    "native_mapping_sha256",
+    "native_clock_id",
+    "native_segment_id"
+  ],
+  "properties": {
+    "contract_version": { "const": "engram.homewalk-capture-clock-binding/v1" },
+    "source_profile_sha256": { "$ref": "#/$defs/sha256" },
+    "session_id": {
+      "type": "string",
+      "pattern": "^hw:v2:session:[0-9a-f]{32}:[0-9a-f]{32}$"
+    },
+    "capture_clock_id": {
+      "type": "string",
+      "pattern": "^clock:[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "capture_segment_id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "capture_mapping_receipt_sha256": { "$ref": "#/$defs/sha256" },
+    "native_mapping_sha256": { "$ref": "#/$defs/sha256" },
+    "native_clock_id": {
+      "type": "string",
+      "pattern": "^hw:v2:stream:[0-9a-f]{32}:[0-9a-f]{32}$"
+    },
+    "native_segment_id": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "x-engram-semantic-checks": [
+    "Both decimal segment IDs fit uint64; capture segment is positive.",
+    "Canonical native identifiers have nonzero scope and token components.",
+    "Source profile matches the receiving owner's exact installed profile fingerprint.",
+    "Native map exact-byte SHA-256, session, clock and segment match the retained map.",
+    "Capture header independently matches capture clock/segment, session and acquisition mapping receipt.",
+    "Domain, timescale, wrap modulus and privacy match the native mapping; no domain or unit alias is inferred.",
+    "Original capture bytes, acquisition receipt and native map receipt retain distinct identities.",
+    "Closed two-anchor interpolation requires explicit finite uncertainty and the full source interval inside the anchor domain. A larger capture session bound is preserved."
+  ]
+}

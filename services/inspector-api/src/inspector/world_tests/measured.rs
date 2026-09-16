@@ -640,7 +640,7 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         Case::ResponseBytes(_) => Reason::MeasurementProfileMismatch,
         Case::AbsentUncertainty => Reason::ClockInputUnavailable,
         Case::MissingInput => Reason::MeasurementInputUnavailable,
-        Case::WrongMessageTime => Reason::MeasurementTimeMismatch,
+        Case::WrongMessageTime => Reason::ClockInputUnavailable,
         Case::CandidateHashMismatch | Case::SourceSelectorMismatch => {
             Reason::MeasurementInputUnavailable
         }
@@ -944,7 +944,10 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     assert!(candidate.reasons().contains(&expected_reason));
     if !matches!(
         case,
-        Case::Valid | Case::DuplicateMeasurement | Case::ConcurrentWithdrawal
+        Case::Valid
+            | Case::DuplicateMeasurement
+            | Case::ConcurrentWithdrawal
+            | Case::WrongMessageTime
     ) {
         assert!(!candidate.reasons().contains(&Reason::GeometryContained));
     }
@@ -991,6 +994,7 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
         .reasons()
         .contains(&Reason::ModelQualificationUnavailable));
     assert_eq!(candidate.verdict(), Verdict::Unknown);
+    assert!(!candidate.reasons().contains(&Reason::ObservationFresh));
     if matches!(case, Case::MissingNormalization) {
         assert!(candidate.dependency_roots().is_empty());
         assert!(candidate

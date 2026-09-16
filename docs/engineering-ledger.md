@@ -17932,3 +17932,19 @@ exact 90 pre-existing Docker volumes are preserved. Actions remains disabled.
 Physical/model qualification, qualified observation composition and the actual
 Homewalk-owned joint runner remain open; this record makes no such acceptance
 claim. This delivery entry changes documentation only.
+
+## 2026-09-16 - E-05 acquisition clock binding checkpoint
+
+The assigned observation work adds a strict, independently implemented native
+source-to-session decoder and explicit capture/native correspondence. Original
+wire, separate clock names/segments/receipts and absent/unbounded uncertainty
+remain intact. A PostgreSQL regression exposed an unjustified MCAP-log-to-UTC
+comparison; measurement composition now withholds freshness and retains the
+missing clock input. Four actual owner/Inspector cases and 41 core cases passed
+in development, along with three schema tests and provisioned formatting.
+Clean-source root gates and two-axis review are still pending. Exact failed and
+passed commands and the remaining qualification/observation/LOOP-B delta are in
+the [task report](task-reports/E-05-homewalk-clock-binding-20260916.md).
+No policy, consent, generated EMP binding, canonical projection guard or existing
+SDK handoff is replaced. One worktree and one owned build target are used;
+Actions remains disabled and test cleanup targets only owned Docker resources.

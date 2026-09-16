@@ -50,3 +50,4 @@ not a self-approved C-03 or released EMP contract.
 | Direct containment/support | A source-grounded `inside`/`on` relation without automatic transitive inference. |
 | Temporary traversability | A finite-interval Boolean observation about a route/region; it does not confer permission or establish compatibility with every robot. |
 | Action-time freshness | A view evaluated for a particular task/action from retained source time; it never rewrites an immutable observation to appear fresh. |
+| Clock correspondence | An explicit, source-scoped declaration linking two clock identities and segments. It preserves both original identities; it does not establish measured accuracy or a UTC epoch. |

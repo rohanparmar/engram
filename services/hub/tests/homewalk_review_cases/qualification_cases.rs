@@ -387,6 +387,15 @@ async fn geometry_case(predicate: &str, expected: Reason) {
         .await
         .unwrap();
     assert!(report.candidates()[0].reasons().contains(&expected));
+    assert!(
+        report.candidates()[0]
+            .reasons()
+            .contains(&Reason::ClockInputUnavailable),
+        "matching MCAP log and declared UTC numbers do not establish an epoch correlation"
+    );
+    assert!(!report.candidates()[0]
+        .reasons()
+        .contains(&Reason::ObservationFresh));
     assert_eq!(
         report.candidates()[0].verdict(),
         engram_validators::homewalk_demo::Verdict::Unknown

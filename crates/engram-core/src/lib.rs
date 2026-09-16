@@ -18,6 +18,7 @@ pub mod homewalk_image_teaching;
 pub mod homewalk_ingest;
 pub mod homewalk_native_access_receipts;
 pub mod homewalk_native_archive;
+pub mod homewalk_native_clock;
 pub mod homewalk_native_consent;
 pub mod homewalk_native_index;
 mod homewalk_native_json;

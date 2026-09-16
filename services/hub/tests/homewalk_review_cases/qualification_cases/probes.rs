@@ -215,7 +215,7 @@ pub(super) async fn check_measurements(
     cases.push((value, Reason::ClockUncertain));
     let mut value = original.clone();
     value.measured_at.as_mut().unwrap().nanos = 100;
-    cases.push((value, Reason::MeasurementTimeMismatch));
+    cases.push((value, Reason::ClockInputUnavailable));
     let mut value = original.clone();
     value.measured_at.as_mut().unwrap().nanos = 102;
     cases.push((value, Reason::ObservationInFuture));
