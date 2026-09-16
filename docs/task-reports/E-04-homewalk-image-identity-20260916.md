@@ -86,7 +86,7 @@ cleanup; pre-existing volumes and private producer inputs are preserved.
 
 ## Acceptance boundary and handoff
 
-The [shared consumer handoff](../../specs/homewalk-demo/v1/native-import-client.md#standalone-human-image-identities)
+The [shared consumer handoff](https://github.com/rohanparmar/engram/blob/431563f499a53e6c0124161ac92cbbbebe60e738/specs/homewalk-demo/v1/native-import-client.md#standalone-human-image-identities)
 contains schemas, correlation, public calls and provisioning requirements.
 The exact producer/validator pair remains 22ba9d8/ba715806. Current test HUMAN
 actors and decisions are synthetic over retained producer-authored synthetic
