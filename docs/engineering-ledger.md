@@ -18108,3 +18108,10 @@ The next fixed lint gate at 3b3b6f92 rejected the standalone Hub fuzz lock becau
 ### 2026-09-17 — Swarm docs site source references
 
 Strict documentation build at 7f0bab92 found eleven links into repository source outside the MkDocs document tree. Kept their exact repository paths as explicit source references so the local documentation build does not publish broken relative links. No source, evidence bytes, strict validation setting, or imported handoff changed. The failed build is retained under `.cache/swarm-evidence/root-7f0bab92/`; the corrective strict build follows separately.
+
+
+## 2026-09-17 — Pinned Codex lifecycle and regular publication
+
+The installed app-server now has a bounded fresh-thread driver and host-validated Engram tools. The exact `just swarm-test SW-11` route passed 17 budget/installed-process fixture tests. A 401 test exposed cached-auth retries; an explicit ephemeral credential store now gives local fixtures a confirmed empty account and one bounded denial request. No real provider inference or LIVE preflight ran. Driver qualification retains the provider strict-output and observed-token-limit limitations, failed attempts and source hashes; G1 and complete campaign acceptance remain pending.
+
+The operator requested regular GitHub pushes and correct integration into main. Twelve signed checkpoint branches were pushed and the origin main tip refreshed at 5d808cbf. Main remains unchanged until reviewed integration and required fixed-source checks pass. Root migration metadata/fuzz-lock/docs corrections and the signed SW-12 presentation server were integrated here; the one ledger conflict preserved both entries.
