@@ -10,6 +10,10 @@ publish = false
 name = "engram-http"
 path = "src/main.rs"
 
+[[test]]
+name = "swarm_presentation_api"
+path = "../../tests/swarm/presentation_api/routes.rs"
+
 [dependencies]
 axum = "=0.8.9"
 base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
@@ -37,12 +41,14 @@ hyper-util = { version = "=0.1.20", default-features = false, features = ["clien
 prost = "=0.14.1"
 prost-types = "=0.14.1"
 rusqlite = { version = "=0.40.2", features = ["bundled", "fallible_uint"] }
+rustix = { version = "=1.1.4", features = ["fs"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 sha2 = "=0.10.9"
 tokio = { version = "=1.53.1", features = ["macros", "net", "rt-multi-thread", "time"] }
 tokio-postgres = { version = "=0.7.18", features = ["with-chrono-0_4", "with-serde_json-1", "with-uuid-1"] }
-uuid = { version = "=1.26.0", features = ["serde"] }
+tokio-stream = { version = "=0.1.19", features = ["sync"] }
+uuid = { version = "=1.26.0", features = ["serde", "v7"] }
 
 [dev-dependencies]
 tower = { version = "=0.5.3", features = ["util"] }
