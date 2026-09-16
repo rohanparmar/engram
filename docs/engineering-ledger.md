@@ -17881,3 +17881,20 @@ manifest/seal suite passes 21 cases with two explicit original-input ignores;
 the 256/257-message projection case also passes. Final clean root validation
 remains pending. Failed receipts and source fingerprints are retained in the
 bounded [task report](task-reports/E-05-homewalk-bounded-20260916.md).
+
+## 2026-09-16 - E-05 bounded runtime validation and fresh consumers
+
+Clean signed `c2001dec69fa75a5976705e9ea5c19fa7bd651e0` passed root format,
+lint and test gates, with source unchanged; the full test gate took 4,625.992
+seconds. Two fresh agents then used the installed public SDK to retrieve an
+attributed HUMAN PROPOSED teaching and exact original evidence, and to report
+only HTTP 403 after revocation. The successful configured run took 249.786
+seconds. Independent selected-message and wheel/sdist hash checks passed.
+Two earlier conversational runs remain failed for parent completion timing;
+no deadline or authorization rule was relaxed. Root validation's 57 owned
+containers/volumes and each conversational run's owned resources are absent;
+the original 90 volumes remain. Actions stays disabled at the user's request.
+The [task report](task-reports/E-05-homewalk-bounded-20260916.md) records exact
+commands, pins, hashes, failures and evidence classes. This documentation does
+not change the tested runtime. Empirical physical/model qualification and the
+Homewalk-owned actual joint LOOP-A/LOOP-B acceptance remain open.
