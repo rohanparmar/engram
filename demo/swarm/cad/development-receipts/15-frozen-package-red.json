@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests/swarm/cad",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "env_overrides": {
+    "PYTHONPATH": "python",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "exit_code": 1,
+  "wall_seconds": 3.6203618330182508,
+  "stdout": "15-frozen-package-red.stdout",
+  "stderr": "15-frozen-package-red.stderr"
+}

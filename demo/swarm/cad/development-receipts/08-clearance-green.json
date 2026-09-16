@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests/swarm/cad",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "env_overrides": {
+    "PYTHONPATH": "python",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "exit_code": 0,
+  "wall_seconds": 3.679137457977049,
+  "stdout": "08-clearance-green.stdout",
+  "stderr": "08-clearance-green.stderr"
+}
