@@ -60,12 +60,12 @@ class FoundationTests(unittest.TestCase):
                 "justfile",
                 CAMPAIGN / "protected-paths.json",
                 CAMPAIGN / "evidence/engram-catalog-5d808cbf.json.raw",
-                CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json",
+                CAMPAIGN / "evidence/shared-catalog-schema47-test.json",
             ):
                 if (ROOT / name).exists():
                     copy_file(repository, name)
             refresh = json.loads(
-                (ROOT / CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json").read_text()
+                (ROOT / CAMPAIGN / "evidence/shared-catalog-schema47-test.json").read_text()
             )
             for change in refresh["changes"]:
                 copy_file(repository, change["path"])
@@ -88,8 +88,9 @@ class FoundationTests(unittest.TestCase):
                     CAMPAIGN / "evidence/engram-catalog-5d808cbf.json.raw",
                     "ORIGINAL_CATALOG_CHANGED",
                 ),
-                (CAMPAIGN / "evidence/shared-catalog-68c1dd0d.json", "CATALOG_REFRESH_CHANGED"),
+                (CAMPAIGN / "evidence/shared-catalog-schema47-test.json", "CATALOG_REFRESH_CHANGED"),
                 ("Cargo.lock", "SHARED_PATH_CHANGED"),
+                ("crates/engram-version/src/lib.rs", "SHARED_PATH_CHANGED"),
             ):
                 with self.subTest(tampered=name):
                     path = repository / name

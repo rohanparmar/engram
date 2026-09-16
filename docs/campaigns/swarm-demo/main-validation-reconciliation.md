@@ -1,0 +1,64 @@
+# Main validation reconciliation
+
+PR #252 merged the reviewed foundation checkpoint at
+`e4c53310a19cef9275d8dad0fb0807226c265f44`. The operator explicitly instructed:
+“Just merge anyway, and we can reconcile if the cases failed.” Formatting and
+lint had passed; the full test was still running. This timing exception applies
+to that merge and does not mark any campaign gate complete.
+
+## Observed failures and correction
+
+The clean `62e38abb` root run passed `just fmt` in 5.098 seconds and `just lint`
+in 51.712 seconds. `just test` exited 1 after 2,575.971 seconds at an offline C++
+dependency cache miss. Before that failure, the main site-ledger suite passed
+431 cases, four separate restart cases passed, and 35 fresh-database projection
+cases passed. Subsequent lifecycle and telemetry checks also passed. Explicit
+private-artifact acceptance remained NOT_RUN; no private artifact was supplied.
+
+The missing files already existed in the isolated SW-01 cache. Four archives
+were copied into the canonical worktree conformance cache only after their
+exact locked sizes and SHA-256 hashes matched. The dependency lock was
+unchanged; offline preparation then passed in 1.134 seconds. This recovery
+performed no download.
+
+A clean `e4c53310` conformance run then exited 101 after 347.311 seconds at the
+Rust embedded-version consistency test: metadata correctly reported schema 47,
+but the independent test still expected 46. The focused reproduction failed in
+1.450 seconds. Commit `612cff6a` changes only that assertion to 47; all 13 Rust
+version unit tests then passed in 0.972 seconds. The original assertion remains
+an independent literal, as required by M0-012's existing repair guidance.
+Production version logic, migration 0047, EMP versions and policy inventories
+are unchanged. The direct failure made broader hypothesis instrumentation
+unnecessary; the existing public BuildInfo test is the reproduction seam.
+
+## Catalog and evidence preservation
+
+The unchanged canonical catalog generator refreshed one digest relative to
+merged main: `crates/engram-version/src/lib.rs`. All 740 paths and other
+metadata remain identical. The original catalog and the previous thirteen-file
+transition receipt remain byte-exact. The new pinned transition retains those
+thirteen changes and adds this one test-file digest. The scope guard still
+rejects altered protected files, catalogs, receipts and shared sources; its
+existing tamper test also covers the newly bound Rust file.
+
+The nine foundation tests passed in 2.025 seconds and the nine existing C-02
+contract tests passed in 0.210 seconds. Eleven static version contracts passed
+in 15.685 seconds. These are development checks; their receipts identify exact
+source states, including uncommitted catalog changes. They are not a clean
+full-root acceptance claim.
+
+The 35-entry archive and adjacent manifest under
+`evidence/main-validation-development-20260917.*` retain both failed runs,
+cache verification, the focused red/green checks, exact commands, durations,
+exit codes, source states and output hashes. Archive SHA-256 is
+`0451173ba6d3649577c835bd3cefa2c91e5fa7fe61bd827bcb016ef0020af702`.
+Historical PASS, failure and NOT_RUN states are preserved.
+
+## Remaining validation
+
+The full conformance rerun, subsequent TypeScript and property stages, exact
+root checks on the final correction, and independent review remain pending
+at this documentation checkpoint. Their terminal receipts will be appended.
+The separate test-harness cleanup P3 is being corrected on its own branch.
+There has been no external checkout access, LIVE/model call, policy activation
+or G1/campaign acceptance in this reconciliation.
