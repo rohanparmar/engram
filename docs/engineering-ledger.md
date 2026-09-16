@@ -18012,3 +18012,16 @@ independent review are pending. Explicit approved native setup also passed a
 real MuJoCo contact smoke and CadQuery STEP export/re-import, without implying
 robot or construction acceptance. The [SW-01 report](task-reports/SW-01.md)
 retains the remaining runtime provisioning and evidence requirements.
+
+## 2026-09-17 — SW-01 fixed review and managed runner correction
+
+Clean revision `638c4380` passed the protocol gate, thirteen cross-language
+contract tests and the SW-00 suite. Independent Standards review found ambient
+tool invocation in the published runner. The exact ordinary-PATH command
+reproduced the missing Cargo failure; routing child commands through the managed
+wrapper then passed all thirteen tests. Spec review retained three explicit
+partial requirements: trusted provisioning, remaining contract families and
+canonical admission/reconciliation. Both reviews and failed worktree root-gate
+setup attempts are retained in the [report](task-reports/SW-01.md). Root
+implementation gates and all product acceptance remain pending. The operator's
+30-minute total LIVE limit is recorded separately from setup authorization.
