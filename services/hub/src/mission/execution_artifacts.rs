@@ -73,7 +73,7 @@ fn read(
     let file: File = openat(
         &child,
         format!("{}.{}", hex(digest), extension),
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK,
         Mode::empty(),
     )
     .map_err(denied)?

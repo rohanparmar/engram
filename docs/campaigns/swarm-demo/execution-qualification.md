@@ -140,3 +140,29 @@ hub/decision/mission all-target clippy passed
 with warnings denied. Root `just fmt`, `just lint`, `just test` and the canonical
 migration/security snapshot gate are assigned to the coordinator on the combined
 checkpoint and are not claimed here.
+
+## Independent review corrections: Procedure reuse and bounded CAS open
+
+The frozen `17ce78af` review identified two independently reproduced defects.
+Two bindings sharing an exact canonical Procedure/version failed profile admission
+on the immutable key. Admission now compares the entire supported stored shape,
+including otherwise-empty fields and scoped access, and reuses only an exact
+version without changing its original source Event. Different goal bytes under
+the same identity reject and roll back the profile/history transaction. Actual
+database tests cover reuse across tasks and later missions.
+
+A FIFO replacing a correctly named owned CAS artifact blocked the open before
+the regular-file check. The new regression invokes public observation admission
+in an owned child and kills it after three seconds on the red path. Nonblocking
+open now reaches the existing descriptor/type/owner/hash validation and returns
+`AdmissionDenied` promptly. Only the test's own artifact is restored afterward.
+The initial unavailable macOS `rustix::mkfifoat` test attempt is also retained;
+the executed regression uses the installed `mkfifo` utility.
+
+The final actual PostgreSQL/native suite passes all 12 tests (4.35 seconds),
+and scoped Rust formatting and Hub all-target Clippy pass. Exact commands,
+outputs, hashes and red/green exits are retained in
+[review receipts](../../../tests/swarm/execution_owner/evidence/procedure-fifo-review.json.gz).
+This correction does not close the independent P1 Cedar-policy finding: a
+separate evaluated, current-policy correction and human approval assessment
+remain required. No operative policy activation or broader acceptance is claimed.

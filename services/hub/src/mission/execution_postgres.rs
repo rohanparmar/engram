@@ -71,7 +71,14 @@ pub(super) async fn insert_profile(
         let slots=json!(p.skill_slots.iter().map(|slot|json!({"slot_name":slot.slot_name,"kind":"EFFECTOR","compatible_skill_names":slot.compatible_skill_names})).collect::<Vec<_>>());
         // Profile admission limits this version to a parameterless effector;
         // all unsupported Procedure structures are rejected before this write.
-        tx.execute("INSERT INTO engram.procedures(tenant_id,site_id,procedure_id,version,goal,skill_slots,source_event_id,purpose_scope) VALUES($1,$2,$3,$4,$5,$6,$7,ARRAY[$8])",&[&s.tenant_id,&s.site_id,&wire::id(&p.procedure_id)?,&p.version,&p.goal,&slots,&event,&s.purpose]).await.map_err(database)?;
+        let procedure_id = wire::id(&p.procedure_id)?;
+        tx.execute("INSERT INTO engram.procedures(tenant_id,site_id,procedure_id,version,goal,skill_slots,source_event_id,purpose_scope) VALUES($1,$2,$3,$4,$5,$6,$7,ARRAY[$8]) ON CONFLICT (tenant_id,site_id,procedure_id,version) DO NOTHING",&[&s.tenant_id,&s.site_id,&procedure_id,&p.version,&p.goal,&slots,&event,&s.purpose]).await.map_err(database)?;
+        // Reuse only the complete supported canonical shape. Never overwrite
+        // an immutable version or replace its original source Event.
+        let compatible = tx.query_opt("SELECT goal=$5 AND skill_slots=$6 AND parameters='[]'::jsonb AND preconditions='[]'::jsonb AND desired_effects='[]'::jsonb AND constraints='[]'::jsonb AND checkpoints='[]'::jsonb AND failure_recovery='[]'::jsonb AND embodiment_requirements='[]'::jsonb AND success_statistics='{}'::jsonb AND validity_conditions='[]'::jsonb AND $7=ANY(purpose_scope) AND NOT EXISTS (SELECT 1 FROM engram.procedure_demonstrations d WHERE d.tenant_id=$1 AND d.site_id=$2 AND d.procedure_id=$3 AND d.procedure_version=$4) FROM engram.procedures WHERE tenant_id=$1 AND site_id=$2 AND procedure_id=$3 AND version=$4",&[&s.tenant_id,&s.site_id,&procedure_id,&p.version,&p.goal,&slots,&s.purpose]).await.map_err(database)?;
+        if !compatible.is_some_and(|row| row.get::<_, bool>(0)) {
+            return Err(MissionError::IdempotencyConflict);
+        }
     }
     Ok(())
 }
