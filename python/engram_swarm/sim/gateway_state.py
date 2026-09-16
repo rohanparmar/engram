@@ -710,6 +710,9 @@ class NativeOwner:
         return digest
 
     def publish(self, record, phase, tick, reason=""):
+        # Actual report-production observations, never derived from native ticks.
+        produced_at_ns = time.time_ns()
+        produced_monotonic_ns = self.clock()
         with self.db:
             cursor = self.db.execute(
                 "INSERT INTO reports(execution) VALUES (?)", (record.command.execution_id,)
@@ -720,11 +723,13 @@ class NativeOwner:
             report = wire.AdapterReport(
                 schema_version="engram.swarm-demo/adapter-report.v1",
                 execution_id=record.command.execution_id,
-                gateway_boot_id=record.command.lease.gateway_boot_id,
+                gateway_boot_id=self.boot_id,
                 time=self.simulation_time(tick) if self.world is not None else record.report.time,
                 report_cursor=cursor,
                 phase=getattr(wire, "ADAPTER_PHASE_" + phase),
+                produced_monotonic_ns=produced_monotonic_ns,
             )
+            report.produced_at.FromNanoseconds(produced_at_ns)
             if reason:
                 report.error.CopyFrom(
                     wire.Error(

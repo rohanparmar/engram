@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -282,6 +283,17 @@ class NativeGatewayTests(unittest.TestCase):
             )
             self.assertEqual([r.execution_id for r in reports], [c.execution_id for c in commands])
             self.assertEqual(len({r.gateway_boot_id for r in reports}), 1)
+            history = driver.request(
+                "reconcile",
+                wire.GatewayReconcile(execution_ids=[c.execution_id for c in commands]),
+            ).reports.reports
+            self.assertEqual(len(history), 8)
+            for previous, current in zip(history, history[1:]):
+                self.assertLess(previous.report_cursor, current.report_cursor)
+                self.assertLess(previous.produced_monotonic_ns, current.produced_monotonic_ns)
+                self.assertLessEqual(
+                    previous.produced_at.ToNanoseconds(), current.produced_at.ToNanoseconds()
+                )
 
     def test_operator_revokes_active_and_pending_leases_before_further_control(self):
         with self.host.client() as owner, self.host.client("driver") as driver:
@@ -546,11 +558,15 @@ class NativeGatewayTests(unittest.TestCase):
             driver.request("execute", command)
             time.sleep(0.2)
             old_boot = owner.boot_id
+            original = driver.request(
+                "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
+            ).reports.reports
         self.host.process.kill()
         self.assertEqual(self.host.process.communicate(timeout=5), (b"", b""))
         (
             self.host.directory / "gateway.sock"
         ).unlink()  # Only this test's known killed process socket.
+        before_restart_utc_ns = time.time_ns()
         self.host = NativeHost(self.temp.name)
         with self.host.client() as restarted, self.host.client("driver") as driver:
             self.assertNotEqual(restarted.boot_id, old_boot)
@@ -561,6 +577,19 @@ class NativeGatewayTests(unittest.TestCase):
             self.assertEqual(report.WhichOneof("result"), "reports")
             self.assertEqual(report.reports.reports[-1].phase, wire.ADAPTER_PHASE_UNKNOWN)
             self.assertEqual(report.reports.reports[-1].execution_id, command.execution_id)
+            self.assertEqual(report.reports.reports[:-1], original)
+            unknown = report.reports.reports[-1]
+            self.assertEqual(unknown.gateway_boot_id, restarted.boot_id)
+            self.assertGreater(unknown.produced_monotonic_ns, 0)
+            self.assertLess(unknown.produced_monotonic_ns, restarted.hello.gateway_monotonic_ns)
+            self.assertGreaterEqual(unknown.produced_at.ToNanoseconds(), before_restart_utc_ns)
+            self.assertLessEqual(unknown.produced_at.ToNanoseconds(), time.time_ns())
+            self.assertEqual(
+                driver.request(
+                    "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
+                ).reports.reports,
+                report.reports.reports,
+            )
             self.assertEqual(
                 restarted.request("initialize", config).error.code, wire.ERROR_CODE_UNKNOWN_EFFECT
             )
@@ -586,6 +615,7 @@ class NativeGatewayTests(unittest.TestCase):
             self.assertEqual(self.host.process.returncode, 0)
 
     def test_terminal_report_references_a_complete_durable_cut_at_its_exact_tick(self):
+        before_utc_ns = time.time_ns()
         with self.host.client() as owner, self.host.client("driver") as driver:
             config = self.host.configuration()
             rule = config.skills[0]
@@ -624,6 +654,13 @@ class NativeGatewayTests(unittest.TestCase):
             manifest_len, model_len, state_len = struct.unpack("!QQQ", blob[8:32])
             self.assertEqual(len(blob), 32 + manifest_len + model_len + state_len)
             manifest = json.loads(blob[32 : 32 + manifest_len])
+            self.assertTrue(report.HasField("produced_at"))
+            preimage = wire.AdapterReport.FromString(
+                base64.b64decode(manifest["gateway"]["terminal_report_preimage_base64"])
+            )
+            self.assertEqual(preimage.produced_at, report.produced_at)
+            self.assertEqual(preimage.produced_monotonic_ns, report.produced_monotonic_ns)
+            self.assertFalse(preimage.effect_checkpoint_sha256)
             self.assertEqual(manifest["world"]["tick"], report.time.tick)
             self.assertEqual(manifest["gateway"]["terminal_report_cursor"], report.report_cursor)
             self.assertEqual(manifest["gateway"]["boot_id"], str(UUID(bytes=owner.boot_id)))
@@ -645,9 +682,11 @@ class NativeGatewayTests(unittest.TestCase):
             )
             self.assertTrue(manifest["implementation_sha256"])
             self.assertEqual(driver.request("execute", command).reports.reports[-1], report)
-            history = driver.request(
+            history_reply = driver.request(
                 "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
-            ).reports.reports
+            )
+            history = history_reply.reports.reports
+            after_utc_ns = time.time_ns()
             self.assertEqual(
                 [r.phase for r in history],
                 [
@@ -659,6 +698,18 @@ class NativeGatewayTests(unittest.TestCase):
             self.assertEqual(
                 sorted(r.report_cursor for r in history), [r.report_cursor for r in history]
             )
+            last_monotonic = owner.hello.gateway_monotonic_ns
+            last_utc = before_utc_ns
+            for retained in history:
+                self.assertTrue(retained.HasField("produced_at"))
+                self.assertGreater(retained.produced_monotonic_ns, last_monotonic)
+                self.assertLessEqual(
+                    retained.produced_monotonic_ns, history_reply.gateway_monotonic_ns
+                )
+                self.assertGreaterEqual(retained.produced_at.ToNanoseconds(), last_utc)
+                self.assertLessEqual(retained.produced_at.ToNanoseconds(), after_utc_ns)
+                last_monotonic = retained.produced_monotonic_ns
+                last_utc = retained.produced_at.ToNanoseconds()
             self.assertEqual(driver.request("execute", command).reports.reports, history)
             # Losing the private cut cannot leave a usable successful latest report.
             checkpoint = (
