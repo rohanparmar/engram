@@ -131,6 +131,19 @@ unchanged; only the new native decoder enforces native wall-label semantics.
 including the expired-measurement regression (29.313 seconds).
 `31-format-development` passed in 4.575 seconds.
 
+Fix reviews at `758bf91d18952e11b45f7effc0eafaeeb2124c1a` have **zero active
+Standards findings and zero active Spec findings**. Each reviewer independently
+checked the fixed delta and reconsidered the original base. Their reports are
+retained locally as `engram-clock-standards-758bf91d.md` and
+`engram-clock-spec-758bf91d.md`. These reviews do not close the whole-goal delta.
+
+`32-reviewed-clock-clippy` passed in 3.997 seconds. Clean unchanged-source
+`33-root-fmt-758bf91d` passed in 4.560 seconds. Root lint
+`34-root-lint-758bf91d` caught identical match arms in the Inspector test helper;
+the equal-reason patterns were combined without changing test behavior or adding
+a suppression. The first full root test run remains pending; lint failures are
+retained, not presented as successful gates.
+
 Root gate commands use the existing pinned environment:
 
 ```sh

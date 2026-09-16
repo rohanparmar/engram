@@ -1918,7 +1918,7 @@
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured.rs",
-      "sha256": "aab8eab3a935a6f05c7306a19219af942e51b5aa2758f7ead49c3e3919380efd"
+      "sha256": "007019e09fad002f091de886502335f74f69647f96f48dfbfcd6b6ab3c8635ce"
     },
     {
       "path": "services/inspector-api/src/inspector/world_tests/measured/cli.rs",

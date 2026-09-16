@@ -638,10 +638,8 @@ async fn measured_case_using(case: Case, consumer: Consumer) {
     }
     let setup_reason = match case {
         Case::ResponseBytes(_) => Reason::MeasurementProfileMismatch,
-        Case::AbsentUncertainty => Reason::ClockInputUnavailable,
-        Case::MissingInput => Reason::MeasurementInputUnavailable,
-        Case::WrongMessageTime => Reason::ClockInputUnavailable,
-        Case::CandidateHashMismatch | Case::SourceSelectorMismatch => {
+        Case::AbsentUncertainty | Case::WrongMessageTime => Reason::ClockInputUnavailable,
+        Case::MissingInput | Case::CandidateHashMismatch | Case::SourceSelectorMismatch => {
             Reason::MeasurementInputUnavailable
         }
         Case::MissingNormalization => Reason::SourceEvidenceUnavailable,
