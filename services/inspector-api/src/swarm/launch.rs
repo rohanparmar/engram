@@ -181,6 +181,7 @@ impl PreparedRun {
         let mission: Value =
             serde_json::from_slice(inputs.mission).map_err(|_| invalid("authored mission"))?;
         let raw_native = demo::GatewayInitialize {
+            execution_profile_version: String::new(),
             scope: Some(identity.scope()),
             run_epoch: 1,
             scene_sha256: hash(&mission, "imported_scene_sha256")?,

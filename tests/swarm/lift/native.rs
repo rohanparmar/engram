@@ -90,6 +90,7 @@ async fn native_named_lift_proves_joint_effect_with_original_delivery_identity()
     resources.sort();
     let s = &f.definition.scope;
     let config = demo::GatewayInitialize {
+        execution_profile_version: String::new(),
         scope: Some(demo::Scope {
             tenant_id: s.tenant_id.as_bytes().to_vec(),
             site_id: s.site_id.as_bytes().to_vec(),
