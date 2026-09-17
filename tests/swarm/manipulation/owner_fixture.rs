@@ -158,7 +158,6 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                     orientation_tolerance_rad: std::f64::consts::PI / 60.,
                     stopped_velocity_m_s: 0.02,
                     stopped_angular_velocity_rad_s: 0.02,
-                    additional_mate_names: vec![],
                     max_tool_force_n: 200.,
                     min_support_force_n: 0.05,
                     stable_duration_ticks: 1000,
