@@ -154,6 +154,7 @@ pub fn input() -> G1BootstrapInput {
             resources: vec!["corridor.c1".into(), "zone.work-c1".into()],
         },
         skill: demo::SimulationSkillBinding {
+            lift: None,
             task_name: "g1-navigate".into(),
             robot_id: robots[0].worker.robot_id.clone(),
             request: Some(demo::SkillRequest {
