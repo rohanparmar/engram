@@ -555,7 +555,10 @@ pub async fn serve_json(
                     .read_driver_work(&driver_actor, prepared.identity.mission_id, after, 16)
                     .await?;
                 for execution in work.items {
-                    if execution.last_report_cursor == 0 {
+                    // Historical verified stages need no new effect evidence.
+                    // The driver still reconciles every row above, including
+                    // its retained native cut and any subsequent UNKNOWN report.
+                    if execution.stage_verified || execution.last_report_cursor == 0 {
                         continue;
                     }
                     let result = owner

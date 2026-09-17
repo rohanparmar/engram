@@ -22,6 +22,9 @@ pub struct DriverWork {
     pub requested_sequence: u64,
     pub delivery: CommandDeliveryState,
     pub last_report_cursor: u64,
+    /// Exact v6 stage is canonically VERIFIED for this original execution.
+    /// Scheduling only: original work and history remain discoverable.
+    pub stage_verified: bool,
 }
 
 /// A bounded page ordered by original, mission-local request sequence.
@@ -42,6 +45,8 @@ impl MissionStore<'_> {
     /// Changed Cedar policy, manifest or expired lease still blocks dispatch,
     /// but cannot conceal an original execution that needs reconciliation.
     /// Only VERIFIED tasks are omitted; no report is represented by cursor 0.
+    /// V6 stage finality is projected without omitting its original row. The
+    /// driver must still reconcile it to detect loss of its retained native cut.
     ///
     /// # Errors
     /// Refuses stale identity/generation/source admission, invalid page bounds
@@ -198,6 +203,18 @@ impl MissionStore<'_> {
                     requested_sequence: sequence,
                     delivery,
                     last_report_cursor: report.map_or(0, |value| value.report.report_cursor),
+                    stage_verified: verified_stage(
+                        &profile.schema_version,
+                        view.execution.stages.as_ref(),
+                        &input.task_name,
+                        &request
+                            .record
+                            .command
+                            .as_ref()
+                            .ok_or(MissionError::InvalidStoredState)?
+                            .stage_name,
+                        execution,
+                    )?,
                 });
                 page.next_after_request_sequence = sequence;
             }
@@ -206,3 +223,27 @@ impl MissionStore<'_> {
         Ok(page)
     }
 }
+
+fn verified_stage(
+    profile: &str,
+    stages: Option<&engram_mission::stages::StageState>,
+    task: &str,
+    stage: &str,
+    execution: Uuid,
+) -> Result<bool, MissionError> {
+    if profile != super::execution_service::PROFILE || stage.is_empty() {
+        return Ok(false);
+    }
+    let progress = stages
+        .ok_or(MissionError::InvalidStoredState)?
+        .progress(task, stage)
+        .map_err(|_| MissionError::InvalidStoredState)?;
+    if progress.execution_id != Some(execution) {
+        return Err(MissionError::InvalidStoredState);
+    }
+    Ok(progress.status == engram_mission::stages::StageStatus::Verified)
+}
+
+#[cfg(test)]
+#[path = "driver_work_tests.rs"]
+mod tests;
