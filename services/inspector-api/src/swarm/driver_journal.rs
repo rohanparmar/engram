@@ -324,6 +324,15 @@ pub(super) fn sign_inspection(
     }
     sign_registered(envelope, source, 7)
 }
+pub(super) fn sign_floor_manipulation(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+) -> Result<Vec<u8>, MissionError> {
+    if envelope.schema_version != "swarm-robot-observation-v5" {
+        return Err(MissionError::InvalidArgument);
+    }
+    sign_registered(envelope, source, 5)
+}
 fn sign_registered(
     envelope: EventEnvelope,
     source: &DriverReportSource,
@@ -332,7 +341,7 @@ fn sign_registered(
     let mut registry = execution_schema_registrations().to_vec();
     if version == 7 {
         registry.extend(engram_hub::mission::inspection_execution_schema_registrations());
-    } else if version == 6 {
+    } else if version == 6 || version == 5 {
         registry.extend(engram_hub::mission::service_execution_schema_registrations());
     } else if version == 4 {
         registry.extend(engram_hub::mission::construction_execution_schema_registrations());
