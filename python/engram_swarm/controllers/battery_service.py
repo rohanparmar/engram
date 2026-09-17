@@ -1,0 +1,315 @@
+"""Bounded physical exchange in the declared commissioned service fixture.
+
+Native only: no authority grant, mission completion, durable restart or arbitrary
+poses. Existing S1 manipulation owns every pack trajectory and grasp constraint.
+"""
+
+from dataclasses import asdict, dataclass
+import math
+import copy
+import hashlib
+from pathlib import Path
+import mujoco
+import numpy as np
+from engram_swarm.sim.profiles import PhysicsError
+from engram_swarm.sim.energy import EnergySystem
+from engram_swarm.sim.batteries import commissioned_energy_profile
+from .manipulation import ManipulationController, ManipulationCommand, LiftCommand
+
+
+@dataclass(frozen=True)
+class ExchangeCommand:
+    execution_id: str
+    recipient: str
+    replacement_pack: str
+    depleted_cradle: str
+
+
+@dataclass(frozen=True)
+class ExchangeStatus:
+    execution_id: str | None
+    phase: str
+    tick: int
+    reason: str | None
+
+
+class BatteryService:
+    def __init__(self, model, data, bindings, layout, *, energy_profile=None):
+        self.model, self.data, self.layout = model, data, layout
+        self.manipulation = ManipulationController(
+            model, data, bindings, destinations=layout.destinations
+        )
+        self.initial_body_count = model.nbody
+        model_bytes = np.empty(mujoco.mj_sizeModel(model), dtype=np.uint8)
+        mujoco.mj_saveModel(model, buffer=model_bytes)
+        self.model_sha256 = hashlib.sha256(model_bytes.tobytes()).hexdigest()
+        self.source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        self.bindings_sha256 = bindings.profile_sha256
+        self.energy = EnergySystem(
+            model,
+            energy_profile or commissioned_energy_profile(model, layout),
+            run_id="battery-service-fixture",
+            epoch=1,
+        )
+        self.tick = 0
+        self.command = None
+        self.phase = "IDLE"
+        self.reason = None
+        self.accepted_tick = None
+        self.journal = []
+        self.old_pack_at_isolation = None
+
+    def status(self):
+        return ExchangeStatus(
+            None if self.command is None else self.command.execution_id,
+            self.phase,
+            self.tick,
+            self.reason,
+        )
+
+    def _transition(self, phase):
+        self.phase = phase
+        self.journal.append(
+            {
+                "sequence": len(self.journal) + 1,
+                "tick": self.tick,
+                "phase": phase,
+                "pack_custody": {p.pack_id: p.custody for p in self.energy.snapshot().packs},
+                "active_bay_latches": [
+                    self.model.equality(i).name
+                    for i in range(self.model.neq)
+                    if self.data.eq_active[i]
+                    and self.model.equality(i).name.startswith("bay-latch.")
+                ],
+            }
+        )
+
+    def _require(self, condition, reason):
+        if not condition:
+            raise PhysicsError("INVALID_BATTERY_SERVICE", reason)
+
+    def _latch_id(self, pack):
+        return self.model.equality("bay-latch.C1." + pack).id
+
+    def connector_observation(self, pack):
+        self._require(self.phase != "UNKNOWN", "RECOVERY_REQUIRED")
+        self._require(pack in self.layout.packs, "UNKNOWN_PACK")
+        bay = self.data.site("bay-connector.C1")
+        site = self.data.site("pack-connector." + pack)
+        distance = float(np.linalg.norm(bay.xpos - site.xpos))
+        relative = bay.xmat.reshape(3, 3).T @ site.xmat.reshape(3, 3)
+        angle = math.acos(float(np.clip((np.trace(relative) - 1) / 2, -1, 1)))
+        velocity = np.zeros(6)
+        mujoco.mj_objectVelocity(
+            self.model,
+            self.data,
+            mujoco.mjtObj.mjOBJ_BODY,
+            self.model.body("part." + pack).id,
+            velocity,
+            0,
+        )
+        force = self.manipulation._support_force(pack, "bay-C1")
+        finite = all(math.isfinite(v) for v in (distance, angle, force, *velocity))
+        return {
+            "pack_id": pack,
+            "tick": self.tick,
+            "position_error_m": distance,
+            "orientation_error_rad": angle,
+            "speed_m_s": float(np.linalg.norm(velocity[3:])),
+            "angular_speed_rad_s": float(np.linalg.norm(velocity[:3])),
+            "contact_force_n": force,
+            "aligned_contact": finite
+            and distance <= 0.02
+            and angle <= math.pi / 60
+            and np.linalg.norm(velocity[3:]) <= 0.02
+            and np.linalg.norm(velocity[:3]) <= 0.02
+            and force > 0.05,
+            "supported": finite and force > 4 * 9.81 * 0.5,
+            "latch_active": bool(self.data.eq_active[self._latch_id(pack)]),
+        }
+
+    def submit(self, command, tick=None):
+        self._require(isinstance(command, ExchangeCommand), "COMMAND_TYPE")
+        self._require(tick is None or tick == self.tick, "CLOCK")
+        if self.command is not None:
+            self._require(command == self.command, "EXECUTION_CONFLICT")
+            return self.status()
+        self._require(
+            isinstance(command.execution_id, str) and 1 <= len(command.execution_id) <= 100,
+            "EXECUTION_ID",
+        )
+        self._require(
+            (command.recipient, command.replacement_pack, command.depleted_cradle)
+            == ("C1", "pack-spare-1", "depleted-1"),
+            "UNQUALIFIED_SERVICE_TUPLE",
+        )
+        self._require(
+            int(self.model.body_jntnum[self.model.body("C1.base").id]) == 0
+            and int(self.model.body_parentid[self.model.body("C1.base").id]) == 0,
+            "COMMISSIONING_STAND_REQUIRED",
+        )
+        self._require(self.connector_observation("pack-C1")["aligned_contact"], "OLD_PACK_CONTACT")
+        self._require(self.data.eq_active[self._latch_id("pack-C1")], "OLD_PACK_LATCH")
+        self._require(not self.manipulation.attachments, "SERVICE_TOOL_BUSY")
+        self._require(
+            self.energy.service_pack_compatible("C1", "pack-spare-1"), "INCOMPATIBLE_PACK"
+        )
+        packs = {p.pack_id: p for p in self.energy.snapshot().packs}
+        self._require(
+            packs["pack-spare-1"].custody == "cradle-pack-spare-1"
+            and packs["pack-spare-1"].energy_wh > 50,
+            "CHARGED_SPARE_REQUIRED",
+        )
+        self._require(
+            not any(p.custody == command.depleted_cradle for p in packs.values()),
+            "DEPLETED_CRADLE_OCCUPIED",
+        )
+        self.command = command
+        self.accepted_tick = self.tick
+        self.old_pack_at_isolation = asdict(packs["pack-C1"])
+        self.energy.isolate_for_service("C1", command.execution_id, 500)
+        self._transition("ISOLATED")
+        self.data.eq_active[self._latch_id("pack-C1")] = 0
+        self._transition("UNLATCH_OLD")
+        return self.status()
+
+    def cancel(self, execution_id):
+        self._require(
+            self.command is not None and self.command.execution_id == execution_id,
+            "EXECUTION_IDENTITY",
+        )
+        if self.phase in {"COMPLETED", "UNKNOWN"}:
+            return self.status()
+        self.energy.isolate_for_service("C1", self.command.execution_id, 500)
+        if self.phase == "UNLATCH_OLD":
+            self.reason = "CANCELLED_RECOVERY_REQUIRED"
+            self.data.ctrl[:] = 0
+            self._transition("UNKNOWN")
+        else:
+            self.manipulation.cancel(self.current, self.tick)
+            self._transition("CANCELLING")
+        return self.status()
+
+    def _manip(self, suffix, kind, pack, destination=None):
+        key = self.command.execution_id + ":" + suffix
+        self.manipulation.submit(
+            ManipulationCommand(key, "S1", kind, pack, 0, destination, 15000), self.tick
+        )
+        self.current = key
+
+    def _transfer(self, pack, old, new):
+        self.energy.transfer_service_pack(self.command.execution_id, "C1", pack, old, new)
+
+    def _advance_service(self):
+        if self.phase in {"IDLE", "COMPLETED", "UNKNOWN"}:
+            return
+        self._require(self.tick - self.accepted_tick <= 70000, "SERVICE_DEADLINE")
+        if self.phase == "UNLATCH_OLD":
+            if self.manipulation._support_force("pack-C1", "bay-C1") > 4 * 9.81 * 0.5:
+                self._manip("old-pick", "pickup", "pack-C1")
+                self._transition("PICK_OLD")
+            return
+        if self.phase in {"CONNECTED_POSTCHECK", "POSTCHECK_RETURN"}:
+            self._require(
+                self.connector_observation("pack-spare-1")["aligned_contact"]
+                and self.data.eq_active[self._latch_id("pack-spare-1")],
+                "POSTCHECK_LATCH_LOST",
+            )
+        status = self.manipulation.status(self.current)
+        if self.phase == "CANCELLING":
+            if status.phase in {"STOPPED", "PLACED", "COMPLETED", "FAILED", "UNKNOWN"}:
+                raise PhysicsError("BATTERY_SERVICE_UNCERTAIN", "CANCELLED_RECOVERY_REQUIRED")
+            return
+        if status.phase in {"UNKNOWN", "FAILED", "STOPPED"}:
+            raise PhysicsError("BATTERY_SERVICE_UNCERTAIN", status.reason or status.phase)
+        if self.phase == "PICK_OLD" and status.phase == "LIFT":
+            self._transfer("pack-C1", "C1", "S1-tool")
+            self._transition("OLD_ATTACHED")
+        elif self.phase == "OLD_ATTACHED" and status.phase == "HELD":
+            self._transition("OLD_HELD")
+            self._manip("old-place", "place", "pack-C1", "depleted-1")
+            self._transition("PLACE_OLD")
+        elif self.phase == "PLACE_OLD" and status.phase == "RELEASE_VERIFY":
+            self._transfer("pack-C1", "S1-tool", "pending-depleted-1")
+            self._transition("VERIFY_OLD_STAGING")
+        elif self.phase == "VERIFY_OLD_STAGING" and status.phase == "PLACED":
+            self._transfer("pack-C1", "pending-depleted-1", "depleted-1")
+            self._transition("OLD_STAGED")
+            self._manip("new-pick", "pickup", "pack-spare-1")
+            self._transition("PICK_NEW")
+        elif self.phase == "PICK_NEW" and status.phase == "LIFT":
+            self._transfer("pack-spare-1", "cradle-pack-spare-1", "S1-tool")
+            self._transition("NEW_ATTACHED")
+        elif self.phase == "NEW_ATTACHED" and status.phase == "HELD":
+            self._transition("NEW_HELD")
+            self._manip("new-place", "place", "pack-spare-1", "C1-replacement")
+            self._transition("PLACE_NEW")
+        elif self.phase == "PLACE_NEW" and status.phase == "RELEASE_VERIFY":
+            self._transfer("pack-spare-1", "S1-tool", "pending-bay-C1")
+            self._transition("VERIFY_NEW_PLACEMENT")
+        elif self.phase == "VERIFY_NEW_PLACEMENT" and status.phase == "PLACED":
+            reading = self.connector_observation("pack-spare-1")
+            self._require(reading["aligned_contact"] and reading["supported"], "NEW_PACK_CONNECTOR")
+            self.data.eq_active[self._latch_id("pack-spare-1")] = 1
+            self._transfer("pack-spare-1", "pending-bay-C1", "C1")
+            self.energy.connect_service_pack("C1", self.command.execution_id, "pack-spare-1")
+            self._transition("CONNECTED_POSTCHECK")
+            self.current = self.command.execution_id + ":lift-test"
+            self.manipulation.submit(LiftCommand(self.current, "C1", 0.05, 4000), self.tick)
+        elif self.phase == "CONNECTED_POSTCHECK" and status.phase == "COMPLETED":
+            self._require(
+                self.connector_observation("pack-spare-1")["aligned_contact"]
+                and self.data.eq_active[self._latch_id("pack-spare-1")],
+                "POSTCHECK_LATCH_LOST",
+            )
+            self.current = self.command.execution_id + ":lift-return"
+            self.manipulation.submit(LiftCommand(self.current, "C1", 0, 4000), self.tick)
+            self._transition("POSTCHECK_RETURN")
+        elif self.phase == "POSTCHECK_RETURN" and status.phase == "COMPLETED":
+            self._require(
+                self.connector_observation("pack-spare-1")["aligned_contact"]
+                and self.data.eq_active[self._latch_id("pack-spare-1")],
+                "POSTCHECK_LATCH_LOST",
+            )
+            self._transition("COMPLETED")
+
+    def step(self):
+        self._require(self.phase != "UNKNOWN", "RECOVERY_REQUIRED")
+        try:
+            self._advance_service()
+            self.manipulation.update(self.tick)
+            self._advance_service()
+            mujoco.mj_step(self.model, self.data)
+            self.tick += 1
+            self.energy.advance(self.data, end_tick=self.tick)
+            mujoco.mj_forward(self.model, self.data)
+        except Exception as error:
+            self.reason = str(error)
+            self.data.ctrl[:] = 0
+            if self.command is not None:
+                self.energy.isolate_for_service("C1", self.command.execution_id, 500)
+            self._transition("UNKNOWN")
+        return self.status()
+
+    def checkpoint_state(self):
+        specification = int(mujoco.mjtState.mjSTATE_INTEGRATION)
+        state = np.empty(mujoco.mj_stateSize(self.model, specification), dtype=np.float64)
+        mujoco.mj_getState(self.model, self.data, state, specification)
+        return {
+            "source_sha256": self.source_sha256,
+            "model_mjb_sha256": self.model_sha256,
+            "mechanism_profile_sha256": self.bindings_sha256,
+            "energy_profile_sha256": self.energy.snapshot().profile_sha256,
+            "native_state_specification": specification,
+            "native_integration_state": list(map(float, state)),
+            "tick": self.tick,
+            "phase": self.phase,
+            "command": None if self.command is None else asdict(self.command),
+            "packs": {p.pack_id: asdict(p) for p in self.energy.snapshot().packs},
+            "installed": self.energy.service_snapshot()["installed"],
+            "service_supply_wh": sum(self.energy.service_snapshot()["supplied_wh"].values()),
+            "service_energy": self.energy.service_snapshot(),
+            "journal": copy.deepcopy(self.journal),
+            "old_pack_at_isolation": copy.deepcopy(self.old_pack_at_isolation),
+            "manipulation": self.manipulation.checkpoint_state(),
+        }
