@@ -60,7 +60,8 @@ def registered_construction(profile):
     )
 
 
-MECHANISM_PROFILE = "6f758edd54b6ee45dbdb45033a34c3bea4acdb0d3866a7133ce1ec408358137f"
+MECHANISM_PROFILE = "3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f"
+MECHANISM_PROFILE_V2 = "6f758edd54b6ee45dbdb45033a34c3bea4acdb0d3866a7133ce1ec408358137f"
 LEGACY_MECHANISM_PROFILE = "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98"
 LIFT_TARGETS = {"travel": 0.25, "load": 0.0}
 
@@ -68,12 +69,16 @@ LIFT_TARGETS = {"travel": 0.25, "load": 0.0}
 def registered_mechanisms(digest: bytes):
     if not digest:
         return None
-    if digest.hex() not in {MECHANISM_PROFILE, LEGACY_MECHANISM_PROFILE}:
+    if digest.hex() not in {MECHANISM_PROFILE, MECHANISM_PROFILE_V2, LEGACY_MECHANISM_PROFILE}:
         raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_MISMATCH")
     from .mechanisms import Mechanisms
 
     try:
-        version = "v1" if digest.hex() == LEGACY_MECHANISM_PROFILE else "v2"
+        version = {
+            LEGACY_MECHANISM_PROFILE: "v1",
+            MECHANISM_PROFILE_V2: "v2",
+            MECHANISM_PROFILE: "v3",
+        }[digest.hex()]
         raw = (ROOT / f"demo/swarm/robots/mechanisms-{version}.json").read_bytes()
     except OSError:
         raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_UNAVAILABLE") from None

@@ -102,3 +102,24 @@ acceptance is inferred from the native held fixture.
 
 The completed evaluator rerun after the native geometry-body ownership guard
 passed all five tests at `a1b8b686` in 117.472 s. Its receipt is `evaluator-final`.
+
+## Contact preload follow-up
+
+The canonical owner run exposed a missing predicate in the first held test: the
+v2 tool contact converged to 0.0499517 N, below the unchanged 0.05 N requirement,
+even with stable angular motion and a loaded grasp constraint. The expanded
+public observation test now checks tool contact, connector load, support load,
+pose and both velocities together. RED: only 47 consecutive passing ticks in
+48.798 s. This failure was not a successful canonical pickup.
+
+`mechanisms-v3.json` explicitly moves the existing 0.5 kg tool cylinder 0.2 mm
+along local negative Z relative to its unchanged connector site. Its native
+contact compliance carries finite preload; all original CAD, connector frames,
+actuator and payload limits and verifier thresholds remain unchanged. v1/v2
+bytes and digest routing are retained. New digest:
+`3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f`.
+The expanded held test PASS in 45.764 s, with 2092 consecutive acceptable ticks
+and minimum actual tool contact 25.900 N over the retained sample window. Native
+angular excursions still prevent early acceptance. This is a native fixture
+qualification; canonical signed observation/owner acceptance is a separate run.
+Root gates, independent review and wider v3 regressions remain pending.
