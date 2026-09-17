@@ -60,22 +60,24 @@ def registered_construction(profile):
     )
 
 
-MECHANISM_PROFILE = "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98"
+MECHANISM_PROFILE = "6f758edd54b6ee45dbdb45033a34c3bea4acdb0d3866a7133ce1ec408358137f"
+LEGACY_MECHANISM_PROFILE = "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98"
 LIFT_TARGETS = {"travel": 0.25, "load": 0.0}
 
 
 def registered_mechanisms(digest: bytes):
     if not digest:
         return None
-    if digest.hex() != MECHANISM_PROFILE:
+    if digest.hex() not in {MECHANISM_PROFILE, LEGACY_MECHANISM_PROFILE}:
         raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_MISMATCH")
     from .mechanisms import Mechanisms
 
     try:
-        raw = (ROOT / "demo/swarm/robots/mechanisms-v1.json").read_bytes()
+        version = "v1" if digest.hex() == LEGACY_MECHANISM_PROFILE else "v2"
+        raw = (ROOT / f"demo/swarm/robots/mechanisms-{version}.json").read_bytes()
     except OSError:
         raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_UNAVAILABLE") from None
-    return Mechanisms.load(raw, expected_sha256=MECHANISM_PROFILE)
+    return Mechanisms.load(raw, expected_sha256=digest.hex())
 
 
 def registered_manipulation_construction(profile):
