@@ -1,7 +1,8 @@
 """Explicit installed native tuples selected by their authenticated profile digest.
 
 No caller path, pose or arbitrary profile is accepted. The existing model digest
-also binds the constructed stock, CAD manifest, cooking source and native model.
+binds the resulting geometry and stock poses. Original CAD/stock bytes are
+separately pinned below; cooking source is retained in the native cut identity.
 """
 
 from pathlib import Path
