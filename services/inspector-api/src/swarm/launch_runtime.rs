@@ -1,4 +1,5 @@
 //! One owned backend process: canonical provisioning, HTTP sessions and delivery.
+use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
@@ -101,19 +102,30 @@ fn publish(
     active_calls: u32,
     configuration_sha256: [u8; 32],
 ) -> Result<(), BootstrapError> {
-    let status = state
-        .tasks
-        .values()
-        .next()
-        .ok_or(invalid("missing authored task"))?
-        .status;
-    let phase = match status {
-        engram_mission::TaskStatus::Ready => demo::MissionPhase::Ready,
-        engram_mission::TaskStatus::Reserved => demo::MissionPhase::Planning,
-        engram_mission::TaskStatus::Running => demo::MissionPhase::Running,
-        engram_mission::TaskStatus::OutcomeUnknown => demo::MissionPhase::Blocked,
-        engram_mission::TaskStatus::Verified => demo::MissionPhase::Complete,
-    };
+    let phase = presentation_phase(
+        &state
+            .tasks
+            .values()
+            .map(|task| task.status)
+            .collect::<Vec<_>>(),
+        !prepared.native.execution_profile_version.is_empty(),
+    )?;
+    let active = u32::try_from(
+        prepared
+            .native
+            .skills
+            .iter()
+            .filter_map(|skill| {
+                skill
+                    .binding
+                    .as_ref()
+                    .map(|binding| binding.robot_id.as_slice())
+            })
+            .collect::<BTreeSet<_>>()
+            .len(),
+    )
+    .map_err(|_| invalid("active worker count"))?;
+    let total = u32::try_from(prepared.native.robots.len()).map_err(|_| invalid("robot count"))?;
     publisher
         .publish(demo::PresentationSnapshot {
             schema_version: "engram.swarm-demo/presentation.v1".into(),
@@ -130,9 +142,11 @@ fn publish(
                 .map_err(|_| invalid("body count"))?,
             bodies: frame.bodies,
             mission_phase: phase as i32,
-            active_robot_count: 1,
-            parked_robot_count: 6,
-            logical_agent_count: if live { 2 } else { 0 },
+            active_robot_count: active,
+            parked_robot_count: total
+                .checked_sub(active)
+                .ok_or(invalid("active worker roster"))?,
+            logical_agent_count: if live { active + 1 } else { 0 },
             active_model_calls: active_calls,
             source_kind: demo::SourceKind::Authored as i32,
             energy_multiplier: 1.0,
@@ -166,6 +180,9 @@ fn registry() -> &'static [EventSchemaRegistration<'static>] {
             engram_core::event::action_outcome_schema_registration(),
         ];
         registrations.extend(execution_schema_registrations());
+        registrations.extend(engram_hub::mission::lift_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::manipulation_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::mixed_execution_schema_registrations());
         registrations
     })
 }
@@ -544,7 +561,7 @@ pub async fn serve_json(
                         .map_err(|_| invalid("model activity"))?;
                     let active: u32 =
                         serde_json::from_slice(&bytes).map_err(|_| invalid("model activity"))?;
-                    if active > 1 {
+                    if active > 4 {
                         return Err(invalid("model activity count"));
                     }
                     active
@@ -574,4 +591,59 @@ pub async fn serve_json(
         revoker.revoke();
     }
     result
+}
+
+fn presentation_phase(
+    statuses: &[engram_mission::TaskStatus],
+    installed: bool,
+) -> Result<demo::MissionPhase, BootstrapError> {
+    use engram_mission::TaskStatus;
+    if statuses.is_empty() {
+        return Err(invalid("missing authored task"));
+    }
+    Ok(if statuses.contains(&TaskStatus::OutcomeUnknown) {
+        demo::MissionPhase::Blocked
+    } else if statuses
+        .iter()
+        .all(|status| *status == TaskStatus::Verified)
+    {
+        if installed {
+            demo::MissionPhase::Verifying
+        } else {
+            demo::MissionPhase::Complete
+        }
+    } else if statuses.contains(&TaskStatus::Running) {
+        demo::MissionPhase::Running
+    } else if statuses.contains(&TaskStatus::Reserved) {
+        demo::MissionPhase::Planning
+    } else {
+        demo::MissionPhase::Ready
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{demo, presentation_phase};
+    use engram_mission::TaskStatus;
+
+    #[test]
+    fn fleet_presentation_never_completes_from_first_task_or_operational_progress_alone() {
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified, TaskStatus::Running], true).unwrap(),
+            demo::MissionPhase::Running
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified, TaskStatus::OutcomeUnknown], true).unwrap(),
+            demo::MissionPhase::Blocked
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified; 6], true).unwrap(),
+            demo::MissionPhase::Verifying
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified], false).unwrap(),
+            demo::MissionPhase::Complete
+        );
+        assert!(presentation_phase(&[], true).is_err());
+    }
 }

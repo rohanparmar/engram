@@ -27,3 +27,20 @@ Private development logs and receipts are retained at `~/.local/share/engram/swa
 Independent Standards and Spec reviews used `54dc057c...01c74e6d`. Standards found no blocking implementation violation and required final gate receipts and public provenance. Spec found that NEEDS_REPLAN tasks could silently poll until the deadline. The same issue affected failed/blocked work. A regression first failed with RUN_DEADLINE for all three states; the scheduler now delivers each changed recovery context to the supervisor once, and reports MODEL_NO_PROGRESS when reasoning produces no admitted change. It neither retries unchanged reasoning indefinitely nor asserts recovery from model text. The six scheduler tests passed in 0.466 seconds after this fix.
 
 The unchanged-source full gate subsequently reached proto verification but refused Python import bytecode left in generated directories. Those files were preserved outside the generated tree, and the same gate was restarted with `PYTHONDONTWRITEBYTECODE=1`; no generated source was edited. Integrated lint is still running. Neither run is yet recorded as passing.
+
+## Installed candidate and bounded fleet launch
+
+An explicit v4 installed input now derives a multi-worker candidate from retained manifests, task resources and separately qualified native bindings. The common source bootstrap is shared with G1; G1 retains its exact C1-only preparation. Installed preparation rejects unavailable capabilities, duplicate tasks, caller-supplied derived hashes and excessive per-operation bounds. Policy construction binds the exact profile and allowed binding hashes per worker/action. Construction, persistence and replay do not activate that policy or assign work.
+
+The LIVE fleet entry point checks explicit activation before opening its existing cumulative allowance, runs at most four provider calls, and records operational progress separately from independent final acceptance. Native-host failure and run expiry cancel and await the pending provider calls before closing the allowance. The six active identities come from installed bindings; C3 remains parked. Presentation considers every task, preserves uncertainty, and leaves an all-verified installed mission in VERIFYING pending independent final acceptance.
+
+Observed checks on 17 September, before the separate v5 stage integration:
+
+- Pure installed-candidate negative and positive checks plus owned-Postgres provision/reopen/replay: 3 PASS in 0.81 seconds. The database contained zero policy activations, execution requests or outbox rows after provisioning.
+- Legacy G1 candidate regressions: 3 PASS. Fleet tools, synthetic provider scheduling and failure cleanup: 14 PASS in 1.702 seconds. These provider fixtures consume no LIVE allowance.
+- Presentation regression first failed when the first verified task incorrectly completed the display; the corrected aggregate rule passed its focused Rust test.
+- Targeted Inspector library/bootstrap Clippy passed in 44.120 seconds. The first invocation used a nonexistent wrapper and exited 127; the corrected invocation used `scripts/mise.sh exec`.
+- `just fmt` passed in 6.960 seconds, after exact raw physics logs were archived losslessly so whitespace checks did not rewrite evidence bytes. `git diff --check` passed.
+- The earlier integrated lint run reached strict documentation after passing its Rust checks, then rejected a directory link. That link is fixed; a fresh integrated lint remains required. The frozen baseline full test retry is still running. Its previous infrastructure self-test timeout passed unchanged when rerun directly.
+
+This remains partial implementation evidence. The installed construction launcher, v5 staged cooperative custody, full-scene service and independent final acceptance still need integration and execution. No new policy was activated and no LIVE provider call was made.

@@ -8,5 +8,7 @@ mod bootstrap;
 mod candidate;
 #[path = "../../../tests/swarm/bootstrap/cold_process.rs"]
 mod cold_process;
+#[path = "../../../tests/swarm/bootstrap/fleet.rs"]
+mod fleet;
 #[path = "../../../tests/swarm/bootstrap/provision.rs"]
 mod provision;

@@ -18372,3 +18372,10 @@ Report: `docs/campaigns/swarm-demo/image-teaching-canonicalization.md`. Evidence
 ### Construction native/viewer/launcher integration
 
 Explicit construction variant connects 28 CAD parts and 49 native bodies through the canonical owner and headed viewer. Deterministic integration: five checks PASS25.025s, native COMPLETED and TASK_STATE_VERIFIED; same 10s lease/5000ticks/.65m/s. World stepping avoids unused observation snapshots. Original G1 remains selected by default. Failed attempts, copied-environment dyld diagnosis and qualified-environment retry retained. No LIVE/assembly acceptance claimed. Exact fmt PASS5.296s; full-root test deferred per operator batching instruction. See `docs/campaigns/swarm-demo/construction-integration.md`. Catalog/guard canonicalization reconciliation and three independent review reports are now committed at05285edd; original fixtures unchanged.
+
+## 2026-09-17 — SW-18 resumed fleet integration
+
+- **Status:** IN_PROGRESS on `task/SW-18-fleet-integration`, under the explicitly assigned complete-demo objective. Construction/service dependencies and full campaign acceptance remain open.
+- **Change:** Scoped six-worker scheduling, exact installed v4 bootstrap, bounded LIVE entry point and aggregate presentation. Candidate provisioning and replay are inert until exact policy activation. Existing G1 constraints and the cumulative LIVE allowance are preserved.
+- **Evidence:** [Resumed SW-18 report](task-reports/SW-18-fleet-integration-20260917.md) records red/green checks, 3 owned bootstrap tests, 14 client/scheduler/provider-fixture tests, focused presentation regression, targeted Clippy and formatting. Full integrated gates and new fixed-point review remain pending; no new LIVE execution is claimed.
+- **Safety and operations:** UNKNOWN remains blocked; provider children are cancelled and awaited before budget closure; operational verification is not CAD acceptance. Private journals remain scoped to worker identities. Roll back this code increment without deleting retained ledgers, budgets or evidence.

@@ -1,6 +1,7 @@
 """Public model tools over synthetic HTTP; these tests do not claim LIVE effects."""
 
 import base64
+import json
 import unittest
 from uuid import UUID
 
@@ -210,6 +211,19 @@ class FleetToolsTests(unittest.IsolatedAsyncioTestCase):
                     self.adapter(origin, **changes)
             self.assertEqual(server.requests, [])
             self.assertEqual(list(self.directory.iterdir()), [])
+
+    async def test_activity_accepts_bounded_fleet_counts_without_mission_mutation(self):
+        native = NativeRun(self.directory, self.directory, self.directory / "unused", {})
+        backend = BackendRun(native, database_url="", setup_url="")
+        for count in (0, 1, 4, 2, 0):
+            backend.model_activity(count)
+            self.assertEqual(
+                json.loads((self.directory / "model-activity.json").read_bytes()), count
+            )
+        for count in (-1, 5, True, 1.0, "2"):
+            with self.assertRaisesRegex(LaunchError, "INVALID_MODEL_ACTIVITY"):
+                backend.model_activity(count)
+        self.assertEqual(json.loads((self.directory / "model-activity.json").read_bytes()), 0)
 
 
 if __name__ == "__main__":

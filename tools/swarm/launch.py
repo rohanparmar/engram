@@ -232,7 +232,7 @@ class NativeRun:
         )
         try:
             done, _ = await asyncio.wait(
-                {ready, self.host}, timeout=10, return_when=asyncio.FIRST_COMPLETED
+                {ready, self.host}, timeout=35, return_when=asyncio.FIRST_COMPLETED
             )
             if ready not in done:
                 raise LaunchError("NATIVE_READINESS_FAILED")
@@ -405,7 +405,7 @@ class BackendRun:
         return bytes(result)
 
     def model_activity(self, count: int):
-        if type(count) is not int or count not in (0, 1):
+        if type(count) is not int or not 0 <= count <= 4:
             raise LaunchError("INVALID_MODEL_ACTIVITY")
         # Mutable presentation telemetry only, never mission authority.
         with assets.directory(self.native.workspace) as parent:
@@ -559,6 +559,77 @@ async def run_live_g1(backend: BackendRun, *, codex_binary: Path, budget_path: P
             await asyncio.sleep(1)
         budget.finish()
         raise LaunchError("CANONICAL_VERIFICATION_NOT_OBSERVED")
+
+
+async def run_live_fleet(backend: BackendRun, *, goal: str, codex_binary: Path, budget_path: Path):
+    """Run installed worker contexts within one existing cumulative LIVE window.
+
+    Exact policy approval must already be bound by BackendRun. This entry point
+    never substitutes fixture models. It returns operational progress only;
+    independent construction evaluation and campaign acceptance stay separate.
+    """
+    from uuid import UUID
+    from engram_swarm.agents.budget import LiveBudget
+    from engram_swarm.agents.codex import CodexDriver
+    from engram_swarm.agents.fleet import run_fleet
+
+    if backend.ready is None or not backend.ready.get("policy_activated") or not backend.live:
+        raise LaunchError("OPERATOR_POLICY_APPROVAL_REQUIRED")
+    initialized = wire.GatewayInitialize.FromString(backend.native.initialize)
+    if initialized.execution_profile_version != "engram.swarm-demo/execution-profile.v4":
+        raise LaunchError("INSTALLED_FLEET_PROFILE_REQUIRED")
+    installed = {bytes(skill.binding.robot_id) for skill in initialized.skills}
+    workers = {
+        UUID(robot["robot_id"]).bytes: backend.mission_tools("worker", robot_name=robot["name"])
+        for robot in backend.native.identity["robots"]
+        if UUID(robot["robot_id"]).bytes in installed
+    }
+    if not workers or set(workers) != installed:
+        raise LaunchError("INSTALLED_WORKER_ROSTER_MISMATCH")
+    supervisor = backend.mission_tools("supervisor")
+
+    def retained(receipt):
+        retain(backend.native.workspace, f"fleet-model-{uuid7()}.json", encoded(receipt))
+
+    def require_runtime():
+        if backend.child.returncode is not None or backend.native.host.done():
+            raise LaunchError("RUNTIME_STOPPED")
+
+    async def runtime_guard():
+        while True:
+            require_runtime()
+            await asyncio.sleep(0.1)
+
+    require_runtime()
+    with LiveBudget.reserve(budget_path, total_seconds=1800, window_seconds=300) as budget:
+        driver = CodexDriver.live(binary=codex_binary, budget=budget, turn_seconds=60)
+        work = asyncio.create_task(
+            run_fleet(
+                goal=goal,
+                driver=driver,
+                supervisor=supervisor,
+                workers=workers,
+                max_seconds=budget.require_time() - 2,
+                record_receipt=retained,
+                activity=backend.model_activity,
+            )
+        )
+        guard = asyncio.create_task(runtime_guard())
+        try:
+            done, _ = await asyncio.wait({work, guard}, return_when=asyncio.FIRST_COMPLETED)
+            if guard in done:
+                guard.result()
+            result = await work
+        finally:
+            for task in (work, guard):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(work, guard, return_exceptions=True)
+            backend.model_activity(0)
+            elapsed = budget.finish()
+        result.update(schema_version="engram.swarm-demo/live-fleet-result.v1", live_seconds=elapsed)
+        retain(backend.native.workspace, f"fleet-result-{uuid7()}.json", encoded(result))
+        return result
 
 
 def private_document(path: Path):

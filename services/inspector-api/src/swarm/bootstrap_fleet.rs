@@ -1,0 +1,266 @@
+//! Installed multi-worker candidate construction; no operative policy activation.
+use super::{
+    demo, digest, hex, id, invalid, json, BootstrapError, G1BootstrapCandidate,
+    InstalledMissionInput, ManifestInput, Message, MissionDefinition, TaskDefinition, Value,
+};
+use engram_core::proto;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+impl G1BootstrapCandidate {
+    /// Construct an exact opt-in installed fleet candidate from retained inputs.
+    ///
+    /// # Errors
+    /// Rejects missing task/capability/resource bindings or unqualified bounds.
+    pub fn build_installed(input: &InstalledMissionInput) -> Result<Self, BootstrapError> {
+        super::validate_inputs(&input.source)?;
+        let native = prepare_installed_native_initialize(
+            &input.source.native,
+            &input.tasks,
+            &input.skills,
+            &input.source.robots,
+        )?;
+        Self::from_prepared(
+            &input.source,
+            native,
+            input.tasks.clone(),
+            &input.verification,
+            true,
+        )
+    }
+}
+
+/// Derive public native bindings before boot; no boot identity is fabricated.
+/// # Errors
+/// Rejects unsupported profiles, mismatched installed declarations and limits.
+pub fn prepare_installed_native_initialize(
+    native: &demo::GatewayInitialize,
+    tasks: &[TaskDefinition],
+    skills: &[demo::SimulationSkillBinding],
+    manifests: &[ManifestInput],
+) -> Result<demo::GatewayInitialize, BootstrapError> {
+    if native.execution_profile_version != "engram.swarm-demo/execution-profile.v4"
+        || !native.skills.is_empty()
+        || native.max_lease_duration_ns == 0
+        || native.max_lease_duration_ns > 60_000_000_000
+        || tasks.is_empty()
+        || tasks.len() > 128
+        || tasks.len() != skills.len()
+    {
+        return Err(invalid("installed task profile"));
+    }
+    let mut remaining = tasks
+        .iter()
+        .map(|task| (task.task_name.as_str(), task))
+        .collect::<BTreeMap<_, _>>();
+    if remaining.len() != tasks.len() {
+        return Err(invalid("duplicate installed task"));
+    }
+    let mut prepared = native.clone();
+    for skill in skills {
+        let task = remaining
+            .remove(skill.task_name.as_str())
+            .ok_or(invalid("installed task binding"))?;
+        let robot = native
+            .robots
+            .iter()
+            .find(|robot| robot.robot_id == skill.robot_id)
+            .ok_or(invalid("installed robot"))?;
+        let manifest = manifests
+            .iter()
+            .find(|m| m.worker.robot_id == skill.robot_id)
+            .ok_or(invalid("installed manifest"))?;
+        let (operation, required) = requirements(skill, &robot.robot_name)?;
+        let limit = if matches!(operation, "pickup" | "place") {
+            30_000
+        } else {
+            5_000
+        };
+        if !skill.procedure_sha256.is_empty()
+            || !skill.binding_sha256.is_empty()
+            || !skill.manifest_sha256.is_empty()
+            || !skill.manifest_version.is_empty()
+            || skill.manifest_activation_generation != 0
+            || skill.max_duration_ticks == 0
+            || skill.max_duration_ticks > limit
+            || skill
+                .max_duration_ticks
+                .checked_mul(2_000_000)
+                .is_none_or(|n| n > native.max_lease_duration_ns)
+            || !skill.max_speed_m_s.is_finite()
+            || skill.max_speed_m_s <= 0.0
+            || skill.max_speed_m_s > 1.0
+            || !required
+                .iter()
+                .all(|resource| task.resources.contains(resource))
+            || manifest.artifact.content_hash != manifest.manifest.identity().storage_digest()
+            || manifest.manifest.identity().robot_id().into_bytes()
+                != *id(&skill.robot_id)?.as_bytes()
+            || !super::has_public_sensors(&manifest.manifest, &robot.robot_name)
+        {
+            return Err(invalid("installed skill bounds or provenance"));
+        }
+        let binding = bind_manifest(skill, manifest, operation)?;
+        let mut resources = task.resources.clone();
+        resources.extend([
+            format!("task.{}", task.task_name),
+            format!("robot.{}", id(&skill.robot_id)?),
+        ]);
+        resources.sort();
+        resources.dedup();
+        prepared.skills.push(demo::GatewaySkillBinding {
+            binding: Some(binding),
+            resources,
+        });
+    }
+    if prepared.encoded_len() > 1_048_576 {
+        return Err(invalid("native configuration budget"));
+    }
+    Ok(prepared)
+}
+
+fn bind_manifest(
+    skill: &demo::SimulationSkillBinding,
+    manifest: &ManifestInput,
+    operation: &str,
+) -> Result<demo::SimulationSkillBinding, BootstrapError> {
+    let procedure = skill
+        .procedure
+        .as_ref()
+        .ok_or(invalid("installed Procedure"))?;
+    if !manifest
+        .manifest
+        .capabilities()
+        .skills()
+        .iter()
+        .any(|capability| {
+            capability.skill_name == operation
+                && capability.status == proto::CapabilityStatus::Available as i32
+                && capability.adapter_id == engram_decision::swarm::ADAPTER_ID
+                && capability.versions.contains(&procedure.version)
+                && capability.procedure_ids.contains(&procedure.procedure_id)
+        })
+    {
+        return Err(invalid("installed skill capability"));
+    }
+    let mut binding = skill.clone();
+    binding.procedure_sha256 = digest(procedure).to_vec();
+    binding.manifest_version = manifest.manifest.identity().manifest_version().into();
+    binding.manifest_activation_generation = 1;
+    binding.manifest_sha256 = manifest.manifest.identity().storage_digest().to_vec();
+    binding.binding_sha256 = digest(&binding).to_vec();
+    Ok(binding)
+}
+
+fn requirements(
+    binding: &demo::SimulationSkillBinding,
+    robot: &str,
+) -> Result<(&'static str, Vec<String>), BootstrapError> {
+    use demo::skill_request::Operation;
+    match binding
+        .request
+        .as_ref()
+        .and_then(|r| r.operation.as_ref())
+        .ok_or(invalid("installed request"))?
+    {
+        Operation::Navigate(n) => Ok(("navigate", vec![format!("zone.{}", n.destination_zone)])),
+        Operation::Park(p) => Ok(("park", vec![format!("zone.{}", p.parking_zone)])),
+        Operation::Lift(_) => {
+            let q = binding.lift.as_ref().ok_or(invalid("installed lift"))?;
+            if q.joint_name != format!("{robot}.lift.z") {
+                return Err(invalid("installed lift robot"));
+            }
+            Ok(("lift", vec![format!("mechanism.{robot}.lift")]))
+        }
+        Operation::Pickup(_) | Operation::Place(_) => {
+            let q = binding
+                .manipulation
+                .as_ref()
+                .ok_or(invalid("installed manipulation"))?;
+            if q.robot_name != robot {
+                return Err(invalid("installed arm robot"));
+            }
+            let mut resources = vec![
+                format!("asset.{}", q.part_name),
+                format!("mechanism.{robot}.arm"),
+            ];
+            if !q.destination_name.is_empty() {
+                resources.push(format!("mate.{}", q.destination_name));
+            }
+            Ok((
+                if matches!(
+                    binding.request.as_ref().unwrap().operation,
+                    Some(Operation::Pickup(_))
+                ) {
+                    "pickup"
+                } else {
+                    "place"
+                },
+                resources,
+            ))
+        }
+    }
+}
+
+pub(super) fn candidate_policy(
+    definition: &MissionDefinition,
+    profile: &demo::SimulationExecutionProfile,
+    native: &demo::GatewayInitialize,
+) -> Result<demo::SimulationCedarPolicy, BootstrapError> {
+    // Per-worker/action groups keep the policy bounded without granting any
+    // unlisted binding. Current revisions, resource fences and assignment are
+    // independently checked by the owner at request and again at dispatch.
+    let mut groups: BTreeMap<(Vec<u8>, &'static str), BTreeSet<String>> = BTreeMap::new();
+    for binding in &profile.skills {
+        let robot = native
+            .robots
+            .iter()
+            .find(|r| r.robot_id == binding.robot_id)
+            .ok_or(invalid("policy robot"))?;
+        let (operation, _) = requirements(binding, &robot.robot_name)?;
+        groups
+            .entry((binding.robot_id.clone(), operation))
+            .or_default()
+            .insert(hex(&binding.binding_sha256));
+    }
+    let scope = &definition.scope;
+    let fixed = json!({
+        "tenant_id":scope.tenant_id.to_string(), "site_id":scope.site_id.to_string(),
+        "purpose":scope.purpose, "mission_id":scope.mission_id.to_string(), "run_id":scope.run_id.to_string(),
+        "profile_sha256":hex(&digest(profile)), "coordinator_generation":"1",
+        "authority_grant_id":id(&profile.authority_grant_id)?.to_string(), "authority_epoch":profile.authority_epoch.to_string(),
+        "gateway_boot_id":id(&profile.gateway_boot_id)?.to_string(), "run_epoch":profile.run_epoch.to_string(),
+        "evidence_class":"SIMULATED", "safety_clear":true
+    });
+    let fields = fixed
+        .as_object()
+        .ok_or(invalid("policy context"))?
+        .keys()
+        .map(|name| format!("{name}:context.{name}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let mut text = String::new();
+    for ((robot, operation), bindings) in groups {
+        let worker = profile
+            .workers
+            .iter()
+            .find(|worker| worker.robot_id == robot)
+            .ok_or(invalid("policy worker"))?;
+        let permitted = serde_json::to_string(&bindings).map_err(|_| invalid("policy bindings"))?;
+        writeln!(text, "permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{operation}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && {permitted}.contains(context.binding_sha256) }};", id(&worker.actor_id)?, id(&robot)?).map_err(|_|invalid("policy formatting"))?;
+    }
+    let schema: Value = serde_json::from_str(engram_hub::mission::SIMULATION_CEDAR_MIXED_SCHEMA)
+        .map_err(|_| invalid("mixed policy schema"))?;
+    Ok(demo::SimulationCedarPolicy {
+        schema_version: "engram.swarm-demo/cedar-policy.v1".into(),
+        policy_epoch: 1,
+        execution_profile_sha256: digest(profile).to_vec(),
+        cedar_schema_json: serde_json::to_vec(&schema)
+            .map_err(|_| invalid("mixed policy schema"))?,
+        cedar_policy_text: text,
+        engine_version: "cedar-policy/4.12.0".into(),
+        context_mapping_version: "engram-simulation-cedar-context-v4".into(),
+        policy_name: "installed-fleet-qualified-bindings".into(),
+        policy_version: "1".into(),
+    })
+}
