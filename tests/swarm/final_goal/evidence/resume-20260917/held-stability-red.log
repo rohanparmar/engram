@@ -1,0 +1,15 @@
+test_actual_held_mast_provides_two_seconds_of_observed_stability (tests.swarm.mechanisms.test_held_stability.HeldStabilityTests.test_actual_held_mast_provides_two_seconds_of_observed_stability) ... FAIL
+
+======================================================================
+FAIL: test_actual_held_mast_provides_two_seconds_of_observed_stability (tests.swarm.mechanisms.test_held_stability.HeldStabilityTests.test_actual_held_mast_provides_two_seconds_of_observed_stability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-assembly-resume/tests/swarm/mechanisms/test_held_stability.py", line 43, in test_actual_held_mast_provides_two_seconds_of_observed_stability
+    self.assertGreaterEqual(longest, 1000)
+AssertionError: 103 not greater than or equal to 1000
+
+----------------------------------------------------------------------
+Ran 1 test in 41.408s
+
+FAILED (failures=1)
+held stability {'longest_observed_ticks': 103, 'angular_max_rad_s': [0.041679440497970496, 0.039419133146057425]}

@@ -72,3 +72,33 @@ then pnpm refused its fresh-checkout unapproved esbuild build step. No dependenc
 approval policy was weakened or committed. Full root lint/test and independent
 two-axis review are pending coordinator integration, not represented as PASS.
 No policy activation, additional LIVE use or cumulative-budget reset occurred.
+
+## Held-payload connector follow-up
+
+Canonical manipulation independently exposed persistent held-mast oscillation.
+The new public-observation regression reproduced only 103 consecutive valid
+2 ms samples (1000 required), with peak part angular speed 0.04168 rad/s and
+peak tool-relative angular speed 0.03942 rad/s. Its command failed in 42.824 s.
+Increasing impedance alone provided only 501 consecutive samples; increased
+linear damping provided 808, and increased angular damping caused an overspeed
+fault. Those damping changes are absent.
+
+The explicit `mechanisms-v2.json` retains the entire v1 robot geometry, payload,
+force, speed and acceleration profile. Its `grasp-connector.v2` uses
+`solref=(0.01, 1)`, `solimp=(0.9999, 0.9999, 0.001, 0.5, 2)` and
+`torquescale_m=0.5`. The same actual held-mast test then observed 2824 consecutive
+valid samples; its two-test command passed in 57.945 s. The transient maximum
+part angular speed was 0.03041 rad/s, while maximum relative angular speed was
+0.00512 rad/s; no transient was counted as stable. The legacy v1 profile bytes
+and digest remain installed separately, and selection stays digest-bound.
+
+That green command used raw profile SHA-256
+`0bcfe53cfae3610f74656732cbdcb6943996725d13eeca7e08fa4d5a71ba9a81`.
+Canonical formatting preserved its JSON value and produced the retained profile
+SHA-256 `6f758edd54b6ee45dbdb45033a34c3bea4acdb0d3866a7133ce1ec408358137f`.
+Native registration selects the latter exact bytes. Manipulation and cooperative
+regressions on the retained formatted tuple are running; no new canonical/LIVE
+acceptance is inferred from the native held fixture.
+
+The completed evaluator rerun after the native geometry-body ownership guard
+passed all five tests at `a1b8b686` in 117.472 s. Its receipt is `evaluator-final`.
