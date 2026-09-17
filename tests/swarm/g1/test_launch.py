@@ -12,9 +12,83 @@ import unittest
 
 from engram.demo.v1 import swarm_pb2 as wire
 from tools.swarm.import_assets import import_assets
-from tools.swarm.launch import BackendRun, BrowserRun, NativeRun, new_identity, private_document
+from tools.swarm.launch import (
+    BackendRun,
+    BrowserRun,
+    LaunchError,
+    NativeRun,
+    new_identity,
+    private_document,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+class BrowserCommandTest(unittest.IsolatedAsyncioTestCase):
+    async def test_output_overflow_refuses_before_child_exit_and_reaps(self):
+        for channel, size in (("stdout", 1_048_577), ("stderr", 65_537)):
+            with self.subTest(channel=channel), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                cli = root / "output.cjs"
+                cli.write_text(
+                    "const fs = require('node:fs');\n"
+                    "fs.writeFileSync('child.pid', String(process.pid), {flag:'wx',mode:0o600});\n"
+                    "const [channel, size] = process.argv.slice(3);\n"
+                    "process[channel].write(Buffer.alloc(Number(size), 'x'));\n"
+                    "setInterval(() => {}, 1000);\n"
+                )
+                backend = BackendRun(NativeRun(root, root, cli, {}), database_url="", setup_url="")
+                browser = BrowserRun(backend, cli)
+                try:
+                    with self.assertRaisesRegex(LaunchError, "^BROWSER_COMMAND_FAILED$"):
+                        await asyncio.wait_for(browser.command(channel, str(size)), timeout=2)
+                finally:
+                    pid = int((root / "child.pid").read_text())
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(pid, 0)
+                    with self.assertRaises(ChildProcessError):
+                        os.waitpid(pid, os.WNOHANG)
+
+    async def test_exact_output_limits_preserve_bytes_and_nonzero_exit_refuses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            cli = root / "output.cjs"
+            cli.write_text(
+                "if (process.argv[3] === 'fail') process.exit(7);\n"
+                "process.stdout.write(Buffer.alloc(1048576, 'x'));\n"
+                "process.stderr.write(Buffer.alloc(65536, 'e'));\n"
+            )
+            backend = BackendRun(NativeRun(root, root, cli, {}), database_url="", setup_url="")
+            browser = BrowserRun(backend, cli)
+            output = await asyncio.wait_for(browser.command("limits"), timeout=2)
+            self.assertEqual(output, b"x" * 1_048_576)
+            with self.assertRaisesRegex(LaunchError, "^BROWSER_COMMAND_FAILED$"):
+                await asyncio.wait_for(browser.command("fail"), timeout=2)
+
+    async def test_cancellation_kills_and_reaps_child_with_pending_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            cli = root / "output.cjs"
+            cli.write_text(
+                "require('node:fs').writeFileSync('child.pid', String(process.pid));\n"
+                "process.stdout.write('partial');\n"
+                "setInterval(() => {}, 1000);\n"
+            )
+            backend = BackendRun(NativeRun(root, root, cli, {}), database_url="", setup_url="")
+            command = asyncio.create_task(BrowserRun(backend, cli).command("wait"))
+            try:
+                async with asyncio.timeout(2):
+                    while not (root / "child.pid").exists():
+                        await asyncio.sleep(0.01)
+            finally:
+                command.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await command
+            pid = int((root / "child.pid").read_text())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+            with self.assertRaises(ChildProcessError):
+                os.waitpid(pid, os.WNOHANG)
 
 
 class ApprovalTest(unittest.TestCase):

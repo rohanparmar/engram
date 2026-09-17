@@ -16,6 +16,7 @@ mod execution_postgres;
 mod execution_reports;
 mod execution_verification;
 mod execution_wire;
+pub mod local_database;
 mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};

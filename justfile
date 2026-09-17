@@ -342,3 +342,23 @@ ci-fast-local: ci-format-check ci-contracts ci-unit ci-security-policy
 
 # Compatibility alias for the explicitly limited fast local subset above.
 ci-check: ci-fast-local
+
+# Explicit offline persistent setup; no policy activation or model call.
+swarm-setup config:
+    PYTHONPATH=.:python:gen/python .venv/bin/python -m tools.swarm.local_setup setup --config {{quote(config)}}
+
+# Check local inputs without provisioning or live inference.
+swarm-doctor config:
+    PYTHONPATH=.:python:gen/python .venv/bin/python -m tools.swarm.local_setup doctor --config {{quote(config)}}
+
+# Foreground owned run; mode and private policy approval come from configuration.
+swarm-up config:
+    PYTHONPATH=.:python:gen/python .venv/bin/python -m tools.swarm.local_setup up --config {{quote(config)}}
+
+# Report actual owned database and launcher process state.
+swarm-status config:
+    PYTHONPATH=.:python:gen/python .venv/bin/python -m tools.swarm.local_setup status --config {{quote(config)}}
+
+# Stop the owned launcher then database, preserving its volume and evidence.
+swarm-down config:
+    PYTHONPATH=.:python:gen/python .venv/bin/python -m tools.swarm.local_setup down --config {{quote(config)}}

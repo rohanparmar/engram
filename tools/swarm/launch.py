@@ -555,9 +555,18 @@ class BrowserRun:
     def __init__(self, backend: BackendRun, cli: Path):
         self.backend, self.cli = backend, cli
         self.session = f"swarm-{uuid7()}"
+        self.recording_path = backend.native.workspace / f"{self.session}.webm"
+        self.recording = False
 
     async def command(self, *arguments):
         import shutil
+
+        async def bounded_read(stream, limit):
+            try:
+                await stream.readexactly(limit + 1)
+            except asyncio.IncompleteReadError as end:
+                return end.partial
+            raise LaunchError("BROWSER_COMMAND_FAILED")
 
         node = shutil.which("node")
         if node is None or not self.cli.is_absolute() or self.cli.resolve() != self.cli:
@@ -573,8 +582,15 @@ class BrowserRun:
             stderr=asyncio.subprocess.PIPE,
         )
         try:
-            output, error = await asyncio.wait_for(child.communicate(), timeout=30)
-            if child.returncode or len(output) > 1_048_576 or len(error) > 65_536:
+            output, _, code = await asyncio.wait_for(
+                asyncio.gather(
+                    bounded_read(child.stdout, 1_048_576),
+                    bounded_read(child.stderr, 65_536),
+                    child.wait(),
+                ),
+                timeout=30,
+            )
+            if code:
                 raise LaunchError("BROWSER_COMMAND_FAILED")
             # CLI-generated cookie-loading code may contain private values.
             # Never forward its output into model context or public logs.
@@ -591,15 +607,28 @@ class BrowserRun:
             await self.command(
                 "open", "--headed", "--browser", "chrome", "--idle-timeout", "300000"
             )
+            await self.command("resize", "1920", "1080")
             await self.command("state-load", str(self.backend.browser_state_path))
+            await self.command("video-start", str(self.recording_path), "--size", "1920x1080")
+            self.recording = True
             await self.command("goto", self.backend.ready["viewer_url"])
+            retain(
+                self.backend.native.workspace,
+                "browser-ready.json",
+                encoded({"recording_path": str(self.recording_path), "session": self.session}),
+            )
             return self
         except BaseException:
             await self.__aexit__(None, None, None)
             raise
 
     async def __aexit__(self, _kind, _value, _traceback):
-        await self.command("close")
+        try:
+            if self.recording:
+                await self.command("video-stop")
+                self.recording = False
+        finally:
+            await self.command("close")
 
 
 async def launch_config(config_path: Path, *, live: bool):
