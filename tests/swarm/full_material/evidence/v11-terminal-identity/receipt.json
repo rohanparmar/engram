@@ -1,0 +1,92 @@
+{
+  "schema": "engram.swarm-demo/stage-verified-canonical-qualification.v1",
+  "source_commit": "e20484259648458ea6e31fa9b86622e817ecb7c8",
+  "binary_sha256": "afb8d18bc30131c0d14b83074043110cecf9d8fa5a7bb59cc01a650418113f98",
+  "build_profile": "release",
+  "source_profile": "construction-full-worksite-v11",
+  "runtime_sha256": "d4031813e8a6b4f6d51389cc80718a96e0a986516f44244c935a42d05d00cdc0",
+  "driver_work_sha256": "ea7a2a25c99514b738c797f7e590435ae3ce5e242e43283ec0e784fbe0a4bdbd",
+  "world_sha256": "89dd339fef871692cb84c656abdddc71606e556958fcbf6e728049ced1120e53",
+  "precommit_build_sha256": "afb8d18bc30131c0d14b83074043110cecf9d8fa5a7bb59cc01a650418113f98",
+  "build_note": "Harness repeated the normal release build after source freeze; actual runtime artifact hash was rechecked and remained identical.",
+  "session_seconds": 1800,
+  "goal_parent_count": 34,
+  "requirement_count": 96,
+  "installed_task_count": 89,
+  "parent": "rack-01.base",
+  "frozen_stage_count": 24,
+  "completed_stages": [
+    "s00-A1-navigate",
+    "s01-A1-navigate",
+    "s02-A1-navigate",
+    "s03-A1-navigate",
+    "s04-A1-navigate",
+    "s05-A1-navigate",
+    "s06-A1-navigate",
+    "s07-A1-navigate",
+    "s08-A1-navigate",
+    "s09-A1-navigate",
+    "s10-A1-navigate",
+    "s11-A1-navigate",
+    "s12-A1-navigate",
+    "s13-A1-navigate",
+    "s14-A1-navigate",
+    "pickup",
+    "s16-A1-carry",
+    "s17-A1-carry",
+    "s18-A1-carry",
+    "s19-A1-carry",
+    "s20-A1-carry",
+    "s21-A1-carry"
+  ],
+  "parent_verdict": "NOT_VERIFIED",
+  "command": {
+    "name": "canonical-first-parent",
+    "argv": [
+      "/Users/rohanparmar/Desktop/engram-swarm-effects/.venv/bin/python",
+      "-B",
+      "-m",
+      "unittest",
+      "tests.swarm.full_material.test_canonical_first_parent",
+      "-v"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 887.574,
+    "stdout": "canonical-first-parent.stdout",
+    "stderr": "canonical-first-parent.stderr",
+    "stdout_sha256": "6a31b15a2360e9afef9b7eade98cefeab85258d7a80ab097bd193fa508ae0d5f",
+    "stderr_sha256": "cc36c788bc0696c155d65d10de5c2be2dfaa1cc27155c1d1fe3c7ac4c5482944"
+  },
+  "event_count": 1042,
+  "archive": {
+    "path": "canonical-first-parent-v11-terminal-identity-20260918.tar.gz",
+    "sha256": "6a374ee219375d9104a1f3368c5bba6e2003f8db532d200535fecbe541488214",
+    "bytes": 5300594,
+    "payload_count": 20912,
+    "storage": "ordered-lossless-byte-chunks-v1",
+    "path_is_logical_name": true,
+    "reassembly": "Concatenate chunks in listed order, then verify archive.bytes and archive.sha256 before reading gzip/tar.",
+    "chunks": [
+      {
+        "path": "canonical-first-parent-v11-terminal-identity-20260918.tar.gz.part000",
+        "bytes": 4194304,
+        "sha256": "4e178cfcdcacc424cabdeecf651dd5b49bda096e5bbfdbbbd9b10b3b56807b99"
+      },
+      {
+        "path": "canonical-first-parent-v11-terminal-identity-20260918.tar.gz.part001",
+        "bytes": 1106290,
+        "sha256": "2adff093c46a70fb6c3afe0fcbd97966ebe0a55c16effd8cdb0ae95b25908220"
+      }
+    ],
+    "content_validation": {
+      "payload_hashes_verified": 20912,
+      "regular_files": 20913,
+      "text_members_scanned": 127,
+      "binary_members_hashed": 20786,
+      "secret_scanner": "scripts.check_secrets.scan_text unchanged rules, complete UTF-8 non-NUL members before chunking, including manifest",
+      "largest_text_member_bytes": 4331144,
+      "findings": 0
+    }
+  },
+  "limitations": "Synthetic isolated fixture; no provider/LIVE. Original fullgoal and other parents not qualified. This physical v11 result does not qualify later route tuples. Private credentials/configuration, binary, database state and checkpoint arrays excluded."
+}
