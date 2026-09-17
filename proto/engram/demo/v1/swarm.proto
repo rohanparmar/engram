@@ -930,6 +930,10 @@ message SimulationExecutionVerified {
   repeated bytes observation_event_ids = 4;
   // Nonempty only for explicit construction v5 stage progress.
   string stage_name = 5;
+  // Explicit full-profile verification identity, including UNKNOWN results.
+  // v6 must name execution-profile.v6 and permits at most 512 correlated
+  // observations; older histories leave this empty and retain their 128 limit.
+  string execution_profile_version = 6;
 }
 
 // Private authenticated local transport. Never exposed as model/HTTP tool input.
