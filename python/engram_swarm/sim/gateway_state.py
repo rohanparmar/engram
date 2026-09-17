@@ -398,6 +398,8 @@ class NativeOwner:
         for robot in config.robots:
             _uuid(robot.robot_id)
             require(robot.assignment_fence > 0)
+            if config.execution_profile_version == gateway_construction.PROFILE:
+                require(robot.assignment_fence == 1, "FRESH_CONSTRUCTION_FENCE_REQUIRED")
             robots[robot.robot_id] = robot
         require(
             1

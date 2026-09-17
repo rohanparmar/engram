@@ -46,3 +46,12 @@ Exact development commands/logs are retained under
 `construction-command-intent-wire`. No new LIVE allowance or policy activation
 was used. Native routing code alone does not establish cooperative canonical
 custody, full assembly, operational inspection or final CAD acceptance.
+
+Fixed `ca0c253b` regression passed 8 tests in 98.943 seconds (101.237 seconds
+including the wrapper), including actual staged pickup/place, exact execution
+retry, legacy rejection, durable fences and exact combined tuple admission.
+Independent Standards review identified ambiguity in a fresh v5 robot fence.
+Fresh v5 initialization now requires the explicit sentinel 1; subsequent
+assignment fences remain per parent task and participant fences remain per robot.
+The actual native refusal/regression passed in 6.695 seconds. This does not
+restore prior authority into a newly created World.

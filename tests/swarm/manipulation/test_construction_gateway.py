@@ -132,6 +132,11 @@ class ConstructionGatewayTests(unittest.TestCase):
                         denied = owner.request("initialize", config)
                         self.assertEqual(denied.WhichOneof("result"), "error", str(denied))
                     config.execution_profile_version = "engram.swarm-demo/execution-profile.v5"
+                    config.robots[0].assignment_fence = 9
+                    refused = owner.request("initialize", config)
+                    self.assertEqual(refused.WhichOneof("result"), "error", str(refused))
+                    self.assertEqual(refused.error.reason, "FRESH_CONSTRUCTION_FENCE_REQUIRED")
+                    config.robots[0].assignment_fence = 1
                     ready = owner.request("initialize", config)
                     self.assertEqual(ready.WhichOneof("result"), "ready", str(ready))
                     command = host.command("A1", owner.boot_id, 60_000_000_000)
