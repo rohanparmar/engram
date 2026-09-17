@@ -386,6 +386,7 @@ class NativeOwner:
                     gateway_manipulation.PROFILE,
                     gateway_manipulation.MIXED_PROFILE,
                     gateway_construction.PROFILE,
+                    gateway_construction.FULL_PROFILE,
                 },
                 "COMMISSIONING_V3_REQUIRED",
             )
@@ -757,6 +758,9 @@ class NativeOwner:
                     else 60_000_000_000
                     if command.request.WhichOneof("operation")
                     in gateway_construction.MANIPULATION | {"inspect"}
+                    else 30_000_000_000
+                    if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    and command.request.WhichOneof("operation") in {"navigate", "park"}
                     else 10_000_000_000
                 ),
                 "MIXED_OPERATION_LEASE_BOUND",
@@ -908,7 +912,11 @@ class NativeOwner:
                         MotionCommand(
                             str(UUID(bytes=command.execution_id)),
                             self.robots[command.robot_id].robot_name,
-                            kind,
+                            "park"
+                            if kind == "navigate"
+                            and self.config.execution_profile_version
+                            == gateway_construction.FULL_PROFILE
+                            else kind,
                             zone,
                             command.max_duration_ticks,
                             command.max_speed_m_s,
