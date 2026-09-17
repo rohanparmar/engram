@@ -18152,3 +18152,7 @@ The coordinator pinned migrations 0048/0049, advanced canonical metadata and ind
 ### 2026-09-17 — Define scoped mission reads and original-request recovery
 
 Draft 30 adds bounded context and result contracts for the model tools, separating command delivery from admitted verified effects. Current worker scope excludes unassigned tasks, while original actor/key recovery retains exact prior intent and receipt semantics. Canonical generation, the protocol gate and the installed four-language suite pass; all 25 old vectors remain exact among 31. Red/generation failures and command artifacts are retained in context-contract. Owner/HTTP authorization implementation and full root/G1 qualification remain pending; no policy or execution authority is introduced.
+
+### 2026-09-17 — Pin canonical mission HTTP codec dependencies
+
+Inspector now pins prost-reflect0.16.5 with only serde and declares the existing mission/ring dependencies for native composition. Managed authorized setup retained every old package identity/checksum and added exactly three packages. Actual frozen library compilation passed with unchanged prost/prost-types0.14.1; the standalone fuzz lock check passed unchanged. Setup evidence and provenance are in http-codec-setup. Strict runtime JSON/HTTP qualification and combined root gates remain pending; no model or operative policy call occurred.
