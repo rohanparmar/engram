@@ -151,8 +151,8 @@ async fn qualify(version: u32) {
             ],
         }];
     }
-    let directory = workspace.join(".cache/gw").join(format!(
-        "manip-{}",
+    let directory = Path::new("/tmp").canonicalize().unwrap().join(format!(
+        "engram-manip-{}",
         &Uuid::now_v7().simple().to_string()[16..]
     ));
     let mut native = gateway::Capture::start_script(
