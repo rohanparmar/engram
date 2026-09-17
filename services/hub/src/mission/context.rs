@@ -2,8 +2,7 @@
 use super::{
     authorize,
     context_history::{ExecutionReader, RequestSelector},
-    database, execution, execution_postgres, postgres, wire, AuthenticatedActor, MissionStore,
-    OwnerConfiguration,
+    database, execution, postgres, wire, AuthenticatedActor, MissionStore, OwnerConfiguration,
 };
 use crate::events::{require_current_local_candidate, scope_transaction};
 use engram_core::{
@@ -20,6 +19,7 @@ pub(super) struct PublicScope {
     pub state: MissionSnapshot,
     pub profile: Option<demo::SimulationExecutionProfile>,
     pub worker_robot: Option<Uuid>,
+    pub execution: Box<super::execution_wire::ExecutionReplay>,
 }
 
 impl MissionStore<'_> {
@@ -383,9 +383,10 @@ async fn load_scope(
     } else if actor.generation != state.coordinator_generation {
         return Err(MissionError::StaleGeneration);
     }
-    let profile =
-        execution_postgres::profile(tx, &state, admission, candidate, config.source_actor_id)
+    let (_, _, execution) =
+        postgres::history_with_execution(tx, &state, admission, candidate, config.source_actor_id)
             .await?;
+    let profile = execution.profile.clone();
     let worker_robot = if actor.role == ProcessRole::Worker {
         Some(wire::id(
             &profile
@@ -417,8 +418,22 @@ async fn load_scope(
     if let Some(profile) = &profile {
         execution::check_sources(candidate, config, profile)?;
         for binding in &profile.skills {
-            if worker_robot.is_none_or(|robot| binding.robot_id == robot.as_bytes()) {
+            if worker_robot.is_none_or(|robot| {
+                binding.robot_id == robot.as_bytes()
+                    || binding
+                        .cooperative
+                        .as_ref()
+                        .is_some_and(|q| q.partner_robot_id == robot.as_bytes())
+            }) {
                 execution::check_manifest(tx, config, binding).await?;
+                if binding.cooperative.is_some() {
+                    execution::check_manifest(
+                        tx,
+                        config,
+                        &super::execution_cooperative::partner_binding(binding)?,
+                    )
+                    .await?;
+                }
             }
         }
     }
@@ -426,6 +441,7 @@ async fn load_scope(
         state,
         profile,
         worker_robot,
+        execution: Box::new(execution),
     })
 }
 
@@ -454,7 +470,20 @@ fn task_context(
     if let Some(profile) = &view.profile {
         for binding in &profile.skills {
             let robot = wire::id(&binding.robot_id)?;
-            if binding.task_name == name && view.worker_robot.is_none_or(|own| own == robot) {
+            if binding.task_name == name
+                && view.worker_robot.is_none_or(|own| {
+                    own == robot
+                        || binding
+                            .cooperative
+                            .as_ref()
+                            .is_some_and(|q| q.partner_robot_id == own.as_bytes())
+                })
+            {
+                if let Some(definition) = &binding.stage {
+                    response
+                        .stages
+                        .push(stage_context(view, profile, binding, definition)?);
+                }
                 response.skills.push(demo::MissionTaskSkill {
                     robot_id: binding.robot_id.clone(),
                     robot_revision: *view
@@ -463,6 +492,10 @@ fn task_context(
                         .get(&robot)
                         .ok_or(MissionError::InvalidStoredState)?,
                     request: binding.request.clone(),
+                    stage_name: binding
+                        .stage
+                        .as_ref()
+                        .map_or_else(String::new, |step| step.stage_name.clone()),
                     robot_available: view
                         .state
                         .resources
@@ -488,7 +521,13 @@ fn task_context(
     if let Some(robot) = task.robot_id {
         resources.push(format!("robot.{robot}"));
     }
+    resources.extend(view.state.resources.iter().filter_map(|(name, resource)| {
+        (name.starts_with("robot.")
+            && resource.owner.as_deref() == Some(response.task_name.as_str()))
+        .then_some(name.clone())
+    }));
     resources.sort();
+    resources.dedup();
     for resource in resources {
         let current = view
             .state
@@ -502,4 +541,54 @@ fn task_context(
         });
     }
     Ok(response)
+}
+
+fn stage_context(
+    view: &PublicScope,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    definition: &demo::SimulationTaskStage,
+) -> Result<demo::MissionTaskStageContext, MissionError> {
+    let name = &binding.task_name;
+    let robot = wire::id(&binding.robot_id)?;
+    let progress = view
+        .execution
+        .stages
+        .as_ref()
+        .ok_or(MissionError::InvalidStoredState)?
+        .progress(name, &definition.stage_name)?;
+    let partner = binding
+        .cooperative
+        .as_ref()
+        .map(|q| super::wire::id(&q.partner_robot_id))
+        .transpose()?;
+    Ok(demo::MissionTaskStageContext {
+        definition: Some(definition.clone()),
+        status: match progress.status {
+            engram_mission::stages::StageStatus::Ready => "READY",
+            engram_mission::stages::StageStatus::Running => "RUNNING",
+            engram_mission::stages::StageStatus::Unknown => "UNKNOWN",
+            engram_mission::stages::StageStatus::Verified => "VERIFIED",
+        }
+        .into(),
+        execution_id: progress
+            .execution_id
+            .map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
+        revision: progress.revision,
+        primary_robot_id: binding.robot_id.clone(),
+        partner_robot_id: partner.map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
+        primary_robot_revision: view.state.robots[&robot],
+        partner_robot_revision: partner.map_or(0, |id| view.state.robots[&id]),
+        partner_consent_current: partner.is_some()
+            && view.execution.policy.as_ref().is_some_and(|p| {
+                super::execution_construction::participants(
+                    &view.state,
+                    profile,
+                    binding,
+                    &view.execution.consents,
+                    p.policy_epoch,
+                )
+                .is_ok()
+            }),
+    })
 }

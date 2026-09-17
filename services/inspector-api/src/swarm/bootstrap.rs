@@ -566,7 +566,8 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         | demo::skill_request::Operation::Place(_)
         | demo::skill_request::Operation::CooperativePickup(_)
         | demo::skill_request::Operation::CooperativePlace(_)
-        | demo::skill_request::Operation::LoadedTransport(_) => {
+        | demo::skill_request::Operation::LoadedTransport(_)
+        | demo::skill_request::Operation::BatteryExchange(_) => {
             Err(invalid("unsupported G1 skill"))
         }
     }

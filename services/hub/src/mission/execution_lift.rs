@@ -39,6 +39,22 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
 }
 
 pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
+    match request.operation.as_ref() {
+        Some(demo::skill_request::Operation::CooperativePickup(_)) => {
+            return "simulation.part-cooperatively-held-stopped"
+        }
+        Some(demo::skill_request::Operation::CooperativePlace(_)) => {
+            return "simulation.part-cooperatively-supported-released"
+        }
+        Some(demo::skill_request::Operation::LoadedTransport(p)) => {
+            return if p.partner_robot_id.is_empty() {
+                "simulation.part-carried-stopped"
+            } else {
+                "simulation.part-cooperatively-carried-stopped"
+            }
+        }
+        _ => {}
+    }
     if let Some((_, _, destination)) = super::execution_manipulation::names(request) {
         return if destination.is_empty() {
             super::execution_manipulation::PICKUP_EFFECT
@@ -67,10 +83,38 @@ pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struc
         kind: Some(value::Kind::StringValue(v.into())),
     };
     let mut fields = std::collections::BTreeMap::new();
-    if let Some(q) = &binding.manipulation {
+    if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+        binding
+            .cooperative
+            .as_ref()
+            .and_then(|p| p.primary.as_ref())
+    }) {
         fields.insert("part_name".into(), text(&q.part_name));
         fields.insert("grasp_name".into(), text(&q.grasp_name));
         fields.insert("destination_name".into(), text(&q.destination_name));
+        if let Some(pair) = &binding.cooperative {
+            fields.insert(
+                "partner_robot_id".into(),
+                text(&super::wire::id(&pair.partner_robot_id)?.to_string()),
+            );
+            fields.insert(
+                "partner_grasp_name".into(),
+                text(
+                    &pair
+                        .partner
+                        .as_ref()
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .grasp_name,
+                ),
+            );
+        }
+        if binding
+            .request
+            .as_ref()
+            .is_some_and(super::execution_manipulation::is_transport)
+        {
+            fields.insert("destination_zone".into(), text(target));
+        }
     } else if let Some(lift) = &binding.lift {
         fields.insert("target_name".into(), text(target));
         fields.insert("joint_name".into(), text(&lift.joint_name));
@@ -108,11 +152,20 @@ pub(super) fn source_matches(
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
-                b.robot_id == sample.robot_id
-                    && b.manipulation.as_ref().is_some_and(|q| {
-                        q.sensor_name == sample.sensor_name
-                            && q.sensor_profile_sha256 == sample.source_profile_sha256
-                    })
+                let q = if b.robot_id == sample.robot_id {
+                    b.manipulation
+                        .as_ref()
+                        .or_else(|| b.cooperative.as_ref().and_then(|p| p.primary.as_ref()))
+                } else {
+                    b.cooperative
+                        .as_ref()
+                        .filter(|p| p.partner_robot_id == sample.robot_id)
+                        .and_then(|p| p.partner.as_ref())
+                };
+                q.is_some_and(|q| {
+                    q.sensor_name == sample.sensor_name
+                        && q.sensor_profile_sha256 == sample.source_profile_sha256
+                })
             });
     }
     if sample.schema_version == "engram.swarm-demo/observation.v2" {

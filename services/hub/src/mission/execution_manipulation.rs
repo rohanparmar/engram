@@ -15,11 +15,26 @@ pub(super) fn names(request: &demo::SkillRequest) -> Option<(&str, &str, &str)> 
         demo::skill_request::Operation::Place(p) => {
             Some((&p.part_name, &p.grasp_name, &p.destination_name))
         }
+        demo::skill_request::Operation::CooperativePickup(p) => {
+            Some((&p.part_name, &p.grasp_name, ""))
+        }
+        demo::skill_request::Operation::CooperativePlace(p) => {
+            Some((&p.part_name, &p.grasp_name, &p.destination_name))
+        }
+        demo::skill_request::Operation::LoadedTransport(p) => {
+            Some((&p.part_name, &p.grasp_name, ""))
+        }
         _ => None,
     }
 }
 
 pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), MissionError> {
+    validate_single(binding, 10.0)
+}
+fn validate_single(
+    binding: &demo::SimulationSkillBinding,
+    maximum_mass: f64,
+) -> Result<(), MissionError> {
     let invalid = MissionError::InvalidArgument;
     let (part, grasp, destination) =
         names(binding.request.as_ref().ok_or(invalid)?).ok_or(invalid)?;
@@ -48,7 +63,7 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
         || q.sensor_profile_sha256.len() != 32
         || !q.part_mass_kg.is_finite()
         || q.part_mass_kg <= 0.0
-        || q.part_mass_kg > 10.0
+        || q.part_mass_kg > maximum_mass
         || ![
             (q.position_tolerance_m, 0.02),
             (q.orientation_tolerance_rad, std::f64::consts::PI / 60.0),
@@ -72,9 +87,35 @@ pub(super) fn passes(
     binding: &demo::SimulationSkillBinding,
     sample: &demo::RobotObservation,
 ) -> bool {
-    let Some(q) = &binding.manipulation else {
+    let q = if let Some(pair) = &binding.cooperative {
+        if sample.robot_id == binding.robot_id {
+            pair.primary.as_ref()
+        } else if sample.robot_id == pair.partner_robot_id {
+            pair.partner.as_ref()
+        } else {
+            None
+        }
+    } else {
+        binding.manipulation.as_ref()
+    };
+    let Some(q) = q else {
         return false;
     };
+    passes_qualification(
+        q,
+        sample,
+        if binding.cooperative.is_some() {
+            0.2
+        } else {
+            0.5
+        },
+    )
+}
+fn passes_qualification(
+    q: &demo::SimulationManipulationQualification,
+    sample: &demo::RobotObservation,
+    load_fraction: f64,
+) -> bool {
     let Some(demo::robot_observation::Reading::Manipulation(m)) = &sample.reading else {
         return false;
     };
@@ -114,7 +155,7 @@ pub(super) fn passes(
             && m.relative_speed_m_s <= q.stopped_velocity_m_s
             && m.relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
             && m.tool_contact_force_n >= 0.05
-            && m.grasp_connector_force_n >= q.part_mass_kg * 9.81 * 0.5
+            && m.grasp_connector_force_n >= q.part_mass_kg * 9.81 * load_fraction
             && m.support_force_n < q.part_mass_kg * 9.81 * 0.1
             && !m.support_connector_active
     } else {
@@ -129,7 +170,12 @@ pub(super) fn passes(
             && m.support_orientation_error_rad <= q.orientation_tolerance_rad
             && m.support_relative_speed_m_s <= q.stopped_velocity_m_s
             && m.support_relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
-            && m.support_contact_force_n >= q.min_support_force_n
+            && m.support_contact_force_n
+                + m.additional_mates
+                    .iter()
+                    .map(|mate| mate.contact_force_n)
+                    .sum::<f64>()
+                >= q.min_support_force_n
     }
 }
 
@@ -197,5 +243,117 @@ fn mate_passes(
         && m.orientation_error_rad <= q.orientation_tolerance_rad
         && m.relative_speed_m_s <= q.stopped_velocity_m_s
         && m.relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
-        && m.contact_force_n >= q.min_support_force_n
+}
+
+pub(super) fn partner(request: &demo::SkillRequest) -> Option<(&[u8], &str)> {
+    match request.operation.as_ref()? {
+        demo::skill_request::Operation::CooperativePickup(p) => {
+            Some((&p.partner_robot_id, &p.partner_grasp_name))
+        }
+        demo::skill_request::Operation::CooperativePlace(p) => {
+            Some((&p.partner_robot_id, &p.partner_grasp_name))
+        }
+        demo::skill_request::Operation::LoadedTransport(p) if !p.partner_robot_id.is_empty() => {
+            Some((&p.partner_robot_id, &p.partner_grasp_name))
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn is_transport(request: &demo::SkillRequest) -> bool {
+    matches!(
+        request.operation,
+        Some(demo::skill_request::Operation::LoadedTransport(_))
+    )
+}
+
+pub(super) fn validate_construction(
+    binding: &demo::SimulationSkillBinding,
+) -> Result<(), MissionError> {
+    let invalid = MissionError::InvalidArgument;
+    let request = binding.request.as_ref().ok_or(invalid)?;
+    let (part, grasp, destination) = names(request).ok_or(invalid)?;
+    if binding.stage.is_none() || binding.lift.is_some() {
+        return Err(invalid);
+    }
+    let mut primary = binding.clone();
+    if is_transport(request) {
+        let demo::skill_request::Operation::LoadedTransport(carry) =
+            request.operation.as_ref().ok_or(invalid)?
+        else {
+            return Err(invalid);
+        };
+        let target = binding.target_pose.as_ref().ok_or(invalid)?;
+        if !valid_name(&carry.destination_zone)
+            || binding.max_speed_m_s > 0.12
+            || ![
+                target.x_m, target.y_m, target.z_m, target.qx, target.qy, target.qz, target.qw,
+            ]
+            .iter()
+            .all(|v| v.is_finite())
+            || target.qx != 0.0
+            || target.qy != 0.0
+            || (target.qz * target.qz + target.qw * target.qw - 1.0).abs() > 0.000_001
+            || (carry.partner_robot_id.is_empty() != carry.partner_grasp_name.is_empty())
+        {
+            return Err(invalid);
+        }
+        primary.target_pose = None;
+    }
+    if let Some((robot, peer_grasp)) = partner(request) {
+        let q = binding.cooperative.as_ref().ok_or(invalid)?;
+        super::wire::id(robot)?;
+        if binding.manipulation.is_some()
+            || robot == binding.robot_id
+            || q.partner_robot_id != robot
+            || !valid_name(&q.partner_manifest_version)
+            || q.partner_manifest_activation_generation == 0
+            || q.partner_manifest_sha256.len() != 32
+        {
+            return Err(invalid);
+        }
+        let a = q.primary.as_ref().ok_or(invalid)?;
+        let b = q.partner.as_ref().ok_or(invalid)?;
+        if !matches!(
+            (a.robot_name.as_str(), b.robot_name.as_str()),
+            ("A1", "L1") | ("L1", "A1")
+        ) || a.part_mass_kg <= 10.0
+            || a.part_mass_kg.to_bits() != b.part_mass_kg.to_bits()
+            || a.grasp_index == b.grasp_index
+            || a.grasp_name == b.grasp_name
+            || a.additional_mate_names != b.additional_mate_names
+            || a.sensor_profile_sha256 != b.sensor_profile_sha256
+            || a.stable_duration_ticks != b.stable_duration_ticks
+        {
+            return Err(invalid);
+        }
+        primary.manipulation = Some(a.clone());
+        validate_single(&primary, 20.0)?;
+        let mut peer = primary;
+        peer.manipulation = Some(b.clone());
+        peer.request = Some(demo::SkillRequest {
+            operation: Some(if destination.is_empty() {
+                demo::skill_request::Operation::Pickup(demo::Pickup {
+                    part_name: part.into(),
+                    grasp_name: peer_grasp.into(),
+                })
+            } else {
+                demo::skill_request::Operation::Place(demo::Place {
+                    part_name: part.into(),
+                    grasp_name: peer_grasp.into(),
+                    destination_name: destination.into(),
+                })
+            }),
+        });
+        validate_single(&peer, 20.0)?;
+    } else {
+        if binding.cooperative.is_some() {
+            return Err(invalid);
+        }
+        validate_single(&primary, 10.0)?;
+    }
+    if grasp.is_empty() {
+        return Err(invalid);
+    }
+    Ok(())
 }

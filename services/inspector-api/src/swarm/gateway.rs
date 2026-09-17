@@ -385,7 +385,7 @@ mod deadline_tests {
     // commissioning operation may exceed ordinary request I/O time.
     #[tokio::test]
     async fn initialization_deadline_does_not_extend_execution_io() {
-        async fn delayed_client() -> (GatewayClient, tokio::task::JoinHandle<()>) {
+        fn delayed_client() -> (GatewayClient, tokio::task::JoinHandle<()>) {
             let (stream, mut peer) = UnixStream::pair().unwrap();
             let key = hmac::Key::new(hmac::HMAC_SHA256, &[71; 32]);
             let server = tokio::spawn(async move {
@@ -430,8 +430,8 @@ mod deadline_tests {
                 server,
             )
         }
-        let (mut initialization, initialization_server) = delayed_client().await;
-        let (mut execution, execution_server) = delayed_client().await;
+        let (mut initialization, initialization_server) = delayed_client();
+        let (mut execution, execution_server) = delayed_client();
         let (startup, ordinary) = tokio::join!(
             initialization.request(Payload::Initialize(demo::GatewayInitialize::default())),
             execution.request(Payload::Observe(demo::GatewayObserve::default())),

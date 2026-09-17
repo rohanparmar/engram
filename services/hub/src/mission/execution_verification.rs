@@ -122,6 +122,18 @@ impl MissionStore<'_> {
         }
         let binding = super::execution_construction::command_binding(&profile, command)?;
         let active = execution::check_manifest(&tx, &self.configuration, binding).await?;
+        let partner_manifest = if binding.cooperative.is_some() {
+            Some(
+                execution::check_manifest(
+                    &tx,
+                    &self.configuration,
+                    &super::execution_cooperative::partner_binding(binding)?,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
         let observations = load_observations(
             &tx,
             &state,
@@ -134,7 +146,15 @@ impl MissionStore<'_> {
         )
         .await?;
         for entry in &observations {
-            super::execution_observations::check_sensor(active.manifest.as_proto(), &entry.sample)?;
+            let manifest = if entry.sample.robot_id == binding.robot_id {
+                &active
+            } else {
+                partner_manifest.as_ref().ok_or(MissionError::ScopeDenied)?
+            };
+            super::execution_observations::check_sensor(
+                manifest.manifest.as_proto(),
+                &entry.sample,
+            )?;
         }
         let reports = execution_postgres::reports(
             &tx,
@@ -186,7 +206,7 @@ impl MissionStore<'_> {
             .verification
             .as_ref()
             .ok_or(MissionError::InvalidStoredState)?;
-        let public_pass = stopped_interval(
+        let public_pass = effect_interval(
             &observations,
             binding,
             rule,
@@ -445,11 +465,6 @@ async fn load_observations(
         .input
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?;
-    let sensor = profile
-        .workers
-        .iter()
-        .find(|worker| worker.robot_id == command.robot_id)
-        .ok_or(MissionError::InvalidStoredState)?;
     let mut result = Vec::with_capacity(ids.len());
     for id in ids {
         let row=tx.query_opt("SELECT o.event_id,o.evidence_segment_id,e.evidence_id,a.protobuf,o.tick::text FROM engram.swarm_observations o JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) JOIN engram.evidence_segments e USING(tenant_id,site_id,evidence_segment_id) WHERE o.tenant_id=$1 AND o.site_id=$2 AND o.purpose=$3 AND o.mission_id=$4 AND o.observation_id=$5",&[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id,id]).await.map_err(database)?.ok_or(MissionError::AdmissionDenied)?;
@@ -458,10 +473,20 @@ async fn load_observations(
             .decode(&bytes)
             .map_err(|_| MissionError::InvalidStoredState)?;
         let event = validated.event();
+        let sensor = profile
+            .workers
+            .iter()
+            .find(|worker| worker.robot_id == event.robot_id)
+            .ok_or(MissionError::ScopeDenied)?;
+        let participant = event.robot_id == command.robot_id
+            || command
+                .participants
+                .iter()
+                .any(|p| p.robot_id == event.robot_id);
         if event.tenant_id != s.tenant_id.as_bytes()
             || event.site_id != s.site_id.as_bytes()
             || event.source_actor_id != sensor.sensor_actor_id
-            || event.robot_id != command.robot_id
+            || !participant
             || event.robot_boot_id != profile.gateway_boot_id
             || event.event_type != execution_wire::OBSERVATION_EVENT_TYPE
             || event.event_id != row.get::<_, Uuid>(0).as_bytes()
@@ -484,7 +509,7 @@ async fn load_observations(
         if sample.scope != command.scope
             || sample.observation_id != id.as_bytes()
             || sample.execution_id != command.execution_id
-            || sample.robot_id != command.robot_id
+            || sample.robot_id != event.robot_id
             || !super::execution_lift::source_matches(profile, &sample)
             || time.run_id != s.run_id.as_bytes()
             || time.epoch != profile.run_epoch
@@ -522,6 +547,208 @@ fn reference(entry: &AdmittedObservation) -> proto::EvidenceReference {
         ..Default::default()
     }
 }
+fn effect_interval(
+    observations: &[AdmittedObservation],
+    binding: &demo::SimulationSkillBinding,
+    rule: &demo::SimulationVerificationProfile,
+    now: u64,
+    started: u64,
+    terminal: u64,
+) -> bool {
+    let Some(request) = &binding.request else {
+        return false;
+    };
+    if binding.cooperative.is_none() && !super::execution_manipulation::is_transport(request) {
+        return stopped_interval(observations, binding, rule, now, started, terminal);
+    }
+    construction_interval(observations, binding, rule, now, started, terminal)
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "correlated arm and odometry streams share one bounded physical interval"
+)]
+fn construction_interval(
+    observations: &[AdmittedObservation],
+    binding: &demo::SimulationSkillBinding,
+    rule: &demo::SimulationVerificationProfile,
+    now: u64,
+    started: u64,
+    terminal: u64,
+) -> bool {
+    let Some(request) = &binding.request else {
+        return false;
+    };
+    let mut roles = Vec::new();
+    if let Some(pair) = &binding.cooperative {
+        let (Some(primary), Some(peer)) = (&pair.primary, &pair.partner) else {
+            return false;
+        };
+        roles.push((binding.robot_id.as_slice(), primary));
+        roles.push((pair.partner_robot_id.as_slice(), peer));
+    } else {
+        let Some(q) = &binding.manipulation else {
+            return false;
+        };
+        roles.push((binding.robot_id.as_slice(), q));
+    }
+    let carrying = super::execution_manipulation::is_transport(request);
+    let streams = roles
+        .iter()
+        .flat_map(|(robot, q)| {
+            let mut values = vec![(robot.to_vec(), q.sensor_name.clone())];
+            if carrying {
+                values.push((robot.to_vec(), format!("{}.odometry", q.robot_name)));
+            }
+            values
+        })
+        .collect::<Vec<_>>();
+    let mut timeline = std::collections::BTreeMap::<u64, Vec<&demo::RobotObservation>>::new();
+    let mut latest = std::collections::BTreeMap::new();
+    for entry in observations {
+        let sample = &entry.sample;
+        let key = (sample.robot_id.clone(), sample.sensor_name.clone());
+        let Some(time) = &sample.sample_time else {
+            return false;
+        };
+        if !streams.contains(&key) || time.tick > now {
+            return false;
+        }
+        latest
+            .entry(key)
+            .and_modify(|tick: &mut u64| *tick = (*tick).max(time.tick))
+            .or_insert(time.tick);
+        timeline.entry(time.tick).or_default().push(sample);
+    }
+    if latest.len() != streams.len() {
+        return false;
+    }
+    let Some(end) = latest.values().min().copied() else {
+        return false;
+    };
+    if now - end > rule.max_observation_age_ticks || end < terminal {
+        return false;
+    }
+    let mut current =
+        std::collections::BTreeMap::<(Vec<u8>, String), &demo::RobotObservation>::new();
+    let mut beginning = None;
+    for (tick, batch) in timeline.range(..=end) {
+        if current.values().any(|sample| {
+            sample
+                .sample_time
+                .as_ref()
+                .and_then(|time| time.tick.checked_add(sample.valid_for_ticks))
+                .is_none_or(|until| until < *tick)
+        }) {
+            beginning = None;
+        }
+        let mut changed = BTreeSet::new();
+        for sample in batch {
+            let key = (sample.robot_id.clone(), sample.sensor_name.clone());
+            if !changed.insert(key.clone()) {
+                return false;
+            }
+            current.insert(key, sample);
+        }
+        let fresh = current.len() == streams.len()
+            && current.values().all(|sample| {
+                sample.available
+                    && sample
+                        .sample_time
+                        .as_ref()
+                        .and_then(|time| time.tick.checked_add(sample.valid_for_ticks))
+                        .is_some_and(|until| until >= *tick)
+            });
+        let arms_pass = roles.iter().all(|(robot, q)| {
+            current
+                .get(&(robot.to_vec(), q.sensor_name.clone()))
+                .is_some_and(|sample| super::execution_manipulation::passes(binding, sample))
+        });
+        let mut forces = 0.0;
+        let mut part_poses = Vec::new();
+        for (robot, q) in &roles {
+            if let Some(sample) = current.get(&(robot.to_vec(), q.sensor_name.clone())) {
+                if let Some(demo::robot_observation::Reading::Manipulation(m)) = &sample.reading {
+                    forces += m.grasp_connector_force_n;
+                    if let Some(pose) = &m.part_pose {
+                        part_poses.push(pose);
+                    }
+                }
+            }
+        }
+        let same_part = part_poses.len() == roles.len()
+            && part_poses.windows(2).all(|p| {
+                (p[0].x_m - p[1].x_m)
+                    .hypot(p[0].y_m - p[1].y_m)
+                    .hypot(p[0].z_m - p[1].z_m)
+                    <= roles[0].1.position_tolerance_m
+                    && 2.0
+                        * (p[0].qx * p[1].qx
+                            + p[0].qy * p[1].qy
+                            + p[0].qz * p[1].qz
+                            + p[0].qw * p[1].qw)
+                            .abs()
+                            .clamp(0.0, 1.0)
+                            .acos()
+                        <= roles[0].1.orientation_tolerance_rad
+            });
+        let load = !roles[0].1.destination_name.is_empty()
+            || forces >= roles[0].1.part_mass_kg * 9.81 * 0.5;
+        let arrived = !carrying || formation_at_target(&roles, &current, binding, rule);
+        if !fresh || !arms_pass || !same_part || !load || !arrived || *tick < started {
+            beginning = None;
+        } else if beginning.is_none() {
+            beginning = Some(*tick);
+        }
+    }
+    let required = roles
+        .iter()
+        .map(|(_, q)| q.stable_duration_ticks)
+        .max()
+        .unwrap_or(0)
+        .max(rule.stopped_duration_ticks);
+    beginning.is_some_and(|start| end - start >= required)
+}
+
+fn formation_at_target(
+    roles: &[(&[u8], &demo::SimulationManipulationQualification)],
+    current: &std::collections::BTreeMap<(Vec<u8>, String), &demo::RobotObservation>,
+    binding: &demo::SimulationSkillBinding,
+    rule: &demo::SimulationVerificationProfile,
+) -> bool {
+    let Some(target) = &binding.target_pose else {
+        return false;
+    };
+    let mut x = 0.0;
+    let mut y = 0.0;
+    let mut uncertainty: f64 = 0.0;
+    for (robot, q) in roles {
+        let Some(sample) = current.get(&(robot.to_vec(), format!("{}.odometry", q.robot_name)))
+        else {
+            return false;
+        };
+        let Some(demo::robot_observation::Reading::Odometry(odometry)) = &sample.reading else {
+            return false;
+        };
+        let Some(pose) = &odometry.pose else {
+            return false;
+        };
+        if odometry.speed_m_s > rule.stopped_speed_m_s
+            || odometry.yaw_rate_rad_s.abs() > rule.stopped_yaw_rate_rad_s
+            || odometry.position_uncertainty_m > rule.max_position_uncertainty_m
+            || angular_distance(pose, target) > rule.heading_tolerance_rad
+        {
+            return false;
+        }
+        x += pose.x_m;
+        y += pose.y_m;
+        uncertainty = uncertainty.max(odometry.position_uncertainty_m);
+    }
+    let count = if roles.len() == 2 { 2.0 } else { 1.0 };
+    (x / count - target.x_m).hypot(y / count - target.y_m) + uncertainty
+        <= rule.position_tolerance_m
+}
+
 fn stopped_interval(
     observations: &[AdmittedObservation],
     binding: &demo::SimulationSkillBinding,
@@ -605,6 +832,12 @@ fn stopped_interval(
             >= binding
                 .manipulation
                 .as_ref()
+                .or_else(|| {
+                    binding
+                        .cooperative
+                        .as_ref()
+                        .and_then(|p| p.primary.as_ref())
+                })
                 .map_or(rule.stopped_duration_ticks, |q| {
                     q.stable_duration_ticks.max(rule.stopped_duration_ticks)
                 })
@@ -723,3 +956,7 @@ async fn insert_outcome(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "execution_verification_tests.rs"]
+mod tests;

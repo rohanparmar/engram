@@ -253,3 +253,90 @@ fn multiple_mates_require_explicit_staged_placement_and_unique_exact_names() {
         assert!(engram_hub::mission::validate_simulation_execution_profile(&invalid).is_err());
     }
 }
+
+fn cooperative_profile() -> demo::SimulationExecutionProfile {
+    let mut profile = staged_profile();
+    let partner = Uuid::now_v7().as_bytes().to_vec();
+    profile.workers.push(demo::SimulationWorkerBinding {
+        robot_id: partner.clone(),
+        actor_id: Uuid::now_v7().as_bytes().to_vec(),
+        sensor_actor_id: Uuid::now_v7().as_bytes().to_vec(),
+    });
+    for (index, binding) in profile.skills.iter_mut().enumerate() {
+        let mut primary = binding.manipulation.take().unwrap();
+        primary.part_name = "panel-01.panel".into();
+        primary.grasp_name = "panel-01.panel.grasp.0".into();
+        primary.part_mass_kg = 16.;
+        primary.destination_name = if index == 0 {
+            String::new()
+        } else {
+            "panel-01.base-to-panel".into()
+        };
+        let mut peer = primary.clone();
+        peer.robot_name = "L1".into();
+        peer.sensor_name = "L1.arm.manipulation".into();
+        peer.grasp_index = 1;
+        peer.grasp_name = "panel-01.panel.grasp.1".into();
+        binding.cooperative = Some(demo::SimulationCooperativeQualification {
+            partner_robot_id: partner.clone(),
+            primary: Some(primary.clone()),
+            partner: Some(peer.clone()),
+            partner_manifest_version: "1".into(),
+            partner_manifest_activation_generation: 1,
+            partner_manifest_sha256: vec![9; 32],
+        });
+        let operation = if index == 0 {
+            demo::skill_request::Operation::CooperativePickup(demo::CooperativePickup {
+                part_name: primary.part_name,
+                grasp_name: primary.grasp_name,
+                partner_robot_id: partner.clone(),
+                partner_grasp_name: peer.grasp_name,
+            })
+        } else {
+            demo::skill_request::Operation::CooperativePlace(demo::CooperativePlace {
+                part_name: primary.part_name,
+                grasp_name: primary.grasp_name,
+                partner_robot_id: partner.clone(),
+                partner_grasp_name: peer.grasp_name,
+                destination_name: primary.destination_name,
+            })
+        };
+        binding.request = Some(demo::SkillRequest {
+            operation: Some(operation),
+        });
+        let name = if index == 0 {
+            "cooperative_pickup"
+        } else {
+            "cooperative_place"
+        };
+        binding.procedure.as_mut().unwrap().skill_slots[0].slot_name = name.into();
+        binding.procedure.as_mut().unwrap().skill_slots[0].compatible_skill_names =
+            vec![name.into()];
+        binding.stage.as_mut().unwrap().expected_predicate = if index == 0 {
+            "simulation.part-cooperatively-held-stopped"
+        } else {
+            "simulation.part-cooperatively-supported-released"
+        }
+        .into();
+    }
+    seal(&mut profile);
+    profile
+}
+
+#[test]
+fn cooperative_qualification_requires_two_distinct_original_grasps_and_full_mass() {
+    let profile = cooperative_profile();
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&profile).is_ok());
+    for mutation in 0..4 {
+        let mut invalid = profile.clone();
+        let q = invalid.skills[0].cooperative.as_mut().unwrap();
+        match mutation {
+            0 => q.partner_robot_id.clone_from(&profile.skills[0].robot_id),
+            1 => q.partner.as_mut().unwrap().grasp_index = 0,
+            2 => q.partner.as_mut().unwrap().part_mass_kg = 8.,
+            _ => q.partner.as_mut().unwrap().robot_name = "S1".into(),
+        }
+        seal(&mut invalid);
+        assert!(engram_hub::mission::validate_simulation_execution_profile(&invalid).is_err());
+    }
+}

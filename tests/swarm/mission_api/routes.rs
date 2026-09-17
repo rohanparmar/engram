@@ -385,13 +385,13 @@ async fn assert_wrong_run_post_refused(role: ProcessRole) {
 #[tokio::test]
 #[ignore = "requires explicit owned PostgreSQL mission API harness"]
 async fn wrong_run_assignment_cannot_admit_a_receipt_or_change_mission_state() {
-    assert_wrong_run_post_refused(ProcessRole::Supervisor).await;
+    Box::pin(assert_wrong_run_post_refused(ProcessRole::Supervisor)).await;
 }
 
 #[tokio::test]
 #[ignore = "requires explicit owned PostgreSQL mission API harness"]
 async fn wrong_run_skill_cannot_sample_clock_or_admit_execution() {
-    assert_wrong_run_post_refused(ProcessRole::Worker).await;
+    Box::pin(assert_wrong_run_post_refused(ProcessRole::Worker)).await;
 }
 
 #[tokio::test]

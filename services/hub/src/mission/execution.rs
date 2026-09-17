@@ -107,6 +107,14 @@ impl MissionStore<'_> {
         }
         let binding = super::execution_construction::binding(&profile, skill)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        if binding.cooperative.is_some() {
+            check_manifest(
+                &tx,
+                &self.configuration,
+                &super::execution_cooperative::partner_binding(binding)?,
+            )
+            .await?;
+        }
         let bundle = execution_policy_owner::current(
             &tx,
             &state,
@@ -183,7 +191,21 @@ impl MissionStore<'_> {
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
         let prepared = execution_decision::prepare(
-            &state, actor, &profile, binding, intent, gateway, hash, &evaluated,
+            &state,
+            actor,
+            &profile,
+            binding,
+            intent,
+            gateway,
+            hash,
+            &evaluated,
+            super::execution_construction::participants(
+                &state,
+                &profile,
+                binding,
+                &executions.consents,
+                bundle.policy_epoch,
+            )?,
         )?;
         if prepared.executable {
             if let Some(stages) = &mut executions.stages {
@@ -335,6 +357,14 @@ impl MissionStore<'_> {
         check_actors(&tx, &state, profile).await?;
         for binding in &profile.skills {
             check_manifest(&tx, &self.configuration, binding).await?;
+            if binding.cooperative.is_some() {
+                check_manifest(
+                    &tx,
+                    &self.configuration,
+                    &super::execution_cooperative::partner_binding(binding)?,
+                )
+                .await?;
+            }
         }
         if let Some(retained) = retained {
             return Ok(retained);
@@ -428,19 +458,8 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if let Some(q) = &binding.manipulation {
-            let mut required = vec![
-                format!("asset.{}", q.part_name),
-                format!("mechanism.{}.arm", q.robot_name),
-            ];
-            if !q.destination_name.is_empty() {
-                required.push(format!("mate.{}", q.destination_name));
-                required.extend(
-                    q.additional_mate_names
-                        .iter()
-                        .map(|name| format!("mate.{name}")),
-                );
-            }
+        if binding.cooperative.is_some() || binding.manipulation.is_some() {
+            let required = manipulation_resources(binding, zone)?;
             if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
                 return Err(MissionError::ScopeDenied);
             }
@@ -461,6 +480,47 @@ fn validate_scope(
         }
     }
     Ok(())
+}
+
+fn manipulation_resources(
+    binding: &demo::SimulationSkillBinding,
+    zone: &str,
+) -> Result<Vec<String>, MissionError> {
+    let q = binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|pair| pair.primary.as_ref())
+        })
+        .ok_or(MissionError::InvalidArgument)?;
+    let mut required = vec![
+        format!("asset.{}", q.part_name),
+        format!("mechanism.{}.arm", q.robot_name),
+    ];
+    if let Some(pair) = &binding.cooperative {
+        let peer = pair.partner.as_ref().ok_or(MissionError::InvalidArgument)?;
+        required.push(format!("mechanism.{}.arm", peer.robot_name));
+    }
+    if !q.destination_name.is_empty() {
+        required.push(format!("mate.{}", q.destination_name));
+        required.extend(
+            q.additional_mate_names
+                .iter()
+                .map(|name| format!("mate.{name}")),
+        );
+    }
+    if super::execution_manipulation::is_transport(
+        binding
+            .request
+            .as_ref()
+            .ok_or(MissionError::InvalidArgument)?,
+    ) {
+        required.push(format!("zone.{zone}"));
+    }
+    Ok(required)
 }
 
 pub(super) async fn check_manifest(
@@ -527,18 +587,28 @@ pub(super) async fn check_manifest(
     {
         return Err(MissionError::ScopeDenied);
     }
-    if binding.manipulation.as_ref().is_some_and(|q| {
-        !active
-            .manifest
-            .as_proto()
-            .sensor_capabilities
-            .iter()
-            .any(|s| {
-                s.capability_id == q.sensor_name
-                    && s.modality == "manipulation"
-                    && s.status == engram_core::proto::CapabilityStatus::Available as i32
-            })
-    }) {
+    if binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        })
+        .is_some_and(|q| {
+            !active
+                .manifest
+                .as_proto()
+                .sensor_capabilities
+                .iter()
+                .any(|s| {
+                    s.capability_id == q.sensor_name
+                        && s.modality == "manipulation"
+                        && s.status == engram_core::proto::CapabilityStatus::Available as i32
+                })
+        })
+    {
         return Err(MissionError::ScopeDenied);
     }
     if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
@@ -749,6 +819,14 @@ impl MissionStore<'_> {
         let robot = wire::id(&command.robot_id)?;
         let binding = super::execution_construction::command_binding(&profile, command)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        if binding.cooperative.is_some() {
+            check_manifest(
+                &tx,
+                &self.configuration,
+                &super::execution_cooperative::partner_binding(binding)?,
+            )
+            .await?;
+        }
         let bundle = execution_policy_owner::current(
             &tx,
             &state,

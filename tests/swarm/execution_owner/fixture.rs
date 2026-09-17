@@ -66,7 +66,7 @@ impl Fixture {
         let construction_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v5";
         let mixed_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v4";
-        let schema: serde_json::Value = serde_json::from_str(if construction_profile {
+        let mut schema: serde_json::Value = serde_json::from_str(if construction_profile {
             include_str!(
                 "../../../services/hub/src/mission/execution_policy_construction_schema.json"
             )
@@ -82,6 +82,7 @@ impl Fixture {
             include_str!("../../../services/hub/src/mission/execution_policy_schema.json")
         })
         .unwrap();
+        schema.sort_all_objects();
         let s = &self.definition.scope;
         let clauses = profile.skills.iter().map(|binding| {
             let (skill, zone) = match binding.request.as_ref().unwrap().operation.as_ref().unwrap() {
@@ -93,6 +94,7 @@ impl Fixture {
                 demo::skill_request::Operation::CooperativePickup(p) => ("cooperative_pickup", &p.part_name),
                 demo::skill_request::Operation::CooperativePlace(p) => ("cooperative_place", &p.destination_name),
                 demo::skill_request::Operation::LoadedTransport(p) => ("loaded_transport", &p.destination_zone),
+                demo::skill_request::Operation::BatteryExchange(p) => ("battery_exchange", &p.replacement_pack_name),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
@@ -364,7 +366,8 @@ impl Fixture {
             | demo::skill_request::Operation::Place(_)
             | demo::skill_request::Operation::CooperativePickup(_)
             | demo::skill_request::Operation::CooperativePlace(_)
-            | demo::skill_request::Operation::LoadedTransport(_) => {
+            | demo::skill_request::Operation::LoadedTransport(_)
+            | demo::skill_request::Operation::BatteryExchange(_) => {
                 panic!("use dedicated manipulation owner fixture")
             }
         };
@@ -460,6 +463,7 @@ impl Fixture {
         let mut binding = demo::SimulationSkillBinding {
             stage: None,
             cooperative: None,
+            service: None,
             manipulation: None,
             lift: None,
             task_name: "park-first".into(),
