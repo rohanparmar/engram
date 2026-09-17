@@ -12,7 +12,8 @@ native world cannot be replaced by a fresh world under the old mission.
 ## Private configuration
 
 Use an owned mode-0600 JSON file with these fields. All paths must be absolute
-and resolve without symlinks. The workspace must be fresh, or an exact retry of
+and resolve without symlinks. Keep the workspace path short: the native Unix
+socket path (workspace plus `/run/native/gateway.sock`) must fit 103 bytes. The workspace must be fresh, or an exact retry of
 the same setup input. Parent directories must already be trusted local storage.
 
 ```json

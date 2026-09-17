@@ -106,6 +106,8 @@ def configuration(path):
         value = Path(config[key])
         if not value.is_absolute() or value.resolve() != value:
             raise LaunchError("ABSOLUTE_SETUP_PATH_REQUIRED")
+    if len(os.fsencode(Path(config["workspace"]) / "run/native/gateway.sock")) > 103:
+        raise LaunchError("NATIVE_SOCKET_PATH_TOO_LONG")
     if config["mode"] == "LIVE" and not optional <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     return config
@@ -459,6 +461,13 @@ async def execute(operation, config_path):
         return {"status": "LAUNCH_STOPPED", "mission_completion": "UNVERIFIED"}
     if operation != "setup":
         raise LaunchError("UNKNOWN_SETUP_OPERATION")
+    image = await command(
+        workspace,
+        "image-preflight",
+        ["docker", "image", "inspect", config["database_image"], "--format", "{{.Id}}"],
+    )
+    if image.decode().strip() != config["database_image"]:
+        raise LaunchError("PINNED_DATABASE_IMAGE_MISMATCH")
     settings = create_settings(workspace)
     receipt = await database(workspace, config, settings)
     await migrate(workspace, receipt, "up")
@@ -533,6 +542,7 @@ def main():
                 {
                     "status": str(error) if isinstance(error, LaunchError) else "SETUP_REFUSED",
                     "diagnostic": "Inspect owned private setup receipts.",
+                    "failure_type": type(error).__name__,
                 }
             ),
             file=sys.stderr,

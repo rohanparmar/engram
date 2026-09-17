@@ -41,7 +41,7 @@ class PersistentSetupTest(unittest.IsolatedAsyncioTestCase):
         for path, digest in before.items():
             if not path.startswith(".cache/"):
                 (evidence / (digest + ".source")).write_bytes((ROOT / path).read_bytes())
-        with tempfile.TemporaryDirectory(prefix="engram-swarm-setup-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="sw-setup-", dir="/tmp") as temporary:
             directory = Path(temporary).resolve()
             config = directory / "config.json"
             config.write_text(
@@ -131,16 +131,22 @@ class PersistentSetupTest(unittest.IsolatedAsyncioTestCase):
                 config.write_bytes(original)
             finally:
                 workspace = directory / "workspace"
-                for pattern in (
-                    "db-up-*.stdout",
-                    "db-up-*.stderr",
-                    "db-health-*.stdout",
-                    "db-health-*.stderr",
-                    "provision-*.stdout",
-                    "provision-*.stderr",
-                ):
+                settings_path = workspace / "database-settings.private.json"
+                private_values = []
+                if settings_path.exists():
+                    settings = json.loads(settings_path.read_text())
+                    private_values = [
+                        settings[key].encode()
+                        for key in ("admin_password", "app_password", "consent_password")
+                    ]
+                for pattern in ("*.stdout", "*.stderr"):
                     for log in workspace.glob(pattern):
-                        (evidence / log.name).write_bytes(log.read_bytes())
+                        raw = log.read_bytes()
+                        self.assertFalse(
+                            any(value in raw for value in private_values),
+                            "private credential in child output",
+                        )
+                        (evidence / log.name).write_bytes(raw)
                 after = source_snapshot()
                 (evidence / "sources-after.json").write_text(json.dumps(after, indent=2) + "\n")
                 receipt = directory / "workspace/database-owner.json"
@@ -166,4 +172,22 @@ class PersistentSetupTest(unittest.IsolatedAsyncioTestCase):
                     subprocess.run(
                         ["docker", "volume", "rm", owner["volume"]], capture_output=True, check=True
                     )
+                elif settings_path.exists():
+                    volume = settings["volume"]
+                    listing = subprocess.run(
+                        [
+                            "docker",
+                            "volume",
+                            "ls",
+                            "--quiet",
+                            "--filter",
+                            "label=org.engram.swarm-runtime=" + settings["owner"],
+                        ],
+                        capture_output=True,
+                        check=True,
+                    )
+                    if volume in listing.stdout.decode().splitlines():
+                        subprocess.run(
+                            ["docker", "volume", "rm", volume], capture_output=True, check=True
+                        )
                 self.assertEqual(before, after, "setup implementation changed during run")
