@@ -128,3 +128,12 @@ smell. It verified the unchanged generation helper, shared bounded reader,
 retained source identity entries, all 48 generation receipt entries and all 13
 storage entries including pre-format originals. It kept full-root and runtime
 acceptance pending and did not repeat tests.
+
+At clean `49314dc0`, the additional test of both components together passed in
+2.665 seconds: a valid full-v6 compressed terminal cut permits generation 1→2;
+renaming that exact owned cut after BEGIN of 2→3 refuses ACTIVATE with
+CHECKPOINT_UNAVAILABLE and dispatch_fault. Existing UNKNOWN/fresh-authority
+refusal assertions remain. Runtime code is unchanged from `4157483d`. Both
+independent review axes cleared the 29-line test delta. The first command used
+a nonexistent test class and failed discovery; its log is retained separately
+from the passing exact selection. Final formatting passed in 7.023 seconds.
