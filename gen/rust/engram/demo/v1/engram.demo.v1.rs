@@ -954,6 +954,252 @@ pub struct GatewayPresentationFrame {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GatewayAck {
 }
+/// Additive public, scoped read projections. These messages convey recorded
+/// state, never grant authority or establish physical success independently.
+/// Identity, role, generation and scope come from authenticated server sessions.
+/// No model input can select another principal or request a private profile.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionContextRequest {
+    #[prost(bytes="vec", tag="1")]
+    pub mission_id: ::prost::alloc::vec::Vec<u8>,
+    /// Exclusive task-name key in deterministic ascending order; empty starts.
+    #[prost(string, tag="2")]
+    pub after_task_name: ::prost::alloc::string::String,
+    /// Zero starts a fresh view. A changed nonzero mission cursor fails stale.
+    /// Delivery disposition alone does not allocate a canonical Event cursor.
+    #[prost(uint64, tag="3")]
+    pub expected_mission_sequence: u64,
+    /// zero=16; otherwise 1..32
+    #[prost(uint32, tag="4")]
+    pub max_tasks: u32,
+    /// zero=32768; otherwise 4096..65536
+    #[prost(uint32, tag="5")]
+    pub max_response_bytes: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionContext {
+    /// engram.swarm-demo/context.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub mission_sequence: u64,
+    #[prost(uint64, tag="8")]
+    pub coordinator_generation: u64,
+    /// Supervisor: bounded mission tasks. Worker: currently assigned tasks only,
+    /// and only its current registered actor/robot binding and generation.
+    #[prost(message, repeated, tag="9")]
+    pub tasks: ::prost::alloc::vec::Vec<MissionTaskContext>,
+    /// Last returned task name for the next request; empty when no further page.
+    #[prost(string, tag="10")]
+    pub next_task_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="11")]
+    pub has_more: bool,
+    /// exactly SIMULATED
+    #[prost(string, tag="12")]
+    pub evidence_class: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionTaskContext {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(enumeration="TaskState", tag="2")]
+    pub state: i32,
+    #[prost(uint64, tag="3")]
+    pub task_revision: u64,
+    /// absent after responsibility is released
+    #[prost(bytes="vec", tag="4")]
+    pub assigned_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="5")]
+    pub skills: ::prost::alloc::vec::Vec<MissionTaskSkill>,
+    #[prost(message, repeated, tag="6")]
+    pub resources: ::prost::alloc::vec::Vec<MissionTaskResource>,
+    /// Latest request with a nonempty original execution ID. A later denied
+    /// attempt cannot hide a running or uncertain original execution.
+    #[prost(message, optional, tag="7")]
+    pub latest_execution: ::core::option::Option<MissionExecutionSummary>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionTaskSkill {
+    #[prost(bytes="vec", tag="1")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub robot_revision: u64,
+    /// Only the frozen public named navigate/park request; no target pose,
+    /// Procedure bytes, policy, driver identity, grant, lease or fence.
+    #[prost(message, optional, tag="3")]
+    pub request: ::core::option::Option<SkillRequest>,
+    /// Reservation availability only, not health/capability/actuator eligibility.
+    #[prost(bool, tag="4")]
+    pub robot_available: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionTaskResource {
+    #[prost(string, tag="1")]
+    pub resource_name: ::prost::alloc::string::String,
+    /// Reservation availability only; neither field asserts physical custody.
+    #[prost(bool, tag="2")]
+    pub available: bool,
+    #[prost(bool, tag="3")]
+    pub held_by_task: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionDecisionContext {
+    #[prost(bytes="vec", tag="1")]
+    pub proposal_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub decision_id: ::prost::alloc::vec::Vec<u8>,
+    /// absent for a retained denial
+    #[prost(bytes="vec", tag="3")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="super::super::v1::Decision", tag="4")]
+    pub final_decision: i32,
+    /// Existing bounded coarse Decision codes; no Cedar request, policy text,
+    /// reason-policy IDs, authenticated actor, grant or private diagnostics.
+    #[prost(string, repeated, tag="5")]
+    pub reason_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionReportContext {
+    #[prost(uint64, tag="1")]
+    pub report_cursor: u64,
+    #[prost(enumeration="AdapterPhase", tag="2")]
+    pub phase: i32,
+    #[prost(message, optional, tag="3")]
+    pub sample_time: ::core::option::Option<SimulationTime>,
+    /// Original uncalibrated report-production UTC observation, never inferred
+    /// actuation UTC. No private native cut or gateway authority is exposed.
+    #[prost(message, optional, tag="4")]
+    pub produced_at: ::core::option::Option<::prost_types::Timestamp>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionOutcomeContext {
+    #[prost(bytes="vec", tag="1")]
+    pub outcome_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub verification_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="super::super::v1::ActionOutcomeStatus", tag="3")]
+    pub status: i32,
+    #[prost(enumeration="EffectVerdict", tag="4")]
+    pub verdict: i32,
+    #[prost(string, repeated, tag="5")]
+    pub failure_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Canonical first-STARTED/terminal report-observation bounds, not calibrated
+    /// actuation times. UNKNOWN never becomes success through this projection.
+    #[prost(message, optional, tag="6")]
+    pub started_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, optional, tag="7")]
+    pub ended_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// public admitted observation identities
+    #[prost(bytes="vec", repeated, tag="8")]
+    pub observation_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// revision recorded by this verification
+    #[prost(uint64, tag="9")]
+    pub task_revision: u64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionExecutionSummary {
+    #[prost(message, optional, tag="1")]
+    pub decision: ::core::option::Option<MissionDecisionContext>,
+    /// Current disposition in this read transaction. History cursors cover only
+    /// admitted Events; this field must be reread even if the cursor is unchanged.
+    #[prost(enumeration="CommandDeliveryState", tag="2")]
+    pub command_delivery: i32,
+    #[prost(message, optional, tag="3")]
+    pub latest_report: ::core::option::Option<MissionReportContext>,
+    #[prost(message, optional, tag="4")]
+    pub latest_outcome: ::core::option::Option<MissionOutcomeContext>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionExecutionEntry {
+    #[prost(uint64, tag="1")]
+    pub mission_sequence: u64,
+    /// canonical owner Event in the mission history
+    #[prost(bytes="vec", tag="2")]
+    pub event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(oneof="mission_execution_entry::Operation", tags="3, 4, 5")]
+    pub operation: ::core::option::Option<mission_execution_entry::Operation>,
+}
+/// Nested message and enum types in `MissionExecutionEntry`.
+pub mod mission_execution_entry {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag="3")]
+        Decision(super::MissionDecisionContext),
+        #[prost(message, tag="4")]
+        Report(super::MissionReportContext),
+        #[prost(message, tag="5")]
+        Outcome(super::MissionOutcomeContext),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionResultRequest {
+    #[prost(bytes="vec", tag="1")]
+    pub mission_id: ::prost::alloc::vec::Vec<u8>,
+    /// Exclusive admitted mission history cursor, bounded by the current head.
+    #[prost(uint64, tag="4")]
+    pub after_mission_sequence: u64,
+    /// zero=16; otherwise 1..64
+    #[prost(uint32, tag="5")]
+    pub max_items: u32,
+    /// zero=32768; otherwise 4096..65536
+    #[prost(uint32, tag="6")]
+    pub max_response_bytes: u32,
+    #[prost(oneof="mission_result_request::Selector", tags="2, 3")]
+    pub selector: ::core::option::Option<mission_result_request::Selector>,
+}
+/// Nested message and enum types in `MissionResultRequest`.
+pub mod mission_result_request {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Selector {
+        /// Looked up under the original authenticated requester, never another
+        /// actor. This is recovery by original key, not a new execution request.
+        #[prost(string, tag="2")]
+        IdempotencyKey(::prost::alloc::string::String),
+        #[prost(bytes, tag="3")]
+        ExecutionId(::prost::alloc::vec::Vec<u8>),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionResult {
+    /// engram.swarm-demo/result.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="3")]
+    pub mission_sequence: u64,
+    /// Exact retained receipt; present only for authorized original-key lookup.
+    #[prost(message, optional, tag="4")]
+    pub original_receipt: ::core::option::Option<IntentReceipt>,
+    #[prost(message, optional, tag="5")]
+    pub summary: ::core::option::Option<MissionExecutionSummary>,
+    #[prost(message, repeated, tag="6")]
+    pub history: ::prost::alloc::vec::Vec<MissionExecutionEntry>,
+    /// Last returned admitted sequence; caller resumes after it. Empty history
+    /// retains the request cursor. Never infer commit order from a global ID.
+    #[prost(uint64, tag="7")]
+    pub next_after_mission_sequence: u64,
+    #[prost(bool, tag="8")]
+    pub has_more: bool,
+    /// False is allowed only for an authorized own-key lookup with no receipt;
+    /// it is not evidence that an already released physical command had no effect.
+    #[prost(bool, tag="9")]
+    pub found: bool,
+    /// Exact original intent only for the original worker's key lookup. Preserve
+    /// old expected revisions/bytes on retry; new context must not rewrite them.
+    #[prost(message, optional, tag="10")]
+    pub original_intent: ::core::option::Option<WorkerIntent>,
+}
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.
@@ -1378,6 +1624,41 @@ impl EffectVerdict {
             "EFFECT_VERDICT_VERIFIED" => Some(Self::Verified),
             "EFFECT_VERDICT_FAILED" => Some(Self::Failed),
             "EFFECT_VERDICT_UNKNOWN" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CommandDeliveryState {
+    Unspecified = 0,
+    Pending = 1,
+    Dispatched = 2,
+    Acknowledged = 3,
+    Unknown = 4,
+}
+impl CommandDeliveryState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMMAND_DELIVERY_STATE_UNSPECIFIED",
+            Self::Pending => "COMMAND_DELIVERY_STATE_PENDING",
+            Self::Dispatched => "COMMAND_DELIVERY_STATE_DISPATCHED",
+            Self::Acknowledged => "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+            Self::Unknown => "COMMAND_DELIVERY_STATE_UNKNOWN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMMAND_DELIVERY_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMMAND_DELIVERY_STATE_PENDING" => Some(Self::Pending),
+            "COMMAND_DELIVERY_STATE_DISPATCHED" => Some(Self::Dispatched),
+            "COMMAND_DELIVERY_STATE_ACKNOWLEDGED" => Some(Self::Acknowledged),
+            "COMMAND_DELIVERY_STATE_UNKNOWN" => Some(Self::Unknown),
             _ => None,
         }
     }
