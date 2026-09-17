@@ -162,6 +162,33 @@ message Place {
   string destination_name = 3;
 }
 
+// Ordered installed grasp roles; a partner identifier is a proposal, never
+// consent, a reservation or authority. v5 requires both authenticated workers.
+message CooperativePickup {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+}
+message CooperativePlace {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+  string destination_name = 5;
+}
+
+// Named finite base motion with an already held part. Partner fields are empty
+// for one holder; two-holder transport binds the same ordered cooperative grasps.
+message LoadedTransport {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+  string destination_zone = 5;
+  bool reverse = 6;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
@@ -169,6 +196,9 @@ message SkillRequest {
     Lift lift = 3;
     Pickup pickup = 4;
     Place place = 5;
+    CooperativePickup cooperative_pickup = 6;
+    CooperativePlace cooperative_place = 7;
+    LoadedTransport loaded_transport = 8;
   }
 }
 
@@ -182,6 +212,17 @@ message SkillIntent {
   string task_name = 1;
   bytes robot_id = 2;
   SkillRequest request = 3;
+  // Empty for v1-v4. v5 selects one operator-frozen stage under this parent task.
+  string stage_name = 4;
+}
+
+// Authenticated partner proposal. The owner derives every current fence,
+// policy epoch, actor and consent Event identity; models cannot provide them.
+message CooperativeConsentIntent {
+  string task_name = 1;
+  string stage_name = 2;
+  bytes primary_robot_id = 3;
+  bytes partner_robot_id = 4;
 }
 
 message CancelIntent {
@@ -200,6 +241,7 @@ message WorkerIntent {
     AssignmentIntent assignment = 5;
     SkillIntent skill = 6;
     CancelIntent cancel = 7;
+    CooperativeConsentIntent cooperative_consent = 8;
   }
 }
 
@@ -240,6 +282,10 @@ message SkillCommand {
   double max_speed_m_s = 13;
   // Must equal SIMULATED. No physical endpoint or executable path is accepted.
   string evidence_class = 14;
+  // v5 only: exact two current participant authority bindings. The shared
+  // command has one execution identity and retains both reservations on UNKNOWN.
+  repeated SimulationParticipantAuthority participants = 15;
+  string stage_name = 16;
 }
 
 message Odometry {
@@ -496,6 +542,7 @@ message MissionExecutionEvent {
     SimulationExecutionReported reported = 10;
     SimulationExecutionVerified verified = 11;
     SimulationCedarPolicy policy_configured = 12;
+    SimulationCooperativeConsent cooperative_consent = 13;
   }
 }
 message SimulationWorkerBinding {
@@ -539,6 +586,45 @@ message SimulationManipulationQualification {
   double stopped_angular_velocity_rad_s = 15;
 }
 
+// Stages refine work beneath the unchanged parent task catalogue. Completing
+// a pickup stage is progress only; only a frozen final physical predicate can
+// complete the parent. All predecessors refer to stages of that same parent.
+message SimulationTaskStage {
+  string stage_name = 1;
+  repeated string required_predecessors = 2;
+  string expected_predicate = 3;
+  bool completes_task = 4;
+}
+
+message SimulationCooperativeQualification {
+  bytes partner_robot_id = 1;
+  SimulationManipulationQualification primary = 2;
+  SimulationManipulationQualification partner = 3;
+  string partner_manifest_version = 4;
+  uint64 partner_manifest_activation_generation = 5;
+  bytes partner_manifest_sha256 = 6;
+}
+
+message SimulationParticipantAuthority {
+  bytes robot_id = 1;
+  bytes actor_id = 2;
+  uint64 robot_revision = 3;
+  uint64 resource_fence = 4;
+  uint64 manifest_activation_generation = 5;
+  bytes manifest_sha256 = 6;
+  // Empty for the requesting primary; partner identifies its admitted consent.
+  bytes consent_event_id = 7;
+}
+
+message SimulationCooperativeConsent {
+  WorkerIntent intent = 1;
+  bytes binding_sha256 = 2;
+  uint64 assignment_fence = 3;
+  uint64 policy_epoch = 4;
+  uint64 partner_robot_revision = 5;
+  uint64 partner_resource_fence = 6;
+}
+
 message SimulationSkillBinding {
   string task_name = 1;
   bytes robot_id = 2;
@@ -558,6 +644,9 @@ message SimulationSkillBinding {
   SimulationLiftQualification lift = 13;
   // Absent for legacy v1/v2. A new field never grants new dispatch authority.
   SimulationManipulationQualification manipulation = 14;
+  // Both fields are admitted only by the separate draft construction v5 profile.
+  SimulationTaskStage stage = 15;
+  SimulationCooperativeQualification cooperative = 16;
 }
 message SimulationVerificationProfile {
   bytes verifier_profile_sha256 = 1;
@@ -609,6 +698,8 @@ message SimulationDecisionSnapshot {
   // Gateway-observed current cut; verification must observe a later effect.
   uint64 run_tick = 16;
   SimulationCedarEvaluation policy_evaluation = 17;
+  string stage_name = 18;
+  repeated SimulationParticipantAuthority participants = 19;
 }
 // Operator-admitted immutable simulation policy. Never supplied by a model.
 // No implicit default or operative activation from the presence of this message.
@@ -659,6 +750,8 @@ message SimulationExecutionVerified {
   bytes outcome_event_id = 3;
   // Each observation ID resolves to admitted source/robot/run/execution data.
   repeated bytes observation_event_ids = 4;
+  // Nonempty only for explicit construction v5 stage progress.
+  string stage_name = 5;
 }
 
 // Private authenticated local transport. Never exposed as model/HTTP tool input.

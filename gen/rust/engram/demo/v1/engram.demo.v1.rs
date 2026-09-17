@@ -86,9 +86,52 @@ pub struct Place {
     #[prost(string, tag="3")]
     pub destination_name: ::prost::alloc::string::String,
 }
+/// Ordered installed grasp roles; a partner identifier is a proposal, never
+/// consent, a reservation or authority. v5 requires both authenticated workers.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CooperativePickup {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="4")]
+    pub partner_grasp_name: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CooperativePlace {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="4")]
+    pub partner_grasp_name: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub destination_name: ::prost::alloc::string::String,
+}
+/// Named finite base motion with an already held part. Partner fields are empty
+/// for one holder; two-holder transport binds the same ordered cooperative grasps.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoadedTransport {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="4")]
+    pub partner_grasp_name: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub destination_zone: ::prost::alloc::string::String,
+    #[prost(bool, tag="6")]
+    pub reverse: bool,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SkillRequest {
-    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5")]
+    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5, 6, 7, 8")]
     pub operation: ::core::option::Option<skill_request::Operation>,
 }
 /// Nested message and enum types in `SkillRequest`.
@@ -105,6 +148,12 @@ pub mod skill_request {
         Pickup(super::Pickup),
         #[prost(message, tag="5")]
         Place(super::Place),
+        #[prost(message, tag="6")]
+        CooperativePickup(super::CooperativePickup),
+        #[prost(message, tag="7")]
+        CooperativePlace(super::CooperativePlace),
+        #[prost(message, tag="8")]
+        LoadedTransport(super::LoadedTransport),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -123,6 +172,22 @@ pub struct SkillIntent {
     pub robot_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, optional, tag="3")]
     pub request: ::core::option::Option<SkillRequest>,
+    /// Empty for v1-v4. v5 selects one operator-frozen stage under this parent task.
+    #[prost(string, tag="4")]
+    pub stage_name: ::prost::alloc::string::String,
+}
+/// Authenticated partner proposal. The owner derives every current fence,
+/// policy epoch, actor and consent Event identity; models cannot provide them.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CooperativeConsentIntent {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub stage_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub primary_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CancelIntent {
@@ -143,7 +208,7 @@ pub struct WorkerIntent {
     pub idempotency_key: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="4")]
     pub expected_revisions: ::prost::alloc::vec::Vec<AggregateRevision>,
-    #[prost(oneof="worker_intent::Operation", tags="5, 6, 7")]
+    #[prost(oneof="worker_intent::Operation", tags="5, 6, 7, 8")]
     pub operation: ::core::option::Option<worker_intent::Operation>,
 }
 /// Nested message and enum types in `WorkerIntent`.
@@ -156,6 +221,8 @@ pub mod worker_intent {
         Skill(super::SkillIntent),
         #[prost(message, tag="7")]
         Cancel(super::CancelIntent),
+        #[prost(message, tag="8")]
+        CooperativeConsent(super::CooperativeConsentIntent),
     }
 }
 /// Trusted owner-produced scope; never deserialized from the model intent.
@@ -223,6 +290,12 @@ pub struct SkillCommand {
     /// Must equal SIMULATED. No physical endpoint or executable path is accepted.
     #[prost(string, tag="14")]
     pub evidence_class: ::prost::alloc::string::String,
+    /// v5 only: exact two current participant authority bindings. The shared
+    /// command has one execution identity and retains both reservations on UNKNOWN.
+    #[prost(message, repeated, tag="15")]
+    pub participants: ::prost::alloc::vec::Vec<SimulationParticipantAuthority>,
+    #[prost(string, tag="16")]
+    pub stage_name: ::prost::alloc::string::String,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct Odometry {
@@ -607,7 +680,7 @@ pub struct MissionExecutionEvent {
     pub request_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag="7")]
     pub mission_sequence: u64,
-    #[prost(oneof="mission_execution_event::Operation", tags="8, 9, 10, 11, 12")]
+    #[prost(oneof="mission_execution_event::Operation", tags="8, 9, 10, 11, 12, 13")]
     pub operation: ::core::option::Option<mission_execution_event::Operation>,
 }
 /// Nested message and enum types in `MissionExecutionEvent`.
@@ -624,6 +697,8 @@ pub mod mission_execution_event {
         Verified(super::SimulationExecutionVerified),
         #[prost(message, tag="12")]
         PolicyConfigured(super::SimulationCedarPolicy),
+        #[prost(message, tag="13")]
+        CooperativeConsent(super::SimulationCooperativeConsent),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -693,6 +768,68 @@ pub struct SimulationManipulationQualification {
     #[prost(double, tag="15")]
     pub stopped_angular_velocity_rad_s: f64,
 }
+/// Stages refine work beneath the unchanged parent task catalogue. Completing
+/// a pickup stage is progress only; only a frozen final physical predicate can
+/// complete the parent. All predecessors refer to stages of that same parent.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationTaskStage {
+    #[prost(string, tag="1")]
+    pub stage_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub required_predecessors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="3")]
+    pub expected_predicate: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub completes_task: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationCooperativeQualification {
+    #[prost(bytes="vec", tag="1")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub primary: ::core::option::Option<SimulationManipulationQualification>,
+    #[prost(message, optional, tag="3")]
+    pub partner: ::core::option::Option<SimulationManipulationQualification>,
+    #[prost(string, tag="4")]
+    pub partner_manifest_version: ::prost::alloc::string::String,
+    #[prost(uint64, tag="5")]
+    pub partner_manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="6")]
+    pub partner_manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationParticipantAuthority {
+    #[prost(bytes="vec", tag="1")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub robot_revision: u64,
+    #[prost(uint64, tag="4")]
+    pub resource_fence: u64,
+    #[prost(uint64, tag="5")]
+    pub manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="6")]
+    pub manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Empty for the requesting primary; partner identifies its admitted consent.
+    #[prost(bytes="vec", tag="7")]
+    pub consent_event_id: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationCooperativeConsent {
+    #[prost(message, optional, tag="1")]
+    pub intent: ::core::option::Option<WorkerIntent>,
+    #[prost(bytes="vec", tag="2")]
+    pub binding_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub assignment_fence: u64,
+    #[prost(uint64, tag="4")]
+    pub policy_epoch: u64,
+    #[prost(uint64, tag="5")]
+    pub partner_robot_revision: u64,
+    #[prost(uint64, tag="6")]
+    pub partner_resource_fence: u64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationSkillBinding {
     #[prost(string, tag="1")]
@@ -730,6 +867,11 @@ pub struct SimulationSkillBinding {
     /// Absent for legacy v1/v2. A new field never grants new dispatch authority.
     #[prost(message, optional, tag="14")]
     pub manipulation: ::core::option::Option<SimulationManipulationQualification>,
+    /// Both fields are admitted only by the separate draft construction v5 profile.
+    #[prost(message, optional, tag="15")]
+    pub stage: ::core::option::Option<SimulationTaskStage>,
+    #[prost(message, optional, tag="16")]
+    pub cooperative: ::core::option::Option<SimulationCooperativeQualification>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationVerificationProfile {
@@ -826,6 +968,10 @@ pub struct SimulationDecisionSnapshot {
     pub run_tick: u64,
     #[prost(message, optional, tag="17")]
     pub policy_evaluation: ::core::option::Option<SimulationCedarEvaluation>,
+    #[prost(string, tag="18")]
+    pub stage_name: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="19")]
+    pub participants: ::prost::alloc::vec::Vec<SimulationParticipantAuthority>,
 }
 /// Operator-admitted immutable simulation policy. Never supplied by a model.
 /// No implicit default or operative activation from the presence of this message.
@@ -917,6 +1063,9 @@ pub struct SimulationExecutionVerified {
     /// Each observation ID resolves to admitted source/robot/run/execution data.
     #[prost(bytes="vec", repeated, tag="4")]
     pub observation_event_ids: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// Nonempty only for explicit construction v5 stage progress.
+    #[prost(string, tag="5")]
+    pub stage_name: ::prost::alloc::string::String,
 }
 /// Private authenticated local transport. Never exposed as model/HTTP tool input.
 /// HMAC-SHA256 over domain "engram.swarm-demo/gateway.v1\0" followed by
