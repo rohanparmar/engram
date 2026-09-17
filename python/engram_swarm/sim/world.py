@@ -29,6 +29,8 @@ if TYPE_CHECKING:
         ManipulationCommand,
         MechanismObservation,
         SupportTarget,
+        CooperativeManipulationCommand,
+        CooperativeStatus,
     )
 
 
@@ -517,12 +519,20 @@ class World:
         """Private accounting copy, including after fault; never an agent input."""
         return None if self._energy is None else self._energy.snapshot()
 
-    def submit_mechanism(self, command: LiftCommand | ManipulationCommand) -> CommandStatus:
+    def submit_mechanism(
+        self, command: LiftCommand | ManipulationCommand | CooperativeManipulationCommand
+    ) -> CommandStatus | CooperativeStatus:
         """Trusted native dispatch only; never grants canonical execution authority."""
-        from engram_swarm.controllers.manipulation import LiftCommand, ManipulationCommand
+        from engram_swarm.controllers.manipulation import (
+            LiftCommand,
+            ManipulationCommand,
+            CooperativeManipulationCommand,
+        )
 
         controller = self._mechanisms_required()
-        if not isinstance(command, (LiftCommand, ManipulationCommand)):
+        if not isinstance(
+            command, (LiftCommand, ManipulationCommand, CooperativeManipulationCommand)
+        ):
             raise PhysicsError("INVALID_COMMAND", "MECHANISM_COMMAND_REQUIRED")
         if not isinstance(command.execution_id, str):
             raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
@@ -530,19 +540,27 @@ class World:
             raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
         if command.execution_id not in controller.executions:
             self._require_healthy()
-            drive = self._active.get(command.robot_name)
-            if drive and not drive.terminal:
-                raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
-            if command.robot_name in self._robots:
-                sample = self.observe(command.robot_name)
-                if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
-                    raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
+            names = (
+                command.robot_names
+                if isinstance(command, CooperativeManipulationCommand)
+                else (command.robot_name,)
+            )
+            if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
+                raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
+            for name in names:
+                drive = self._active.get(name)
+                if drive and not drive.terminal:
+                    raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+                if name in self._robots:
+                    sample = self.observe(name)
+                    if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
+                        raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
         return controller.submit(command, self.tick)
 
-    def mechanism_status(self, execution_id: str) -> CommandStatus:
+    def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         return self._mechanisms_required().status(execution_id)
 
-    def cancel_mechanism(self, execution_id: str) -> CommandStatus:
+    def cancel_mechanism(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         self._require_healthy()
         return self._mechanisms_required().cancel(execution_id, self.tick)
 
