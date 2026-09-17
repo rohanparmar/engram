@@ -10,7 +10,9 @@ from harness import EVIDENCE, ROOT, cleanup, run, setup
 
 
 def main(
-    test_module="tests.swarm.full_material.test_canonical_service", command_name="canonical-service"
+    test_module="tests.swarm.full_material.test_canonical_service",
+    command_name="canonical-service",
+    cargo_config=None,
 ):
     record = None
     try:
@@ -24,6 +26,7 @@ def main(
                 "env",
                 f"CARGO_TARGET_DIR={target}",
                 "cargo",
+                *(["--config", cargo_config] if cargo_config else []),
                 "build",
                 "--offline",
                 "--locked",
