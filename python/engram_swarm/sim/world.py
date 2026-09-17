@@ -1063,6 +1063,10 @@ class World:
         pose = self._pose(
             self._sensor(f"{robot_name}.position"), self._sensor(f"{robot_name}.quaternion")
         )
+        if self._proximity_self_filter and not all(
+            math.isfinite(value) for value in (pose.x_m, pose.y_m, pose.z_m, *pose.quaternion_xyzw)
+        ):
+            self._fail_closed("NONFINITE_RAY_GEOMETRY")
         origin = np.array((pose.x_m, pose.y_m, pose.z_m + 0.03))
         ranges = []
         for label, offset in (("front-left", 0.3), ("front", 0.0), ("front-right", -0.3)):

@@ -85,3 +85,23 @@ qualification of that pre-correction version; it is not relabeled as a run
 of this correction. No tuple bytes, geometry, route, physical limit or normal
 finite sensor result changes. Ruff and git diff --check passed; corrected
 integration and final native qualification remain pending.
+
+## Complete input guard before either ray path
+
+A follow-up checked the same foreign rotation fault without a self hit and
+found that the initial native fast path could return before the fallback's
+finite guard. Invalid own geometry rotation also remained unchecked. Both
+public regressions failed (1.277 and 1.313 seconds). The finite visible-geometry
+check now runs before the first native call, covering every consumed position,
+rotation, bound and size. The ray origin/direction are checked as well. World
+checks the actual pose sensor before deriving heading: a nonzero-yaw fixture
+with infinite quaternion scalar reproduced that otherwise finite atan2 could
+conceal the invalid pose (RED 2.614 seconds). An earlier zero-yaw probe passed
+because inf*0 became NaN; its original log is retained and not claimed as RED.
+
+All twelve sensor checks passed in 18.110 seconds after the complete precheck.
+The packet `preflight-receipt.json` retains eight original log/archive hashes,
+including intermediate results and the updated sensing-cost diagnostic. Normal
+finite intersections, geometry, all older profiles and physical limits remain
+unchanged. The active route still runs exact ea470304 in its untouched checkout;
+this corrected candidate requires its own final qualification and review.
