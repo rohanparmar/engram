@@ -297,8 +297,9 @@ pub(super) async fn history_with_plans(
     candidate: &SourceAdmissionPolicySnapshot,
     source: Uuid,
 ) -> Result<(MissionSnapshot, super::plans::PlanReplay), MissionError> {
-    let (state,plans,_)=history_with_execution(tx,current,admission,candidate,source).await?;
-    Ok((state,plans))
+    let (state, plans, _) =
+        history_with_execution(tx, current, admission, candidate, source).await?;
+    Ok((state, plans))
 }
 
 #[allow(
@@ -311,7 +312,14 @@ pub(super) async fn history_with_execution(
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
     source: Uuid,
-) -> Result<(MissionSnapshot, super::plans::PlanReplay, super::execution_wire::ExecutionReplay), MissionError> {
+) -> Result<
+    (
+        MissionSnapshot,
+        super::plans::PlanReplay,
+        super::execution_wire::ExecutionReplay,
+    ),
+    MissionError,
+> {
     let s = &current.definition.scope;
     let mut state = None;
     let mut planning = super::plans::PlanReplay::default();
@@ -359,7 +367,8 @@ pub(super) async fn history_with_execution(
                 if let Some(demo::mission_history_event::Operation::Assigned(assigned)) =
                     &event.operation
                 {
-                    execution_profile.check_assignment(&assigned.task_name,wire::id(&assigned.robot_id)?)?;
+                    execution_profile
+                        .check_assignment(&assigned.task_name, wire::id(&assigned.robot_id)?)?;
                     planning.check_task(
                         state.as_ref().ok_or(MissionError::InvalidStoredState)?,
                         &assigned.task_name,

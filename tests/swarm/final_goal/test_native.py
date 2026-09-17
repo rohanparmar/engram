@@ -26,7 +26,9 @@ class NativeGoalTests(unittest.TestCase):
         self.assertEqual(result.goal_sha256, GOAL_SHA256)
         self.assertTrue(all(r.status == "FAIL" for r in result.requirements if r.kind == "mate"))
         self.assertTrue(
-            all(r.status == "UNKNOWN" for r in result.requirements if r.kind == "assembly-inspected")
+            all(
+                r.status == "UNKNOWN" for r in result.requirements if r.kind == "assembly-inspected"
+            )
         )
         self.assertEqual(sum(r.status == "PASS" for r in result.requirements), 28)
 
@@ -34,7 +36,9 @@ class NativeGoalTests(unittest.TestCase):
         import mujoco
 
         model, data, construction, anchors = assembled_fixture()
-        evaluator = NativeGoalEvaluator(model, construction, anchors, accepted_goal_sha256=GOAL_SHA256)
+        evaluator = NativeGoalEvaluator(
+            model, construction, anchors, accepted_goal_sha256=GOAL_SHA256
+        )
         self.assertFalse(evaluator.sample(data).physical_checks_passed)
         for _ in range(1500):
             mujoco.mj_step(model, data)
@@ -63,7 +67,9 @@ def assembled_fixture():
     }
     for stock in construction.parts:
         part = stock.part
-        pose = tuple(a + b for a, b in zip(anchors[part.assembly_name].xyz_m, part.assembly_pose.xyz_m))
+        pose = tuple(
+            a + b for a, b in zip(anchors[part.assembly_name].xyz_m, part.assembly_pose.xyz_m)
+        )
         body = root.find(f"worldbody/body[@name='{stock.body_name}']")
         body.set("pos", " ".join(map(str, pose)))
         body.set("quat", "1 0 0 0")

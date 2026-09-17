@@ -36,10 +36,14 @@ class ExchangeStatus:
 class BatteryService:
     bay_support_geometry = "bay-C1"
 
-    def __init__(self, model, data, bindings, layout, *, energy_profile=None, manipulation=None, energy=None):
+    def __init__(
+        self, model, data, bindings, layout, *, energy_profile=None, manipulation=None, energy=None
+    ):
         self.model, self.data, self.layout = model, data, layout
-        self.manipulation = manipulation if manipulation is not None else ManipulationController(
-            model, data, bindings, destinations=layout.destinations
+        self.manipulation = (
+            manipulation
+            if manipulation is not None
+            else ManipulationController(model, data, bindings, destinations=layout.destinations)
         )
         self.initial_body_count = model.nbody
         model_bytes = np.empty(mujoco.mj_sizeModel(model), dtype=np.uint8)
@@ -47,11 +51,15 @@ class BatteryService:
         self.model_sha256 = hashlib.sha256(model_bytes.tobytes()).hexdigest()
         self.source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         self.bindings_sha256 = bindings.profile_sha256
-        self.energy = energy if energy is not None else EnergySystem(
-            model,
-            energy_profile or commissioned_energy_profile(model, layout),
-            run_id="battery-service-fixture",
-            epoch=1,
+        self.energy = (
+            energy
+            if energy is not None
+            else EnergySystem(
+                model,
+                energy_profile or commissioned_energy_profile(model, layout),
+                run_id="battery-service-fixture",
+                epoch=1,
+            )
         )
         self.tick = 0
         self.command = None
@@ -131,7 +139,10 @@ class BatteryService:
         }
 
     def recipient_supported(self):
-        return int(self.model.body_jntnum[self.model.body("C1.base").id]) == 0 and int(self.model.body_parentid[self.model.body("C1.base").id]) == 0
+        return (
+            int(self.model.body_jntnum[self.model.body("C1.base").id]) == 0
+            and int(self.model.body_parentid[self.model.body("C1.base").id]) == 0
+        )
 
     def submit(self, command, tick=None):
         self._require(isinstance(command, ExchangeCommand), "COMMAND_TYPE")
@@ -209,7 +220,10 @@ class BatteryService:
             return
         self._require(self.tick - self.accepted_tick <= 70000, "SERVICE_DEADLINE")
         if self.phase == "UNLATCH_OLD":
-            if self.manipulation._support_force("pack-C1", self.bay_support_geometry) > 4 * 9.81 * 0.5:
+            if (
+                self.manipulation._support_force("pack-C1", self.bay_support_geometry)
+                > 4 * 9.81 * 0.5
+            ):
                 self._manip("old-pick", "pickup", "pack-C1")
                 self._transition("PICK_OLD")
             return
@@ -321,140 +335,215 @@ class BatteryService:
 
 class MobileBatteryService(BatteryService):
     """One native shared World owns physics; this controller supplies bounded controls."""
-    bay_support_geometry='service-pack-shelf'
 
-    def __init__(self,world):
-        self.world=world
-        super().__init__(world._model,world._data,world._manipulation.bindings,world._battery_layout,manipulation=world._manipulation,energy=world._energy)
-        self.config=self.layout.configuration
-        self.stage='IDLE'
-        self.mobile_command=None
-        self.mobile_accepted_tick=None
-        self.mobile_journal=[]
-        self.stable_since=None
-        self.linear=0.0
-        self.stand=self.model.equality('C1.service-stand').id
-        self.drive=world._actuators['C1']
-        self.body=self.model.body('C1.base').id
+    bay_support_geometry = "service-pack-shelf"
 
-    def _stage(self,value):
-        self.stage=value
-        self.stable_since=None
-        self.mobile_journal.append({'tick':self.tick,'stage':value,'stand':self.stand_observation()})
+    def __init__(self, world):
+        self.world = world
+        super().__init__(
+            world._model,
+            world._data,
+            world._manipulation.bindings,
+            world._battery_layout,
+            manipulation=world._manipulation,
+            energy=world._energy,
+        )
+        self.config = self.layout.configuration
+        self.stage = "IDLE"
+        self.mobile_command = None
+        self.mobile_accepted_tick = None
+        self.mobile_journal = []
+        self.stable_since = None
+        self.linear = 0.0
+        self.stand = self.model.equality("C1.service-stand").id
+        self.drive = world._actuators["C1"]
+        self.body = self.model.body("C1.base").id
+
+    def _stage(self, value):
+        self.stage = value
+        self.stable_since = None
+        self.mobile_journal.append(
+            {"tick": self.tick, "stage": value, "stand": self.stand_observation()}
+        )
 
     def status(self):
-        if self.stage=='EXCHANGE':return super().status()
-        return ExchangeStatus(None if self.mobile_command is None else self.mobile_command.execution_id,'COMPLETED' if self.stage=='RELEASED' else self.stage,self.tick,self.reason)
+        if self.stage == "EXCHANGE":
+            return super().status()
+        return ExchangeStatus(
+            None if self.mobile_command is None else self.mobile_command.execution_id,
+            "COMPLETED" if self.stage == "RELEASED" else self.stage,
+            self.tick,
+            self.reason,
+        )
 
-    def submit(self,command,tick=None):
-        self._require(isinstance(command,ExchangeCommand),'COMMAND_TYPE')
+    def submit(self, command, tick=None):
+        self._require(isinstance(command, ExchangeCommand), "COMMAND_TYPE")
         if self.mobile_command is not None:
-            self._require(command==self.mobile_command,'EXECUTION_CONFLICT')
+            self._require(command == self.mobile_command, "EXECUTION_CONFLICT")
             return self.status()
-        self._require((command.recipient,command.replacement_pack,command.depleted_cradle)==('C1','pack-spare-1','depleted-1'),'UNQUALIFIED_SERVICE_TUPLE')
-        self._require(isinstance(command.execution_id,str) and 1<=len(command.execution_id)<=90,'EXECUTION_ID')
-        self.tick=self.world.tick
-        self.mobile_command=command
-        self.mobile_accepted_tick=self.tick
-        self.fork_key=command.execution_id+':approach-clearance'
-        self.manipulation.submit(LiftCommand(self.fork_key,'C1',self.config['approach_fork_height_m'],4000),self.tick)
-        self._stage('CLEAR_FORK')
+        self._require(
+            (command.recipient, command.replacement_pack, command.depleted_cradle)
+            == ("C1", "pack-spare-1", "depleted-1"),
+            "UNQUALIFIED_SERVICE_TUPLE",
+        )
+        self._require(
+            isinstance(command.execution_id, str) and 1 <= len(command.execution_id) <= 90,
+            "EXECUTION_ID",
+        )
+        self.tick = self.world.tick
+        self.mobile_command = command
+        self.mobile_accepted_tick = self.tick
+        self.fork_key = command.execution_id + ":approach-clearance"
+        self.manipulation.submit(
+            LiftCommand(self.fork_key, "C1", self.config["approach_fork_height_m"], 4000), self.tick
+        )
+        self._stage("CLEAR_FORK")
         return self.status()
 
     def stand_observation(self):
-        position=self.data.body('C1.base').xpos
-        target=np.asarray(self.config['recipient_target_xyz_m'])
-        rotation=self.data.body('C1.base').xmat.reshape(3,3)
-        angle=math.acos(float(np.clip((np.trace(rotation)-1)/2,-1,1)))
-        velocity=np.zeros(6)
-        mujoco.mj_objectVelocity(self.model,self.data,mujoco.mjtObj.mjOBJ_BODY,self.body,velocity,0)
-        force=sum(max(0.0,float(world_force[2])) for other,_,world_force in self.manipulation._body_contacts(self.body) if self.model.geom(other).name=='service-stand-support')
-        error=float(np.linalg.norm(position-target))
-        speed=float(np.linalg.norm(velocity[3:]))
-        angular=float(np.linalg.norm(velocity[:3]))
-        finite=all(math.isfinite(v) for v in (error,angle,force,speed,angular))
-        return {'tick':self.tick,'position_error_m':error,'orientation_error_rad':angle,'speed_m_s':speed,'angular_speed_rad_s':angular,'support_force_n':force,'latch_active':bool(self.data.eq_active[self.stand]),'ready':finite and error<=self.config['stand_position_tolerance_m'] and angle<=self.config['stand_angle_tolerance_rad'] and speed<=self.config['stand_max_speed_m_s'] and angular<=.02 and force>=self.config['stand_min_support_n']}
+        position = self.data.body("C1.base").xpos
+        target = np.asarray(self.config["recipient_target_xyz_m"])
+        rotation = self.data.body("C1.base").xmat.reshape(3, 3)
+        angle = math.acos(float(np.clip((np.trace(rotation) - 1) / 2, -1, 1)))
+        velocity = np.zeros(6)
+        mujoco.mj_objectVelocity(
+            self.model, self.data, mujoco.mjtObj.mjOBJ_BODY, self.body, velocity, 0
+        )
+        force = sum(
+            max(0.0, float(world_force[2]))
+            for other, _, world_force in self.manipulation._body_contacts(self.body)
+            if self.model.geom(other).name == "service-stand-support"
+        )
+        error = float(np.linalg.norm(position - target))
+        speed = float(np.linalg.norm(velocity[3:]))
+        angular = float(np.linalg.norm(velocity[:3]))
+        finite = all(math.isfinite(v) for v in (error, angle, force, speed, angular))
+        return {
+            "tick": self.tick,
+            "position_error_m": error,
+            "orientation_error_rad": angle,
+            "speed_m_s": speed,
+            "angular_speed_rad_s": angular,
+            "support_force_n": force,
+            "latch_active": bool(self.data.eq_active[self.stand]),
+            "ready": finite
+            and error <= self.config["stand_position_tolerance_m"]
+            and angle <= self.config["stand_angle_tolerance_rad"]
+            and speed <= self.config["stand_max_speed_m_s"]
+            and angular <= 0.02
+            and force >= self.config["stand_min_support_n"],
+        }
 
     def recipient_supported(self):
-        observation=self.stand_observation()
-        return observation['ready'] and observation['latch_active']
+        observation = self.stand_observation()
+        return observation["ready"] and observation["latch_active"]
 
-    def _controls(self,departure=False):
-        sample=self.world.observe('C1')
-        target_x=self.config['recipient_target_xyz_m'][0]-(.8 if departure else 0)
-        delta=target_x-sample.pose.x_m
-        self._require(abs(sample.pose.y_m-self.config['recipient_target_xyz_m'][1])<.05,'APPROACH_LATERAL_DEVIATION')
-        desired=max(-.08 if departure else 0,min(self.config['approach_speed_m_s'],delta*1.2))
-        if abs(delta)<.004:desired=0
-        increment=self.world.profile.max_acceleration_m_s2*self.world.profile.dt
-        self.linear+=max(-increment,min(increment,desired-self.linear))
-        angular=max(-.3,min(.3,-sample.pose.yaw_rad*2.5))
-        r=self.world.profile.wheel_radius_m
-        track=self.world.profile.track_width_m
-        self.data.ctrl[list(self.drive)]=((self.linear-angular*track/2)/r,(self.linear+angular*track/2)/r)
-        return abs(delta)<.01 and sample.speed_m_s<.01 and abs(sample.yaw_rate_rad_s)<.02
+    def _controls(self, departure=False):
+        sample = self.world.observe("C1")
+        target_x = self.config["recipient_target_xyz_m"][0] - (0.8 if departure else 0)
+        delta = target_x - sample.pose.x_m
+        self._require(
+            abs(sample.pose.y_m - self.config["recipient_target_xyz_m"][1]) < 0.05,
+            "APPROACH_LATERAL_DEVIATION",
+        )
+        desired = max(
+            -0.08 if departure else 0, min(self.config["approach_speed_m_s"], delta * 1.2)
+        )
+        if abs(delta) < 0.004:
+            desired = 0
+        increment = self.world.profile.max_acceleration_m_s2 * self.world.profile.dt
+        self.linear += max(-increment, min(increment, desired - self.linear))
+        angular = max(-0.3, min(0.3, -sample.pose.yaw_rad * 2.5))
+        r = self.world.profile.wheel_radius_m
+        track = self.world.profile.track_width_m
+        self.data.ctrl[list(self.drive)] = (
+            (self.linear - angular * track / 2) / r,
+            (self.linear + angular * track / 2) / r,
+        )
+        return abs(delta) < 0.01 and sample.speed_m_s < 0.01 and abs(sample.yaw_rate_rad_s) < 0.02
 
     def before_control(self):
-        self.tick=self.world.tick
-        if self.stage in {'IDLE','RELEASED','UNKNOWN'}:return
-        self._require(self.tick-self.mobile_accepted_tick<100000,'MOBILE_SERVICE_DEADLINE')
-        if self.stage=='CLEAR_FORK':
-            status=self.manipulation.status(self.fork_key)
-            self._require(status.phase not in {'FAILED','UNKNOWN'},'FORK_CLEARANCE_FAILED')
-            if status.phase=='COMPLETED':self._stage('APPROACH_STAND')
-        if self.stage=='APPROACH_STAND':
+        self.tick = self.world.tick
+        if self.stage in {"IDLE", "RELEASED", "UNKNOWN"}:
+            return
+        self._require(self.tick - self.mobile_accepted_tick < 100000, "MOBILE_SERVICE_DEADLINE")
+        if self.stage == "CLEAR_FORK":
+            status = self.manipulation.status(self.fork_key)
+            self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
+            if status.phase == "COMPLETED":
+                self._stage("APPROACH_STAND")
+        if self.stage == "APPROACH_STAND":
             self._controls()
-            observation=self.stand_observation()
-            if observation['ready']:
-                self.stable_since=self.tick if self.stable_since is None else self.stable_since
-                if self.tick-self.stable_since>=self.config['stand_dwell_ticks']:
-                    self.data.ctrl[list(self.drive)]=0
-                    self.linear=0
-                    self.data.eq_active[self.stand]=1
-                    self.world._forward_controls=None
-                    self._stage('STAND_HELD')
-            else:self.stable_since=None
-        elif self.stage=='STAND_HELD':
+            observation = self.stand_observation()
+            if observation["ready"]:
+                self.stable_since = self.tick if self.stable_since is None else self.stable_since
+                if self.tick - self.stable_since >= self.config["stand_dwell_ticks"]:
+                    self.data.ctrl[list(self.drive)] = 0
+                    self.linear = 0
+                    self.data.eq_active[self.stand] = 1
+                    self.world._forward_controls = None
+                    self._stage("STAND_HELD")
+            else:
+                self.stable_since = None
+        elif self.stage == "STAND_HELD":
             # Fresh native contacts after constraint activation are required.
             if self.recipient_supported():
-                super().submit(self.mobile_command,self.tick)
-                self._stage('EXCHANGE')
-        elif self.stage=='EXCHANGE':
-            self._require(self.data.eq_active[self.stand] and self.stand_observation()['ready'],'SERVICE_STAND_LOST')
+                super().submit(self.mobile_command, self.tick)
+                self._stage("EXCHANGE")
+        elif self.stage == "EXCHANGE":
+            self._require(
+                self.data.eq_active[self.stand] and self.stand_observation()["ready"],
+                "SERVICE_STAND_LOST",
+            )
             self._advance_service()
-            if self.phase=='COMPLETED':
-                self.fork_key=self.mobile_command.execution_id+':departure-clearance'
-                self.manipulation.submit(LiftCommand(self.fork_key,'C1',self.config['approach_fork_height_m'],4000),self.tick)
-                self._stage('DEPARTURE_CLEARANCE')
-        elif self.stage=='DEPARTURE_CLEARANCE':
-            self._require(self.data.eq_active[self.stand],'SERVICE_STAND_LOST')
-            status=self.manipulation.status(self.fork_key)
-            self._require(status.phase not in {'FAILED','UNKNOWN'},'FORK_CLEARANCE_FAILED')
-            if status.phase=='COMPLETED':
-                self._require(not self.manipulation.attachments,'SERVICE_TOOL_NOT_CLEAR')
-                self._require(self.data.eq_active[self._latch_id('pack-spare-1')],'REPLACEMENT_LATCH_LOST')
-                self.data.eq_active[self.stand]=0
-                self.world._forward_controls=None
-                self._stage('DEPART_STAND')
-        elif self.stage=='DEPART_STAND':
-            stopped=self._controls(departure=True)
-            if stopped and self.stand_observation()['support_force_n']<1:
-                self.stable_since=self.tick if self.stable_since is None else self.stable_since
-                if self.tick-self.stable_since>=100:
-                    self.data.ctrl[list(self.drive)]=0
-                    self._stage('RELEASED')
-            else:self.stable_since=None
+            if self.phase == "COMPLETED":
+                self.fork_key = self.mobile_command.execution_id + ":departure-clearance"
+                self.manipulation.submit(
+                    LiftCommand(self.fork_key, "C1", self.config["approach_fork_height_m"], 4000),
+                    self.tick,
+                )
+                self._stage("DEPARTURE_CLEARANCE")
+        elif self.stage == "DEPARTURE_CLEARANCE":
+            self._require(self.data.eq_active[self.stand], "SERVICE_STAND_LOST")
+            status = self.manipulation.status(self.fork_key)
+            self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
+            if status.phase == "COMPLETED":
+                self._require(not self.manipulation.attachments, "SERVICE_TOOL_NOT_CLEAR")
+                self._require(
+                    self.data.eq_active[self._latch_id("pack-spare-1")], "REPLACEMENT_LATCH_LOST"
+                )
+                self.data.eq_active[self.stand] = 0
+                self.world._forward_controls = None
+                self._stage("DEPART_STAND")
+        elif self.stage == "DEPART_STAND":
+            stopped = self._controls(departure=True)
+            if stopped and self.stand_observation()["support_force_n"] < 1:
+                self.stable_since = self.tick if self.stable_since is None else self.stable_since
+                if self.tick - self.stable_since >= 100:
+                    self.data.ctrl[list(self.drive)] = 0
+                    self._stage("RELEASED")
+            else:
+                self.stable_since = None
 
     def after_control(self):
-        if self.stage=='EXCHANGE':self._advance_service()
+        if self.stage == "EXCHANGE":
+            self._advance_service()
 
-    def fail_closed(self,reason):
-        self.reason=reason
-        self.data.ctrl[list(self.drive)]=0
-        if self.command is not None:self.energy.isolate_for_service('C1',self.command.execution_id,500)
-        self._stage('UNKNOWN')
+    def fail_closed(self, reason):
+        self.reason = reason
+        self.data.ctrl[list(self.drive)] = 0
+        if self.command is not None:
+            self.energy.isolate_for_service("C1", self.command.execution_id, 500)
+        self._stage("UNKNOWN")
 
     def checkpoint_state(self):
-        result=super().checkpoint_state()
-        result.update(mobile_stage=self.stage,mobile_journal=copy.deepcopy(self.mobile_journal),mobile_command=None if self.mobile_command is None else asdict(self.mobile_command),mobile_accepted_tick=self.mobile_accepted_tick,stand_stable_since=self.stable_since,drive_linear_setpoint=self.linear)
+        result = super().checkpoint_state()
+        result.update(
+            mobile_stage=self.stage,
+            mobile_journal=copy.deepcopy(self.mobile_journal),
+            mobile_command=None if self.mobile_command is None else asdict(self.mobile_command),
+            mobile_accepted_tick=self.mobile_accepted_tick,
+            stand_stable_since=self.stable_since,
+            drive_linear_setpoint=self.linear,
+        )
         return result

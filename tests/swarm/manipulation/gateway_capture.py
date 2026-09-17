@@ -70,11 +70,15 @@ def main():
                 from tests.swarm.manipulation.fixture import commissioned_world
                 from tests.swarm.physics.test_construction import SCENE
                 from engram_swarm.sim.native_material import MECHANISM_PROFILE
+
                 native = commissioned_world()
                 (directory / "scene.xml").write_bytes(SCENE.read_bytes())
-                hello["metadata"] = {"scene_sha256": native.static_scene_sha256,
-                    "profile_sha256": native.profile.sha256, "model_sha256":native.model_sha256,
-                    "mechanisms_sha256":MECHANISM_PROFILE}
+                hello["metadata"] = {
+                    "scene_sha256": native.static_scene_sha256,
+                    "profile_sha256": native.profile.sha256,
+                    "model_sha256": native.model_sha256,
+                    "mechanisms_sha256": MECHANISM_PROFILE,
+                }
                 print(json.dumps(hello), flush=True)
             for line in sys.stdin:
                 request = json.loads(line)

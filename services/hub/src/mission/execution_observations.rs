@@ -207,7 +207,11 @@ pub(super) fn check_sensor(
             Ok(())
         }
         Some(demo::robot_observation::Reading::Joints(_)) if sensor.modality == "joints" => Ok(()),
-        Some(demo::robot_observation::Reading::Manipulation(_)) if sensor.modality == "manipulation" => Ok(()),
+        Some(demo::robot_observation::Reading::Manipulation(_))
+            if sensor.modality == "manipulation" =>
+        {
+            Ok(())
+        }
         None if !observed.available => Ok(()),
         _ => Err(MissionError::ScopeDenied),
     }

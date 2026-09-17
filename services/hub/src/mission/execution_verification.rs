@@ -559,7 +559,9 @@ fn stopped_interval(
                     })
                 })
             }
-            Some(demo::robot_observation::Reading::Manipulation(_)) => super::execution_manipulation::passes(binding,sample),
+            Some(demo::robot_observation::Reading::Manipulation(_)) => {
+                super::execution_manipulation::passes(binding, sample)
+            }
             Some(demo::robot_observation::Reading::Joints(_)) => {
                 super::execution_lift::passes(binding, sample)
             }
@@ -572,7 +574,15 @@ fn stopped_interval(
         }
         previous = Some(sample);
     }
-    beginning.is_some_and(|start| last_time.tick - start >= binding.manipulation.as_ref().map_or(rule.stopped_duration_ticks,|q|q.stable_duration_ticks.max(rule.stopped_duration_ticks)))
+    beginning.is_some_and(|start| {
+        last_time.tick - start
+            >= binding
+                .manipulation
+                .as_ref()
+                .map_or(rule.stopped_duration_ticks, |q| {
+                    q.stable_duration_ticks.max(rule.stopped_duration_ticks)
+                })
+    })
 }
 fn angular_distance(actual: &demo::Pose, target: &demo::Pose) -> f64 {
     let yaw = |pose: &demo::Pose| {

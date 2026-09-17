@@ -119,12 +119,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "place": {
@@ -245,12 +241,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       }
     },

@@ -288,9 +288,14 @@ pub(super) fn sign_joint(
     }
     sign_registered(envelope, source, 2)
 }
-pub(super) fn sign_manipulation(envelope:EventEnvelope,source:&DriverReportSource)->Result<Vec<u8>,MissionError>{
-    if envelope.schema_version!="swarm-robot-observation-v3" {return Err(MissionError::InvalidArgument);}
-    sign_registered(envelope,source,3)
+pub(super) fn sign_manipulation(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+) -> Result<Vec<u8>, MissionError> {
+    if envelope.schema_version != "swarm-robot-observation-v3" {
+        return Err(MissionError::InvalidArgument);
+    }
+    sign_registered(envelope, source, 3)
 }
 fn sign_registered(
     envelope: EventEnvelope,

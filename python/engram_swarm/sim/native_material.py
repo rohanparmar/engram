@@ -12,7 +12,7 @@ from .profiles import PhysicsError, load_profile
 
 ROOT = Path(__file__).resolve().parents[3]
 MANIPULATION_PROFILE = "d81cbd58ad54cf25e560660a2b0d788cc7ac862faa308624f08260596d060f98"
-MANIPULATION_STOCK = "a6382988dbc9e6b1f93caf036a75cdfdf488ae0b51481be86332d6144535cdb1"
+MANIPULATION_STOCK = "04ccfdea8d9b8aa03b68f516c0df9b6a62c163ba6d9f948c2cad425c3ef7c88c"
 CONSTRUCTION_PROFILE = "6c0ca0d01f77e5fd5e466080bc863685dd8df27db88cdfd58b6f75d900eae620"
 CONSTRUCTION_STOCK = "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
 CAD_MANIFEST = "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
@@ -21,7 +21,9 @@ CAD_MANIFEST = "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7
 def registered_profile(digest: bytes):
     try:
         if digest.hex() == MANIPULATION_PROFILE:
-            profile = load_profile(ROOT / "demo/swarm/physics/manipulation-commissioning-v1/profile.json")
+            profile = load_profile(
+                ROOT / "demo/swarm/physics/manipulation-commissioning-v1/profile.json"
+            )
         elif digest.hex() == CONSTRUCTION_PROFILE:
             profile = load_profile(ROOT / "demo/swarm/physics/construction-v1/profile.json")
         else:
@@ -88,16 +90,46 @@ def registered_manipulation_construction(profile):
     original = registered_construction(registered_profile(bytes.fromhex(CONSTRUCTION_PROFILE)))
     directory = ROOT / "demo/swarm/physics/manipulation-commissioning-v1"
     try:
-        with assets.directory(directory) as parent, assets.local_file(parent, "commissioning.json") as source:
+        with (
+            assets.directory(directory) as parent,
+            assets.local_file(parent, "commissioning.json") as source,
+        ):
             raw = source.read(16385)
         if hashlib.sha256(raw).hexdigest() != MANIPULATION_STOCK:
             raise PhysicsError("INVALID_CONSTRUCTION", "COMMISSIONING_DIGEST_MISMATCH")
         configuration = assets.strict_json(raw)
         if configuration["source_stock_sha256"] != original.stock_sha256:
             raise PhysicsError("INVALID_CONSTRUCTION", "COMMISSIONING_SOURCE_MISMATCH")
-        poses = {item["part_name"]: Pose(tuple(item["xyz_m"]), tuple(item["quaternion_xyzw"])) for item in configuration["placements"]}
+        poses = {
+            item["part_name"]: Pose(tuple(item["xyz_m"]), tuple(item["quaternion_xyzw"]))
+            for item in configuration["placements"]
+        }
         source = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-        digest = hashlib.sha256(json.dumps({"version":"manipulation-commissioning.v1", "original":original.sha256,"profile":profile.sha256,"placements":MANIPULATION_STOCK,"source":source},sort_keys=True,separators=(",",":")).encode()).hexdigest()
-        return replace(original, parts=tuple(replace(part,pose=poses[part.part.part_name]) if part.part.part_name in poses else part for part in original.parts), sha256=digest, stock_sha256=MANIPULATION_STOCK, source_profile_sha256=profile.sha256, source_sha256=source)
+        digest = hashlib.sha256(
+            json.dumps(
+                {
+                    "version": "manipulation-commissioning.v1",
+                    "original": original.sha256,
+                    "profile": profile.sha256,
+                    "placements": MANIPULATION_STOCK,
+                    "source": source,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+        return replace(
+            original,
+            parts=tuple(
+                replace(part, pose=poses[part.part.part_name])
+                if part.part.part_name in poses
+                else part
+                for part in original.parts
+            ),
+            sha256=digest,
+            stock_sha256=MANIPULATION_STOCK,
+            source_profile_sha256=profile.sha256,
+            source_sha256=source,
+        )
     except (OSError, assets.ImportFailure, KeyError, TypeError):
         raise PhysicsError("INVALID_CONSTRUCTION", "COMMISSIONING_UNAVAILABLE") from None

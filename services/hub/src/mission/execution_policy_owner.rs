@@ -64,11 +64,14 @@ impl MissionStore<'_> {
             execution::check_manifest(&tx, &self.configuration, binding).await?;
         }
         if bundle.execution_profile_sha256 != execution_wire::digest(&profile)
-            || bundle.context_mapping_version != match profile.schema_version.as_str() {
-                super::execution_manipulation::PROFILE=>execution_policy::MANIPULATION_MAPPING,
-                super::execution_lift::PROFILE=>execution_policy::LIFT_MAPPING,
-                _=>execution_policy::MAPPING,
-            }
+            || bundle.context_mapping_version
+                != match profile.schema_version.as_str() {
+                    super::execution_manipulation::PROFILE => {
+                        execution_policy::MANIPULATION_MAPPING
+                    }
+                    super::execution_lift::PROFILE => execution_policy::LIFT_MAPPING,
+                    _ => execution_policy::MAPPING,
+                }
         {
             return Err(MissionError::ScopeDenied);
         }

@@ -44,7 +44,11 @@ struct Original {
 /// One private journal for up to seven declared robot sources. Source ticks
 /// deduplicate native observations even though each Observe returns new IDs.
 #[derive(Clone, Copy)]
-enum SensorKind { Odometry, Joints, Manipulation }
+enum SensorKind {
+    Odometry,
+    Joints,
+    Manipulation,
+}
 
 pub struct NativeOdometryCollector {
     binding: GatewayBinding,
@@ -88,8 +92,19 @@ impl NativeOdometryCollector {
     /// Opt in to declared single-arm contact/connector sensors and a v3 journal.
     /// # Errors
     /// Invalid sources or an incompatible existing private journal fail closed.
-    pub fn open_manipulation(binding:GatewayBinding,driver:GatewayCredentials,sources:Vec<OdometrySource>,directory:&Path)->Result<Self,MissionError>{
-        Self::open_kind(binding,driver,sources,directory,SensorKind::Manipulation)
+    pub fn open_manipulation(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind(
+            binding,
+            driver,
+            sources,
+            directory,
+            SensorKind::Manipulation,
+        )
     }
 
     fn open_kind(
@@ -116,7 +131,11 @@ impl NativeOdometryCollector {
             if !valid_id(source.robot_id)
                 || !valid_id(source.source.actor_id)
                 || !(if matches!(kind, SensorKind::Manipulation) {
-                    &["A1.arm.manipulation","L1.arm.manipulation","S1.arm.manipulation"][..]
+                    &[
+                        "A1.arm.manipulation",
+                        "L1.arm.manipulation",
+                        "S1.arm.manipulation",
+                    ][..]
                 } else if matches!(kind, SensorKind::Joints) {
                     &["C1.lift.joints", "C2.lift.joints"][..]
                 } else {
@@ -364,7 +383,11 @@ impl NativeOdometryCollector {
     }
     fn accepts(&self, sample: &demo::RobotObservation) -> bool {
         if matches!(self.kind, SensorKind::Manipulation) {
-            sample.schema_version=="engram.swarm-demo/observation.v3" && (matches!(sample.reading,Some(demo::robot_observation::Reading::Manipulation(_))) || (!sample.available && sample.reading.is_none()))
+            sample.schema_version == "engram.swarm-demo/observation.v3"
+                && (matches!(
+                    sample.reading,
+                    Some(demo::robot_observation::Reading::Manipulation(_))
+                ) || (!sample.available && sample.reading.is_none()))
         } else if matches!(self.kind, SensorKind::Joints) {
             sample.schema_version == "engram.swarm-demo/observation.v2"
                 && (matches!(

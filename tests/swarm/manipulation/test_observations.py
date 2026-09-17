@@ -83,10 +83,16 @@ class ManipulationObservationTests(unittest.TestCase):
 
         world = commissioned_world()
         world.step(1)
-        for values in (("A1", "missing", "missing"), ("A1", "solar-01.panel", "solar-01.panel.grasp.0"), ("A1", "solar-01.mast", "arbitrary")):
+        for values in (
+            ("A1", "missing", "missing"),
+            ("A1", "solar-01.panel", "solar-01.panel.grasp.0"),
+            ("A1", "solar-01.mast", "arbitrary"),
+        ):
             with self.assertRaises(PhysicsError):
                 world.manipulation_observation(*values)
-        world._data.eq_active[world._model.equality(connector_name("L1", "solar-01.mast", 0)).id] = 1
+        world._data.eq_active[
+            world._model.equality(connector_name("L1", "solar-01.mast", 0)).id
+        ] = 1
         sample = world.manipulation_observation("A1", "solar-01.mast", "solar-01.mast.grasp.0")
         self.assertFalse(sample.grasp_connector_binding_valid)
         world._fault_reason = "EXPLICIT_TEST_FAULT"

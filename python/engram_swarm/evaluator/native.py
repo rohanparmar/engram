@@ -73,7 +73,12 @@ class NativeGoalEvaluator:
                 raise PhysicsError("INVALID_EVALUATOR", "ANCHOR_POSE")
         self.anchors = dict(anchors)
         self.anchors_sha256 = hashlib.sha256(
-            json.dumps({k: asdict(v) for k, v in sorted(anchors.items())}, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+            json.dumps(
+                {k: asdict(v) for k, v in sorted(anchors.items())},
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode()
         ).hexdigest()
         self.model = model
         self.bodies = {model.body(i).name: i for i in range(1, model.nbody)}
@@ -83,7 +88,9 @@ class NativeGoalEvaluator:
 
     def _present(self, part):
         body = self.bodies.get("part." + part.part_name)
-        return body is not None and math.isclose(float(self.model.body_mass[body]), part.mass_kg, rel_tol=0, abs_tol=1e-8)
+        return body is not None and math.isclose(
+            float(self.model.body_mass[body]), part.mass_kg, rel_tol=0, abs_tol=1e-8
+        )
 
     def _posed(self, data, part):
         if not self._present(part):
@@ -92,7 +99,12 @@ class NativeGoalEvaluator:
         rotation = _rotation(anchor)
         target = np.asarray(anchor.xyz_m) + rotation @ part.assembly_pose.xyz_m
         body = self.bodies["part." + part.part_name]
-        distance, angle = _residual(data.xpos[body], data.xmat[body].reshape(3, 3), target, rotation @ _rotation(part.assembly_pose))
+        distance, angle = _residual(
+            data.xpos[body],
+            data.xmat[body].reshape(3, 3),
+            target,
+            rotation @ _rotation(part.assembly_pose),
+        )
         return distance <= 0.02 and angle <= math.pi / 60
 
     def _mated(self, data, mate):
@@ -108,25 +120,42 @@ class NativeGoalEvaluator:
             or self.model.eq_obj2id[eq] != second
         ):
             return False
-        distance, angle = _residual(data.site_xpos[first], data.site_xmat[first].reshape(3, 3), data.site_xpos[second], data.site_xmat[second].reshape(3, 3))
+        distance, angle = _residual(
+            data.site_xpos[first],
+            data.site_xmat[first].reshape(3, 3),
+            data.site_xpos[second],
+            data.site_xmat[second].reshape(3, 3),
+        )
         return distance <= 0.02 and angle <= math.pi / 60
 
     def _stable_now(self, data, assembly, present, posed, mated):
-        if not all(present[n] and posed[n] for n in assembly.part_names) or not all(mated[n] for n in assembly.mate_names):
+        if not all(present[n] and posed[n] for n in assembly.part_names) or not all(
+            mated[n] for n in assembly.mate_names
+        ):
             return False
         bodies = {self.bodies["part." + n] for n in assembly.part_names}
         velocity = np.zeros(6)
         for body in bodies:
             mujoco.mj_objectVelocity(self.model, data, mujoco.mjtObj.mjOBJ_BODY, body, velocity, 0)
-            if not np.isfinite(velocity).all() or np.linalg.norm(velocity[:3]) > 0.02 or np.linalg.norm(velocity[3:]) > 0.02:
+            if (
+                not np.isfinite(velocity).all()
+                or np.linalg.norm(velocity[:3]) > 0.02
+                or np.linalg.norm(velocity[3:]) > 0.02
+            ):
                 return False
         allowed = {self.equalities["assembly." + n] for n in assembly.mate_names}
         for index in np.flatnonzero(data.eq_active):
-            if index in allowed or self.model.eq_type[index] not in (mujoco.mjtEq.mjEQ_WELD, mujoco.mjtEq.mjEQ_CONNECT):
+            if index in allowed or self.model.eq_type[index] not in (
+                mujoco.mjtEq.mjEQ_WELD,
+                mujoco.mjtEq.mjEQ_CONNECT,
+            ):
                 continue
             first, second = int(self.model.eq_obj1id[index]), int(self.model.eq_obj2id[index])
             if self.model.eq_objtype[index] == mujoco.mjtObj.mjOBJ_SITE:
-                first, second = int(self.model.site_bodyid[first]), int(self.model.site_bodyid[second])
+                first, second = (
+                    int(self.model.site_bodyid[first]),
+                    int(self.model.site_bodyid[second]),
+                )
             if first in bodies or second in bodies:
                 return False
         force = np.zeros(6)
@@ -142,10 +171,17 @@ class NativeGoalEvaluator:
                 continue
             mujoco.mj_contactForce(self.model, data, index, force)
             upward += max(0.0, float((contact.frame.reshape(3, 3).T @ force[:3])[2]) * sign)
-        return math.isfinite(upward) and upward >= sum(self.parts[n].mass_kg for n in assembly.part_names) * 9.81 * 0.5
+        return (
+            math.isfinite(upward)
+            and upward >= sum(self.parts[n].mass_kg for n in assembly.part_names) * 9.81 * 0.5
+        )
 
     def sample(self, data):
-        if data.model is not self.model or not all(np.isfinite(v).all() for v in (data.qpos, data.qvel, data.xpos, data.xmat)) or not math.isfinite(data.time):
+        if (
+            data.model is not self.model
+            or not all(np.isfinite(v).all() for v in (data.qpos, data.qvel, data.xpos, data.xmat))
+            or not math.isfinite(data.time)
+        ):
             raise PhysicsError("INVALID_EVALUATOR", "NATIVE_STATE")
         present = {name: self._present(part) for name, part in self.parts.items()}
         posed = {name: self._posed(data, part) for name, part in self.parts.items()}
@@ -153,7 +189,13 @@ class NativeGoalEvaluator:
         now = float(data.time)
         if self._last_time is not None and now < self._last_time:
             raise PhysicsError("INVALID_EVALUATOR", "TIME_REGRESSION")
-        if self._last_time is not None and now > self._last_time and not math.isclose(now - self._last_time, self.model.opt.timestep, rel_tol=0, abs_tol=1e-9):
+        if (
+            self._last_time is not None
+            and now > self._last_time
+            and not math.isclose(
+                now - self._last_time, self.model.opt.timestep, rel_tol=0, abs_tol=1e-9
+            )
+        ):
             self._stable_since.clear()
         stable = {}
         for assembly in self.inspection.assemblies:
@@ -165,7 +207,12 @@ class NativeGoalEvaluator:
                 self._stable_since.pop(name, None)
                 stable[name] = False
         self._last_time = now
-        values = {"part-present": present, "part-pose": posed, "mate": mated, "assembly-stable": stable}
+        values = {
+            "part-present": present,
+            "part-pose": posed,
+            "mate": mated,
+            "assembly-stable": stable,
+        }
         results = []
         for requirement in self.inspection.requirements:
             if requirement.kind in values:
@@ -173,5 +220,13 @@ class NativeGoalEvaluator:
                 status, reason = ("PASS", "NATIVE_CHECK") if passed else ("FAIL", "NATIVE_CHECK")
             else:
                 status, reason = "UNKNOWN", "OBSERVATION_REQUIRED"
-            results.append(RequirementResult(requirement.requirement_name, requirement.kind, status, reason))
-        return NativeEvaluation(GOAL_SHA256, self.anchors_sha256, float(data.time), tuple(results), all(r.status == "PASS" for r in results if r.kind != "assembly-inspected"))
+            results.append(
+                RequirementResult(requirement.requirement_name, requirement.kind, status, reason)
+            )
+        return NativeEvaluation(
+            GOAL_SHA256,
+            self.anchors_sha256,
+            float(data.time),
+            tuple(results),
+            all(r.status == "PASS" for r in results if r.kind != "assembly-inspected"),
+        )

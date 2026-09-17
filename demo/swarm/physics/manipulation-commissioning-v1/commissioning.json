@@ -2,31 +2,13 @@
   "placements": [
     {
       "part_name": "solar-01.base",
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ],
-      "xyz_m": [
-        -8,
-        7,
-        0
-      ]
+      "quaternion_xyzw": [0, 0, 0, 1],
+      "xyz_m": [-8, 7, 0]
     },
     {
       "part_name": "solar-01.mast",
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ],
-      "xyz_m": [
-        -8,
-        7.45,
-        0
-      ]
+      "quaternion_xyzw": [0, 0, 0, 1],
+      "xyz_m": [-8, 7.45, 0]
     }
   ],
   "schema_version": "engram.swarm-demo/manipulation-commissioning.v1",

@@ -39,8 +39,12 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
 }
 
 pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
-    if let Some((_,_,destination))=super::execution_manipulation::names(request) {
-        return if destination.is_empty() {super::execution_manipulation::PICKUP_EFFECT} else {super::execution_manipulation::PLACE_EFFECT};
+    if let Some((_, _, destination)) = super::execution_manipulation::names(request) {
+        return if destination.is_empty() {
+            super::execution_manipulation::PICKUP_EFFECT
+        } else {
+            super::execution_manipulation::PLACE_EFFECT
+        };
     }
     if matches!(
         request.operation,
@@ -63,10 +67,10 @@ pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struc
         kind: Some(value::Kind::StringValue(v.into())),
     };
     let mut fields = std::collections::BTreeMap::new();
-    if let Some(q)=&binding.manipulation {
-        fields.insert("part_name".into(),text(&q.part_name));
-        fields.insert("grasp_name".into(),text(&q.grasp_name));
-        fields.insert("destination_name".into(),text(&q.destination_name));
+    if let Some(q) = &binding.manipulation {
+        fields.insert("part_name".into(), text(&q.part_name));
+        fields.insert("grasp_name".into(), text(&q.grasp_name));
+        fields.insert("destination_name".into(), text(&q.destination_name));
     } else if let Some(lift) = &binding.lift {
         fields.insert("target_name".into(), text(target));
         fields.insert("joint_name".into(), text(&lift.joint_name));
@@ -87,7 +91,14 @@ pub(super) fn source_matches(
     sample: &demo::RobotObservation,
 ) -> bool {
     if sample.schema_version == super::execution_manipulation::OBSERVATION {
-        return profile.schema_version == super::execution_manipulation::PROFILE && profile.skills.iter().any(|b| b.robot_id==sample.robot_id && b.manipulation.as_ref().is_some_and(|q| q.sensor_name==sample.sensor_name && q.sensor_profile_sha256==sample.source_profile_sha256));
+        return profile.schema_version == super::execution_manipulation::PROFILE
+            && profile.skills.iter().any(|b| {
+                b.robot_id == sample.robot_id
+                    && b.manipulation.as_ref().is_some_and(|q| {
+                        q.sensor_name == sample.sensor_name
+                            && q.sensor_profile_sha256 == sample.source_profile_sha256
+                    })
+            });
     }
     if sample.schema_version == "engram.swarm-demo/observation.v2" {
         profile.schema_version == PROFILE

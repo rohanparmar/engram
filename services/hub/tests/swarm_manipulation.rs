@@ -90,25 +90,45 @@ fn seal(profile: &mut demo::SimulationExecutionProfile) {
 fn qualified_profile() -> demo::SimulationExecutionProfile {
     use prost::Message;
     use sha2::{Digest, Sha256};
-    let mut p=lift_fixture();
-    p.schema_version="engram.swarm-demo/execution-profile.v3".into();
-    p.max_lease_duration_ns=60_000_000_000;
-    let b=&mut p.skills[0];
-    b.max_duration_ticks=30000;
-    b.lift=None;
-    b.request=Some(demo::SkillRequest{operation:Some(demo::skill_request::Operation::Pickup(demo::Pickup{part_name:"solar-01.mast".into(),grasp_name:"solar-01.mast.grasp.0".into()}))});
-    b.manipulation=Some(demo::SimulationManipulationQualification{
-      robot_name:"A1".into(),part_name:"solar-01.mast".into(),grasp_name:"solar-01.mast.grasp.0".into(),grasp_index:0,destination_name:String::new(),sensor_name:"A1.arm.manipulation".into(),sensor_profile_sha256:vec![4;32],part_mass_kg:6.0,position_tolerance_m:0.02,orientation_tolerance_rad:std::f64::consts::PI/60.0,stopped_velocity_m_s:0.02,max_tool_force_n:200.0,min_support_force_n:0.05,stable_duration_ticks:1000,stopped_angular_velocity_rad_s:0.02
+    let mut p = lift_fixture();
+    p.schema_version = "engram.swarm-demo/execution-profile.v3".into();
+    p.max_lease_duration_ns = 60_000_000_000;
+    let b = &mut p.skills[0];
+    b.max_duration_ticks = 30000;
+    b.lift = None;
+    b.request = Some(demo::SkillRequest {
+        operation: Some(demo::skill_request::Operation::Pickup(demo::Pickup {
+            part_name: "solar-01.mast".into(),
+            grasp_name: "solar-01.mast.grasp.0".into(),
+        })),
     });
-    let procedure=b.procedure.as_mut().unwrap();
-    procedure.skill_slots[0].slot_name="pickup".into();
-    procedure.skill_slots[0].compatible_skill_names=vec!["pickup".into()];
-    b.procedure_sha256=Sha256::digest(procedure.encode_to_vec()).to_vec();
-    b.binding_sha256.clear();b.binding_sha256=Sha256::digest(b.encode_to_vec()).to_vec();
+    b.manipulation = Some(demo::SimulationManipulationQualification {
+        robot_name: "A1".into(),
+        part_name: "solar-01.mast".into(),
+        grasp_name: "solar-01.mast.grasp.0".into(),
+        grasp_index: 0,
+        destination_name: String::new(),
+        sensor_name: "A1.arm.manipulation".into(),
+        sensor_profile_sha256: vec![4; 32],
+        part_mass_kg: 6.0,
+        position_tolerance_m: 0.02,
+        orientation_tolerance_rad: std::f64::consts::PI / 60.0,
+        stopped_velocity_m_s: 0.02,
+        max_tool_force_n: 200.0,
+        min_support_force_n: 0.05,
+        stable_duration_ticks: 1000,
+        stopped_angular_velocity_rad_s: 0.02,
+    });
+    let procedure = b.procedure.as_mut().unwrap();
+    procedure.skill_slots[0].slot_name = "pickup".into();
+    procedure.skill_slots[0].compatible_skill_names = vec!["pickup".into()];
+    b.procedure_sha256 = Sha256::digest(procedure.encode_to_vec()).to_vec();
+    b.binding_sha256.clear();
+    b.binding_sha256 = Sha256::digest(b.encode_to_vec()).to_vec();
     p
 }
 #[test]
 fn named_manipulation_requires_explicit_v3_and_bounded_qualification() {
-    let p=qualified_profile();
+    let p = qualified_profile();
     assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_ok());
 }

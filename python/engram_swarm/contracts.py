@@ -176,7 +176,14 @@ def _scope(scope) -> None:
 def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     """Validate structure only; the gateway must authenticate/recheck every grant."""
     command = _decode_wire(payload, wire.SkillCommand)
-    _require(command.schema_version == ("engram.swarm-demo/command.v3" if command.request.WhichOneof("operation") in {"pickup", "place"} else "engram.swarm-demo/command.v1"))
+    _require(
+        command.schema_version
+        == (
+            "engram.swarm-demo/command.v3"
+            if command.request.WhichOneof("operation") in {"pickup", "place"}
+            else "engram.swarm-demo/command.v1"
+        )
+    )
     _scope(command.scope)
     for value in (command.execution_id, command.decision_id, command.robot_id):
         _uuid(value)

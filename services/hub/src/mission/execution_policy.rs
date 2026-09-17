@@ -14,7 +14,8 @@ use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
 pub(super) const MANIPULATION_MAPPING: &str = "engram-simulation-cedar-context-v3";
-pub(super) const MANIPULATION_SCHEMA: &str = include_str!("execution_policy_manipulation_schema.json");
+pub(super) const MANIPULATION_SCHEMA: &str =
+    include_str!("execution_policy_manipulation_schema.json");
 pub(super) const LIFT_MAPPING: &str = "engram-simulation-cedar-context-v2";
 pub(super) const LIFT_SCHEMA: &str = include_str!("execution_policy_lift_schema.json");
 pub(super) const ENGINE: &str = "cedar-policy/4.12.0";
@@ -37,7 +38,8 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     let invalid = |_| MissionError::InvalidArgument;
     if bundle.schema_version != VERSION
         || bundle.engine_version != ENGINE
-        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING].contains(&bundle.context_mapping_version.as_str())
+        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING]
+            .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
         || bundle.execution_profile_sha256.len() != 32
         || !engram_mission::valid_name(&bundle.policy_name)
@@ -48,14 +50,15 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
         return Err(MissionError::InvalidArgument);
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
-    let expected: Value = serde_json::from_str(if bundle.context_mapping_version == MANIPULATION_MAPPING {
-        MANIPULATION_SCHEMA
-    } else if bundle.context_mapping_version == LIFT_MAPPING {
-        LIFT_SCHEMA
-    } else {
-        SCHEMA
-    })
-    .map_err(invalid)?;
+    let expected: Value =
+        serde_json::from_str(if bundle.context_mapping_version == MANIPULATION_MAPPING {
+            MANIPULATION_SCHEMA
+        } else if bundle.context_mapping_version == LIFT_MAPPING {
+            LIFT_SCHEMA
+        } else {
+            SCHEMA
+        })
+        .map_err(invalid)?;
     if schema_json != expected || canonical_json(&schema_json)? != bundle.cedar_schema_json {
         return Err(MissionError::InvalidArgument);
     }
@@ -146,13 +149,18 @@ pub(super) fn request(
         }
     });
     if let Some(q) = &binding.manipulation {
-        let context=request["context"].as_object_mut().ok_or(MissionError::InvalidStoredState)?;
+        let context = request["context"]
+            .as_object_mut()
+            .ok_or(MissionError::InvalidStoredState)?;
         context.remove("zone");
-        context.insert("part_name".into(),json!(q.part_name));
-        context.insert("grasp_name".into(),json!(q.grasp_name));
-        context.insert("destination_name".into(),json!(q.destination_name));
-        context.insert("sensor_name".into(),json!(q.sensor_name));
-        context.insert("sensor_profile_sha256".into(),json!(execution_wire::hex(&q.sensor_profile_sha256)));
+        context.insert("part_name".into(), json!(q.part_name));
+        context.insert("grasp_name".into(), json!(q.grasp_name));
+        context.insert("destination_name".into(), json!(q.destination_name));
+        context.insert("sensor_name".into(), json!(q.sensor_name));
+        context.insert(
+            "sensor_profile_sha256".into(),
+            json!(execution_wire::hex(&q.sensor_profile_sha256)),
+        );
     }
     if let Some(lift) = &binding.lift {
         let context = request["context"]
@@ -304,10 +312,22 @@ pub(super) fn validate_receipt(
     {
         return Err(MissionError::InvalidArgument);
     }
-    let request:Value=serde_json::from_slice(&receipt.request_json).map_err(|_|MissionError::InvalidArgument)?;
-    let action=request["action"]["id"].as_str().ok_or(MissionError::InvalidArgument)?;
-    let source=if ["pickup","place"].contains(&action) {MANIPULATION_SCHEMA} else if action=="lift" {LIFT_SCHEMA} else {SCHEMA};
-    let schema=Schema::from_json_value(serde_json::from_str(source).map_err(|_|MissionError::InvalidStoredState)?).map_err(|_|MissionError::InvalidStoredState)?;
+    let request: Value =
+        serde_json::from_slice(&receipt.request_json).map_err(|_| MissionError::InvalidArgument)?;
+    let action = request["action"]["id"]
+        .as_str()
+        .ok_or(MissionError::InvalidArgument)?;
+    let source = if ["pickup", "place"].contains(&action) {
+        MANIPULATION_SCHEMA
+    } else if action == "lift" {
+        LIFT_SCHEMA
+    } else {
+        SCHEMA
+    };
+    let schema = Schema::from_json_value(
+        serde_json::from_str(source).map_err(|_| MissionError::InvalidStoredState)?,
+    )
+    .map_err(|_| MissionError::InvalidStoredState)?;
     decode_request(&schema, &receipt.request_json)?;
     Ok(())
 }

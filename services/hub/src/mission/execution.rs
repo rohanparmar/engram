@@ -176,7 +176,13 @@ impl MissionStore<'_> {
                 request.robot_id,
             )
             .await?;
-        executions.custody.check(request.robot_id,skill.request.as_ref().ok_or(MissionError::InvalidArgument)?)?;
+        executions.custody.check(
+            request.robot_id,
+            skill
+                .request
+                .as_ref()
+                .ok_or(MissionError::InvalidArgument)?,
+        )?;
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
         let prepared = execution_decision::prepare(
@@ -392,10 +398,17 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if let Some(q)=&binding.manipulation {
-            let mut required=vec![format!("asset.{}",q.part_name),format!("mechanism.{}.arm",q.robot_name)];
-            if !q.destination_name.is_empty(){required.push(format!("mate.{}",q.destination_name));}
-            if !task.is_some_and(|t|required.iter().all(|r|t.resources.contains(r))){return Err(MissionError::ScopeDenied);}
+        if let Some(q) = &binding.manipulation {
+            let mut required = vec![
+                format!("asset.{}", q.part_name),
+                format!("mechanism.{}.arm", q.robot_name),
+            ];
+            if !q.destination_name.is_empty() {
+                required.push(format!("mate.{}", q.destination_name));
+            }
+            if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
+                return Err(MissionError::ScopeDenied);
+            }
             continue;
         }
         let resource = if let Some(lift) = &binding.lift {
@@ -479,7 +492,20 @@ pub(super) async fn check_manifest(
     {
         return Err(MissionError::ScopeDenied);
     }
-    if binding.manipulation.as_ref().is_some_and(|q|!active.manifest.as_proto().sensor_capabilities.iter().any(|s|s.capability_id==q.sensor_name && s.modality=="manipulation" && s.status==engram_core::proto::CapabilityStatus::Available as i32)) {return Err(MissionError::ScopeDenied);}
+    if binding.manipulation.as_ref().is_some_and(|q| {
+        !active
+            .manifest
+            .as_proto()
+            .sensor_capabilities
+            .iter()
+            .any(|s| {
+                s.capability_id == q.sensor_name
+                    && s.modality == "manipulation"
+                    && s.status == engram_core::proto::CapabilityStatus::Available as i32
+            })
+    }) {
+        return Err(MissionError::ScopeDenied);
+    }
     if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
         return Err(MissionError::ScopeDenied);
     }

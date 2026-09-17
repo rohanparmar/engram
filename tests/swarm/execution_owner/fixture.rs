@@ -61,9 +61,12 @@ impl Fixture {
         profile: &demo::SimulationExecutionProfile,
     ) -> demo::SimulationCedarPolicy {
         let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
-        let manipulation_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v3";
+        let manipulation_profile =
+            profile.schema_version == "engram.swarm-demo/execution-profile.v3";
         let schema: serde_json::Value = serde_json::from_str(if manipulation_profile {
-            include_str!("../../../services/hub/src/mission/execution_policy_manipulation_schema.json")
+            include_str!(
+                "../../../services/hub/src/mission/execution_policy_manipulation_schema.json"
+            )
         } else if lift_profile {
             include_str!("../../../services/hub/src/mission/execution_policy_lift_schema.json")
         } else {
@@ -339,7 +342,10 @@ impl Fixture {
             demo::skill_request::Operation::Park(_) => "park",
             demo::skill_request::Operation::Navigate(_) => "navigate",
             demo::skill_request::Operation::Lift(_) => "lift",
-            demo::skill_request::Operation::Pickup(_) | demo::skill_request::Operation::Place(_) => panic!("use dedicated manipulation owner fixture"),
+            demo::skill_request::Operation::Pickup(_)
+            | demo::skill_request::Operation::Place(_) => {
+                panic!("use dedicated manipulation owner fixture")
+            }
         };
         let robot = self.definition.robot_ids[0];
         let procedure_id = Uuid::now_v7();

@@ -363,12 +363,24 @@ class NativeOwner:
             * 1_000_000_000
             // profile.dt_denominator
         )
-        require(config.execution_profile_version in {"", gateway_manipulation.PROFILE}, "EXECUTION_PROFILE_VERSION")
+        require(
+            config.execution_profile_version in {"", gateway_manipulation.PROFILE},
+            "EXECUTION_PROFILE_VERSION",
+        )
         if profile.sha256 == MANIPULATION_PROFILE:
-            require(config.execution_profile_version == gateway_manipulation.PROFILE, "COMMISSIONING_V3_REQUIRED")
+            require(
+                config.execution_profile_version == gateway_manipulation.PROFILE,
+                "COMMISSIONING_V3_REQUIRED",
+            )
         if config.execution_profile_version == gateway_manipulation.PROFILE:
             require(config.max_lease_duration_ns <= 60_000_000_000, "MANIPULATION_LEASE_BOUND")
-            require(all(r.binding.request.WhichOneof("operation") in {"pickup", "place"} for r in config.skills), "MANIPULATION_ONLY_PROFILE")
+            require(
+                all(
+                    r.binding.request.WhichOneof("operation") in {"pickup", "place"}
+                    for r in config.skills
+                ),
+                "MANIPULATION_ONLY_PROFILE",
+            )
         require(len(config.robots) == 7 and len({r.robot_id for r in config.robots}) == 7)
         require({r.robot_name for r in config.robots} == {r.name for r in profile.robots})
         robots = {}
@@ -415,10 +427,20 @@ class NativeOwner:
                 and 0 < binding.max_speed_m_s <= profile.max_speed_m_s
             )
             kind = binding.request.WhichOneof("operation")
-            require(kind in {"pickup", "place"} or not binding.HasField("manipulation"), "MANIPULATION_QUALIFICATION_ON_LEGACY")
+            require(
+                kind in {"pickup", "place"} or not binding.HasField("manipulation"),
+                "MANIPULATION_QUALIFICATION_ON_LEGACY",
+            )
             zone_name = None
             if kind in {"pickup", "place"}:
-                gateway_manipulation.qualify(config, construction, mechanisms, binding, robots[binding.robot_id].robot_name, require)
+                gateway_manipulation.qualify(
+                    config,
+                    construction,
+                    mechanisms,
+                    binding,
+                    robots[binding.robot_id].robot_name,
+                    require,
+                )
             elif kind == "lift":
                 require(bool(config.mechanisms_profile_sha256), "MECHANISM_PROFILE_REQUIRED")
                 require(
@@ -493,7 +515,12 @@ class NativeOwner:
             }
             if kind in {"pickup", "place"}:
                 required.discard(f"mechanism.{robots[binding.robot_id].robot_name}.lift")
-                required.update({f"mechanism.{robots[binding.robot_id].robot_name}.arm", f"asset.{binding.manipulation.part_name}"})
+                required.update(
+                    {
+                        f"mechanism.{robots[binding.robot_id].robot_name}.arm",
+                        f"asset.{binding.manipulation.part_name}",
+                    }
+                )
                 if kind == "place":
                     required.add(f"mate.{binding.manipulation.destination_name}")
             require(required <= set(rule.resources), "TASK_ROBOT_ZONE_RESOURCES_REQUIRED")
@@ -568,7 +595,11 @@ class NativeOwner:
             "BINDING_SCOPE",
             wire.ERROR_CODE_SCOPE_DENIED,
         )
-        require((command.schema_version == gateway_manipulation.COMMAND) == (self.config.execution_profile_version == gateway_manipulation.PROFILE), "COMMAND_PROFILE_VERSION")
+        require(
+            (command.schema_version == gateway_manipulation.COMMAND)
+            == (self.config.execution_profile_version == gateway_manipulation.PROFILE),
+            "COMMAND_PROFILE_VERSION",
+        )
         lease = command.lease
         require(
             lease.gateway_boot_id == self.boot_id
@@ -675,8 +706,19 @@ class NativeOwner:
             try:
                 if kind in {"pickup", "place"}:
                     from engram_swarm.controllers.manipulation import ManipulationCommand
+
                     q = self.skills[command.binding_sha256].binding.manipulation
-                    self.world.submit_mechanism(ManipulationCommand(str(UUID(bytes=command.execution_id)), q.robot_name, kind, q.part_name, q.grasp_index, q.destination_name or None, command.max_duration_ticks))
+                    self.world.submit_mechanism(
+                        ManipulationCommand(
+                            str(UUID(bytes=command.execution_id)),
+                            q.robot_name,
+                            kind,
+                            q.part_name,
+                            q.grasp_index,
+                            q.destination_name or None,
+                            command.max_duration_ticks,
+                        )
+                    )
                 elif kind == "lift":
                     from engram_swarm.controllers.manipulation import LiftCommand
 
