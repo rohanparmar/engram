@@ -122,3 +122,28 @@ Migration 0049 candidate SHA-256 is
 The coordinator owns migration manifest/security/schema/version reconciliation
 and the combined root gates. Existing physical policies, old ownership APIs,
 source transcripts and task statuses are unchanged.
+
+## Typed replay qualification follow-up
+
+Independent Spec review identified a missing negative rebuild qualification in
+`e956d334`: positive rebuilds and JSON-null payload refusal did not exercise
+well-typed but mismatched policy history. A separate PostgreSQL test now appends
+independently signed synthetic facts through actual source admission, then
+indexes only those new admitted Events using normal scoped `engram_app`
+privileges. It never changes an old Event, source policy or immutability trigger.
+
+Four cases pass in 1.33 seconds: a matching control rebuilds; a changed typed
+request with recomputed request/current-state hashes, a forged evaluation result,
+and an old bundle receipt following a separately admitted next epoch each fail
+with `InvalidStoredState`. Failed rebuilds preserve task/robot/resource values
+and row versions, the current mission head, and every immutable admitted Event
+byte. The original denied request and each independently signed input are
+retained. This is coverage of existing fail-closed behavior, not a new production
+fix or a claim that the original tests already proved these cases.
+
+The first focused run passed; scoped Clippy then required `clone_from` in the
+test fixture. The correction, final focused run and checks are retained in
+[replay evidence](../../../tests/swarm/execution_owner/evidence/cedar-replay-review.json.gz)
+and its [manifest](../../../tests/swarm/execution_owner/evidence/cedar-replay-review.manifest.json).
+No operative activation, policy approval, migration change or combined root
+qualification is included. Independent closure review remains separate.

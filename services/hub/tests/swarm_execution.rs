@@ -3,6 +3,8 @@
 mod fixture;
 #[path = "../../../tests/swarm/execution_owner/policy.rs"]
 mod policy;
+#[path = "../../../tests/swarm/execution_owner/policy_replay.rs"]
+mod policy_replay;
 use engram_core::demo::ProcessRole;
 use engram_hub::mission::{mission_schema_registration, GatewaySession};
 use engram_mission::MissionError;
