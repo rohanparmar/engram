@@ -43,3 +43,17 @@ The coordinator owns integration `just fmt`, `just lint`, `just test` and both
 fixed-range review closures. A fresh post-change canonical first parent and
 full-scale capacity/deadline run remain pending. No LIVE/provider call, operative
 policy activation or full-goal acceptance is claimed.
+
+## Independent review
+
+Standards review of `e2048425...2bab202a` found no hard violation or actionable
+smell. It independently verified the three changed source hashes and all eleven
+receipt entries, including raw log hashes. The review checked stored CAS identity,
+bounded expansion, complete single-member decoding, inner hash/framing, exact v6
+opt-in, unchanged limits, DCO and failed-cut refusal. It did not rerun tests.
+
+Spec review of the same fixed range found no blocker in this bounded SW-30 slice:
+complete cut bytes remain bound inside the explicit envelope and neither restore
+nor authority semantics are inferred. Both reviews leave actual 743-cut storage
+and operation-deadline qualification, post-change canonical operation and combined
+root gates open. The 17-cut measurements remain explicitly estimates at scale.

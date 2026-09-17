@@ -49,3 +49,46 @@ There are no provider calls, operative policy changes or LIVE runs in this slice
 Full LIVE acceptance remains 0/3 and held-out acceptance 0/5. The unchanged
 1800-second cumulative budget and previous exact candidate approval do not
 activate this code or authorize a new candidate.
+
+## Fixed implementation checks and reviews
+
+At clean `c7e50421`, all 25 authenticated/native gateway regression tests passed
+in 85.754 seconds (86.142 wrapper seconds), including all five new transition
+cases. The fixed-source protocol gate passed in 20.922 seconds, including pinned
+generator idempotence, additive compatibility and negative controls. Public logs,
+exact wrapper receipts and source hashes are under
+`tests/swarm/gateway/evidence/generation-barrier/`. Each complete log was scanned
+with the unchanged repository secret rules before lossless compression.
+
+### Standards review
+
+Independent review of `83674897...c7e50421` found no hard violation or actionable
+baseline smell. It checked operator/actor binding, atomic durable transitions,
+accepted execution deadlines, missing-cut refusal, retained read-only retries,
+source closure, DCO, all 187 generated manifest hashes, and draft baseline 45.
+Its acceptance boundary excludes canonical runtime integration and full restore.
+The review did not rerun tests; the final results above were recorded afterward.
+
+### Spec review
+
+Independent review of the same fixed range found no blocker in this bounded
+SW-29 component against INTERFACES sections 6–8. The BEGIN barrier closes fresh
+dispatch before changing authority; ACTIVATE compares all current accepted IDs
+and exact report references. Original accepted work keeps its remaining lease.
+A native reboot does not fabricate a restored World. Canonical report ingestion,
+actual coordinator orchestration and whole-stack restore remain separate work.
+
+The initial root lint passed compilation and static checks but failed migration
+history because shared `origin/main` had advanced beyond this frozen branch.
+The migration wrapper deliberately resolves that ref directly, so environment
+base pins do not isolate it. A separate clone pins the accepted baseline ref;
+its first attempt refused untrusted mise configuration, then the exact checked-in
+configuration was trusted and the gate rerun. These are retained setup/gate
+failures, not passing checks. No migration or migration guard was changed.
+
+The integration branch merges main through PR #269 and includes the independently
+reviewed bounded-cut storage slice `e2048425...2bab202a`. Its shared reader is used
+by the barrier's checkpoint validation. Both `proximity.py` and
+`gateway_generation.py` remain in the source identity. Combined native regression
+and final root gates are pending below; earlier component results are not
+relabeled as combined qualification.

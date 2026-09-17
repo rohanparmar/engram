@@ -50,7 +50,17 @@
       "sha256": "ff035cc24663c13a38ed315cdb57d9cdd462203be1d1e18907dc57f8aa0836be"
     },
     "checkpoint-read-throughput-diagnosis.json": {
-      "sha256": "7eae01be758e548d24b5c4a5b6c12f11f6c08190ca1d01978b52d6b69589a010"
+      "sha256": "68593c7a103646f99b74c782203dffcdd47a34b48366031a6ba7a7cee84cf8d5",
+      "pre_format_sha256": "7eae01be758e548d24b5c4a5b6c12f11f6c08190ca1d01978b52d6b69589a010",
+      "format_only": true
+    },
+    "checkpoint-read-throughput-diagnosis.original.json.gz": {
+      "sha256": "f78af0a478e4998ef1feba4a16c67acbc067c522b2ad3bb9ab1977e5360fdcd6",
+      "raw_sha256": "7eae01be758e548d24b5c4a5b6c12f11f6c08190ca1d01978b52d6b69589a010"
+    },
+    "receipt-before-format.json.gz": {
+      "sha256": "47fea12b07cbf437b2e68be6ad7e81430ea6806acc1fdd91f22990a5259ff6db",
+      "raw_sha256": "5bf8c96992851a08c73d4a22e12f7868d153d48e3c074d8321c7d3b1cb750047"
     }
   },
   "limits": "Synthetic owned native/CAS tests only; fullv11 postchange canonical parent and743cut scale qualification pending. Root fmt/lint/test coordinator-owned. No LIVE or policy activation."
