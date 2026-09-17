@@ -1,0 +1,58 @@
+{
+  "schema": "engram.swarm-demo/native-fourth-parent-stop.v1",
+  "source_commit": "cc6917bef1f270f5573a6aee3bc1f9cd429162fa",
+  "pure_three_parent_receipt": "308c0426",
+  "original_start": true,
+  "retained_world_no_reset": true,
+  "failed_execution": "solar-02.base-s01-A1-navigate",
+  "phase": "FAILED",
+  "reason": "OBSTACLE_DETECTED",
+  "accepted_tick": 446200,
+  "failed_tick": 447130,
+  "observed_tick": 447200,
+  "ray_hit": {
+    "geom": "A1.arm.pitch",
+    "range_m": 0.7254420992569434
+  },
+  "robot_non_support_contacts": 0,
+  "service_execution": "v10-service-battery-at-443100",
+  "service_accepted_tick": 443100,
+  "service_phase_at_stop": "APPROACH_STAND",
+  "same_world_concurrent_command_interval_ticks": [443100, 447130],
+  "canonical_verification": "NOT_RUN",
+  "full_goal_acceptance": "NOT_RUN",
+  "live": false,
+  "model_calls": 0,
+  "files": [
+    {
+      "file": "actual-route-and-stop.log.gz",
+      "archive_sha256": "7d8ea64f804af8112369e008140d63c2ae76806737432b3ad089cf39c240b511",
+      "uncompressed_sha256": "1114980723e76a98fced89eb6e3d991c35b4b0767b4ff190f780e9e41cda4bea"
+    },
+    {
+      "file": "actual-native-frames.jsonl.gz",
+      "archive_sha256": "d29c9fe40c64eda0af800d86c3df9a0eab88b21132c2a61060b6921c97ef1646",
+      "uncompressed_sha256": "e53dfa311c79d040cc889053e114c900bec4cba57d184ca6f4972639683580e7"
+    },
+    {
+      "file": "continuation-events.jsonl.gz",
+      "archive_sha256": "7ffdd13b778afc6353309c33e62b01901585902d280200c6f879e2dd816a069e",
+      "uncompressed_sha256": "f14fe70e5dcb27e23bb1444d7a48240664e26214932ae568b3c819970104363c"
+    },
+    {
+      "file": "continuation-source.py.gz",
+      "archive_sha256": "3f91eec644790c7670a32dd1231620e169481872e0c142710c31e75625cb77fb",
+      "uncompressed_sha256": "27eff054a330364ac750f148faf334ef411d7a5461528bb53f07f6cc5aa0d35f"
+    },
+    {
+      "file": "ray-probe.py.gz",
+      "archive_sha256": "a4b22cc142202d136306d29126664f08a528b6cd94af7af8cfce9872b621a5ed",
+      "uncompressed_sha256": "2d70ec016af3d132a817f406f719c4c83f618151b338df7bed60900158e4b25b"
+    },
+    {
+      "file": "ray-probe.json.gz",
+      "archive_sha256": "48042194034df9c148fb06e2b6e1d573739bd2d554378ff40f79fcb5a0f2d876",
+      "uncompressed_sha256": "a6c2225dfc5067610194dd0975430685a8ee53e36b256359d101d27fe5a29232"
+    }
+  ]
+}

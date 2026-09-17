@@ -9,8 +9,9 @@ operation, authority store, migration, dependency or protobuf contract.
 
 `DriverWorkPage` contains the current `mission_sequence`, `items`,
 `next_after_request_sequence` and `has_more`. Each item contains only the
-original `execution_id`, `robot_id`, `requested_sequence`, current
-`CommandDeliveryState` and `last_report_cursor`. No admitted report means cursor
+original `execution_id`, `robot_id`, exact retained participant roster and binding
+digest, `requested_sequence`, current `CommandDeliveryState`, `last_report_cursor`
+and the Rust-only `stage_verified` scheduling projection. No admitted report means cursor
 zero. PENDING, DISPATCHED, ACKNOWLEDGED and UNKNOWN remain discoverable until the
 task is VERIFIED. Denied requests without commands are excluded. The driver
 must still use the existing current-authority dispatch, original-ID native
@@ -35,6 +36,21 @@ Dispatch and report updates do not change an original request sequence, so
 continuing indefinitely from a previous sweep's last cursor would miss changes.
 An empty final page preserves the supplied cursor. Discovery is a bounded
 snapshot, not a reservation or guarantee that later dispatch is eligible.
+
+For execution profile v6, `stage_verified` is true only when canonical replay
+has verified the original command's exact stage under the same execution ID.
+Missing or mismatched staged state refuses the read; RUNNING and UNKNOWN stages
+are false. Older profiles and standalone commands remain false. This field does
+not remove a work row or change pagination, delivery state, canonical history,
+authority checks or the accepted Outcome. It permits the launcher to omit only
+redundant result/evidence processing for that finalized stage.
+
+The driver still reconciles every discovered original execution. In particular,
+loss of a retained native checkpoint can append a later UNKNOWN report and block
+new native grants and execution even while the accepted historical stage remains
+VERIFIED. The stage projection must never suppress this retained-cut guard.
+The actual native/owned-database regression and its compatibility limits are
+recorded in [the stage scheduling report](../../task-reports/SW-18-verified-stage-scheduling-20260918.md).
 
 ## Observed checks
 

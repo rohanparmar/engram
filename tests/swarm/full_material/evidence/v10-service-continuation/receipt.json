@@ -1,0 +1,145 @@
+{
+  "schema": "engram.swarm-demo/native-service-continuation.v1",
+  "source_commit": "cc6917bef1f270f5573a6aee3bc1f9cd429162fa",
+  "pure_three_parent_evidence_commit": "308c0426",
+  "source_file_hashes_rechecked": 105,
+  "service_execution_id": "v10-service-battery-at-443100",
+  "admitted_tick": 443100,
+  "completed_tick": 480865,
+  "total_service_physics_ticks": 37765,
+  "original_max_ticks": 100000,
+  "physics_ticks_after_route_stop": 33665,
+  "concurrent_A1_service_interval_ticks": [443100, 447130],
+  "fourth_parent_status": "FAILED:OBSTACLE_DETECTED",
+  "original_parent_count_completed": 3,
+  "public_service_reading": {
+    "depleted_cradle_name": "depleted-1",
+    "installed_pack_name": "pack-spare-1",
+    "old_pack_angular_speed_rad_s": 7.111066118100409e-12,
+    "old_pack_at_isolation": {
+      "charge_input_wh": 0.0,
+      "charge_loss_wh": 0.0,
+      "draw_wh": 6.372173777878571,
+      "energy_wh": 5.627826222134701,
+      "pack_name": "pack-C1",
+      "spill_wh": 0.0,
+      "unserved_wh": 0.0
+    },
+    "old_pack_bay_connector_active": false,
+    "old_pack_cradle_binding_valid": true,
+    "old_pack_current": {
+      "charge_input_wh": 0.0,
+      "charge_loss_wh": 0.0,
+      "draw_wh": 6.372173777878571,
+      "energy_wh": 5.627826222134701,
+      "pack_name": "pack-C1",
+      "spill_wh": 0.0,
+      "unserved_wh": 0.0
+    },
+    "old_pack_grasp_connector_active": false,
+    "old_pack_name": "pack-C1",
+    "old_pack_orientation_error_rad": 5.430592400583626e-5,
+    "old_pack_position_error_m": 7.03249548724706e-5,
+    "old_pack_speed_m_s": 1.1380041104581601e-12,
+    "old_pack_support_force_n": 19.619999999999997,
+    "postcheck_joint_name": "C1.lift.z",
+    "postcheck_joint_speed_m_s": 0.0001390573338281825,
+    "postcheck_peak_position_m": 0.054951829425639094,
+    "postcheck_peak_tick": 472084,
+    "postcheck_return_position_m": 0.00492582276547185,
+    "postcheck_return_tick": 472666,
+    "postcheck_start_tick": 471532,
+    "recipient_angular_speed_rad_s": 6.250551274220381e-5,
+    "recipient_departure_distance_m": 0.7985975398300783,
+    "recipient_isolated": false,
+    "recipient_speed_m_s": 2.0826559738950492e-5,
+    "replacement_bay_binding_valid": true,
+    "replacement_bay_latch_active": true,
+    "replacement_before": {
+      "charge_input_wh": 0.0,
+      "charge_loss_wh": 0.0,
+      "draw_wh": 0.0,
+      "energy_wh": 450,
+      "pack_name": "pack-spare-1",
+      "spill_wh": 0.0,
+      "unserved_wh": 0.0
+    },
+    "replacement_contact_force_n": 71.08816155032976,
+    "replacement_current": {
+      "charge_input_wh": 0.0,
+      "charge_loss_wh": 0.0,
+      "draw_wh": 0.1333550713342181,
+      "energy_wh": 449.8666449287013,
+      "pack_name": "pack-spare-1",
+      "spill_wh": 0.0,
+      "unserved_wh": 0.0
+    },
+    "replacement_grasp_connector_active": false,
+    "replacement_orientation_error_rad": 0.0,
+    "replacement_pack_name": "pack-spare-1",
+    "replacement_position_error_m": 2.1517214671171892e-7,
+    "replacement_relative_angular_speed_rad_s": 1.3164534576809034e-7,
+    "replacement_relative_speed_m_s": 3.492076719949085e-8,
+    "service_bay_name": "service-bay-1",
+    "stand_latch_active": false
+  },
+  "terminal": {
+    "a1_execution": {
+      "accepted_tick": 446200,
+      "execution_id": "solar-02.base-s01-A1-navigate",
+      "phase": "FAILED",
+      "reason": "OBSTACLE_DETECTED",
+      "robot_name": "A1",
+      "updated_tick": 447130
+    },
+    "kind": "service_only_complete",
+    "phase": "COMPLETED",
+    "physics_ticks_advanced": 22865,
+    "start_tick": 458000,
+    "tick": 480865,
+    "total_after_route_stop_ticks": 33665,
+    "wall_seconds": 75.66500345900567
+  },
+  "observer_note": "First read-only observer stopped at tick458000 because C1 bus-isolated energy telemetry is unavailable. Corrected observer explicitly records null and the exact denial while isolated. Same World and existing service continued without pose/energy/control/source reset. Both original scripts and traceback retained.",
+  "canonical_outcomes": "NOT_RUN",
+  "full_goal_acceptance": "NOT_RUN",
+  "live": false,
+  "model_calls": 0,
+  "files": [
+    {
+      "file": "actual-route-and-service.log.gz",
+      "uncompressed_sha256": "78a34d149fb8a1f50ce1f1f78df9b90b08d55a870d79397d13e111c133b19dec",
+      "archive_sha256": "b8b25ba5759372fd95b9372db7b62df75e500a25606d6cde1174a870719ca427"
+    },
+    {
+      "file": "actual-native-frames.jsonl.gz",
+      "uncompressed_sha256": "0d8bf0282ea6a467d7ae20ed137e59b2e9f8e04be1496a7017745897bb0d6d05",
+      "archive_sha256": "c81adccee6a2e44ad47ed5e96d82928a4edaef48274aaa9c89c9ba67a5cbe356"
+    },
+    {
+      "file": "continuation-events.jsonl.gz",
+      "uncompressed_sha256": "77ea5d263cf8235f65a4c35aa22b2987158f1a96a9b6f54b40c1296fd7c21f6d",
+      "archive_sha256": "50a9d48211b34abe10ddad0707698f5a7496914ac4c27002a09057b43c1b9f52"
+    },
+    {
+      "file": "initial-continuation.py.gz",
+      "uncompressed_sha256": "27eff054a330364ac750f148faf334ef411d7a5461528bb53f07f6cc5aa0d35f",
+      "archive_sha256": "5d9bc85efd39adb0ed3dc121a99be7120876f11857de39b641c080d1a36a9d15"
+    },
+    {
+      "file": "initial-observer.py.gz",
+      "uncompressed_sha256": "bc976a05314d23930b96117da0d68536f692c386cacb3932e01af269f7420488",
+      "archive_sha256": "4114ed5f39aa87f042c0eb4009e5e4f0f5d094559cdb34ff65821db6b2e88ef3"
+    },
+    {
+      "file": "corrected-observer.py.gz",
+      "uncompressed_sha256": "4158674110d3f68ecc5186e5910f48fc852aa491c85daabb8e6c9553754455a0",
+      "archive_sha256": "37347043fc36551831cc4205d4aae76684d1637e427be789cc89cc3e4872e300"
+    },
+    {
+      "file": "source-inventory.json.gz",
+      "uncompressed_sha256": "6201663e75a4e14903fef29f629cd58ea94de00347385e001fdf38b4f046dc40",
+      "archive_sha256": "0a5f1776881a56afe5ee7649585f1adc7149d097845c72480cc1aefa539346c2"
+    }
+  ]
+}

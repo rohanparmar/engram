@@ -67,3 +67,37 @@ changed no World state. Both the export error and successful retry remain in
 the exact log. The qualification returned to the retained Python session, so
 there is no invented successful process exit. Subsequent continuation and
 service overlap will be recorded separately from this pure-route checkpoint.
+
+## Retained original-world continuation and service
+
+After the exact three-parent checkpoint, the installed C1/S1 battery exchange
+was admitted at tick 443100 alongside A1's next original parent, solar-02.base.
+Its second empty navigation stopped at tick 447130 with OBSTACLE_DETECTED;
+observation at 447200 retained that FAILED execution. Actual ray inspection
+identified A1's own articulated arm.pitch geometry at 0.72544 m. No external
+contact occurred. This is a public proximity self-filter defect, not a fourth
+placed base. The exact negative and native ray probe are retained under
+`tests/swarm/full_material/evidence/v10-fourth-parent-stop/`.
+
+The already admitted service continued alone in the same World and completed
+at tick 480865, 37765 physics ticks after admission, inside its original
+100000-tick bound. No reset, replacement command, pose mutation or energy
+mutation occurred. A1 remained FAILED. The replacement pack had 71.088 N actual
+bay contact and 2.15e-7 m connector error; the old pack retained exactly
+5.627826222134701 Wh from isolation, and replacement energy plus measured draw
+remained 450 Wh within numerical tolerance. The service reading records real
+postcheck motion, cradle support, released grasps and 0.7986 m departure.
+
+The first service-only observer stopped at tick 458000 when it requested pack
+telemetry during bus isolation. A corrected read-only observer records that
+explicit unavailability and resumed the existing service. Both scripts and the
+original traceback remain in the raw archive. The final 22865 physics ticks
+were observed in 75.665 seconds; the earlier observer segment is not included
+in that wall-time measurement. Total post-route-stop advance was 33665 ticks.
+
+The seven service archive/raw hashes, six fourth-stop archive/raw hashes and
+105 unchanged production source hashes were verified. This is native component
+continuity, with real overlap from ticks 443100 through 447130, not canonical
+Outcome, provider, LIVE or full-goal acceptance. Unit/root gates were not rerun
+for this evidence-only append. Public receipts and original log/frames/scripts
+are under `tests/swarm/full_material/evidence/v10-service-continuation/`.

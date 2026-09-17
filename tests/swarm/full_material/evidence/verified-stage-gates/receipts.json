@@ -1,0 +1,91 @@
+[
+  {
+    "compressed_bytes": 1149,
+    "compressed_sha256": "97eacf465f8afbd0a54c8f385584dc7c0e88e4abd023f79d1ed4c0993c801d4c",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "ENGRAM_PROTO_BASE_REF=4265a2eef0d89626848c05ba04238eddd70879a0",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 6.9493414999960805,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:51:49.115227+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/verified-stage-fmt.log",
+      "pid": 13707,
+      "source_head": "dfb8b696f864575836eca295f892fb99f9be95dd",
+      "started_at": "2026-09-17T22:51:42.165446+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "verified-stage-fmt.log.gz",
+    "raw_bytes": 6183,
+    "raw_sha256": "380fc2c7355d89cc9d54caf579d6d5dc1ebe4f8194dd130a0280bc2bbe6079a9"
+  },
+  {
+    "compressed_bytes": 7658,
+    "compressed_sha256": "cba80d18548058956b1f1769894fa9b0e8436b68d2c507846ce3c4522cbb95c1",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "ENGRAM_PROTO_BASE_REF=4265a2eef0d89626848c05ba04238eddd70879a0",
+        "CARGO_BUILD_JOBS=1",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 102.22095320800145,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:53:48.176303+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/verified-stage-lint.log",
+      "pid": 14822,
+      "source_head": "dfb8b696f864575836eca295f892fb99f9be95dd",
+      "started_at": "2026-09-17T22:52:05.971420+00:00",
+      "status": "FINISHED",
+      "working_tree": true
+    },
+    "log": "verified-stage-lint.log.gz",
+    "raw_bytes": 41783,
+    "raw_sha256": "a671abdced9b06d203de125836b2a616c03ea3dc9f47e9cb4c05ec30dd800bf7"
+  },
+  {
+    "compressed_bytes": 22288,
+    "compressed_sha256": "482cf648db32d5fe4f7e3e52ef6a01cf7518c808875dae7b9b59857d71f88eb3",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/restart-gate-venv",
+        "CARGO_TARGET_DIR=/Users/rohanparmar/Desktop/engram-swarm-service-restart/.cache/restart-root-target",
+        "CARGO_BUILD_JOBS=1",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 384.9913700409961,
+      "exit_code": 1,
+      "finished_at": "2026-09-17T22:50:37.493842+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-restart-root-test.log",
+      "pid": 85180,
+      "source_head": "eb42a9c85e24abed0990bca84785470803a9425a",
+      "started_at": "2026-09-17T22:44:12.499314+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "service-restart-root-test.log.gz",
+    "raw_bytes": 113667,
+    "raw_sha256": "cb18726be2cc6c3517db6c07f417d561578ff8ce408390071819d4e1e60ebb1a"
+  }
+]
