@@ -23,6 +23,31 @@ pub use execution::GatewaySession;
 pub use execution_wire::execution_schema_registrations;
 pub use wire::mission_schema_registration;
 
+/// Exact strict schema consumed by the pinned simulation Cedar evaluator.
+/// Exposing these bytes grants no policy admission or activation authority.
+pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
+
+/// Validate a candidate using the execution owner's unchanged wire checks.
+///
+/// # Errors
+/// Returns `InvalidArgument` for an unsupported or malformed candidate.
+pub fn validate_simulation_execution_profile(
+    profile: &engram_core::demo::SimulationExecutionProfile,
+) -> Result<(), engram_mission::MissionError> {
+    execution_wire::validate_profile(profile)
+}
+
+/// Compile a candidate with the owner's exact pinned strict Cedar validator.
+/// This does not admit the bundle or confer human policy approval.
+///
+/// # Errors
+/// Returns `InvalidArgument` for a malformed or unsupported candidate.
+pub fn validate_simulation_cedar_policy(
+    policy: &engram_core::demo::SimulationCedarPolicy,
+) -> Result<(), engram_mission::MissionError> {
+    execution_policy::validate(policy)
+}
+
 use chrono::Utc;
 use ed25519_dalek::SigningKey;
 use engram_core::demo::{self, mission_history_event::Operation as Change, ProcessRole};
