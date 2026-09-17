@@ -730,7 +730,7 @@
     },
     {
       "path": "gen/manifest.sha256",
-      "sha256": "97c525c5340f2c3f82d53bcb0680d7cb3b8cb4c31ec00d57d574cbf84ccc9cbf"
+      "sha256": "2866947cbe64ae70b016f52cc10946d0dacc773f2a8dbdbd14d747b99f50816d"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -798,7 +798,7 @@
     },
     {
       "path": "proto/compatibility/draft-baselines/manifest.jsonl",
-      "sha256": "d7091a93c0e0ccf22f244dae2c57b1517e1a16e22d9a78114d59d1cab4838ea4"
+      "sha256": "0d861267618fc09e7a0ca0c2699a86b2d778913627d5afa908dd7f5ff07c8084"
     },
     {
       "path": "proto/engram/v1/homewalk_demo.proto",
