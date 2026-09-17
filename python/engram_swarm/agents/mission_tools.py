@@ -64,9 +64,12 @@ def _object(properties):
 
 
 def _skill_schema():
-    # The generated oneof is the only source of supported skill/argument names.
+    # Native transport may grow before canonical verification is qualified.
+    # Advertise only installed owner capabilities; generated fields bind shape.
     branches = []
     for field in wire.SkillRequest.DESCRIPTOR.oneofs_by_name["operation"].fields:
+        if field.name not in {"navigate", "park"}:
+            continue
         branches.append(
             _object(
                 {
@@ -126,6 +129,7 @@ class MissionTools:
         coordinator_generation,
         operation_directory,
         timeout_seconds=2,
+        planning_enabled=False,
     ):
         try:
             parsed = urlsplit(origin)
@@ -150,6 +154,7 @@ class MissionTools:
             robot, actor = _identifier(robot_id), _identifier(actor_id)
         except (ValueError, TypeError, ContractError):
             raise MissionToolError("INVALID_TRUSTED_CONFIGURATION") from None
+        self._planning_enabled = planning_enabled and role == "supervisor"
         self.origin, self._token, self._port = origin, bearer_token, parsed.port
         self._scope = wire.Scope()
         self._scope.CopyFrom(scope)
@@ -220,7 +225,11 @@ class MissionTools:
                     or record["key"] + ".json" != name
                     or record["binding"] != self._binding
                     or record["tool"]
-                    != ("request_assignment" if self._role == "supervisor" else "request_skill")
+                    not in (
+                        {"request_assignment", "propose_plan"}
+                        if self._role == "supervisor"
+                        else {"request_skill"}
+                    )
                     or not isinstance(record["call"], list)
                     or len(record["call"]) != 3
                     or any(not isinstance(v, str) or not 1 <= len(v) <= 256 for v in record["call"])
@@ -229,13 +238,25 @@ class MissionTools:
                 body = base64.b64decode(record["request"], validate=True)
                 if hashlib.sha256(body).hexdigest() != record["request_sha256"]:
                     raise ValueError("request checksum")
-                intent = decode_intent_json(body)
+                plan = record["tool"] == "propose_plan"
+                intent = (
+                    _parse(body, wire.ConstructionPlanIntent) if plan else decode_intent_json(body)
+                )
                 operation = "assignment" if self._role == "supervisor" else "skill"
                 if (
                     intent.mission_id != self._scope.mission_id
                     or intent.idempotency_key != record["key"]
-                    or intent.WhichOneof("operation") != operation
-                    or getattr(intent, operation).robot_id != self._robot
+                    or (
+                        not plan
+                        and (
+                            intent.WhichOneof("operation") != operation
+                            or getattr(intent, operation).robot_id != self._robot
+                        )
+                    )
+                    or (
+                        plan
+                        and intent.schema_version != "engram.swarm-demo/construction-plan-intent.v1"
+                    )
                     or _json(_document(intent)) != body
                     or self._fingerprint(record["tool"], self._proposal(intent))
                     != record["arguments_sha256"]
@@ -256,13 +277,62 @@ class MissionTools:
         except (OSError, ValueError, TypeError, KeyError, DriverError, ContractError):
             raise MissionToolError("INVALID_OPERATION_JOURNAL") from None
 
+    def _accept_requested(self, directory, record, *, create=False):
+        # Append-only marker distinguishes stateless preview from an ambiguous
+        # acceptance request. The original intent/key remains immutable.
+        name = record["key"] + ".accept"
+        expected = bytes.fromhex(record["request_sha256"])
+        if create:
+            try:
+                fd = os.open(
+                    name,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                    0o600,
+                    dir_fd=directory,
+                )
+            except FileExistsError:
+                pass
+            else:
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(expected)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.fsync(directory)
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        except FileNotFoundError:
+            return False
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                record["tool"] != "propose_plan"
+                or not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.geteuid()
+                or stat.S_IMODE(info.st_mode) != 0o600
+                or info.st_nlink != 1
+                or info.st_size != 32
+                or stream.read(33) != expected
+            ):
+                raise MissionToolError("INVALID_OPERATION_JOURNAL")
+            os.fsync(stream.fileno())
+            os.fsync(directory)
+        return True
+
     def _records(self, directory):
         records = []
         with os.scandir(directory) as entries:
-            for entry in entries:
-                if len(records) >= RECORD_COUNT:
+            for index, entry in enumerate(entries):
+                if index >= RECORD_COUNT * 2:
                     raise MissionToolError("JOURNAL_LIMIT")
-                records.append(self._read_record(directory, entry.name))
+                if entry.name.endswith(".accept"):
+                    record = self._read_record(
+                        directory, entry.name.removesuffix(".accept") + ".json"
+                    )
+                    self._accept_requested(directory, record)
+                else:
+                    if len(records) >= RECORD_COUNT:
+                        raise MissionToolError("JOURNAL_LIMIT")
+                    records.append(self._read_record(directory, entry.name))
         return sorted(records, key=lambda record: record["key"])
 
     @staticmethod
@@ -271,6 +341,11 @@ class MissionTools:
 
     @staticmethod
     def _proposal(intent):
+        if isinstance(intent, wire.ConstructionPlanIntent):
+            return {
+                "expectedRevision": str(intent.expected_revision),
+                "nodes": [_document(node) for node in intent.nodes],
+            }
         operation = intent.WhichOneof("operation")
         value = getattr(intent, operation)
         revisions = {item.aggregate: str(item.revision) for item in intent.expected_revisions}
@@ -304,24 +379,35 @@ class MissionTools:
             value |= 7 << 76 | secrets.randbits(12) << 64 | 2 << 62 | secrets.randbits(62)
             key = str(UUID(int=value))
             args = call.arguments
-            intent = wire.WorkerIntent(
-                schema_version=INTENT_VERSION,
-                mission_id=self._scope.mission_id,
-                idempotency_key=key,
-            )
-            for aggregate, revision in sorted(
-                {
-                    "task." + args["taskName"]: args["taskRevision"],
-                    "robot." + _identifier(self._robot): args["robotRevision"],
-                }.items()
-            ):
-                intent.expected_revisions.add(aggregate=aggregate, revision=int(revision))
-            operation = intent.assignment if name == "request_assignment" else intent.skill
-            operation.task_name, operation.robot_id = args["taskName"], self._robot
-            if name == "request_skill":
-                json_format.ParseDict(args["request"], operation.request)
-            body = _json(_document(intent))
-            decode_intent_json(body)
+            if name == "propose_plan":
+                intent = wire.ConstructionPlanIntent(
+                    schema_version="engram.swarm-demo/construction-plan-intent.v1",
+                    mission_id=self._scope.mission_id,
+                    idempotency_key=key,
+                    expected_revision=int(args["expectedRevision"]),
+                )
+                for node in args["nodes"]:
+                    json_format.ParseDict(node, intent.nodes.add())
+                body = _json(_document(intent))
+            else:
+                intent = wire.WorkerIntent(
+                    schema_version=INTENT_VERSION,
+                    mission_id=self._scope.mission_id,
+                    idempotency_key=key,
+                )
+                for aggregate, revision in sorted(
+                    {
+                        "task." + args["taskName"]: args["taskRevision"],
+                        "robot." + _identifier(self._robot): args["robotRevision"],
+                    }.items()
+                ):
+                    intent.expected_revisions.add(aggregate=aggregate, revision=int(revision))
+                operation = intent.assignment if name == "request_assignment" else intent.skill
+                operation.task_name, operation.robot_id = args["taskName"], self._robot
+                if name == "request_skill":
+                    json_format.ParseDict(args["request"], operation.request)
+                body = _json(_document(intent))
+                decode_intent_json(body)
             record = {
                 "schema": "engram.swarm-demo/tool-operation.v1",
                 "binding": self._binding,
@@ -364,6 +450,15 @@ class MissionTools:
                 if record["tool"] == "request_assignment"
                 else "skills:request"
             )
+            if record["tool"] == "propose_plan":
+                intent = _parse(
+                    base64.b64decode(record["request"], validate=True), wire.ConstructionPlanIntent
+                )
+                route = (
+                    "plans/"
+                    + hashlib.sha256(intent.SerializeToString(deterministic=True)).hexdigest()
+                    + ":accept"
+                )
             receipt = await self._http(
                 "POST",
                 self._path + "/" + route,
@@ -436,6 +531,10 @@ class MissionTools:
         try:
             with self._journal() as directory:
                 record = self._read_record(directory, key + ".json")
+                if record["tool"] == "propose_plan" and not self._accept_requested(
+                    directory, record
+                ):
+                    raise MissionToolError("PLAN_NOT_ACCEPT_REQUESTED", key)
             query = wire.MissionResultRequest(
                 mission_id=self._scope.mission_id,
                 idempotency_key=key,
@@ -492,6 +591,54 @@ class MissionTools:
                 _object({"idempotencyKey": KEY}),
             ),
         }
+        if self._planning_enabled:
+            specs.update(
+                {
+                    "get_plan_context": (
+                        "Read the current accepted plan revision and frozen requirement count; paginate using the returned revision.",
+                        _object(
+                            {
+                                "expectedRevision": U64,
+                                "afterTaskName": {"type": "string", "maxLength": 128},
+                                "maxNodes": {"type": "integer", "minimum": 1, "maximum": 8},
+                            }
+                        ),
+                    ),
+                    "propose_plan": (
+                        "Preview a complete same-goal DAG against trusted qualifications. Does not accept, assign or execute work.",
+                        _object(
+                            {
+                                "expectedRevision": U64,
+                                "nodes": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 128,
+                                    "items": _object(
+                                        {
+                                            "taskName": NAME,
+                                            "dependsOn": {
+                                                "type": "array",
+                                                "items": NAME,
+                                                "maxItems": 127,
+                                            },
+                                            "preferredWorkerNames": {
+                                                "type": "array",
+                                                "items": NAME,
+                                                "minItems": 1,
+                                                "maxItems": 128,
+                                            },
+                                        }
+                                    ),
+                                },
+                            }
+                        ),
+                    ),
+                    "accept_plan": (
+                        "Submit the exact saved proposal for current owner revalidation. Receipt grants no execution authority. Recover ambiguous responses through retry_operation.",
+                        _object({"idempotencyKey": KEY}),
+                    ),
+                }
+            )
         return tuple(
             Tool(
                 name,
@@ -551,6 +698,49 @@ class MissionTools:
                     ):
                         raise MissionToolError("INVALID_ARGUMENT")
                 result = {"result": _document(await self._result(query))}
+            elif name == "get_plan_context":
+                query = json_format.ParseDict(call.arguments, wire.ConstructionPlanContextRequest())
+                query.mission_id = self._scope.mission_id
+                context = await self._get("plans/context", query, wire.ConstructionPlanContext)
+                if context.schema_version != "engram.swarm-demo/construction-plan-context.v1":
+                    raise MissionToolError("INVALID_HTTP_RESPONSE")
+                result = {"context": _document(context)}
+            elif name == "propose_plan":
+                record, _ = self._retain(name, call)
+                body = base64.b64decode(record["request"], validate=True)
+                intent = _parse(body, wire.ConstructionPlanIntent)
+                candidate = await self._http(
+                    "POST",
+                    self._path + "/plans:propose",
+                    body,
+                    wire.ConstructionPlanCandidate,
+                    record["key"],
+                    expected_status=200,
+                    response_limit=65536,
+                )
+                if (
+                    candidate.scope != self._scope
+                    or not candidate.HasField("proposed_plan")
+                    or candidate.proposed_plan.revision != intent.expected_revision + 1
+                    or candidate.intent_sha256
+                    != hashlib.sha256(intent.SerializeToString(deterministic=True)).digest()
+                ):
+                    raise MissionToolError("INVALID_HTTP_RESPONSE", record["key"])
+                result = {
+                    "operationKey": record["key"],
+                    "intentSha256": candidate.intent_sha256.hex(),
+                    "proposedRevision": str(candidate.proposed_plan.revision),
+                    "committed": False,
+                }
+            elif name == "accept_plan":
+                with self._journal() as directory:
+                    record = self._read_record(
+                        directory, call.arguments["idempotencyKey"] + ".json"
+                    )
+                    if record["tool"] != "propose_plan":
+                        raise MissionToolError("INVALID_ARGUMENT")
+                    self._accept_requested(directory, record, create=True)
+                result = await self._retry(record["key"])
             elif name in {"request_assignment", "request_skill"}:
                 record, created = self._retain(name, call)
                 result = (
@@ -578,7 +768,9 @@ class MissionTools:
             raise MissionToolError("HTTP_SCOPE_MISMATCH")
         return result
 
-    async def _http(self, method, path, body, kind, key=None):
+    async def _http(
+        self, method, path, body, kind, key=None, *, expected_status=None, response_limit=HTTP_BYTES
+    ):
         writer = None
         try:
             async with asyncio.timeout(self._timeout):
@@ -623,11 +815,11 @@ class MissionTools:
                 ):
                     raise ValueError("framing")
                 length = fields.get("content-length", "")
-                if not re.fullmatch(r"[1-9][0-9]{0,4}", length) or int(length) > HTTP_BYTES:
+                if not re.fullmatch(r"[1-9][0-9]{0,4}", length) or int(length) > response_limit:
                     raise MissionToolError("HTTP_RESPONSE_LIMIT")
                 raw = await reader.readexactly(int(length))
                 status = int(match.group(1))
-                if status != (200 if method == "GET" else 202):
+                if status != (expected_status or (200 if method == "GET" else 202)):
                     error = _parse(raw, wire.Error)
                     if error.code not in wire.ErrorCode.values() or error.code == 0:
                         raise ValueError("error code")

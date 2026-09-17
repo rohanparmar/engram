@@ -8,10 +8,76 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "32d6abcc9c52cb98249d7033f002351df7d423d2b85f6423eb63940a5435c7dd",
+  "x-descriptor-sha256": "8defe015a6671d60e38d94d0b5f58f510d98b207c8526575cb68b05fde80ef62",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {
+      "/v0/swarm/missions/{mission_id}/plans/context":
+        {
+          "get":
+            {
+              "operationId": "swarm_plan_context",
+              "description": "Current scoped owner projection. Identity and generation come only from the authenticated session. Results require exactly one original idempotencyKey or executionId. History cursors cover admitted events; command delivery is read fresh and never establishes a verified effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "expectedRevision",
+                    "required": false,
+                    "schema":
+                      { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "afterTaskName",
+                    "required": false,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "maxNodes",
+                    "required": false,
+                    "schema":
+                      { "type": "integer", "minimum": 0, "maximum": 32 },
+                  },
+                ],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Bounded authorized read",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/ConstructionPlanContext",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
       "/v0/swarm/missions/{mission_id}/context":
         {
           "get":
@@ -408,6 +474,146 @@
                 },
             },
         },
+      "/v0/swarm/missions/{mission_id}/plans:propose":
+        {
+          "post":
+            {
+              "operationId": "swarm_plan_propose",
+              "description": "Supervisor same-goal plan. Preview is stateless; acceptance rechecks frozen catalogue, trusted qualification, active manifests and revision. The path digest is SHA256 of canonical protobuf intent bytes. A receipt grants no execution authority.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "header",
+                    "name": "Idempotency-Key",
+                    "required": true,
+                    "schema":
+                      { "type": "string", "minLength": 1, "maxLength": 128 },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/ConstructionPlanIntent",
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Qualified candidate or retained acceptance receipt",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/ConstructionPlanCandidate",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/v0/swarm/missions/{mission_id}/plans/{intent_sha256}:accept":
+        {
+          "post":
+            {
+              "operationId": "swarm_plan_accept",
+              "description": "Supervisor same-goal plan. Preview is stateless; acceptance rechecks frozen catalogue, trusted qualification, active manifests and revision. The path digest is SHA256 of canonical protobuf intent bytes. A receipt grants no execution authority.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "header",
+                    "name": "Idempotency-Key",
+                    "required": true,
+                    "schema":
+                      { "type": "string", "minLength": 1, "maxLength": 128 },
+                  },
+                  {
+                    "in": "path",
+                    "name": "intent_sha256",
+                    "required": true,
+                    "schema": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "$ref": "#/components/schemas/ConstructionPlanIntent",
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "202":
+                    {
+                      "description": "Qualified candidate or retained acceptance receipt",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/IntentReceipt",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
     },
   "components":
     {
@@ -527,6 +733,12 @@
               "additionalProperties": false,
               "properties": { "parkingZone": { "type": "string" } },
               "required": ["parkingZone"],
+            },
+          "Lift":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "targetName": { "type": "string" } },
             },
           "SkillRequest":
             {
@@ -773,6 +985,21 @@
                   "frameName": { "type": "string" },
                 },
             },
+          "JointReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "jointNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "positions":
+                    { "type": "array", "items": { "type": "number" } },
+                  "velocities":
+                    { "type": "array", "items": { "type": "number" } },
+                  "efforts": { "type": "array", "items": { "type": "number" } },
+                },
+            },
           "RobotObservation":
             {
               "type": "object",
@@ -821,6 +1048,7 @@
                   "evidenceClass": { "type": "string" },
                   "odometry": { "$ref": "#/components/schemas/Odometry" },
                   "proximity": { "$ref": "#/components/schemas/Proximity" },
+                  "joints": { "$ref": "#/components/schemas/JointReadings" },
                 },
               "if":
                 {
@@ -833,6 +1061,7 @@
                     [
                       { "required": ["odometry"] },
                       { "required": ["proximity"] },
+                      { "required": ["joints"] },
                     ],
                 },
               "else":
@@ -843,6 +1072,7 @@
                         [
                           { "required": ["odometry"] },
                           { "required": ["proximity"] },
+                          { "required": ["joints"] },
                         ],
                     },
                 },
@@ -1718,6 +1948,335 @@
                     { "$ref": "#/components/schemas/WorkerIntent" },
                 },
               "required": ["schemaVersion", "scope", "missionSequence"],
+            },
+          "ConstructionPlanCatalogue":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "catalogueSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "goalSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "designSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "requirementNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "tasks":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/ConstructionPlanTaskDefinition",
+                        },
+                    },
+                },
+            },
+          "ConstructionPlanTaskDefinition":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "requirementNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "requiredPredecessors":
+                    { "type": "array", "items": { "type": "string" } },
+                  "stockPartName": { "type": "string" },
+                },
+            },
+          "ConstructionPlanNode":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "dependsOn":
+                    { "type": "array", "items": { "type": "string" } },
+                  "preferredWorkerNames":
+                    { "type": "array", "items": { "type": "string" } },
+                },
+              "required": ["taskName", "dependsOn", "preferredWorkerNames"],
+            },
+          "ConstructionPlanIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion":
+                    {
+                      "const": "engram.swarm-demo/construction-plan-intent.v1",
+                    },
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "idempotencyKey": { "type": "string" },
+                  "expectedRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "nodes":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/ConstructionPlanNode" },
+                    },
+                },
+              "required":
+                [
+                  "schemaVersion",
+                  "missionId",
+                  "idempotencyKey",
+                  "expectedRevision",
+                  "nodes",
+                ],
+            },
+          "ConstructionPlanWorkerBinding":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "workerName": { "type": "string" },
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "manifestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
+            },
+          "ConstructionPlanWorkerCombination":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "workerNames":
+                    { "type": "array", "items": { "type": "string" } },
+                },
+            },
+          "ConstructionPlanTaskQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "allowedCombinations":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/ConstructionPlanWorkerCombination",
+                        },
+                    },
+                },
+            },
+          "ConstructionPlanNominalInputs":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "inputsSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "workers":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/ConstructionPlanWorkerBinding",
+                        },
+                    },
+                  "stockPartNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "taskQualifications":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/ConstructionPlanTaskQualification",
+                        },
+                    },
+                },
+            },
+          "ConstructionPlanAccepted":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "catalogueSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "previousRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "revision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "nodes":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/ConstructionPlanNode" },
+                    },
+                  "nominalInputs":
+                    {
+                      "$ref": "#/components/schemas/ConstructionPlanNominalInputs",
+                    },
+                },
+            },
+          "MissionPlanHistoryEvent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "type": "string" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "coordinatorGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "actorId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "idempotencyKey": { "type": "string" },
+                  "requestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "catalogueFrozen":
+                    {
+                      "$ref": "#/components/schemas/ConstructionPlanCatalogue",
+                    },
+                  "planAccepted":
+                    { "$ref": "#/components/schemas/ConstructionPlanAccepted" },
+                },
+              "oneOf":
+                [
+                  { "required": ["catalogueFrozen"] },
+                  { "required": ["planAccepted"] },
+                ],
+            },
+          "ConstructionPlanContextRequest":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "expectedRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "afterTaskName": { "type": "string" },
+                  "maxNodes":
+                    { "type": "integer", "minimum": 0, "maximum": 32 },
+                },
+              "required": ["missionId"],
+            },
+          "ConstructionPlanContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion":
+                    {
+                      "const": "engram.swarm-demo/construction-plan-context.v1",
+                    },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "catalogueSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "goalSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "designSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "revision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "requiredCount":
+                    { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+                  "taskCount":
+                    { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+                  "nodes":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/ConstructionPlanNode" },
+                    },
+                  "nextTaskName": { "type": "string" },
+                  "hasMore": { "type": "boolean" },
+                },
+            },
+          "ConstructionPlanCandidate":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "intentSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "proposedPlan":
+                    { "$ref": "#/components/schemas/ConstructionPlanAccepted" },
+                },
             },
         },
     },
