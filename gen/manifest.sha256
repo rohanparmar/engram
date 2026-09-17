@@ -1,7 +1,7 @@
 76ac317a406696b9c1520b35b04170deca70db4397698d366263efc75cc67721  gen/cpp/engram/demo/v1/swarm.grpc.pb.cc
 b5283b8f1cd4b2a65a9c4fbdc7895f1d2c3945a022d868a76159525208895cd7  gen/cpp/engram/demo/v1/swarm.grpc.pb.h
-eabcff08acab8ed81604ad9dd1b85779e8d74a8299c2ca9f925e299ba878b755  gen/cpp/engram/demo/v1/swarm.pb.cc
-514e781ae31dc701142228c22e3c4f7c7669aec25008d08c52275d7f3ffc920b  gen/cpp/engram/demo/v1/swarm.pb.h
+323b26ce4f071d25c436e61740820dc2f2966588616f45c586c1ac3f05a3a3b2  gen/cpp/engram/demo/v1/swarm.pb.cc
+7dd2b4601c5a5d3a3c3044cfecbb5ff08ecdd005911c0888971f0b66a6e30c74  gen/cpp/engram/demo/v1/swarm.pb.h
 5854cd082473f7d0e3bf3d12b5eb7cf2e85f2f4cc1a59de01ded43380c015e2e  gen/cpp/engram/v1/authorization.grpc.pb.cc
 7a7f1d9f246725fb5d1f005e8bd540e783191528830f418fbee8cabd7c000852  gen/cpp/engram/v1/authorization.grpc.pb.h
 2a7c35e0ac70d4c6c01766ca70200963a2b27fd066ad024bc4ccdadb04baee83  gen/cpp/engram/v1/authorization.pb.cc
@@ -90,8 +90,8 @@ f166e245a023dcc58f5575c70cbd85af388cac379f091b9ff5a4c89ababb8dc0  gen/cpp/engram
 cdba58a27cad34e47c104cc2c8e0d4a94e95adb3e71f912828a89f817bc7b383  gen/cpp/engram/v1/validation.grpc.pb.h
 b64de43a194f42824585d7e305d310ae209ade0b1cf27c088c1f325fb9f30d3a  gen/cpp/engram/v1/validation.pb.cc
 e8cde7c55fe519af8c402df58aec3c6fb82aea43c6ec980245cfa822964f4e36  gen/cpp/engram/v1/validation.pb.h
-bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21  gen/python/engram/demo/v1/swarm_pb2.py
-3451138be0e5b5819201c79d4c06d19ba70eb9e415a1f1064d3ed740efa9cbf8  gen/python/engram/demo/v1/swarm_pb2.pyi
+b048997e03871ecceff21e818e241ec968446df50cfe150e7b7b7e3d7ec5ed6e  gen/python/engram/demo/v1/swarm_pb2.py
+d30294ab9b29a42ca8c7624e7f807937776a581cf277aa4c8dc9db5b018be07c  gen/python/engram/demo/v1/swarm_pb2.pyi
 d686e804f171693117b7d030ec4023f205c70c234c8590f6557aa8702f65fe09  gen/python/engram/demo/v1/swarm_pb2_grpc.py
 f9b624bbf2ed678e5c05e5c94f46a8573cdce10b6c2905fce983794a2ab5493a  gen/python/engram/v1/authorization_pb2.py
 e4b5e3c0194668c31d7454fda2c8b462fa30b1d4efd400ffe5351511168f9b1e  gen/python/engram/v1/authorization_pb2.pyi
@@ -159,10 +159,10 @@ d686e804f171693117b7d030ec4023f205c70c234c8590f6557aa8702f65fe09  gen/python/eng
 e22d214be3418f03642a66764cb0577cfc44d3be7914856f422d7d99d657bcf8  gen/python/engram/v1/validation_pb2.py
 92083e411013f58ab92b2494b8c4b8dfd05d3ee62a8a92f85622ce6b3b5aea06  gen/python/engram/v1/validation_pb2.pyi
 d686e804f171693117b7d030ec4023f205c70c234c8590f6557aa8702f65fe09  gen/python/engram/v1/validation_pb2_grpc.py
-a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a  gen/rust/engram/demo/v1/engram.demo.v1.rs
+c984425dd6c2a5828c1722d70755f337113a21b3ffdd063da552d98dc400a4a8  gen/rust/engram/demo/v1/engram.demo.v1.rs
 9146a106fbf4fcf40a6be8895013a104d8d21f49f2095b667424337d7af84afb  gen/rust/engram/v1/engram.v1.rs
 3597943d5fcca8efcec3a3efa2e50ab138fa2ddca1e8910797b2e29a78f18b2a  gen/rust/engram/v1/engram.v1.tonic.rs
-6f0a62f97c021599ccf9604df341b075695ca40f7038fb029d59c7bbfe18af97  gen/typescript/engram/demo/v1/swarm_pb.ts
+80a55090924de375a19113b54179949426fa73ce8eb79cb0458a876c3d9d152f  gen/typescript/engram/demo/v1/swarm_pb.ts
 c3826aafbdd521d24cbb582d646bdc12c43d040b115384b8c3ce2845d9c1e7ca  gen/typescript/engram/v1/authorization_pb.ts
 d6f53dcf67e4b8778890a9738228f78642996223b55c3931d2bbb6a87aa2f724  gen/typescript/engram/v1/claim_pb.ts
 5b82284bf9501d1cbbb65083e5230583c7a525e3f573f68afaa8e32b9acd7d07  gen/typescript/engram/v1/common_pb.ts
