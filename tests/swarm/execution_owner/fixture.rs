@@ -66,7 +66,7 @@ impl Fixture {
         let construction_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v5";
         let mixed_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v4";
-        let schema: serde_json::Value = serde_json::from_str(if construction_profile {
+        let mut schema: serde_json::Value = serde_json::from_str(if construction_profile {
             include_str!(
                 "../../../services/hub/src/mission/execution_policy_construction_schema.json"
             )
@@ -82,6 +82,7 @@ impl Fixture {
             include_str!("../../../services/hub/src/mission/execution_policy_schema.json")
         })
         .unwrap();
+        schema.sort_all_objects();
         let s = &self.definition.scope;
         let clauses = profile.skills.iter().map(|binding| {
             let (skill, zone) = match binding.request.as_ref().unwrap().operation.as_ref().unwrap() {
