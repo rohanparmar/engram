@@ -86,48 +86,112 @@ class Mechanisms:
         require(hashlib.sha256(raw).hexdigest() == expected_sha256, "PROFILE_DIGEST_MISMATCH")
         try:
             value = assets.strict_json(raw)
-            require(isinstance(value, dict) and set(value) == {
-                'schema_version', 'classification', 'dt_s', 'position_tolerance_m',
-                'orientation_tolerance_rad', 'relative_speed_m_s', 'contact_force_min_n',
-                'stable_release_ticks', 'lift_clearance_m', 'robots', 'lift', 'arm',
-                'sensor_model', 'mechanical_abstraction'}, 'PROFILE_FIELDS')
-            require(value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v1", "VERSION")
-            require(value["dt_s"] == .002 and value["stable_release_ticks"] == 1000, "CLOCK")
-            require(value["position_tolerance_m"] == .02 and
-                    abs(value["orientation_tolerance_rad"] - math.pi / 60) < 1e-12 and
-                    value["relative_speed_m_s"] == .02 and
-                    value["contact_force_min_n"] == .05 and value["lift_clearance_m"] == .2,
-                    "CONTACT_PROFILE")
-            required = (("C1", "fork_lift", 30, False), ("C2", "fork_lift", 30, False),
-                        ("C3", "fork_lift", 30, True), ("A1", "cartesian_arm", 10, False),
-                        ("L1", "cartesian_arm", 10, False), ("S1", "cartesian_arm", 5, False))
-            require(tuple((r["name"], r["kind"], r["payload_kg"], r["parked"])
-                          for r in value["robots"]) == required, "ROBOT_CAPABILITIES")
-            require(all(set(r) == {'name', 'kind', 'payload_kg', 'parked'} and
-                        type(r['parked']) is bool for r in value['robots']), 'ROBOT_FIELDS')
-            require(set(value['lift']) == {'range_m', 'velocity_m_s', 'acceleration_m_s2',
-                                          'force_n', 'kp', 'kd'} and set(value['arm']) == {
-                        'x_range_m', 'y_range_m', 'z_range_m', 'angle_range_rad',
-                        'velocity_m_s', 'velocity_rad_s', 'acceleration_m_s2',
-                        'acceleration_rad_s2', 'xy_force_n', 'z_force_n', 'wrist_torque_nm',
-                        'linear_kp', 'linear_kd', 'angular_kp', 'angular_kd'}, 'AXIS_FIELDS')
+            require(
+                isinstance(value, dict)
+                and set(value)
+                == {
+                    "schema_version",
+                    "classification",
+                    "dt_s",
+                    "position_tolerance_m",
+                    "orientation_tolerance_rad",
+                    "relative_speed_m_s",
+                    "contact_force_min_n",
+                    "stable_release_ticks",
+                    "lift_clearance_m",
+                    "robots",
+                    "lift",
+                    "arm",
+                    "sensor_model",
+                    "mechanical_abstraction",
+                },
+                "PROFILE_FIELDS",
+            )
+            require(
+                value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v1", "VERSION"
+            )
+            require(value["dt_s"] == 0.002 and value["stable_release_ticks"] == 1000, "CLOCK")
+            require(
+                value["position_tolerance_m"] == 0.02
+                and abs(value["orientation_tolerance_rad"] - math.pi / 60) < 1e-12
+                and value["relative_speed_m_s"] == 0.02
+                and value["contact_force_min_n"] == 0.05
+                and value["lift_clearance_m"] == 0.2,
+                "CONTACT_PROFILE",
+            )
+            required = (
+                ("C1", "fork_lift", 30, False),
+                ("C2", "fork_lift", 30, False),
+                ("C3", "fork_lift", 30, True),
+                ("A1", "cartesian_arm", 10, False),
+                ("L1", "cartesian_arm", 10, False),
+                ("S1", "cartesian_arm", 5, False),
+            )
+            require(
+                tuple((r["name"], r["kind"], r["payload_kg"], r["parked"]) for r in value["robots"])
+                == required,
+                "ROBOT_CAPABILITIES",
+            )
+            require(
+                all(
+                    set(r) == {"name", "kind", "payload_kg", "parked"} and type(r["parked"]) is bool
+                    for r in value["robots"]
+                ),
+                "ROBOT_FIELDS",
+            )
+            require(
+                set(value["lift"])
+                == {"range_m", "velocity_m_s", "acceleration_m_s2", "force_n", "kp", "kd"}
+                and set(value["arm"])
+                == {
+                    "x_range_m",
+                    "y_range_m",
+                    "z_range_m",
+                    "angle_range_rad",
+                    "velocity_m_s",
+                    "velocity_rad_s",
+                    "acceleration_m_s2",
+                    "acceleration_rad_s2",
+                    "xy_force_n",
+                    "z_force_n",
+                    "wrist_torque_nm",
+                    "linear_kp",
+                    "linear_kd",
+                    "angular_kp",
+                    "angular_kd",
+                },
+                "AXIS_FIELDS",
+            )
             for block in (value["lift"], value["arm"]):
                 for k, item in block.items():
                     if isinstance(item, list):
-                        require(len(item) == 2 and all(type(v) in (float, int) and math.isfinite(v)
-                                                       for v in item) and -math.pi <= item[0] < item[1] <= math.pi,
-                                "JOINT_RANGE")
+                        require(
+                            len(item) == 2
+                            and all(type(v) in (float, int) and math.isfinite(v) for v in item)
+                            and -math.pi <= item[0] < item[1] <= math.pi,
+                            "JOINT_RANGE",
+                        )
                     else:
-                        require(type(item) in (float, int) and math.isfinite(item) and 0 < item <= 6000,
-                                "ACTUATOR_LIMIT")
-            require(value["lift"]["force_n"] <= 600 and value["arm"]["z_force_n"] <= 300 and
-                    value["arm"]["xy_force_n"] <= 150 and value["arm"]["wrist_torque_nm"] <= 40,
-                    "FORCE_LIMIT")
-            require(value['lift']['velocity_m_s'] <= .15 and value['arm']['velocity_m_s'] <= .15
-                    and value['arm']['velocity_rad_s'] <= .5 and
-                    value['lift']['acceleration_m_s2'] <= .4 and
-                    value['arm']['acceleration_m_s2'] <= .4 and
-                    value['arm']['acceleration_rad_s2'] <= 1, 'VELOCITY_OR_ACCELERATION_LIMIT')
+                        require(
+                            type(item) in (float, int) and math.isfinite(item) and 0 < item <= 6000,
+                            "ACTUATOR_LIMIT",
+                        )
+            require(
+                value["lift"]["force_n"] <= 600
+                and value["arm"]["z_force_n"] <= 300
+                and value["arm"]["xy_force_n"] <= 150
+                and value["arm"]["wrist_torque_nm"] <= 40,
+                "FORCE_LIMIT",
+            )
+            require(
+                value["lift"]["velocity_m_s"] <= 0.15
+                and value["arm"]["velocity_m_s"] <= 0.15
+                and value["arm"]["velocity_rad_s"] <= 0.5
+                and value["lift"]["acceleration_m_s2"] <= 0.4
+                and value["arm"]["acceleration_m_s2"] <= 0.4
+                and value["arm"]["acceleration_rad_s2"] <= 1,
+                "VELOCITY_OR_ACCELERATION_LIMIT",
+            )
         except (KeyError, TypeError, assets.ImportFailure) as error:
             raise PhysicsError("INVALID_MECHANISM", "PROFILE_FIELDS") from error
         return cls(raw, expected_sha256)
@@ -145,18 +209,32 @@ class Mechanisms:
         for record in self.configuration["robots"]:
             name = record["name"]
             base = world.find(f"body[@name='{name}.base']")
-            require(base is not None and base.find(f"body[@name='{name}.lift']") is None and
-                    base.find(f"body[@name='{name}.arm.x']") is None, "ROBOT_BODY_OR_DUPLICATE")
+            require(
+                base is not None
+                and base.find(f"body[@name='{name}.lift']") is None
+                and base.find(f"body[@name='{name}.arm.x']") is None,
+                "ROBOT_BODY_OR_DUPLICATE",
+            )
             if record["kind"] == "fork_lift":
                 axis = self.configuration["lift"]
-                geom(base, f"{name}.mast", (.03, .25, .5), (.45, 0, .45), 4)
+                geom(base, f"{name}.mast", (0.03, 0.25, 0.5), (0.45, 0, 0.45), 4)
                 body = ET.SubElement(base, "body", name=f"{name}.lift", pos=".6 0 -.14")
                 bodies.append(f"{name}.lift")
-                axes = (Axis(f"{name}.lift.z", "slide", *axis["range_m"], axis["velocity_m_s"],
-                             axis["acceleration_m_s2"], axis["force_n"], axis["kp"], axis["kd"]),)
+                axes = (
+                    Axis(
+                        f"{name}.lift.z",
+                        "slide",
+                        *axis["range_m"],
+                        axis["velocity_m_s"],
+                        axis["acceleration_m_s2"],
+                        axis["force_n"],
+                        axis["kp"],
+                        axis["kd"],
+                    ),
+                )
                 joint(body, axes[0], "0 0 1", motors, sensors)
                 for side in (-1, 1):
-                    geom(body, f"{name}.fork.{side}", (.28, .045, .02), (.2, side * .18, 0), 2)
+                    geom(body, f"{name}.fork.{side}", (0.28, 0.045, 0.02), (0.2, side * 0.18, 0), 2)
                 load_frame = f"{name}.lift.load-frame"
                 ET.SubElement(body, "site", name=load_frame, size=".001", rgba="0 0 0 0")
                 ET.SubElement(sensors, "force", name=f"{name}.lift.load", site=load_frame)
@@ -167,51 +245,97 @@ class Mechanisms:
                 for part in parts:
                     if part.mass_kg <= record["payload_kg"] and part.minimum_manipulators == 1:
                         for i in range(len(part.grasp_frames)):
-                            ET.SubElement(equality, "weld", name=connector_name(name, part.part_name, i),
-                                          site1=site, site2=f"part.{part.part_name}.grasp.{i}",
-                                          active="false", solref=".01 1", torquescale=".1")
-            robots.append(RobotMechanism(name, record["kind"], record["payload_kg"],
-                                         record["parked"], axes, site, tool))
+                            ET.SubElement(
+                                equality,
+                                "weld",
+                                name=connector_name(name, part.part_name, i),
+                                site1=site,
+                                site2=f"part.{part.part_name}.grasp.{i}",
+                                active="false",
+                                solref=".01 1",
+                                torquescale=".1",
+                            )
+            robots.append(
+                RobotMechanism(
+                    name, record["kind"], record["payload_kg"], record["parked"], axes, site, tool
+                )
+            )
         v = self.configuration
-        return MechanismBindings(self.sha256, tuple(robots), parts, tuple(bodies), v["dt_s"],
-                                 v["position_tolerance_m"], v["orientation_tolerance_rad"],
-                                 v["relative_speed_m_s"], v["contact_force_min_n"],
-                                 v["stable_release_ticks"], v["lift_clearance_m"])
+        return MechanismBindings(
+            self.sha256,
+            tuple(robots),
+            parts,
+            tuple(bodies),
+            v["dt_s"],
+            v["position_tolerance_m"],
+            v["orientation_tolerance_rad"],
+            v["relative_speed_m_s"],
+            v["contact_force_min_n"],
+            v["stable_release_ticks"],
+            v["lift_clearance_m"],
+        )
 
     def _arm(self, base, name, motors, sensors, bodies):
         cfg = self.configuration["arm"]
-        geom(base, f"{name}.arm.mast", (.025, .18, .5), (.1, 0, .65), 4)
+        geom(base, f"{name}.arm.mast", (0.025, 0.18, 0.5), (0.1, 0, 0.65), 4)
         parent, axes = base, []
-        positions = ((.1, 0, .9), (.45, 0, -.07), (.1, 0, -.15),
-                     (0, 0, -.1), (0, 0, -.08), (0, 0, -.08))
+        positions = (
+            (0.1, 0, 0.9),
+            (0.45, 0, -0.07),
+            (0.1, 0, -0.15),
+            (0, 0, -0.1),
+            (0, 0, -0.08),
+            (0, 0, -0.08),
+        )
         vectors = ("1 0 0", "0 1 0", "0 0 1", "1 0 0", "0 1 0", "0 0 1")
         for index, suffix in enumerate(("x", "y", "z", "roll", "pitch", "yaw")):
             linear = index < 3
             axis_name = f"{name}.arm.{suffix}"
             body = ET.SubElement(parent, "body", name=axis_name, pos=numbers(positions[index]))
             bodies.append(axis_name)
-            axis = Axis(axis_name, "slide" if linear else "hinge",
-                        *(cfg[f"{suffix}_range_m"] if linear else cfg["angle_range_rad"]),
-                        cfg["velocity_m_s" if linear else "velocity_rad_s"],
-                        cfg["acceleration_m_s2" if linear else "acceleration_rad_s2"],
-                        cfg["z_force_n" if suffix == "z" else "xy_force_n" if linear else "wrist_torque_nm"],
-                        cfg["linear_kp" if linear else "angular_kp"],
-                        cfg["linear_kd" if linear else "angular_kd"])
+            axis = Axis(
+                axis_name,
+                "slide" if linear else "hinge",
+                *(cfg[f"{suffix}_range_m"] if linear else cfg["angle_range_rad"]),
+                cfg["velocity_m_s" if linear else "velocity_rad_s"],
+                cfg["acceleration_m_s2" if linear else "acceleration_rad_s2"],
+                cfg[
+                    "z_force_n" if suffix == "z" else "xy_force_n" if linear else "wrist_torque_nm"
+                ],
+                cfg["linear_kp" if linear else "angular_kp"],
+                cfg["linear_kd" if linear else "angular_kd"],
+            )
             axes.append(axis)
             joint(body, axis, vectors[index], motors, sensors)
             if index == 0:
-                geom(body, axis_name, (.25, .025, .025), (.225, 0, 0), 2)
+                geom(body, axis_name, (0.25, 0.025, 0.025), (0.225, 0, 0), 2)
             elif index == 1:
-                geom(body, axis_name, (.03, .45, .025), (0, 0, 0), 1.2)
+                geom(body, axis_name, (0.03, 0.45, 0.025), (0, 0, 0), 1.2)
             elif index == 2:
-                geom(body, axis_name, (.025, .025, .18), (0, 0, .15), 1)
+                geom(body, axis_name, (0.025, 0.025, 0.18), (0, 0, 0.15), 1)
             else:
-                ET.SubElement(body, "geom", name=axis_name, type="sphere", size=".025",
-                              mass=".2", rgba=".3 .35 .4 1")
+                ET.SubElement(
+                    body,
+                    "geom",
+                    name=axis_name,
+                    type="sphere",
+                    size=".025",
+                    mass=".2",
+                    rgba=".3 .35 .4 1",
+                )
             parent = body
         tool = f"{name}.arm.tool"
-        ET.SubElement(parent, "geom", name=tool, type="cylinder", size=".055 .015", pos="0 0 -.04",
-                      mass=".5", friction=".8 .005 .0001", rgba=".12 .14 .16 1")
+        ET.SubElement(
+            parent,
+            "geom",
+            name=tool,
+            type="cylinder",
+            size=".055 .015",
+            pos="0 0 -.04",
+            mass=".5",
+            friction=".8 .005 .0001",
+            rgba=".12 .14 .16 1",
+        )
         site = f"{name}.arm.connector"
         ET.SubElement(parent, "site", name=site, pos="0 0 -.055", size=".005", rgba="0 0 0 0")
         ET.SubElement(sensors, "force", name=f"{name}.arm.load", site=site)
@@ -224,16 +348,41 @@ def connector_name(robot, part, index):
 
 
 def geom(body, name, half_size, position, mass):
-    ET.SubElement(body, "geom", name=name, type="box", size=numbers(half_size),
-                  pos=numbers(position), mass=str(mass), rgba=".4 .45 .5 1")
+    ET.SubElement(
+        body,
+        "geom",
+        name=name,
+        type="box",
+        size=numbers(half_size),
+        pos=numbers(position),
+        mass=str(mass),
+        rgba=".4 .45 .5 1",
+    )
 
 
 def joint(body, axis, vector, motors, sensors):
-    ET.SubElement(body, "joint", name=axis.name, type=axis.kind, axis=vector,
-                  limited="true", range=numbers((axis.lower, axis.upper)), damping="2", armature=".02")
-    ET.SubElement(motors, "motor", name=axis.name, joint=axis.name, gear="1", ctrllimited="true",
-                  ctrlrange=numbers((-axis.force, axis.force)), forcelimited="true",
-                  forcerange=numbers((-axis.force, axis.force)))
+    ET.SubElement(
+        body,
+        "joint",
+        name=axis.name,
+        type=axis.kind,
+        axis=vector,
+        limited="true",
+        range=numbers((axis.lower, axis.upper)),
+        damping="2",
+        armature=".02",
+    )
+    ET.SubElement(
+        motors,
+        "motor",
+        name=axis.name,
+        joint=axis.name,
+        gear="1",
+        ctrllimited="true",
+        ctrlrange=numbers((-axis.force, axis.force)),
+        forcelimited="true",
+        forcerange=numbers((-axis.force, axis.force)),
+    )
     ET.SubElement(sensors, "jointpos", name=f"{axis.name}.position", joint=axis.name)
     ET.SubElement(sensors, "jointvel", name=f"{axis.name}.velocity", joint=axis.name)
     ET.SubElement(sensors, "actuatorfrc", name=f"{axis.name}.effort", actuator=axis.name)

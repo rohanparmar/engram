@@ -1,0 +1,25 @@
+FF
+======================================================================
+FAIL: test_native_joint_range_mismatch_is_rejected (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_native_joint_range_mismatch_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 55, in test_native_joint_range_mismatch_is_rejected
+    with self.assertRaisesRegex(ValueError, 'NATIVE_AXIS_BINDING'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_runtime_velocity_fault_retains_unknown_and_stops_target_motion (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_runtime_velocity_fault_retains_unknown_and_stops_target_motion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 72, in test_runtime_velocity_fault_retains_unknown_and_stops_target_motion
+    self.assertEqual(controller.status('velocity-fault').phase, 'UNKNOWN')
+AssertionError: 'STARTED' != 'UNKNOWN'
+- STARTED
++ UNKNOWN
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.485s
+
+FAILED (failures=2)

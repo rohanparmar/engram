@@ -62,3 +62,29 @@ receipts include argv, status, streams and source preimages. Later receipts also
 record post-run source hashes. The two contact-probe script copies were retained
 after their execution; their receipts include exact executed path and streams,
 but no pre-execution copy of that temporary script. This limitation is explicit.
+
+## Resumed runtime guard slice (2026-09-17)
+
+The native controller now checks compiled joint types/ranges and actuator
+transmission/gear/control/force limits against its immutable bindings, and checks
+compiled CAD payload mass. Runtime guards retain `UNKNOWN` with the original
+execution ID on overspeed, excess base tilt, overload or lost grasp constraints.
+`HELD` remains monitored between commands, and unknown custody is retained rather
+than fabricated as a release. Nonfinite state zeros mechanism controls and marks
+active/held executions unknown before raising the native fault.
+
+The overspeed threshold is 1.5 times configured commanded speed plus 0.02 SI
+units, base tilt is 0.15 rad, and measured overload is 1.3 times rated static
+weight plus 10 N. These conservative synthetic emergency thresholds are separate
+from the profile's stricter commanded trajectory bounds; they are not hardware
+qualification. Faulted mechanisms hold their current bounded targets and deny
+new work; no claim of automatic recovery is made.
+
+New seam regressions cover native range mismatch, runtime overspeed, nonfinite
+state, and loss of an actual loaded CAD grasp after `HELD`. The existing native
+30 kg lift, original 28-part pickup/place/cancel and obstruction regressions were
+rerun. Raw red/green logs and final frozen source hashes are retained under
+`evidence/runtime-guards/`. Root gates remain deferred to the combined coordinator
+revision. Payload/orientation qualification, cooperative lifting, assembly,
+canonical custody and World integration remain outstanding. This section does
+not supersede or upgrade the interrupted checkpoint's acceptance classification.

@@ -97,25 +97,71 @@ class ManipulationController:
             if model.body_rootid[support.bodyid[0]] != 0:
                 raise PhysicsError("INVALID_MECHANISM", "STATIC_SUPPORT_REQUIRED")
         self.executions, self.active, self.attachments = {}, {}, {}
-        self.qadr = {r.name: np.array([model.joint(a.name).qposadr[0] for a in r.axes]) for r in bindings.robots}
-        self.dadr = {r.name: np.array([model.joint(a.name).dofadr[0] for a in r.axes]) for r in bindings.robots}
-        self.actuators = {r.name: np.array([model.actuator(a.name).id for a in r.axes]) for r in bindings.robots}
+        self.qadr = {
+            r.name: np.array([model.joint(a.name).qposadr[0] for a in r.axes])
+            for r in bindings.robots
+        }
+        self.dadr = {
+            r.name: np.array([model.joint(a.name).dofadr[0] for a in r.axes])
+            for r in bindings.robots
+        }
+        self.actuators = {
+            r.name: np.array([model.actuator(a.name).id for a in r.axes]) for r in bindings.robots
+        }
         self.targets = {r.name: data.qpos[self.qadr[r.name]].copy() for r in bindings.robots}
         self.velocities = {r.name: np.zeros(len(r.axes)) for r in bindings.robots}
-        self.axis_limits = {r.name: tuple(np.array([getattr(a, key) for a in r.axes])
-                                         for key in ('lower', 'upper', 'speed', 'acceleration',
-                                                     'force', 'kp', 'kd'))
-                            for r in bindings.robots}
-        self.mechanism_geoms = {
-            r.name: np.array([g for g in range(model.ngeom)
-                              if model.geom(g).name.startswith(f'{r.name}.arm.')])
-            for r in bindings.robots if r.kind == 'cartesian_arm'
+        self.axis_limits = {
+            r.name: tuple(
+                np.array([getattr(a, key) for a in r.axes])
+                for key in ("lower", "upper", "speed", "acceleration", "force", "kp", "kd")
+            )
+            for r in bindings.robots
         }
+        self.mechanism_geoms = {
+            r.name: np.array(
+                [g for g in range(model.ngeom) if model.geom(g).name.startswith(f"{r.name}.arm.")]
+            )
+            for r in bindings.robots
+            if r.kind == "cartesian_arm"
+        }
+        for robot in bindings.robots:
+            for axis in robot.axes:
+                joint = model.joint(axis.name)
+                actuator = model.actuator(axis.name)
+                expected_type = (
+                    mujoco.mjtJoint.mjJNT_SLIDE
+                    if axis.kind == "slide"
+                    else mujoco.mjtJoint.mjJNT_HINGE
+                )
+                if (
+                    joint.type[0] != expected_type
+                    or not joint.limited[0]
+                    or not np.array_equal(joint.range, (axis.lower, axis.upper))
+                    or actuator.trnid[0] != joint.id
+                    or not actuator.forcelimited[0]
+                    or not actuator.ctrllimited[0]
+                    or not np.array_equal(actuator.forcerange, (-axis.force, axis.force))
+                    or not np.array_equal(actuator.ctrlrange, (-axis.force, axis.force))
+                    or not np.array_equal(actuator.gear, (1, 0, 0, 0, 0, 0))
+                ):
+                    raise PhysicsError("INVALID_MECHANISM", "NATIVE_AXIS_BINDING")
+        for part in bindings.parts:
+            if not math.isclose(
+                float(model.body(f"part.{part.part_name}").mass[0]),
+                part.mass_kg,
+                rel_tol=1e-9,
+                abs_tol=1e-9,
+            ):
+                raise PhysicsError("INVALID_MECHANISM", "NATIVE_PAYLOAD_BINDING")
         self.last_tick = -1
 
     def submit(self, command, tick):
         self._current_tick(tick)
-        if not isinstance(command, (LiftCommand, ManipulationCommand)) or not isinstance(command.execution_id, str) or not 1 <= len(command.execution_id) <= 128:
+        if (
+            not isinstance(command, (LiftCommand, ManipulationCommand))
+            or not isinstance(command.execution_id, str)
+            or not 1 <= len(command.execution_id) <= 128
+        ):
             raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
         previous = self.executions.get(command.execution_id)
         if previous is not None:
@@ -129,13 +175,21 @@ class ManipulationController:
             raise PhysicsError("INVALID_COMMAND", "UNKNOWN_MECHANISM")
         if robot.parked:
             raise PhysicsError("PARKED_REPLACEMENT", "REJOIN_NOT_IMPLEMENTED")
-        if type(command.max_duration_ticks) is not int or not 1 <= command.max_duration_ticks <= 30000:
+        if (
+            type(command.max_duration_ticks) is not int
+            or not 1 <= command.max_duration_ticks <= 30000
+        ):
             raise PhysicsError("INVALID_COMMAND", "DURATION")
         if robot.name in self.active:
             raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
         execution = _Execution(command, tick, updated_tick=tick)
         if isinstance(command, LiftCommand):
-            if robot.kind != "fork_lift" or type(command.height_m) not in (float, int) or not math.isfinite(command.height_m) or not robot.axes[0].lower <= command.height_m <= robot.axes[0].upper:
+            if (
+                robot.kind != "fork_lift"
+                or type(command.height_m) not in (float, int)
+                or not math.isfinite(command.height_m)
+                or not robot.axes[0].lower <= command.height_m <= robot.axes[0].upper
+            ):
                 raise PhysicsError("INVALID_COMMAND", "LIFT_RANGE")
             if self._lift_load(robot) > robot.payload_kg * 9.81 + 1:
                 raise PhysicsError("INVALID_COMMAND", "PAYLOAD_EXCEEDED")
@@ -154,25 +208,41 @@ class ManipulationController:
             raise PhysicsError("INVALID_COMMAND", "COOPERATIVE_LIFT_REQUIRED")
         if part.mass_kg > robot.payload_kg:
             raise PhysicsError("INVALID_COMMAND", "PAYLOAD_EXCEEDED")
-        if type(command.grasp_index) is not int or not 0 <= command.grasp_index < len(part.grasp_frames):
+        if type(command.grasp_index) is not int or not 0 <= command.grasp_index < len(
+            part.grasp_frames
+        ):
             raise PhysicsError("INVALID_COMMAND", "UNKNOWN_GRASP")
         if command.kind == "pickup":
-            if command.destination_name is not None or robot.name in self.attachments or any(v.command.part_name == part.part_name for v in self.attachments.values()):
+            if (
+                command.destination_name is not None
+                or robot.name in self.attachments
+                or any(v.command.part_name == part.part_name for v in self.attachments.values())
+            ):
                 raise PhysicsError("INVALID_COMMAND", "ALREADY_ATTACHED_OR_DESTINATION")
-            if any(isinstance(self.executions[k].command, ManipulationCommand) and
-                   self.executions[k].command.part_name == part.part_name for k in self.active.values()):
-                raise PhysicsError('INVALID_COMMAND', 'PART_ALREADY_RESERVED')
+            if any(
+                isinstance(self.executions[k].command, ManipulationCommand)
+                and self.executions[k].command.part_name == part.part_name
+                for k in self.active.values()
+            ):
+                raise PhysicsError("INVALID_COMMAND", "PART_ALREADY_RESERVED")
             support = self._support(part.part_name)
             if support is None:
                 raise PhysicsError("INVALID_COMMAND", "OBSERVED_SUPPORT_REQUIRED")
             body = self.data.body(f"part.{part.part_name}")
-            execution.original_support = SupportTarget("original-support", part.part_name,
-                                                       native_pose(body.xpos, body.xquat), support)
+            execution.original_support = SupportTarget(
+                "original-support", part.part_name, native_pose(body.xpos, body.xquat), support
+            )
             execution.goal = self._part_grasp(command)
         elif command.kind == "place":
             held = self.attachments.get(robot.name)
             destination = self.destinations.get(command.destination_name)
-            if held is None or held.command.part_name != command.part_name or held.command.grasp_index != command.grasp_index or destination is None or destination.part_name != part.part_name:
+            if (
+                held is None
+                or held.command.part_name != command.part_name
+                or held.command.grasp_index != command.grasp_index
+                or destination is None
+                or destination.part_name != part.part_name
+            ):
                 raise PhysicsError("INVALID_COMMAND", "HELD_PART_AND_DESTINATION_REQUIRED")
             execution.original_support = destination
             execution.goal = compose_pose(destination.pose, part.grasp_frames[command.grasp_index])
@@ -185,14 +255,16 @@ class ManipulationController:
         point = base.xmat.reshape(3, 3).T @ (np.array(pose.xyz_m) - base.xpos)
         # Necessary workspace bound; actual IK/contacts/limits still determine
         # feasibility. Wrist offsets require margins, never a reach guarantee.
-        if not (.42 <= point[0] <= 1.5 and abs(point[1]) <= .65 and -.22 <= point[2] <= 1.8):
+        if not (0.42 <= point[0] <= 1.5 and abs(point[1]) <= 0.65 and -0.22 <= point[2] <= 1.8):
             raise PhysicsError("INVALID_COMMAND", "UNREACHABLE_WORKSPACE")
 
     def status(self, key):
         if key not in self.executions:
             raise PhysicsError("UNKNOWN_EXECUTION", "EXECUTION_NOT_ACCEPTED")
         e = self.executions[key]
-        return CommandStatus(key, e.command.robot_name, e.phase, e.reason, e.accepted_tick, e.updated_tick)
+        return CommandStatus(
+            key, e.command.robot_name, e.phase, e.reason, e.accepted_tick, e.updated_tick
+        )
 
     def cancel(self, key, tick):
         self._current_tick(tick)
@@ -214,7 +286,10 @@ class ManipulationController:
         robot = e.command.robot_name
         if robot in self.attachments:
             e.original_support = self.attachments[robot].original_support
-            e.goal = compose_pose(e.original_support.pose, self.parts[e.command.part_name].grasp_frames[e.command.grasp_index])
+            e.goal = compose_pose(
+                e.original_support.pose,
+                self.parts[e.command.part_name].grasp_frames[e.command.grasp_index],
+            )
         else:
             self.targets[robot] = self.data.qpos[self.qadr[robot]].copy()
             self.velocities[robot].fill(0)
@@ -233,32 +308,59 @@ class ManipulationController:
             force = self._sensor(f"{robot_name}.lift.load")
             torque = self._sensor(f"{robot_name}.lift.moment")
         held = self.attachments.get(robot_name)
-        return MechanismObservation(robot_name, max(0, self.last_tick),
-                                    tuple(map(float, self.data.qpos[self.qadr[robot_name]])),
-                                    tuple(map(float, self.data.qvel[self.dadr[robot_name]])),
-                                    tuple(map(float, self.data.actuator_force[self.actuators[robot_name]])),
-                                    tool, force, torque, None if held is None else held.command.part_name)
+        return MechanismObservation(
+            robot_name,
+            max(0, self.last_tick),
+            tuple(map(float, self.data.qpos[self.qadr[robot_name]])),
+            tuple(map(float, self.data.qvel[self.dadr[robot_name]])),
+            tuple(map(float, self.data.actuator_force[self.actuators[robot_name]])),
+            tool,
+            force,
+            torque,
+            None if held is None else held.command.part_name,
+        )
 
     def _sensor(self, name):
         sensor = self.model.sensor(name)
-        return tuple(map(float, self.data.sensordata[sensor.adr[0]:sensor.adr[0] + sensor.dim[0]]))
+        return tuple(
+            map(float, self.data.sensordata[sensor.adr[0] : sensor.adr[0] + sensor.dim[0]])
+        )
 
     def update(self, tick):
         self._current_tick(tick)
         if tick <= self.last_tick:
             raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
-        if not all(np.isfinite(v).all() for v in (self.data.qpos, self.data.qvel, self.data.qacc, self.data.sensordata)):
+        if not all(
+            np.isfinite(v).all()
+            for v in (self.data.qpos, self.data.qvel, self.data.qacc, self.data.sensordata)
+        ):
             for ids in self.actuators.values():
                 self.data.ctrl[ids] = 0
+            for key in set(self.active.values()) | {
+                e.command.execution_id for e in self.attachments.values()
+            }:
+                self.executions[key].transition("UNKNOWN", tick, "NONFINITE_MECHANISM")
+                self.active[self.executions[key].command.robot_name] = key
             raise PhysicsError("NATIVE_FAULT", "NONFINITE_MECHANISM")
         self.last_tick = tick
         before_ctrl, before_eq = self.data.ctrl.copy(), self.data.eq_active.copy()
         for robot in self.robots.values():
             target = self.targets[robot.name].copy()
             key = self.active.get(robot.name)
+            # HELD custody still requires monitoring while waiting for the next skill.
+            monitored = self.executions[key] if key else self.attachments.get(robot.name)
+            if monitored is not None:
+                self._runtime_guard(monitored, robot, tick)
+                if monitored.phase == "UNKNOWN":
+                    self.active[robot.name] = monitored.command.execution_id
+                    self._actuate(robot, self.targets[robot.name])
+                    continue
             if key:
                 e = self.executions[key]
-                if tick - e.accepted_tick >= e.command.max_duration_ticks and not e.cancel_requested:
+                if (
+                    tick - e.accepted_tick >= e.command.max_duration_ticks
+                    and not e.cancel_requested
+                ):
                     e.cancel_requested = True
                     e.stop_tick = tick
                     e.transition("STOP_REQUESTED", tick, "DURATION_EXCEEDED")
@@ -273,32 +375,80 @@ class ManipulationController:
                 if e.phase in {"COMPLETED", "HELD", "PLACED", "STOPPED", "FAILED"}:
                     self.active.pop(robot.name, None)
             self._actuate(robot, target)
-        return not np.array_equal(before_ctrl, self.data.ctrl) or not np.array_equal(before_eq, self.data.eq_active)
+        return not np.array_equal(before_ctrl, self.data.ctrl) or not np.array_equal(
+            before_eq, self.data.eq_active
+        )
 
     def _current_tick(self, tick):
-        if type(tick) is not int or tick < 0 or abs(float(self.data.time) - tick * self.bindings.dt_s) > 1e-7:
-            raise PhysicsError('NATIVE_FAULT', 'MECHANISM_CLOCK')
+        if (
+            type(tick) is not int
+            or tick < 0
+            or abs(float(self.data.time) - tick * self.bindings.dt_s) > 1e-7
+        ):
+            raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
+
+    def _runtime_guard(self, e, robot, tick):
+        if e.phase == "UNKNOWN":
+            return
+        velocity = np.abs(self.data.qvel[self.dadr[robot.name]])
+        speeds = self.axis_limits[robot.name][2]
+        base = self.data.body(f"{robot.name}.base")
+        reason = None
+        if np.any(velocity > speeds * 1.5 + 0.02):
+            reason = "MECHANISM_OVERSPEED"
+        elif base.xmat.reshape(3, 3)[2, 2] < math.cos(0.15):
+            reason = "MECHANISM_BASE_TILT"
+        elif (
+            robot.kind == "fork_lift"
+            and self._lift_load(robot) > robot.payload_kg * 9.81 * 1.3 + 10
+        ):
+            reason = "MECHANISM_OVERLOAD"
+        elif robot.name in self.attachments:
+            held = self.attachments[robot.name].command
+            eq = self.model.equality(
+                connector_name(robot.name, held.part_name, held.grasp_index)
+            ).id
+            distance, angle = pose_distance(
+                self.observe(robot.name).tool_pose, self._part_grasp(held)
+            )
+            if (
+                not self.data.eq_active[eq]
+                or distance > self.bindings.position_tolerance_m
+                or angle > self.bindings.orientation_tolerance_rad
+            ):
+                reason = "GRASP_CONSTRAINT_LOST"
+            elif (
+                np.linalg.norm(self._sensor(f"{robot.name}.arm.load"))
+                > robot.payload_kg * 9.81 * 1.3 + 10
+            ):
+                reason = "MECHANISM_OVERLOAD"
+        if reason:
+            e.transition("UNKNOWN", tick, reason)
+            self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
+            self.velocities[robot.name].fill(0)
 
     def _contact_guard(self, e, robot, tick):
-        if e.phase in {'UNKNOWN', 'FAILED', 'STOPPED'} or e.cancel_requested:
+        if e.phase in {"UNKNOWN", "FAILED", "STOPPED"} or e.cancel_requested:
             return
-        part = self.model.body(f'part.{e.command.part_name}').id
+        part = self.model.body(f"part.{e.command.part_name}").id
         tool = self.model.geom(robot.tool_geom).id
         geoms = self.data.contact.geom
         indices = np.flatnonzero(np.isin(geoms, self.mechanism_geoms[robot.name]).any(axis=1))
         for i in indices:
             a, b = map(int, geoms[i])
-            if (a == tool and self.model.geom_bodyid[b] == part) or (b == tool and self.model.geom_bodyid[a] == part):
+            if (a == tool and self.model.geom_bodyid[b] == part) or (
+                b == tool and self.model.geom_bodyid[a] == part
+            ):
                 continue
             force = np.zeros(6)
             mujoco.mj_contactForce(self.model, self.data, int(i), force)
             if force[0] <= self.bindings.contact_force_min_n:
                 continue
             if robot.name in self.attachments:
-                e.transition('UNKNOWN', tick, 'UNEXPECTED_MECHANISM_CONTACT')
+                e.transition("UNKNOWN", tick, "UNEXPECTED_MECHANISM_CONTACT")
             else:
                 e.cancel_requested, e.stop_tick = True, tick
-                e.transition('STOP_REQUESTED', tick, 'UNEXPECTED_MECHANISM_CONTACT')
+                e.transition("STOP_REQUESTED", tick, "UNEXPECTED_MECHANISM_CONTACT")
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             self.velocities[robot.name].fill(0)
             break
@@ -310,8 +460,14 @@ class ManipulationController:
         if e.phase != "STOP_REQUESTED":
             target[0] = e.command.height_m
         q, v = self.data.qpos[self.qadr[robot.name]][0], self.data.qvel[self.dadr[robot.name]][0]
-        if self._stable(e, tick, abs(q - target[0]) < .003 and abs(v) < .01, 100):
-            phase = "STOPPED" if e.cancel_requested and e.reason == "CANCELLED" else "FAILED" if e.cancel_requested else "COMPLETED"
+        if self._stable(e, tick, abs(q - target[0]) < 0.003 and abs(v) < 0.01, 100):
+            phase = (
+                "STOPPED"
+                if e.cancel_requested and e.reason == "CANCELLED"
+                else "FAILED"
+                if e.cancel_requested
+                else "COMPLETED"
+            )
             e.transition(phase, tick, e.reason)
         return target
 
@@ -333,22 +489,37 @@ class ManipulationController:
         if e.phase == "ACCEPTED":
             e.transition("APPROACH" if e.command.kind == "pickup" else "PLACE_APPROACH", tick)
         if e.phase == "STOP_REQUESTED" and robot.name not in self.attachments:
-            stopped = np.linalg.norm(self.data.qvel[self.dadr[robot.name]]) < .01
+            stopped = np.linalg.norm(self.data.qvel[self.dadr[robot.name]]) < 0.01
             if self._stable(e, tick, stopped, 100):
                 e.transition("STOPPED" if e.reason == "CANCELLED" else "FAILED", tick, e.reason)
             return None
         if e.phase in {"APPROACH", "PLACE_APPROACH"}:
-            goal = offset_pose(e.goal, .08 if e.phase == "APPROACH" else self.bindings.lift_clearance_m)
-            if self._stable(e, tick, self._tool_at(robot, goal, .005), 25):
+            goal = offset_pose(
+                e.goal, 0.08 if e.phase == "APPROACH" else self.bindings.lift_clearance_m
+            )
+            if self._stable(e, tick, self._tool_at(robot, goal, 0.005), 25):
                 e.transition("CONTACT" if e.phase == "APPROACH" else "LOWER", tick)
             return goal
         if e.phase == "CONTACT":
-            goal = offset_pose(e.goal, -.001)
+            goal = offset_pose(e.goal, -0.001)
             at_grasp = self._tool_at(robot, e.goal, self.bindings.position_tolerance_m)
-            touching = self._tool_contact(robot, e.command.part_name) >= self.bindings.contact_force_min_n
-            if self._stable(e, tick, at_grasp and touching and self._relative_speed(robot, e.command) <= self.bindings.relative_speed_m_s, 25):
-                eq = self.model.equality(connector_name(robot.name, e.command.part_name, e.command.grasp_index)).id
-                if any(v.command.part_name == e.command.part_name for v in self.attachments.values()):
+            touching = (
+                self._tool_contact(robot, e.command.part_name) >= self.bindings.contact_force_min_n
+            )
+            if self._stable(
+                e,
+                tick,
+                at_grasp
+                and touching
+                and self._relative_speed(robot, e.command) <= self.bindings.relative_speed_m_s,
+                25,
+            ):
+                eq = self.model.equality(
+                    connector_name(robot.name, e.command.part_name, e.command.grasp_index)
+                ).id
+                if any(
+                    v.command.part_name == e.command.part_name for v in self.attachments.values()
+                ):
                     e.transition("FAILED", tick, "PART_ALREADY_ATTACHED")
                     return None
                 self.data.eq_active[eq] = 1
@@ -358,34 +529,69 @@ class ManipulationController:
         if e.phase == "LIFT":
             goal = offset_pose(e.goal, self.bindings.lift_clearance_m)
             part_z = self.data.body(f"part.{e.command.part_name}").xpos[2]
-            if self._stable(e, tick, self._tool_at(robot, goal, .008) and
-                            part_z - e.original_support.pose.xyz_m[2] >= .18 and
-                            self._support(e.command.part_name) is None, 100):
+            if self._stable(
+                e,
+                tick,
+                self._tool_at(robot, goal, 0.008)
+                and part_z - e.original_support.pose.xyz_m[2] >= 0.18
+                and self._support(e.command.part_name) is None,
+                100,
+            ):
                 e.transition("HELD", tick)
             return goal
         if e.phase in {"LOWER", "STOP_REQUESTED"}:
-            goal = offset_pose(e.goal, -.001)
-            if self._support_force(e.command.part_name, e.original_support.support_geometry) > self.bindings.contact_force_min_n:
+            goal = offset_pose(e.goal, -0.001)
+            if (
+                self._support_force(e.command.part_name, e.original_support.support_geometry)
+                > self.bindings.contact_force_min_n
+            ):
                 # Transfer actual load onto the observed support before release.
                 # A connector carrying all weight is not support evidence.
-                e.load_share = max(0.0, e.load_share - self.bindings.dt_s / .2)
+                e.load_share = max(0.0, e.load_share - self.bindings.dt_s / 0.2)
             supported = self._support(e.command.part_name) == e.original_support.support_geometry
             part = self.data.body(f"part.{e.command.part_name}")
-            pose_ok = pose_distance(native_pose(part.xpos, part.xquat), e.original_support.pose)[0] <= self.bindings.position_tolerance_m
-            if self._stable(e, tick, supported and pose_ok and self._tool_at(robot, e.goal, .02) and
-                            self._part_speed(e.command.part_name) <= .02, 25):
-                eq = self.model.equality(connector_name(robot.name, e.command.part_name, e.command.grasp_index)).id
+            pose_ok = (
+                pose_distance(native_pose(part.xpos, part.xquat), e.original_support.pose)[0]
+                <= self.bindings.position_tolerance_m
+            )
+            if self._stable(
+                e,
+                tick,
+                supported
+                and pose_ok
+                and self._tool_at(robot, e.goal, 0.02)
+                and self._part_speed(e.command.part_name) <= 0.02,
+                25,
+            ):
+                eq = self.model.equality(
+                    connector_name(robot.name, e.command.part_name, e.command.grasp_index)
+                ).id
                 self.data.eq_active[eq] = 0
                 del self.attachments[robot.name]
                 e.transition("RELEASE_VERIFY", tick, e.reason)
             return goal
         if e.phase == "RELEASE_VERIFY":
-            goal = offset_pose(e.goal, .08)
+            goal = offset_pose(e.goal, 0.08)
             part = self.data.body(f"part.{e.command.part_name}")
-            position, angle = pose_distance(native_pose(part.xpos, part.xquat), e.original_support.pose)
-            stable = self._support(e.command.part_name) == e.original_support.support_geometry and position <= .02 and angle <= self.bindings.orientation_tolerance_rad and self._part_speed(e.command.part_name) <= .02
+            position, angle = pose_distance(
+                native_pose(part.xpos, part.xquat), e.original_support.pose
+            )
+            stable = (
+                self._support(e.command.part_name) == e.original_support.support_geometry
+                and position <= 0.02
+                and angle <= self.bindings.orientation_tolerance_rad
+                and self._part_speed(e.command.part_name) <= 0.02
+            )
             if self._stable(e, tick, stable, self.bindings.stable_release_ticks):
-                e.transition("STOPPED" if e.cancel_requested and e.reason == "CANCELLED" else "FAILED" if e.cancel_requested else "PLACED", tick, e.reason)
+                e.transition(
+                    "STOPPED"
+                    if e.cancel_requested and e.reason == "CANCELLED"
+                    else "FAILED"
+                    if e.cancel_requested
+                    else "PLACED",
+                    tick,
+                    e.reason,
+                )
             return goal
         return None
 
@@ -399,35 +605,72 @@ class ManipulationController:
         sample = self.observe(robot.name)
         distance, angle = pose_distance(sample.tool_pose, goal)
         velocity = np.zeros(6)
-        mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_SITE,
-                                self.model.site(robot.tool_site).id, velocity, 0)
-        return distance <= position_tolerance and angle <= self.bindings.orientation_tolerance_rad and np.linalg.norm(velocity[3:]) <= .02 and np.linalg.norm(velocity[:3]) <= .05
+        mujoco.mj_objectVelocity(
+            self.model,
+            self.data,
+            mujoco.mjtObj.mjOBJ_SITE,
+            self.model.site(robot.tool_site).id,
+            velocity,
+            0,
+        )
+        return (
+            distance <= position_tolerance
+            and angle <= self.bindings.orientation_tolerance_rad
+            and np.linalg.norm(velocity[3:]) <= 0.02
+            and np.linalg.norm(velocity[:3]) <= 0.05
+        )
 
     def _relative_speed(self, robot, command):
         first, second = np.zeros(6), np.zeros(6)
-        mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_SITE,
-                                self.model.site(robot.tool_site).id, first, 0)
-        mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_SITE,
-                                self.model.site(f"part.{command.part_name}.grasp.{command.grasp_index}").id, second, 0)
-        return max(float(np.linalg.norm(first[3:] - second[3:])), float(np.linalg.norm(first[:3] - second[:3])))
+        mujoco.mj_objectVelocity(
+            self.model,
+            self.data,
+            mujoco.mjtObj.mjOBJ_SITE,
+            self.model.site(robot.tool_site).id,
+            first,
+            0,
+        )
+        mujoco.mj_objectVelocity(
+            self.model,
+            self.data,
+            mujoco.mjtObj.mjOBJ_SITE,
+            self.model.site(f"part.{command.part_name}.grasp.{command.grasp_index}").id,
+            second,
+            0,
+        )
+        return max(
+            float(np.linalg.norm(first[3:] - second[3:])),
+            float(np.linalg.norm(first[:3] - second[:3])),
+        )
 
     def _part_speed(self, name):
         speed = np.zeros(6)
-        mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_BODY,
-                                self.model.body(f"part.{name}").id, speed, 0)
+        mujoco.mj_objectVelocity(
+            self.model,
+            self.data,
+            mujoco.mjtObj.mjOBJ_BODY,
+            self.model.body(f"part.{name}").id,
+            speed,
+            0,
+        )
         return max(float(np.linalg.norm(speed[3:])), float(np.linalg.norm(speed[:3])))
 
     def _tool_contact(self, robot, part):
         tool = self.model.geom(robot.tool_geom).id
         body = self.model.body(f"part.{part}").id
-        return sum(float(force[0]) for other, force, _ in self._body_contacts(body)
-                   if other == tool)
+        return sum(
+            float(force[0]) for other, force, _ in self._body_contacts(body) if other == tool
+        )
 
     def _support(self, part):
         body = self.model.body(f"part.{part}").id
         weights = self._support_loads(body)
         support = max(weights, key=weights.get, default=None)
-        return None if support is None or weights[support] < self.parts[part].mass_kg * 9.81 * .5 else self.model.geom(support).name
+        return (
+            None
+            if support is None or weights[support] < self.parts[part].mass_kg * 9.81 * 0.5
+            else self.model.geom(support).name
+        )
 
     def _support_force(self, part, support):
         body = self.model.body(f"part.{part}").id
@@ -465,7 +708,12 @@ class ManipulationController:
         site = self.model.site(robot.tool_site).id
         jacp, jacr = self._jacobian(robot)
         current = self.data.site_xmat[site].reshape(3, 3)
-        error = np.concatenate((np.array(goal.xyz_m) - self.data.site_xpos[site], rotation_vector(matrix(goal) @ current.T)))
+        error = np.concatenate(
+            (
+                np.array(goal.xyz_m) - self.data.site_xpos[site],
+                rotation_vector(matrix(goal) @ current.T),
+            )
+        )
         jac = np.vstack((jacp, jacr))
         increment = np.linalg.solve(jac.T @ jac + np.eye(len(robot.axes)) * 1e-5, jac.T @ error)
         return self.data.qpos[self.qadr[robot.name]] + increment
@@ -479,20 +727,34 @@ class ManipulationController:
         if held:
             jacp, _ = self._jacobian(robot)
             current = self.executions.get(self.active.get(robot.name), held)
-            feedforward += jacp[2] * self.parts[held.command.part_name].mass_kg * 9.81 * current.load_share
+            feedforward += (
+                jacp[2] * self.parts[held.command.part_name].mass_kg * 9.81 * current.load_share
+            )
         lower, upper, speed, acceleration, force, kp, kd = self.axis_limits[robot.name]
         error = np.clip(target, lower, upper) - self.targets[robot.name]
         desired_velocity = np.clip(error * 4, -speed, speed)
-        self.velocities[robot.name] += np.clip(desired_velocity - self.velocities[robot.name], -acceleration * dt, acceleration * dt)
-        self.targets[robot.name] = np.clip(self.targets[robot.name] + self.velocities[robot.name] * dt, lower, upper)
+        self.velocities[robot.name] += np.clip(
+            desired_velocity - self.velocities[robot.name], -acceleration * dt, acceleration * dt
+        )
+        self.targets[robot.name] = np.clip(
+            self.targets[robot.name] + self.velocities[robot.name] * dt, lower, upper
+        )
         position = self.data.qpos[self.qadr[robot.name]]
         velocity = self.data.qvel[self.dadr[robot.name]]
-        efforts = np.clip(kp * (self.targets[robot.name] - position) - kd * velocity + feedforward, -force, force)
+        efforts = np.clip(
+            kp * (self.targets[robot.name] - position) - kd * velocity + feedforward, -force, force
+        )
         self.data.ctrl[self.actuators[robot.name]] = efforts
 
 
 def valid_pose(pose):
-    return isinstance(pose, Pose) and len(pose.xyz_m) == 3 and len(pose.quaternion_xyzw) == 4 and all(math.isfinite(v) for v in (*pose.xyz_m, *pose.quaternion_xyzw)) and abs(sum(v * v for v in pose.quaternion_xyzw) - 1) < 1e-8
+    return (
+        isinstance(pose, Pose)
+        and len(pose.xyz_m) == 3
+        and len(pose.quaternion_xyzw) == 4
+        and all(math.isfinite(v) for v in (*pose.xyz_m, *pose.quaternion_xyzw))
+        and abs(sum(v * v for v in pose.quaternion_xyzw) - 1) < 1e-8
+    )
 
 
 def native_pose(position, quaternion_wxyz):
@@ -517,7 +779,9 @@ def rotation_vector(rotation):
 
 
 def pose_distance(first, second):
-    return float(np.linalg.norm(np.array(first.xyz_m) - second.xyz_m)), float(np.linalg.norm(rotation_vector(matrix(first) @ matrix(second).T)))
+    return float(np.linalg.norm(np.array(first.xyz_m) - second.xyz_m)), float(
+        np.linalg.norm(rotation_vector(matrix(first) @ matrix(second).T))
+    )
 
 
 def compose_pose(parent, child):
