@@ -50,6 +50,29 @@ class FullMaterialTests(unittest.TestCase):
             for m in material["manifests"]
         ]
         manifest_by_robot = {m.robot_id: m for m in manifests}
+        manifest_by_name = {
+            item["robot_name"]: manifest
+            for item, manifest in zip(material["manifests"], manifests, strict=True)
+        }
+        for name in ("C1", "C2", "C3"):
+            manifest = manifest_by_name[name]
+            sensor = next(
+                (
+                    s
+                    for s in manifest.sensor_capabilities
+                    if s.capability_id == name + ".lift.joints"
+                ),
+                None,
+            )
+            self.assertIsNotNone(sensor, name)
+            self.assertEqual(sensor.modality, "joints")
+            self.assertEqual(sensor.status, robot_manifest_pb2.CAPABILITY_STATUS_AVAILABLE)
+            self.assertEqual(list(sensor.coordinate_frames), [name + ".lift"])
+            self.assertIn(name + ".lift", {f.frame_id for f in manifest.coordinate_frames})
+            self.assertEqual(
+                sensor.limits.fields["sensor_profile_sha256"].string_value,
+                config.mechanisms_profile_sha256.hex(),
+            )
         for task in material["tasks"]:
             self.assertFalse(any(r.startswith(("robot.", "task.")) for r in task["resources"]))
         for binding in bindings:

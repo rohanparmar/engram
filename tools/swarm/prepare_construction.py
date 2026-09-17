@@ -84,6 +84,8 @@ def _manifest(identity, robot, operations, procedures, profile, model_digest, me
     arm = name in {"A1", "L1", "S1"}
     if arm:
         frames.append(name + ".arm.connector")
+    if name in {"C1", "C2", "C3"}:
+        frames.append(name + ".lift")
     preimage = _json(
         {
             "schema_version": "engram.swarm-demo/local-full-manifest-declaration.v1",
@@ -175,6 +177,15 @@ def _manifest(identity, robot, operations, procedures, profile, model_digest, me
                 name + ".arm.manipulation",
                 "manipulation",
                 [name + ".arm.connector"],
+                {"sensor_profile_sha256": mechanism_digest, "valid_for_ticks": 50},
+            )
+        )
+    if name in {"C1", "C2", "C3"}:
+        sensors.append(
+            (
+                name + ".lift.joints",
+                "joints",
+                [name + ".lift"],
                 {"sensor_profile_sha256": mechanism_digest, "valid_for_ticks": 50},
             )
         )
