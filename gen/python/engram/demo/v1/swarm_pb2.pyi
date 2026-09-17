@@ -934,7 +934,7 @@ class SimulationLiftQualification(_message.Message):
     def __init__(self, joint_name: _Optional[str] = ..., target_position_m: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_effort_n: _Optional[float] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ...) -> None: ...
 
 class SimulationManipulationQualification(_message.Message):
-    __slots__ = ("robot_name", "part_name", "grasp_name", "grasp_index", "destination_name", "sensor_name", "sensor_profile_sha256", "part_mass_kg", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "max_tool_force_n", "min_support_force_n", "stable_duration_ticks", "stopped_angular_velocity_rad_s", "additional_mate_names", "support_target_name", "support_target_pose")
+    __slots__ = ("robot_name", "part_name", "grasp_name", "grasp_index", "destination_name", "sensor_name", "sensor_profile_sha256", "part_mass_kg", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "max_tool_force_n", "min_support_force_n", "stable_duration_ticks", "stopped_angular_velocity_rad_s", "additional_mate_names", "support_target_name", "support_target_pose", "max_wall_duration_ns")
     ROBOT_NAME_FIELD_NUMBER: _ClassVar[int]
     PART_NAME_FIELD_NUMBER: _ClassVar[int]
     GRASP_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -953,6 +953,7 @@ class SimulationManipulationQualification(_message.Message):
     ADDITIONAL_MATE_NAMES_FIELD_NUMBER: _ClassVar[int]
     SUPPORT_TARGET_NAME_FIELD_NUMBER: _ClassVar[int]
     SUPPORT_TARGET_POSE_FIELD_NUMBER: _ClassVar[int]
+    MAX_WALL_DURATION_NS_FIELD_NUMBER: _ClassVar[int]
     robot_name: str
     part_name: str
     grasp_name: str
@@ -971,7 +972,8 @@ class SimulationManipulationQualification(_message.Message):
     additional_mate_names: _containers.RepeatedScalarFieldContainer[str]
     support_target_name: str
     support_target_pose: Pose
-    def __init__(self, robot_name: _Optional[str] = ..., part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., grasp_index: _Optional[int] = ..., destination_name: _Optional[str] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ..., part_mass_kg: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., orientation_tolerance_rad: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_tool_force_n: _Optional[float] = ..., min_support_force_n: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ..., stopped_angular_velocity_rad_s: _Optional[float] = ..., additional_mate_names: _Optional[_Iterable[str]] = ..., support_target_name: _Optional[str] = ..., support_target_pose: _Optional[_Union[Pose, _Mapping]] = ...) -> None: ...
+    max_wall_duration_ns: int
+    def __init__(self, robot_name: _Optional[str] = ..., part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., grasp_index: _Optional[int] = ..., destination_name: _Optional[str] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ..., part_mass_kg: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., orientation_tolerance_rad: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_tool_force_n: _Optional[float] = ..., min_support_force_n: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ..., stopped_angular_velocity_rad_s: _Optional[float] = ..., additional_mate_names: _Optional[_Iterable[str]] = ..., support_target_name: _Optional[str] = ..., support_target_pose: _Optional[_Union[Pose, _Mapping]] = ..., max_wall_duration_ns: _Optional[int] = ...) -> None: ...
 
 class SimulationTaskStage(_message.Message):
     __slots__ = ("stage_name", "required_predecessors", "expected_predicate", "completes_task")
