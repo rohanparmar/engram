@@ -18498,3 +18498,15 @@ exhausted. The public failure packets and independent fixed-source reviews
 remain distinct from acceptance. Root gates are rerunning after a strict docs
 link correction; previous Homewalk failures remain open. No new LIVE activation
 or model call. See the [checkpoint report](task-reports/SW-18-responsive-owner-route-20260918.md).
+
+## 2026-09-18 — SW-29 admitted battery service across restart
+
+The same original full-v10 battery exchange reached canonical VERIFIED after
+an actual API SIGKILL, and in a separate fixture after API crash plus restart
+of the same owned PostgreSQL container. Original-key retries retained identical
+Outcomes. The ordinary shared-scenario baseline also passes. Public hashed
+evidence, exact source boundaries and independent Standards/Spec reviews are
+in the [restart report](task-reports/SW-29-inflight-service-restart-20260918.md).
+This adds test qualification only; new coordinator fencing, fresh supervisor,
+new dispatch and whole-stack restore remain open. No new LIVE call or policy
+activation occurred. Root lint passes; final root test remains separately required.
