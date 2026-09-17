@@ -63,15 +63,43 @@ def main():
                 return GatewayClient(directory / "gateway.sock", name, keys[name])
 
             with client("operator") as owner:
-                print(
-                    json.dumps(
-                        {
-                            "boot_id": owner.boot_id.hex(),
-                            "monotonic_ns": owner.hello.gateway_monotonic_ns,
-                        }
-                    ),
-                    flush=True,
-                )
+                hello = {
+                    "boot_id": owner.boot_id.hex(),
+                    "monotonic_ns": owner.hello.gateway_monotonic_ns,
+                }
+                if setup.get("mechanisms"):
+                    from tests.swarm.execution_owner.native_capture import SCENE, SCENE_SHA
+                    from engram_swarm.sim import World
+                    from engram_swarm.sim.native_material import (
+                        MECHANISM_PROFILE,
+                        registered_mechanisms,
+                    )
+
+                    native = World(
+                        "lift-metadata",
+                        static_scene_mjcf=SCENE,
+                        static_scene_sha256=SCENE_SHA,
+                        mechanisms=registered_mechanisms(bytes.fromhex(MECHANISM_PROFILE)),
+                    )
+                    (directory / "scene.xml").write_text(SCENE)
+                    hello["metadata"] = {
+                        "scene_sha256": SCENE_SHA,
+                        "profile_sha256": native.profile.sha256,
+                        "model_sha256": native.model_sha256,
+                        "mechanisms_sha256": MECHANISM_PROFILE,
+                    }
+                if setup.get("export_client_credentials"):
+                    private = directory / "native-client.private.json"
+                    private.write_text(
+                        json.dumps(
+                            {
+                                "keys": {name: key.hex() for name, key in keys.items()},
+                                "peer_uid": os.getuid(),
+                            }
+                        )
+                    )
+                    private.chmod(0o600)
+                print(json.dumps(hello), flush=True)
             for line in sys.stdin:
                 request = json.loads(line)
                 if request["operation"] == "stop":
@@ -98,6 +126,43 @@ def main():
                             ),
                             flush=True,
                         )
+                elif request["operation"] == "wait-terminal":
+                    command = wire.SkillCommand.FromString(Path(request["path"]).read_bytes())
+                    with client("driver") as driver:
+                        deadline = time.monotonic() + 12
+                        while True:
+                            reply = driver.request(
+                                "reconcile",
+                                wire.GatewayReconcile(execution_ids=[command.execution_id]),
+                            )
+                            assert reply.WhichOneof("result") == "reports"
+                            report = reply.reports.reports[-1]
+                            if report.phase in (
+                                wire.ADAPTER_PHASE_COMPLETED,
+                                wire.ADAPTER_PHASE_FAILED,
+                                wire.ADAPTER_PHASE_UNKNOWN,
+                            ):
+                                break
+                            if time.monotonic() > deadline:
+                                raise TimeoutError("terminal report deadline")
+                            time.sleep(0.02)
+                        print(
+                            json.dumps({"phase": wire.AdapterPhase.Name(report.phase)}), flush=True
+                        )
+                elif request["operation"] == "lose-ack":
+                    from engram_swarm.sim.gateway_wire import authenticated_bytes
+
+                    command = wire.SkillCommand.FromString(Path(request["path"]).read_bytes())
+                    with client("operator") as owner:
+                        granted = owner.request("grant", wire.GatewayGrant(command=command))
+                        assert granted.WhichOneof("result") == "grant"
+                    driver = client("driver")
+                    driver.socket.sendall(
+                        authenticated_bytes(driver.frame("execute", command), keys["driver"])
+                    )
+                    driver.close()  # Intentionally discard the actual accepted response.
+                    time.sleep(0.1)
+                    print(json.dumps({"lost_ack": True}), flush=True)
                 elif request["operation"] == "execute":
                     command = wire.SkillCommand.FromString(Path(request["path"]).read_bytes())
                     observations, reports = [], {}

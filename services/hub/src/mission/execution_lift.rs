@@ -1,0 +1,133 @@
+//! Opt-in named linear-axis effects; qualification is trusted frozen profile data.
+use engram_core::{demo, proto};
+use engram_mission::MissionError;
+use prost_types::{value, Struct, Value};
+
+pub(super) const PROFILE: &str = "engram.swarm-demo/execution-profile.v2";
+pub(super) const EFFECT: &str = "simulation.lift-at-detent-stopped";
+
+pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), MissionError> {
+    let invalid = MissionError::InvalidArgument;
+    let Some(demo::skill_request::Operation::Lift(target)) =
+        binding.request.as_ref().and_then(|r| r.operation.as_ref())
+    else {
+        return Err(invalid);
+    };
+    let qualified = binding.lift.as_ref().ok_or(invalid)?;
+    let height: f64 = match target.target_name.as_str() {
+        "load" => 0.0,
+        "travel" => 0.25,
+        _ => return Err(invalid),
+    };
+    if binding.target_pose.is_some()
+        || !["C1.lift.z", "C2.lift.z"].contains(&qualified.joint_name.as_str())
+        || qualified.sensor_name != qualified.joint_name.replace(".lift.z", ".lift.joints")
+        || qualified.sensor_profile_sha256.len() != 32
+        || qualified.target_position_m.to_bits() != height.to_bits()
+        || ![
+            (qualified.position_tolerance_m, 0.005),
+            (qualified.stopped_velocity_m_s, 0.02),
+            (qualified.max_effort_n, 600.0),
+        ]
+        .iter()
+        .all(|(v, max)| v.is_finite() && *v > 0.0 && v <= max)
+        || binding.max_speed_m_s > 0.15
+    {
+        return Err(invalid);
+    }
+    Ok(())
+}
+
+pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
+    if matches!(
+        request.operation,
+        Some(demo::skill_request::Operation::Lift(_))
+    ) {
+        EFFECT
+    } else {
+        "simulation.at-zone-stopped"
+    }
+}
+
+pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struct, MissionError> {
+    let (_, target) = super::execution_wire::skill(
+        binding
+            .request
+            .as_ref()
+            .ok_or(MissionError::InvalidStoredState)?,
+    )?;
+    let text = |v: &str| Value {
+        kind: Some(value::Kind::StringValue(v.into())),
+    };
+    let mut fields = std::collections::BTreeMap::new();
+    if let Some(lift) = &binding.lift {
+        fields.insert("target_name".into(), text(target));
+        fields.insert("joint_name".into(), text(&lift.joint_name));
+        fields.insert(
+            "target_position_m".into(),
+            Value {
+                kind: Some(value::Kind::NumberValue(lift.target_position_m)),
+            },
+        );
+    } else {
+        fields.insert("zone".into(), text(target));
+    }
+    Ok(Struct { fields })
+}
+
+pub(super) fn source_matches(
+    profile: &demo::SimulationExecutionProfile,
+    sample: &demo::RobotObservation,
+) -> bool {
+    if sample.schema_version == "engram.swarm-demo/observation.v2" {
+        profile.schema_version == PROFILE
+            && profile.skills.iter().any(|b| {
+                b.robot_id == sample.robot_id
+                    && b.lift.as_ref().is_some_and(|l| {
+                        l.sensor_name == sample.sensor_name
+                            && l.sensor_profile_sha256 == sample.source_profile_sha256
+                    })
+            })
+    } else {
+        sample.source_profile_sha256 == profile.physics_profile_sha256
+    }
+}
+
+pub(super) fn passes(
+    binding: &demo::SimulationSkillBinding,
+    sample: &demo::RobotObservation,
+) -> bool {
+    let Some(qualified) = &binding.lift else {
+        return false;
+    };
+    let Some(demo::robot_observation::Reading::Joints(joints)) = &sample.reading else {
+        return false;
+    };
+    sample.available
+        && sample.sensor_name == qualified.sensor_name
+        && sample.source_profile_sha256 == qualified.sensor_profile_sha256
+        && joints.joint_names == [qualified.joint_name.clone()]
+        && joints.positions.len() == 1
+        && joints.velocities.len() == 1
+        && joints.efforts.len() == 1
+        && joints.positions[0].is_finite()
+        && joints.velocities[0].is_finite()
+        && joints.efforts[0].is_finite()
+        && (joints.positions[0] - qualified.target_position_m).abs()
+            <= qualified.position_tolerance_m
+        && joints.velocities[0].abs() <= qualified.stopped_velocity_m_s
+        && joints.efforts[0].abs() <= qualified.max_effort_n
+}
+
+pub(super) fn sensor_available(
+    binding: &demo::SimulationSkillBinding,
+    manifest: &proto::RobotManifest,
+) -> bool {
+    binding.lift.as_ref().is_none_or(|lift| {
+        manifest.sensor_capabilities.iter().any(|s| {
+            s.capability_id == lift.sensor_name
+                && s.modality == "joints"
+                && s.status == proto::CapabilityStatus::Available as i32
+        })
+    })
+}

@@ -241,6 +241,12 @@ impl MissionStore<'_> {
         if verified {
             hashes.push(latest.report.effect_checkpoint_sha256.clone());
         }
+        let effect = super::execution_lift::effect(
+            command
+                .request
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?,
+        );
         let result = demo::VerificationResult {
             verification_id: Uuid::now_v7().as_bytes().to_vec(),
             execution_id: execution_id.as_bytes().to_vec(),
@@ -250,7 +256,7 @@ impl MissionStore<'_> {
                 demo::EffectVerdict::Unknown
             } as i32,
             predicate: if verified {
-                "simulation.at-zone-stopped"
+                effect
             } else {
                 "simulation.effect-evidence-incomplete"
             }
@@ -306,7 +312,7 @@ impl MissionStore<'_> {
             } as i32,
             observed_effects: if verified {
                 vec![proto::ObservedPhysicalEffect {
-                    effect_type: "simulation.at-zone-stopped".into(),
+                    effect_type: effect.into(),
                     resource_id: command.robot_id.clone(),
                     observed_value: Some(proto::ScalarValue {
                         value: Some(proto::scalar_value::Value::StringValue(zone.into())),
@@ -453,7 +459,7 @@ async fn load_observations(
             || sample.observation_id != id.as_bytes()
             || sample.execution_id != command.execution_id
             || sample.robot_id != command.robot_id
-            || sample.source_profile_sha256 != profile.physics_profile_sha256
+            || !super::execution_lift::source_matches(profile, &sample)
             || time.run_id != s.run_id.as_bytes()
             || time.epoch != profile.run_epoch
             || time.tick < input.run_tick
@@ -498,9 +504,7 @@ fn stopped_interval(
     started: u64,
     terminal: u64,
 ) -> bool {
-    let Some(target) = binding.target_pose.as_ref() else {
-        return false;
-    };
+    let target = binding.target_pose.as_ref();
     let mut samples = observations
         .iter()
         .map(|entry| &entry.sample)
@@ -542,16 +546,21 @@ fn stopped_interval(
         });
         let passes = match sample.reading.as_ref() {
             Some(demo::robot_observation::Reading::Odometry(odometry)) => {
-                odometry.pose.as_ref().is_some_and(|pose| {
-                    sample.available
-                        && (pose.x_m - target.x_m).hypot(pose.y_m - target.y_m)
-                            + odometry.position_uncertainty_m
-                            <= rule.position_tolerance_m
-                        && angular_distance(pose, target) <= rule.heading_tolerance_rad
-                        && odometry.speed_m_s <= rule.stopped_speed_m_s
-                        && odometry.yaw_rate_rad_s.abs() <= rule.stopped_yaw_rate_rad_s
-                        && odometry.position_uncertainty_m <= rule.max_position_uncertainty_m
+                target.is_some_and(|target| {
+                    odometry.pose.as_ref().is_some_and(|pose| {
+                        sample.available
+                            && (pose.x_m - target.x_m).hypot(pose.y_m - target.y_m)
+                                + odometry.position_uncertainty_m
+                                <= rule.position_tolerance_m
+                            && angular_distance(pose, target) <= rule.heading_tolerance_rad
+                            && odometry.speed_m_s <= rule.stopped_speed_m_s
+                            && odometry.yaw_rate_rad_s.abs() <= rule.stopped_yaw_rate_rad_s
+                            && odometry.position_uncertainty_m <= rule.max_position_uncertainty_m
+                    })
                 })
+            }
+            Some(demo::robot_observation::Reading::Joints(_)) => {
+                super::execution_lift::passes(binding, sample)
             }
             _ => false,
         };
@@ -666,7 +675,7 @@ async fn insert_outcome(
     let id = wire::id(&outcome.action_outcome_id)?;
     let success = outcome.status == proto::ActionOutcomeStatus::Succeeded as i32;
     let effects = if success {
-        json!([{"effect_type":"simulation.at-zone-stopped","resource_id":robot.to_string(),"observed_value":{"string_value":zone},"risk_group":"LOW"}])
+        json!([{"effect_type":outcome.observed_effects.first().ok_or(MissionError::InvalidStoredState)?.effect_type,"resource_id":robot.to_string(),"observed_value":{"string_value":zone},"risk_group":"LOW"}])
     } else {
         json!([])
     };

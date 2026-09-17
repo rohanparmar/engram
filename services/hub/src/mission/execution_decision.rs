@@ -7,7 +7,7 @@ use engram_core::{demo, proto};
 use engram_decision::{self as policy, swarm};
 use engram_mission::{AssignmentRequest, MissionError, MissionSnapshot, TaskStatus};
 use prost::Message;
-use prost_types::{value, Duration, Struct, Timestamp, Value};
+use prost_types::{Duration, Timestamp};
 use uuid::Uuid;
 
 pub(super) struct PreparedRequest {
@@ -258,16 +258,7 @@ fn canonical_proposal(
             .as_ref()
             .ok_or(MissionError::InvalidStoredState)?,
     )?;
-    let parameters = Struct {
-        fields: [(
-            "zone".into(),
-            Value {
-                kind: Some(value::Kind::StringValue(zone.into())),
-            },
-        )]
-        .into_iter()
-        .collect(),
-    };
+    let parameters = super::execution_lift::parameters(binding)?;
     let proposal = proto::ActionProposal {
         action_proposal_id: proposal_id.as_bytes().to_vec(),
         robot_id: binding.robot_id.clone(),
@@ -286,7 +277,13 @@ fn canonical_proposal(
         }),
         parameters: Some(parameters),
         expected_effects: vec![proto::CandidatePhysicalEffect {
-            effect_type: "simulation.at-zone-stopped".into(),
+            effect_type: super::execution_lift::effect(
+                binding
+                    .request
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?,
+            )
+            .into(),
             resource_id: binding.robot_id.clone(),
             expected_value: Some(proto::ScalarValue {
                 value: Some(proto::scalar_value::Value::StringValue(zone.into())),

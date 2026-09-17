@@ -277,7 +277,26 @@ pub(super) fn sign(
     envelope: EventEnvelope,
     source: &DriverReportSource,
 ) -> Result<Vec<u8>, MissionError> {
-    let registry = execution_schema_registrations();
+    sign_registered(envelope, source, false)
+}
+pub(super) fn sign_joint(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+) -> Result<Vec<u8>, MissionError> {
+    if envelope.schema_version != "swarm-robot-observation-v2" {
+        return Err(MissionError::InvalidArgument);
+    }
+    sign_registered(envelope, source, true)
+}
+fn sign_registered(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+    lift: bool,
+) -> Result<Vec<u8>, MissionError> {
+    let mut registry = execution_schema_registrations().to_vec();
+    if lift {
+        registry.extend(engram_hub::mission::lift_execution_schema_registrations());
+    }
     let admission = SchemaAdmission::new(&registry).map_err(io_error)?;
     let validated = admission.validate(envelope).map_err(io_error)?;
     let signed = signature::sign(

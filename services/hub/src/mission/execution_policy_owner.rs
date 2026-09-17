@@ -63,7 +63,10 @@ impl MissionStore<'_> {
         for binding in &profile.skills {
             execution::check_manifest(&tx, &self.configuration, binding).await?;
         }
-        if bundle.execution_profile_sha256 != execution_wire::digest(&profile) {
+        if bundle.execution_profile_sha256 != execution_wire::digest(&profile)
+            || (profile.schema_version == super::execution_lift::PROFILE)
+                != (bundle.context_mapping_version == execution_policy::LIFT_MAPPING)
+        {
             return Err(MissionError::ScopeDenied);
         }
         let current = current(

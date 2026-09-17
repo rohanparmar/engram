@@ -391,7 +391,17 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if !task.is_some_and(|task| task.resources.contains(&format!("zone.{zone}"))) {
+        let resource = if let Some(lift) = &binding.lift {
+            format!(
+                "mechanism.{}",
+                lift.joint_name
+                    .strip_suffix(".z")
+                    .ok_or(MissionError::InvalidArgument)?
+            )
+        } else {
+            format!("zone.{zone}")
+        };
+        if !task.is_some_and(|task| task.resources.contains(&resource)) {
             return Err(MissionError::ScopeDenied);
         }
     }
@@ -462,6 +472,9 @@ pub(super) async fn check_manifest(
     {
         return Err(MissionError::ScopeDenied);
     }
+    if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
+        return Err(MissionError::ScopeDenied);
+    }
     Ok(active)
 }
 pub(super) fn history(
@@ -472,7 +485,7 @@ pub(super) fn history(
     operation: Operation,
 ) -> demo::MissionExecutionEvent {
     demo::MissionExecutionEvent {
-        schema_version: execution_wire::VERSION.into(),
+        schema_version: execution_wire::history_version(&operation).into(),
         scope: Some(wire::scope_proto(&state.definition.scope)),
         actor_id: actor.actor_id.as_bytes().to_vec(),
         coordinator_generation: state.coordinator_generation,
