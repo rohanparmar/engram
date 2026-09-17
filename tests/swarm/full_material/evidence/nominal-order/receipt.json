@@ -1,0 +1,14 @@
+[
+  {
+    "file": "red.log.gz",
+    "content_sha256": "0e38ab2b8279de99ed61ce6d7932fd917435e4f9ebecc708bf1d2df72d3d3d73",
+    "archive_sha256": "64130e9ffe81e0cf3f3f46daa94e6af44c36decb7721f33010e43efc5455d88c",
+    "exit_code": 1
+  },
+  {
+    "file": "green.log.gz",
+    "content_sha256": "fc9712b72f7c2f93d8e7b4ea65b80597c039a027b14cf98b3f1b12b596e150f8",
+    "archive_sha256": "11f4bc2ac5d9b0f6e5081e1700a4755d4904fa7bd4bd913287d5335662361523",
+    "exit_code": 0
+  }
+]
