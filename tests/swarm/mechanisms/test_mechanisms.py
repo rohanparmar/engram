@@ -349,11 +349,23 @@ class CadPickupTests(unittest.TestCase):
     def test_support_loss_during_empty_stow_stays_unknown(self):
         self._native_pickup_and_release(cancel=False, stow=True, stow_fault=True)
 
+    def test_empty_stow_retains_the_original_place_deadline(self):
+        self._native_pickup_and_release(cancel=False, stow=True, stow_interrupt="deadline")
+
+    def test_cancel_during_empty_stow_stops_under_original_execution(self):
+        self._native_pickup_and_release(cancel=False, stow=True, stow_interrupt="cancel")
+
     def test_delayed_cancel_cannot_take_new_held_custody(self):
         self._native_pickup_and_release(False, stale_cancel=True)
 
     def _native_pickup_and_release(
-        self, cancel, lose_connector=False, stale_cancel=False, stow=False, stow_fault=False
+        self,
+        cancel,
+        lose_connector=False,
+        stale_cancel=False,
+        stow=False,
+        stow_fault=False,
+        stow_interrupt=None,
     ):
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import (
@@ -418,13 +430,26 @@ class CadPickupTests(unittest.TestCase):
         else:
             controller.submit(
                 ManipulationCommand(
-                    "place-1", "A1", "place", "solar-01.base", 0, "base-staging", 15000
+                    "place-1",
+                    "A1",
+                    "place",
+                    "solar-01.base",
+                    0,
+                    "base-staging",
+                    4000 if stow_interrupt == "deadline" else 15000,
                 ),
                 tick,
             )
             key, final_phase, final_pose = "place-1", "PLACED", (-12.4, 7.85, 0)
+        if stow_interrupt:
+            final_phase = "FAILED" if stow_interrupt == "deadline" else "STOPPED"
+        saw_stow = False
         for _ in range(150):
             advance(100)
+            if controller.status(key).phase == "RELEASE_STOW":
+                saw_stow = True
+                if stow_interrupt == "cancel":
+                    controller.cancel(key, tick)
             if stow_fault and controller.status(key).phase == "RELEASE_STOW":
                 # Explicit physical support-loss injection after actual release.
                 # This is negative evidence, never an accepted placement pose.
@@ -442,7 +467,14 @@ class CadPickupTests(unittest.TestCase):
         self.assertEqual(controller.status(key).phase, final_phase)
         self.assertFalse(stow_fault, "release stow phase was never observed")
         np.testing.assert_allclose(data.xpos[part], final_pose, atol=0.02)
-        if stow:
+        if stow_interrupt:
+            self.assertTrue(saw_stow)
+            self.assertEqual(
+                controller.status(key).reason,
+                "DURATION_EXCEEDED" if stow_interrupt == "deadline" else "CANCELLED",
+            )
+            self.assertIsNone(controller.observe("A1").attached_part_name)
+        if stow and not stow_interrupt:
             tool = controller.observe("A1").tool_pose
             base = data.body("A1.base")
             local = base.xmat.reshape(3, 3).T @ (np.asarray(tool.xyz_m) - base.xpos)

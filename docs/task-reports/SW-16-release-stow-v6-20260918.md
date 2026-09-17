@@ -48,3 +48,12 @@ A fresh full-v6 original-start World is running the complete route in parallel.
 This component evidence does not yet establish subsequent north-wall clearance,
 all-parent feasibility, canonical Outcome, or final-goal acceptance. Full gates
 and policy activation remain coordinator-owned; no LIVE execution occurred here.
+
+Two additional public-controller interruption checks passed in 98.625 s without
+runtime changes after `ff5d6328`. A placement whose original 4000-tick deadline
+expires during RELEASE_STOW returns FAILED/DURATION_EXCEEDED under its original
+execution; cancellation during that phase returns STOPPED/CANCELLED. Both retain
+the actually supported released part and do not report PLACED. Exact output is
+`interruption-green.log.gz` in the same receipts file. Test names are
+`test_empty_stow_retains_the_original_place_deadline` and
+`test_cancel_during_empty_stow_stops_under_original_execution`.
