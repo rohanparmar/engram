@@ -297,8 +297,6 @@ async fn conflicting_source_policy_and_expired_setup_are_write_free() {
 #[tokio::test]
 #[ignore = "requires the owned PostgreSQL harness"]
 async fn cold_process_reads_original_admitted_setup_from_retained_signer_material() {
-    use std::io::Write as _;
-    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
     let mut admin = connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
     let input = candidate::input();
@@ -312,39 +310,19 @@ async fn cold_process_reads_original_admitted_setup_from_retained_signer_materia
     );
     let d = candidate.definition();
     let s = &d.scope;
-    let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../.cache")
-        .join(format!("bootstrap-private-{}", Uuid::now_v7()));
-    std::fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&directory)
-        .unwrap();
-    let path = directory.join("retained-test-material.json");
     let value = serde_json::json!({"tenant":s.tenant_id,"site":s.site_id,"mission":s.mission_id,"purpose":s.purpose,"operator":d.operator_actor_id,"source":input.source.actor_id,"policy":candidate.source_policy().exact_bytes(),"signer":input.source.signing_key.to_bytes().to_vec(),"not_before":input.not_before.seconds,"not_after":input.not_after.seconds});
-    let mut file = std::fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
-        .open(&path)
-        .unwrap();
-    file.write_all(&serde_json::to_vec(&value).unwrap())
-        .unwrap();
-    file.sync_all().unwrap();
-    drop(file);
-    let output = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
+    let output = crate::cold_process::run(
+        &crate::cold_process::directory(),
+        &serde_json::to_vec(&value).unwrap(),
+        std::process::Command::new(std::env::current_exe().unwrap()).args([
             "--exact",
             "provision::cold_read_process",
             "--ignored",
             "--nocapture",
-        ])
-        .env("ENGRAM_BOOTSTRAP_PRIVATE_INPUT", &path)
-        .output()
-        .unwrap();
-    // Only this test's exact newly created private files are removed. No key or
-    // database credential enters command receipts or the qualification archive.
-    std::fs::remove_file(&path).unwrap();
-    std::fs::remove_dir(&directory).unwrap();
+        ]),
+        std::time::Duration::from_secs(10),
+    )
+    .unwrap();
     assert!(
         output.status.success(),
         "cold read failed: {}",

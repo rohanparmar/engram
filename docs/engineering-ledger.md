@@ -18221,3 +18221,15 @@ The operator explicitly instructed merging the committed runtime slice and recon
 ### 2026-09-17 — Build retained-input mission bootstrap candidates
 
 The bounded G1 provisioning helper consumes supplied validated manifests, actual launcher-bound native identities and retained private source keys. It prepares the exact simulation profile, strict Cedar candidate and local source candidate, then uses the existing PostgreSQL owners without assignment, dispatch or operative Cedar activation. The complete public candidate identity is retained through existing operation keys; manifest integrity remains unverified under the current protocol. Actual regressions exposed changed native configuration reusing setup and manifest activation preceding failed mission admission; both are fixed with retained red/green evidence. The initial-only registry operation uses the existing lock to give concurrent differing declarations one generation-one winner while preserving ordinary registration behavior. Nine fixed-source cases pass in 1.03 seconds, including real PostgreSQL and a fresh-process canonical read/rebuild; scoped Clippy, formatting and Ruff pass. The packet retains all failed attempts, source copies and exact command exits. Independent review, integrated root checks, operative approval and LIVE G1 remain separate and unclaimed.
+
+### 2026-09-17 — Bound the bootstrap cold-read test child
+
+Independent Standards review identified missing failure cleanup and a missing
+child deadline in the mission-bootstrap test. Owner tests reproduced both at
+the actual cold-read seam before adding its small private-directory/child guard.
+The two process regressions, all eleven bootstrap cases with actual PostgreSQL
+and separate cold read/rebuild, scoped Clippy, formatting, Ruff and diff checks
+passed. No private input remains or enters the archive. Evidence is retained in
+`tests/swarm/bootstrap/evidence/bootstrap-child-review.manifest.json`; production
+code and operative policy state are unchanged. Root gates remain with the
+coordinator, and this does not complete G1 or SW-13.
