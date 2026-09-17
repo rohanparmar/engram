@@ -1,0 +1,131 @@
+{
+  "schema": "engram.swarm-demo/stage-verified-qualification.v1",
+  "base": "c7d58689",
+  "archive": {
+    "path": "stage-verified-native-20260918.tar.gz",
+    "sha256": "f23b4c2c121ef33ce35faa5e35dade2c5cfe116cc5fd20afb5eac7c5e04307a7",
+    "bytes": 1039450,
+    "payload_count": 2249
+  },
+  "native_commands": {
+    "red": {
+      "name": "native-stage-projection",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-finalized-stage-scheduling/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-inspector-api",
+        "--test",
+        "swarm_native_manipulation",
+        "--",
+        "--ignored",
+        "--nocapture",
+        "--test-threads=1",
+        "full_contract_preserves_original_staged_custody_and_v6_replay"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 279.956,
+      "stdout": "native-stage-projection.stdout",
+      "stderr": "native-stage-projection.stderr",
+      "stdout_sha256": "b90d0105888981f5d7aa51ddf659ad03f842fb27f0dbce7d6d2635517c8d3d3b",
+      "stderr_sha256": "e0696f5f97b5946bc09c08246f6da769d5125e1090dcdb3fa0816dad78d67e94"
+    },
+    "green": {
+      "name": "native-stage-projection",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-finalized-stage-scheduling/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-inspector-api",
+        "--test",
+        "swarm_native_manipulation",
+        "--",
+        "--ignored",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 488.624,
+      "stdout": "native-stage-projection.stdout",
+      "stderr": "native-stage-projection.stderr",
+      "stdout_sha256": "21103ce2a00414ab39fd625f47e3b26aa78cb1fffc348c602d9ae8a5e58d027b",
+      "stderr_sha256": "088e0666ffd1e0c235698d3dc22b5dd33fe2f5eff8837b1a42ad27266deb6241"
+    },
+    "cut-green": {
+      "name": "native-stage-projection",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-finalized-stage-scheduling/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-inspector-api",
+        "--test",
+        "swarm_native_manipulation",
+        "--",
+        "--ignored",
+        "--nocapture",
+        "--test-threads=1",
+        "verified_stage_still_reconciles_lost_cut_and_refuses_new_native_authority"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 216.826,
+      "stdout": "native-stage-projection.stdout",
+      "stderr": "native-stage-projection.stderr",
+      "stdout_sha256": "874f5bac471ac2629a0c3609a92075cbabece7e1957625831958033fae63ea47",
+      "stderr_sha256": "eecd63241eeb3ba23a8a06e80c3b8961f9b069a96080c5ba1c8d1c70b2a31375"
+    },
+    "measured-green": {
+      "name": "native-stage-projection",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-finalized-stage-scheduling/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-inspector-api",
+        "--test",
+        "swarm_native_manipulation",
+        "--",
+        "--ignored",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 420.785,
+      "stdout": "native-stage-projection.stdout",
+      "stderr": "native-stage-projection.stderr",
+      "stdout_sha256": "7d3fdd6232188b0f92f22ae6792b5eb631845ad1eb9dbea23c875ac30663e3ec",
+      "stderr_sha256": "3a426b09de6e24af8ba8f7a2ae38850bf2cc8112d3914cc8e1484d83000aefea"
+    }
+  },
+  "source_sha256": {
+    "services/hub/src/mission/driver_work.rs": "ea7a2a25c99514b738c797f7e590435ae3ce5e242e43283ec0e784fbe0a4bdbd",
+    "services/hub/src/mission/driver_work_tests.rs": "3c4f727ac8e0c71c3da34b4be786194ff7b9c57032591f87480aea9b0390dac4",
+    "services/inspector-api/src/swarm/launch_runtime.rs": "d4031813e8a6b4f6d51389cc80718a96e0a986516f44244c935a42d05d00cdc0",
+    "tests/swarm/manipulation/native.rs": "48f5320ba3b07090d3b17367506a70d0b90634789633922c28292b5a222a3887"
+  },
+  "scope": "Exact v6 canonical staged finality scheduling projection; native reconcile and retained-cut guards unchanged. Synthetic native mast pickup/place with signed owner evidence and isolated PostgreSQL. Prior profiles v3/v4/v5, v6 original identity/pagination/UNKNOWN and missing-cut refusal checks. Full-v10 original first construction parent remains pending.",
+  "red": "New field stub returned false; unit and actual v6 public owner test observed failure at verified-stage projection after canonical native pickup. This is not a native physical failure.",
+  "excluded": "Private native checkpoint arrays, credentials, configuration and database files are excluded. Original renamed checkpoint remains in private owned fixture."
+}
