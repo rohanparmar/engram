@@ -9,8 +9,9 @@ use tokio_postgres::Transaction;
 use uuid::Uuid;
 
 use super::{
-    append, authorize, database, execution_decision, execution_postgres, execution_wire, postgres,
-    receipt, wire, AuthenticatedActor, MissionStore, OwnerConfiguration,
+    append, authorize, database, execution_decision, execution_policy, execution_policy_owner,
+    execution_postgres, execution_wire, postgres, receipt, wire, AuthenticatedActor, MissionStore,
+    OwnerConfiguration,
 };
 use crate::events::{require_current_local_candidate, scope_transaction};
 
@@ -112,6 +113,22 @@ impl MissionStore<'_> {
             })
             .ok_or(MissionError::ScopeDenied)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        let bundle = execution_policy_owner::current(
+            &tx,
+            &state,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            self.configuration.source_actor_id,
+        )
+        .await?
+        .ok_or(MissionError::ScopeDenied)?;
+        if bundle.execution_profile_sha256 != execution_wire::digest(&profile) {
+            return Err(MissionError::InvalidStoredState);
+        }
+        let evaluated = execution_policy::evaluate(
+            &bundle,
+            &execution_policy::request(&state, &profile, binding, actor.actor_id, gateway)?,
+        )?;
         if let Some(retained) = postgres::retained(
             &tx,
             &self.configuration,
@@ -122,6 +139,21 @@ impl MissionStore<'_> {
         )
         .await?
         {
+            if (!retained.execution_id.is_empty()
+                && evaluated.receipt.result != engram_core::proto::EvaluationResult::Allow as i32)
+                || execution_policy_owner::retained_bundle(
+                    &tx,
+                    &state,
+                    wire::id(&retained.decision_id)?,
+                    &self.ledger.schema_admission,
+                    &self.candidate,
+                    self.configuration.source_actor_id,
+                )
+                .await?
+                    != execution_wire::digest(&bundle)
+            {
+                return Err(MissionError::ScopeDenied);
+            }
             return Ok(retained);
         }
         if binding.request != skill.request {
@@ -129,8 +161,9 @@ impl MissionStore<'_> {
         }
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
-        let prepared =
-            execution_decision::prepare(&state, actor, &profile, binding, intent, gateway, hash)?;
+        let prepared = execution_decision::prepare(
+            &state, actor, &profile, binding, intent, gateway, hash, &evaluated,
+        )?;
         if prepared.executable {
             state.begin_execution(
                 &request.task_name,
@@ -594,6 +627,38 @@ impl MissionStore<'_> {
             })
             .ok_or(MissionError::ScopeDenied)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        let bundle = execution_policy_owner::current(
+            &tx,
+            &state,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            self.configuration.source_actor_id,
+        )
+        .await?
+        .ok_or(MissionError::ScopeDenied)?;
+        let original = input
+            .policy_evaluation
+            .as_ref()
+            .ok_or(MissionError::InvalidStoredState)?;
+        if original.policy_epoch != bundle.policy_epoch
+            || original.policy_bundle_sha256 != execution_wire::digest(&bundle)
+            || bundle.execution_profile_sha256 != execution_wire::digest(&profile)
+        {
+            return Err(MissionError::ScopeDenied);
+        }
+        let evaluated = execution_policy::evaluate(
+            &bundle,
+            &execution_policy::request(
+                &state,
+                &profile,
+                binding,
+                wire::id(&input.authenticated_actor_id)?,
+                gateway,
+            )?,
+        )?;
+        if evaluated.receipt.result != engram_core::proto::EvaluationResult::Allow as i32 {
+            return Err(MissionError::ScopeDenied);
+        }
         if gateway.safety_fault
             || profile.gateway_boot_id != gateway.boot_id.as_bytes()
             || lease.gateway_boot_id != gateway.boot_id.as_bytes()

@@ -1,0 +1,319 @@
+//! Actual, version-pinned Cedar evaluation for a separately selected simulation.
+//! Bundle admission is not human approval; operative activation remains gated.
+use super::{execution::GatewaySession, execution_wire, wire};
+use cedar_policy::{
+    Authorizer, Context, Decision, Entities, EntityUid, PolicySet, Request, Schema, ValidationMode,
+    Validator,
+};
+use engram_core::{demo, proto};
+use engram_decision::{PolicyInput, PolicyVerdict, VersionStamp};
+use engram_mission::{AssignmentRequest, MissionError, MissionSnapshot};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const ENGINE: &str = "cedar-policy/4.12.0";
+pub(super) const MAPPING: &str = "engram-simulation-cedar-context-v1";
+pub(super) const SCHEMA: &str = include_str!("execution_policy_schema.json");
+
+/// Only the actual evaluator can construct this trusted stage result.
+pub(super) struct EvaluatedPolicy {
+    _evaluated: (),
+    pub input: PolicyInput,
+    pub receipt: demo::SimulationCedarEvaluation,
+    pub artifact: proto::ArtifactVersion,
+}
+
+pub(super) fn validate(bundle: &demo::SimulationCedarPolicy) -> Result<(), MissionError> {
+    compile(bundle).map(|_| ())
+}
+
+fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), MissionError> {
+    let invalid = |_| MissionError::InvalidArgument;
+    if bundle.schema_version != VERSION
+        || bundle.engine_version != ENGINE
+        || bundle.context_mapping_version != MAPPING
+        || bundle.policy_epoch == 0
+        || bundle.execution_profile_sha256.len() != 32
+        || !engram_mission::valid_name(&bundle.policy_name)
+        || !engram_mission::valid_name(&bundle.policy_version)
+        || bundle.cedar_schema_json.len() > 16_384
+        || bundle.cedar_policy_text.len() > 65_536
+    {
+        return Err(MissionError::InvalidArgument);
+    }
+    let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
+    let expected: Value = serde_json::from_str(SCHEMA).map_err(invalid)?;
+    if schema_json != expected || canonical_json(&schema_json)? != bundle.cedar_schema_json {
+        return Err(MissionError::InvalidArgument);
+    }
+    let schema = Schema::from_json_value(schema_json).map_err(|_| MissionError::InvalidArgument)?;
+    let policies: PolicySet = bundle
+        .cedar_policy_text
+        .parse()
+        .map_err(|_| MissionError::InvalidArgument)?;
+    if policies.templates().next().is_some()
+        || policies.policies().count() > 64
+        || !Validator::new(schema.clone())
+            .validate(&policies, ValidationMode::Strict)
+            .validation_passed()
+    {
+        return Err(MissionError::InvalidArgument);
+    }
+    Ok((schema, policies))
+}
+
+pub(super) fn canonical_json(value: &Value) -> Result<Vec<u8>, MissionError> {
+    fn sorted(value: &Value) -> Value {
+        match value {
+            Value::Object(map) => {
+                let fields: std::collections::BTreeMap<_, _> =
+                    map.iter().map(|(k, v)| (k.clone(), sorted(v))).collect();
+                Value::Object(fields.into_iter().collect())
+            }
+            Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
+            other => other.clone(),
+        }
+    }
+    serde_json::to_vec(&sorted(value)).map_err(|_| MissionError::InvalidArgument)
+}
+
+pub(super) fn request(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    actor: Uuid,
+    gateway: &GatewaySession,
+) -> Result<Vec<u8>, MissionError> {
+    let (skill, zone) = execution_wire::skill(
+        binding
+            .request
+            .as_ref()
+            .ok_or(MissionError::InvalidStoredState)?,
+    )?;
+    let robot = wire::id(&binding.robot_id)?;
+    let task = state
+        .tasks
+        .get(&binding.task_name)
+        .ok_or(MissionError::ScopeDenied)?;
+    let revision = *state.robots.get(&robot).ok_or(MissionError::ScopeDenied)?;
+    let resources = state.assignment_resources(&AssignmentRequest {
+        task_name: binding.task_name.clone(),
+        robot_id: robot,
+        expected_task_revision: task.revision,
+        expected_robot_revision: revision,
+    })?;
+    let procedure = binding
+        .procedure
+        .as_ref()
+        .ok_or(MissionError::InvalidStoredState)?;
+    let scope = &state.definition.scope;
+    canonical_json(&json!({
+        "principal":{"type":"EngramSwarm::Worker","id":actor.to_string()},
+        "action":{"type":"EngramSwarm::Action","id":skill},
+        "resource":{"type":"EngramSwarm::Robot","id":robot.to_string()},
+        "entities":[],
+        "context":{
+            "tenant_id":scope.tenant_id.to_string(), "site_id":scope.site_id.to_string(),
+            "purpose":scope.purpose, "mission_id":scope.mission_id.to_string(), "run_id":scope.run_id.to_string(),
+            "task_name":binding.task_name, "zone":zone, "profile_sha256":execution_wire::hex(&execution_wire::digest(profile)),
+            "binding_sha256":execution_wire::hex(&binding.binding_sha256),
+            "procedure_id":wire::id(&procedure.procedure_id)?.to_string(), "procedure_version":procedure.version,
+            "procedure_sha256":execution_wire::hex(&binding.procedure_sha256),
+            "manifest_version":binding.manifest_version,"manifest_sha256":execution_wire::hex(&binding.manifest_sha256),
+            "manifest_activation_generation":binding.manifest_activation_generation.to_string(),
+            "coordinator_generation":state.coordinator_generation.to_string(),
+            "authority_grant_id":wire::id(&profile.authority_grant_id)?.to_string(),"authority_epoch":profile.authority_epoch.to_string(),
+            "assignment_fence":task.assignment_fence.to_string(),"resources":resources,
+            "resource_fences":resources.iter().map(|name|format!("{}|{}",name,state.resources[name].fence)).collect::<Vec<_>>(),
+            "gateway_boot_id":gateway.boot_id.to_string(),"run_epoch":gateway.run_epoch.to_string(),
+            "run_tick":gateway.tick.to_string(),"gateway_monotonic_ns":gateway.monotonic_ns.to_string(),
+            "task_revision":task.revision.to_string(),"robot_revision":revision.to_string(),
+            "evidence_class":"SIMULATED","safety_clear":!gateway.safety_fault,
+            "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
+        }
+    }))
+}
+
+pub(super) fn evaluate(
+    bundle: &demo::SimulationCedarPolicy,
+    request_bytes: &[u8],
+) -> Result<EvaluatedPolicy, MissionError> {
+    let (schema, policies) = compile(bundle)?;
+    let (request, entities) = decode_request(&schema, request_bytes)?;
+    let response = Authorizer::new().is_authorized(&request, &policies, &entities);
+    // Cedar skips an erroring policy. An ALLOW alongside any diagnostic error
+    // therefore still fails this protected stage, recorded honestly as ERROR.
+    let result = if response.diagnostics().errors().next().is_some() {
+        proto::EvaluationResult::Error
+    } else if response.decision() == Decision::Allow {
+        proto::EvaluationResult::Allow
+    } else {
+        proto::EvaluationResult::Deny
+    };
+    let mut reasons: Vec<_> = response
+        .diagnostics()
+        .reason()
+        .map(ToString::to_string)
+        .collect();
+    reasons.sort();
+    reasons.dedup();
+    if reasons.len() > 64 || reasons.iter().any(|id| id.len() > 128) {
+        return Err(MissionError::InvalidArgument);
+    }
+    let hash = execution_wire::digest(bundle);
+    let verdict = if result == proto::EvaluationResult::Allow {
+        PolicyVerdict::Allow
+    } else {
+        PolicyVerdict::Deny
+    };
+    Ok(EvaluatedPolicy {
+        _evaluated: (),
+        input: PolicyInput {
+            verdict,
+            version: VersionStamp::new(
+                &bundle.policy_name,
+                &bundle.policy_version,
+                execution_wire::hex(&hash),
+            )
+            .map_err(|_| MissionError::InvalidArgument)?,
+        },
+        artifact: proto::ArtifactVersion {
+            name: bundle.policy_name.clone(),
+            version: bundle.policy_version.clone(),
+            content_hash: hash.to_vec(),
+        },
+        receipt: demo::SimulationCedarEvaluation {
+            policy_epoch: bundle.policy_epoch,
+            policy_bundle_sha256: hash.to_vec(),
+            request_json: request_bytes.to_vec(),
+            request_sha256: Sha256::digest(request_bytes).to_vec(),
+            result: result as i32,
+            reason_policy_ids: reasons,
+        },
+    })
+}
+
+fn decode_request(
+    schema: &Schema,
+    request_bytes: &[u8],
+) -> Result<(Request, Entities), MissionError> {
+    if request_bytes.len() > 32_768 {
+        return Err(MissionError::InvalidArgument);
+    }
+    let json: Value =
+        serde_json::from_slice(request_bytes).map_err(|_| MissionError::InvalidArgument)?;
+    if canonical_json(&json)? != request_bytes
+        || json.as_object().is_none_or(|v| v.len() != 5)
+        || json["entities"] != json!([])
+    {
+        return Err(MissionError::InvalidArgument);
+    }
+    let uid = |name: &str| -> Result<EntityUid, MissionError> {
+        if json[name].as_object().is_none_or(|value| value.len() != 2) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let ty = json[name]["type"]
+            .as_str()
+            .ok_or(MissionError::InvalidArgument)?;
+        let id = json[name]["id"]
+            .as_str()
+            .ok_or(MissionError::InvalidArgument)?;
+        let quoted = serde_json::to_string(id).map_err(|_| MissionError::InvalidArgument)?;
+        format!("{ty}::{quoted}")
+            .parse()
+            .map_err(|_| MissionError::InvalidArgument)
+    };
+    let action = uid("action")?;
+    let context = Context::from_json_value(json["context"].clone(), Some((schema, &action)))
+        .map_err(|_| MissionError::InvalidArgument)?;
+    let request = Request::new(
+        uid("principal")?,
+        action,
+        uid("resource")?,
+        context,
+        Some(schema),
+    )
+    .map_err(|_| MissionError::InvalidArgument)?;
+    let entities = Entities::from_json_value(json["entities"].clone(), Some(schema))
+        .map_err(|_| MissionError::InvalidArgument)?;
+    Ok((request, entities))
+}
+
+pub(super) fn validate_receipt(
+    receipt: &demo::SimulationCedarEvaluation,
+) -> Result<(), MissionError> {
+    if receipt.policy_epoch == 0
+        || receipt.policy_bundle_sha256.len() != 32
+        || receipt.request_json.len() > 32_768
+        || receipt.request_sha256 != Sha256::digest(&receipt.request_json).as_slice()
+        || ![
+            proto::EvaluationResult::Allow as i32,
+            proto::EvaluationResult::Deny as i32,
+            proto::EvaluationResult::Error as i32,
+        ]
+        .contains(&receipt.result)
+        || receipt.reason_policy_ids.len() > 64
+        || receipt
+            .reason_policy_ids
+            .iter()
+            .any(|id| id.is_empty() || id.len() > 128)
+        || receipt
+            .reason_policy_ids
+            .windows(2)
+            .any(|pair| pair[0] >= pair[1])
+    {
+        return Err(MissionError::InvalidArgument);
+    }
+    let schema = Schema::from_json_value(
+        serde_json::from_str(SCHEMA).map_err(|_| MissionError::InvalidStoredState)?,
+    )
+    .map_err(|_| MissionError::InvalidStoredState)?;
+    decode_request(&schema, &receipt.request_json)?;
+    Ok(())
+}
+
+pub(super) fn replay(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    actor: Uuid,
+    snapshot: &demo::SimulationDecisionSnapshot,
+    bundle: &demo::SimulationCedarPolicy,
+) -> Result<(), MissionError> {
+    let receipt = snapshot
+        .policy_evaluation
+        .as_ref()
+        .ok_or(MissionError::InvalidStoredState)?;
+    let value: Value = serde_json::from_slice(&receipt.request_json)
+        .map_err(|_| MissionError::InvalidStoredState)?;
+    // These are the original trusted gateway observations retained at commit;
+    // every other request field is reconstructed from admitted mission history.
+    let context = &value["context"];
+    let boot = context["gateway_boot_id"]
+        .as_str()
+        .ok_or(MissionError::InvalidStoredState)?
+        .parse()
+        .map_err(|_| MissionError::InvalidStoredState)?;
+    let epoch = context["run_epoch"]
+        .as_str()
+        .ok_or(MissionError::InvalidStoredState)?
+        .parse()
+        .map_err(|_| MissionError::InvalidStoredState)?;
+    let safe = context["safety_clear"]
+        .as_bool()
+        .ok_or(MissionError::InvalidStoredState)?;
+    let gateway = GatewaySession::from_authenticated_driver(
+        boot,
+        epoch,
+        snapshot.gateway_monotonic_ns,
+        snapshot.run_tick,
+        !safe,
+    )?;
+    let expected = request(state, profile, binding, actor, &gateway)?;
+    if expected != receipt.request_json || evaluate(bundle, &expected)?.receipt != *receipt {
+        return Err(MissionError::InvalidStoredState);
+    }
+    Ok(())
+}
