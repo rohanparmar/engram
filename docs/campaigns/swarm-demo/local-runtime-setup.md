@@ -75,7 +75,40 @@ consume no LIVE budget. A successful setup is not G1 or full-demo acceptance.
 
 ## Verification status
 
-Actual persistent setup/retry/foreground launch/stop tests are being integrated.
+The integrated persistent setup/retry/foreground native launch/headed browser
+recording/status/graceful stop/database restart check passed in 24.942 seconds.
+The final five-case process lifecycle and integrated check passed in 27.870 seconds
+at `4c333aac`, including observed PostgreSQL settings `45s|5s|45s` for statement,
+lock and idle-in-transaction timeouts. A subsequent retained-wrapper FIFO fix at
+`3d6d7541` passed five focused command/wrapper checks in 1.393 seconds after an
+actual failing reproduction. No new full repository suite was run for these fixes.
+
+The last root checkpoint (`2e7d33b2`) passed `just fmt` (4.638 seconds) and
+`just lint` (58.804 seconds). `just test` failed after 958.792 seconds in
+`original_image_teaching_creates_both_canonical_endpoints_once` (receipt phase 6,
+expected 3); its precise refusal cause remains unverified. This outstanding
+failure is recorded separately from launcher evidence. Full regression checks
+are reserved for substantial integration checkpoints per the operator's direction.
+
+Neither setup nor these checks establish LIVE G1, construction, energy/wear,
+service or restart-recovery acceptance. No operative policy was activated and
+no LIVE model call or budget reservation was made.
 Earlier operational setup applied all 49 migrations but correctly failed health
 for an unaudited login. That owned database was stopped with its volume retained;
 it is not used as a passing setup fixture.
+
+The actual persistent demo workspace was provisioned separately after the FIFO
+fix at `3d6d7541`: `SETUP_READY` in 7.045 seconds, no activated policy and zero
+model calls. Private configuration is retained locally at
+`/Users/rohanparmar/.local/share/engram/swarm/g1a-setup.private.json`.
+The installed native Codex binary matches the qualified SHA-256
+`4f85982624b3898c8991cb80c0981b2aa71070e3537046c9a95950318a95afcc`.
+
+Reviews: [Standards](reviews/persistent-launcher-standards.md) and
+[Spec](reviews/persistent-launcher-spec.md). The two accepted process/file
+blocking findings are closed; broader campaign acceptance remains open.
+
+[Closure evidence](evidence/persistent-launcher-closure-20260917.tar.gz):
+SHA-256 `16340b3f6467eff5f65ae2372f79b027050e42ac1c8be99d3ea7084f93bf93f2`;
+332 manifest-addressed payloads include failed attempts, original recordings,
+source preimages, focused checks, reviews and prior root gate receipts.

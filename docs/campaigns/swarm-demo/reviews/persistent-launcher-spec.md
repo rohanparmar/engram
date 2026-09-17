@@ -1,0 +1,11 @@
+Spec closure at 4c333aac2d7acdb1aa5a0e5ac701d4c83141aa0c against118404342d6c6450ca90b9a8b51d0cb5b02c42bb. Fixed log/diff verified; prior wrapper/core reviews carried forward. Read-only: no tests, builds or source changes.
+
+The dd7ee205 P2 host-process cleanup finding is closed. local_setup.py:27–86 now creates a private session/process group, kills that owned group even after leader exit, cancels reader tasks, and bounds drain/reaping to two seconds with SETUP_PROCESS_CLEANUP_UNCONFIRMED on failure. Actual retained tests cover blocked descendants, exited leaders, cancellation, output overflow, normal/nonzero receipts, process disappearance and leader reaping. The original red is retained; four focused tests pass1.360s. The tested command implementation and test bytes match the final integration.
+
+The final delta forwards explicit PGOPTIONS through docker exec: statement_timeout45s, lock_timeout5s and idle_in_transaction_session_timeout45s. The integrated test actually observes45s|5s|45s. These are server statement/lock/idle bounds, not proof that every daemon-owned process is killed by the host process group or that an entire multi-statement migration completes within45s; no such stronger claim is warranted.
+
+No new material Spec/security defect identified in the reviewed correction. It preserves SW-33’s “bounded process cleanup,” RUNBOOK’s ordinary-stop persistence and explicit offline setup. The already-reviewed core keeps canonical0042 audit/roles intact and does not activate operative policy.
+
+Verified receipt58 PASS24.942s with five retained source files matching3c2ea83c, and final receipt59 PASS27.870s with five source files matching4c333aac. The final five tests include real persistent setup/retry, canonical migrations/health, foreground native/backend/browser inspection, recording, owned stop, retained database identity and restart of the database. Both before/after source sets and command stream hashes match. The descendant packet manifest/source hashes also verify. No model calls or policy approval are inferred.
+
+Checkpoint/world recovery, broader doctor/replay commands, LIVE/G1 acceptance and final archive/docs packaging remain partial. The unrelated root2e failure stays recorded; no root suite was rerun for this closure.
