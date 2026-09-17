@@ -33,10 +33,13 @@ if HTTP:
         ROOT / path
         for path in (
             "tests/swarm/g1/http_native.rs",
+            "tests/swarm/g1/driver_private.rs",
             "services/inspector-api/tests/swarm_native_http.rs",
             "services/inspector-api/src/swarm/gateway.rs",
             "services/inspector-api/src/swarm/mission.rs",
             "services/inspector-api/src/swarm/mission_codec.rs",
+            "services/inspector-api/src/swarm/driver.rs",
+            "services/inspector-api/src/swarm/driver_journal.rs",
         )
     )
 source_hashes = {}
@@ -68,7 +71,7 @@ try:
             "--test",
             "swarm_native_http" if HTTP else "swarm_g1",
             "--",
-            "--ignored",
+            "--include-ignored" if HTTP else "--ignored",
             "--nocapture",
         ],
         env={

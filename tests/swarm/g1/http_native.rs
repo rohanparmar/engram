@@ -11,6 +11,7 @@ mod fixture;
 mod gateway;
 
 use std::net::SocketAddr;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -21,6 +22,7 @@ use engram_core::demo::{
 };
 use engram_hub::mission::{execution_schema_registrations, mission_schema_registration};
 use engram_inspector_api::swarm::{
+    driver::{DriverReportSource, NativeMissionDriver},
     gateway::{GatewayBinding, GatewayClient, GatewayCredentials, NativeGatewayClockSource},
     mission::{
         router, GatewayClockSource, MissionApiConfig, MissionApiState, MissionSessionConfig,
@@ -253,36 +255,81 @@ async fn authenticated_native_fault_prevents_http_admission_and_dispatches_no_ne
         .decode(accepted["executionId"].as_str().unwrap())
         .unwrap();
     let execution = Uuid::from_slice(&execution).unwrap();
-    let sample = clock.sample().await.unwrap();
-    let command = owner
-        .lock()
-        .await
-        .dispatch_command(
-            &f.actor(ProcessRole::Driver),
-            mission,
-            execution,
-            &sample.session,
+    let journal = directory.join("delivery");
+    std::fs::create_dir(&journal).unwrap();
+    std::fs::set_permissions(&journal, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let open_delivery = || {
+        NativeMissionDriver::open(
+            GatewayBinding {
+                boot_id: f.boot,
+                scope: scope.clone(),
+                run_epoch: 1,
+                configuration_sha256: Sha256::digest(config.encode_to_vec()).into(),
+                dt_numerator: 1,
+                dt_denominator: 500,
+            },
+            credentials("operator"),
+            credentials("driver"),
+            f.actor(ProcessRole::Driver),
+            DriverReportSource {
+                actor_id: f.driver,
+                signing_key: ed25519_dalek::SigningKey::from_bytes(&[2; 32]),
+                key_validity: engram_core::signature::KeyValidity::new(
+                    1_700_000_000,
+                    0,
+                    2_100_000_000,
+                    0,
+                )
+                .unwrap(),
+            },
+            &journal,
         )
-        .await
-        .unwrap();
-    let grant = operator
-        .request(Payload::Grant(demo::GatewayGrant {
-            command: Some(command.clone()),
-        }))
-        .await
-        .unwrap();
-    assert!(matches!(grant.result, Some(Reply::Grant(_))));
-    let (mut driver, _) = GatewayClient::connect(&credentials("driver"))
+    };
+    let mut delivery = open_delivery().unwrap();
+    assert!(
+        open_delivery().is_err(),
+        "a second driver cannot own the same delivery journal"
+    );
+    admin
+        .batch_execute("REVOKE INSERT ON engram.swarm_execution_reports FROM engram_app")
         .await
         .unwrap();
     assert!(matches!(
-        driver
-            .request(Payload::Execute(command))
-            .await
-            .unwrap()
-            .result,
-        Some(Reply::Reports(_))
+        delivery.poll(&mut *owner.lock().await).await,
+        Err(engram_mission::MissionError::Database)
     ));
+    let original_path = std::fs::read_dir(&journal)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.extension().is_some_and(|ext| ext == "pb"))
+        .unwrap();
+    let original = std::fs::read(&original_path).unwrap();
+    let original_event = engram_core::proto::EventEnvelope::decode(original.as_slice()).unwrap();
+    let original_id = Uuid::from_slice(&original_event.event_id).unwrap();
+    assert!(admin.query_opt("SELECT protobuf FROM engram.event_admission_records WHERE tenant_id=$1 AND site_id=$2 AND event_id=$3", &[&s.tenant_id,&s.site_id,&original_id]).await.unwrap().is_none());
+    std::fs::write(
+        Path::new(&evidence).join("report-retry-original.pb"),
+        &original,
+    )
+    .unwrap();
+    drop(delivery);
+    admin
+        .batch_execute("GRANT INSERT ON engram.swarm_execution_reports TO engram_app")
+        .await
+        .unwrap();
+    let mut delivery = open_delivery().unwrap();
+    let poll = delivery.poll(&mut *owner.lock().await).await.unwrap();
+    assert!(
+        poll.dispatched.is_empty(),
+        "recovery must reconcile the original native execution"
+    );
+    assert!(poll.admitted_reports >= 1);
+    assert_eq!(std::fs::read(&original_path).unwrap(), original);
+    let retained: Vec<u8> = admin.query_one("SELECT protobuf FROM engram.event_admission_records WHERE tenant_id=$1 AND site_id=$2 AND event_id=$3", &[&s.tenant_id,&s.site_id,&original_id]).await.unwrap().get(0);
+    assert_eq!(retained, original);
+    let (mut driver, _) = GatewayClient::connect(&credentials("driver"))
+        .await
+        .unwrap();
     // Real OS durability failure in this test's empty native checkpoint directory.
     std::fs::remove_dir(directory.join("checkpoints")).unwrap();
     std::fs::write(
@@ -318,6 +365,9 @@ async fn authenticated_native_fault_prevents_http_admission_and_dispatches_no_ne
         fault.encode_to_vec(),
     )
     .unwrap();
+    let poll = delivery.poll(&mut *owner.lock().await).await.unwrap();
+    assert!(poll.dispatched.is_empty());
+    assert!(poll.admitted_reports >= 1);
     intent["idempotencyKey"] = json!("after-native-fault");
     let (status, denied) = request(address, mission, "after-native-fault", &intent).await;
     assert_eq!(status, 202, "{denied}");

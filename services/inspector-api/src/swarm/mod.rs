@@ -1,6 +1,7 @@
 //! Opt-in, read-only presentation transport. No browser or model write API.
 
 mod assets;
+pub mod driver;
 pub mod gateway;
 pub mod mission;
 mod stream;
