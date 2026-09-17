@@ -123,6 +123,7 @@ fn navigation() -> Request<Body> {
         .header("sec-fetch-mode", "navigate")
         .header("sec-fetch-dest", "document")
         .header("sec-fetch-user", "?1")
+        .header("cookie", format!("engram_swarm_presentation={TOKEN}"))
         .body(Body::empty())
         .unwrap()
 }
@@ -175,7 +176,7 @@ fn snapshot(fixture: &Fixture) -> PresentationSnapshot {
 }
 
 #[tokio::test]
-async fn direct_navigation_bootstraps_only_a_readonly_http_cookie() {
+async fn credentialed_navigation_reads_html_without_minting_or_renewing_cookie() {
     let fixture = Fixture::new();
     let (app, _publisher, _revoker) = launch_viewer::open(
         fixture.config(),
@@ -189,12 +190,7 @@ async fn direct_navigation_bootstraps_only_a_readonly_http_cookie() {
         response.headers()["content-type"],
         "text/html; charset=utf-8"
     );
-    let cookie = response.headers()["set-cookie"].to_str().unwrap();
-    assert!(cookie.starts_with(&format!("engram_swarm_presentation={TOKEN};")));
-    for flag in ["HttpOnly", "SameSite=Strict", "Path=/", "Max-Age="] {
-        assert!(cookie.contains(flag));
-    }
-    assert!(!cookie.contains("Domain="));
+    assert!(!response.headers().contains_key("set-cookie"));
     assert!(!response
         .headers()
         .contains_key("access-control-allow-origin"));
@@ -202,6 +198,33 @@ async fn direct_navigation_bootstraps_only_a_readonly_http_cookie() {
     let body = response.into_body().collect().await.unwrap().to_bytes();
     assert_eq!(body, HTML);
     assert!(!String::from_utf8_lossy(&body).contains(TOKEN));
+}
+
+#[tokio::test]
+async fn spoofed_navigation_metadata_cannot_bootstrap_anonymous_or_wrong_cookie() {
+    let fixture = Fixture::new();
+    let (app, _publisher, _revoker) = launch_viewer::open(
+        fixture.config(),
+        &fixture.root.join("scene"),
+        &fixture.root.join("ui"),
+    )
+    .unwrap();
+    for cookie in [None, Some("engram_swarm_presentation=wrong"),
+        Some("engram_swarm_presentation=abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789")] {
+        let mut request = navigation();
+        request.headers_mut().remove("cookie");
+        if let Some(cookie) = cookie { request.headers_mut().insert("cookie", cookie.parse().unwrap()); }
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        assert!(!response.headers().contains_key("set-cookie"));
+    }
+    let mut duplicate = navigation();
+    let cookie = duplicate.headers()["cookie"].clone();
+    duplicate.headers_mut().append("cookie", cookie);
+    assert_eq!(
+        app.oneshot(duplicate).await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
 }
 
 #[tokio::test]
@@ -326,13 +349,9 @@ async fn cookie_opens_only_preloaded_ui_assets_scene_and_original_snapshot() {
     )
     .unwrap();
     let response = app.clone().oneshot(navigation()).await.unwrap();
-    let cookie = response.headers()["set-cookie"]
-        .to_str()
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .to_owned();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(!response.headers().contains_key("set-cookie"));
+    let cookie = format!("engram_swarm_presentation={TOKEN}");
     for value in [None, Some("engram_swarm_presentation=not-a-token")] {
         let response = app
             .clone()

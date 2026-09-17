@@ -1,10 +1,9 @@
 //! Built same-origin viewer for one immutable presentation session.
-//! The launcher retains this read-only credential; HTML and URLs never contain it.
+//! The launcher provisions the read-only browser cookie; no HTTP route mints it.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Instant;
 
 use axum::body::Bytes;
 use axum::extract::{OriginalUri, Request, State};
@@ -31,13 +30,14 @@ struct UiState {
     presentation: PresentationState,
     index: Bytes,
     assets: Arc<BTreeMap<String, (Bytes, &'static str)>>,
-    cookie: HeaderValue,
     query: String,
 }
 
 /// Preload the built UI and verified imported scene for one loopback session.
 /// Open `/?mission=<canonical mission UUID>` as a user-activated top-level
-/// navigation. Only that navigation can establish the read-only `HttpOnly` cookie.
+/// navigation with the existing launcher-provisioned `HttpOnly` cookie. Fetch
+/// metadata is an additional navigation check, never a credential. No HTTP
+/// response establishes or renews the session.
 /// Retain the returned publisher and revoker; their existing lifetimes apply.
 /// This router can be merged with the separately authenticated mission router.
 ///
@@ -49,11 +49,6 @@ pub fn open(
     imported_scene_root: &Path,
     built_ui_root: &Path,
 ) -> Result<(Router, PresentationPublisher, SessionRevoker), Error> {
-    let cookie = HeaderValue::from_str(&format!(
-        "engram_swarm_presentation={}",
-        config.session_token
-    ))
-    .map_err(|_| Error::InvalidArgument)?;
     let (presentation, publisher, revoker) = PresentationState::open(
         config,
         imported_scene_root,
@@ -76,7 +71,6 @@ pub fn open(
         presentation: presentation.clone(),
         index,
         assets: Arc::new(load_assets(&root)?),
-        cookie,
         query,
     };
     let page = Router::new()
@@ -155,31 +149,14 @@ async fn navigation_guard(State(ui): State<UiState>, mut request: Request, next:
     {
         return Error::ScopeDenied.into_response();
     }
-    // Only an explicit user navigation may receive the launcher's presentation
-    // cookie. The shared guard still checks its hash, lifetime, revocation,
-    // literal Host/Origin, method/framing, and forbidden authority headers.
-    request.headers_mut().insert("cookie", ui.cookie.clone());
+    // The shared guard requires the request's original cookie, including its
+    // hash, lifetime and revocation. Only the already checked direct-navigation
+    // metadata is normalized for that guard; it conveys no authority.
     request
         .headers_mut()
         .insert("sec-fetch-site", HeaderValue::from_static("same-origin"));
     let mut response = session_guard(State(ui.presentation.clone()), request, next).await;
     if response.status() == StatusCode::OK {
-        let seconds = ui
-            .presentation
-            .binding
-            .expires_at
-            .saturating_duration_since(Instant::now())
-            .as_secs();
-        if seconds == 0 {
-            return Error::ScopeDenied.into_response();
-        }
-        let cookie = format!(
-            "{}; HttpOnly; SameSite=Strict; Path=/; Max-Age={seconds}",
-            ui.cookie.to_str().expect("validated cookie")
-        );
-        response
-            .headers_mut()
-            .insert("set-cookie", cookie.parse().expect("validated cookie"));
         response.headers_mut().insert(
             "content-security-policy",
             HeaderValue::from_static(HTML_CSP),

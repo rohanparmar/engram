@@ -8,6 +8,12 @@ call a model, or qualify G1, LIVE, browser GPU rendering or full SW-13 acceptanc
 The coordinator owns listener supervision, canonical snapshots and the integrated
 root gates and independent reviews.
 
+The authentication correction on parent
+`8b38bf5e1d4720e1b229b05e7cfdbbf9540563ec` closes the independent Standards P2:
+Fetch Metadata headers can be supplied by a local HTTP client and cannot
+authenticate it. The original anonymous cookie-minting behavior is removed.
+The original packet remains historical evidence, not proof of secure bootstrap.
+
 ## Launcher interface
 
 `engram_inspector_api::swarm::launch_viewer::open(config, imported_scene_root,
@@ -16,7 +22,11 @@ the existing `PresentationConfig` and `PresentationError`. The launcher must
 bind the exact configured literal numeric loopback origin, supply the imported
 scene's manifest SHA and native body roster, and retain both returned handles.
 `built_ui_root` is the actual `ui/swarm/dist` directory. Runtime never builds,
-downloads or reads arbitrary browser-supplied paths.
+downloads or reads arbitrary browser-supplied paths. Before opening the URL,
+the trusted launcher must provision the existing presentation cookie into its
+owned browser context as host-only, `HttpOnly`, `SameSite=Strict`, `Path=/`,
+with an expiry no later than `PresentationConfig.session_expires_at`. This
+module does not create a browser context or provision cookies.
 
 The one navigation URL is `http://127.0.0.1:<port>/?mission=<canonical UUIDv7>`
 (canonical `[::1]` is also supported). The mission UUID is public. A direct,
@@ -25,20 +35,21 @@ user-activated top-level navigation must carry `Sec-Fetch-Mode: navigate`,
 `same-origin`. Query aliases, additional fields, cross-site/same-site requests,
 iframes, fetches, foreign Origin, duplicate security headers and nonliteral Host
 fail closed. Headers absent in an older browser do not silently relax this
-bootstrap policy.
+navigation policy. These headers are additional navigation/CSRF checks;
+they never substitute for the private session credential.
 
 After those checks, the route invokes the existing presentation guard with the
-launcher's private presentation cookie. That guard still enforces the configured
-hash, expiry, revocation, Host/Origin, GET-only framing and forbidden authority
-headers. The successful HTML response establishes only a host-only `HttpOnly;
-SameSite=Strict; Path=/` cookie. `Max-Age` is the remaining whole seconds of the
-original session; navigation never extends the server deadline. The token is
-absent from HTML, asset bodies and URLs. The HTTP loopback profile uses no Domain
-attribute. Worker/model/source tokens remain separately provisioned by the
-coordinator.
+request's original cookie unchanged. That guard enforces its configured hash,
+expiry, revocation, Host/Origin, GET-only framing and forbidden authority headers.
+Missing, wrong and duplicate cookies are refused even with otherwise valid
+navigation metadata. Only the already checked `Sec-Fetch-Site: none` navigation
+metadata is normalized for the shared guard. No credential is injected, retained
+in UI state, returned in HTML/assets/URLs, or established or renewed by an HTTP
+response. The original server deadline stays authoritative. Worker/model/source
+tokens remain separately provisioned by the coordinator.
 
-Only the `/` navigation route can establish the cookie. `/assets/*` and the
-existing presentation paths require it. Guard layers apply to their own routes;
+The `/`, `/assets/*` and existing presentation paths all require the provisioned
+cookie. Guard layers apply to their own routes;
 the presentation router's custom fallback is reset before composition. Both
 merge orders preserve separately authenticated mission paths and the caller's
 fallback. The test's mission sentinels prove route composition, not owner
@@ -66,6 +77,19 @@ tests/swarm/launch_viewer/run.py` in the pinned offline environment. It invokes
 the production importer on the original authored scene, then the new route
 tests and all existing presentation regressions, including the otherwise
 explicitly ignored built-output TCP case.
+
+The corrective red retained an actual anonymous TCP refusal assertion failure
+and unit HTTP 200 versus expected 403 (6.375 s). After removing credential
+minting/injection and `Set-Cookie`, all 12 viewer cases plus 11 unchanged
+presentation regressions passed in 8.465 s. Credentialed HTML and all ten built
+UI/imported byte responses remain exact; anonymous/wrong/duplicate-cookie
+navigation is denied, while expiry/revocation and merged routes still pass.
+Scoped Inspector library/new-test Clippy passed in 4.113 s and Rust format
+checking passed in 0.100 s. The unchanged Python runner was not re-linted.
+The test provisions only a synthetic Cookie header. It does not claim to prove
+the launcher's browser-context `HttpOnly` installation.
+
+The following earlier results remain in the unchanged original packet:
 
 | Check                                                         | Observed result                                                        |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -100,8 +124,9 @@ Attempt 09 captured that newly added test source separately immediately after
 failure; its receipt did not list the file. Subsequent receipts list it normally.
 Scoped Clippy retained its documentation-backtick and equivalent duration-unit
 failures before correction. Those last corrections change a doc comment and
-`60 seconds` to `1 minute` in a synthetic fixture; no runtime guard changed after
-the 22-case successful run. No root gate was run in this isolated lane.
+`60 seconds` to `1 minute` in a synthetic fixture. The subsequent P2 guard
+correction and 23-case rerun are recorded separately above. No root gate was run
+in this isolated lane.
 
 ## Evidence and primary sources
 
@@ -114,6 +139,12 @@ synthetic fixture credentials and no actual launcher/model/source secret.
 `e5cf1309430ce55bea90bac8db0c9943658ec5b5b9cbb54890c2decb3c0e0f39`.
 All 778 payload hashes were checked after archive creation (779 entries including
 the manifest), with 33 final source identities and 21 attempt receipts.
+
+[Cookie correction packet](evidence/launch-viewer-cookie-20260917.tar.gz): SHA-256
+`c8adf9d145961cddb01ed95438585716a786c66ef01d84b979adada6ec4c6da0`.
+Its 283 payload hashes (284 total entries), 32 final source identities and six
+command receipts were checked. It retains the actual red and green TCP attempts;
+the original evidence packet remains byte-identical.
 
 This implements the bounded same-origin/session portion of
 [INTERFACES §5](source-v1/INTERFACES.md), the prepared-asset portion of
