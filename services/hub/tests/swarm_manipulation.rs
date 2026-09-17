@@ -364,6 +364,11 @@ fn full_composition_bounds_ancillary_navigation_and_explicit_floor_support() {
     nav.skills[0].max_duration_ticks = 5000;
     seal(&mut nav);
     assert!(engram_hub::mission::validate_simulation_execution_profile(&nav).is_ok());
+    let mut insufficient_wall = nav.clone();
+    insufficient_wall.max_lease_duration_ns = 10_000_000_000;
+    assert!(
+        engram_hub::mission::validate_simulation_execution_profile(&insufficient_wall).is_err()
+    );
     nav.skills[0].max_duration_ticks = 5001;
     seal(&mut nav);
     assert!(engram_hub::mission::validate_simulation_execution_profile(&nav).is_err());
@@ -406,4 +411,75 @@ fn full_composition_bounds_ancillary_navigation_and_explicit_floor_support() {
         .support_target_name = "arbitrary-floor".into();
     seal(&mut floor);
     assert!(engram_hub::mission::validate_simulation_execution_profile(&floor).is_err());
+}
+
+#[test]
+fn public_inspection_requires_v6_exact_sensor_and_finite_stage_window() {
+    let mut p = qualified_profile();
+    p.schema_version = "engram.swarm-demo/execution-profile.v6".into();
+    let b = &mut p.skills[0];
+    b.manipulation = None;
+    b.max_duration_ticks = 30000;
+    b.request = Some(demo::SkillRequest {
+        operation: Some(demo::skill_request::Operation::Inspect(demo::Inspect {
+            assembly_name: "solar-01".into(),
+        })),
+    });
+    b.stage = Some(demo::SimulationTaskStage {
+        stage_name: "inspect".into(),
+        expected_predicate: "simulation.assembly-inspected".into(),
+        completes_task: true,
+        ..Default::default()
+    });
+    b.procedure.as_mut().unwrap().skill_slots[0].compatible_skill_names = vec!["inspect".into()];
+    b.inspection = Some(demo::SimulationInspectionQualification {
+        assembly_name: "solar-01".into(),
+        robot_name: "I1".into(),
+        sensor_name: "I1.construction.inspection".into(),
+        sensor_profile_sha256: vec![2; 32],
+        goal_sha256: vec![3; 32],
+        design_sha256: vec![4; 32],
+        parts: vec![demo::InspectionPartTarget {
+            part_name: "solar-01.base".into(),
+            target_pose: Some(demo::Pose {
+                qw: 1.0,
+                ..Default::default()
+            }),
+            minimum_floor_support_force_n: 1.0,
+        }],
+        mate_names: vec!["solar-01.base-to-mast".into()],
+        requirement_names: vec![
+            "assembly-inspected:solar-01".into(),
+            "assembly-stable:solar-01".into(),
+        ],
+        position_tolerance_m: 0.02,
+        orientation_tolerance_rad: std::f64::consts::PI / 60.0,
+        stopped_velocity_m_s: 0.02,
+        stopped_angular_velocity_rad_s: 0.02,
+        maximum_view_range_m: 3.0,
+        stable_duration_ticks: 1000,
+    });
+    seal(&mut p);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_ok());
+    for change in [0, 1, 2, 3, 4] {
+        let mut bad = p.clone();
+        match change {
+            0 => bad.schema_version = "engram.swarm-demo/execution-profile.v5".into(),
+            1 => bad.skills[0].stage = None,
+            2 => bad.skills[0].max_duration_ticks = 30001,
+            3 => {
+                bad.skills[0].inspection.as_mut().unwrap().sensor_name =
+                    "I1.construction-inspection".into();
+            }
+            _ => {
+                bad.skills[0]
+                    .inspection
+                    .as_mut()
+                    .unwrap()
+                    .stable_duration_ticks = 999;
+            }
+        }
+        seal(&mut bad);
+        assert!(engram_hub::mission::validate_simulation_execution_profile(&bad).is_err());
+    }
 }

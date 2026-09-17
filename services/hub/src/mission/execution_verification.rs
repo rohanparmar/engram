@@ -55,7 +55,7 @@ impl MissionStore<'_> {
         }
         if !engram_mission::valid_name(key)
             || !engram_mission::valid_id(execution_id)
-            || observation_ids.len() > 128
+            || observation_ids.len() > 512
             || observation_ids
                 .iter()
                 .any(|id| !engram_mission::valid_id(*id))
@@ -93,6 +93,11 @@ impl MissionStore<'_> {
         )
         .await?
         .ok_or(MissionError::ScopeDenied)?;
+        if observation_ids.len()
+            > super::execution_wire::verification_observation_limit(&profile.schema_version)
+        {
+            return Err(MissionError::InvalidArgument);
+        }
         execution::check_sources(&self.candidate, &self.configuration, &profile)?;
         if profile.verifier_actor_id != actor.actor_id.as_bytes()
             || profile.gateway_boot_id != gateway.boot_id.as_bytes()
@@ -325,6 +330,13 @@ impl MissionStore<'_> {
             .iter()
             .map(|entry| entry.segment_id)
             .collect::<Vec<_>>();
+        if observations.len() > 255 {
+            let (index, segment) =
+                insert_verification_index(&tx, &state, &profile, &result, latest, artifact_root)
+                    .await?;
+            references = vec![index];
+            segments.push(segment);
+        }
         if verified {
             let (reference, segment) = insert_checkpoint_evidence(
                 &tx,
@@ -403,6 +415,13 @@ impl MissionStore<'_> {
             key,
             hash,
             Operation::Verified(demo::SimulationExecutionVerified {
+                execution_profile_version: if profile.schema_version
+                    == super::execution_service::PROFILE
+                {
+                    profile.schema_version.clone()
+                } else {
+                    String::new()
+                },
                 stage_name: command.stage_name.clone(),
                 verification: Some(result.clone()),
                 outcome: Some(outcome.clone()),
@@ -819,6 +838,9 @@ fn stopped_interval(
                 service.postcheck_start_tick >= started
                     && super::execution_service::passes(binding, sample)
             }
+            Some(demo::robot_observation::Reading::ConstructionInspection(_)) => {
+                super::execution_inspection::passes(binding, sample)
+            }
             Some(demo::robot_observation::Reading::Joints(_)) => {
                 super::execution_lift::passes(binding, sample)
             }
@@ -831,28 +853,39 @@ fn stopped_interval(
         }
         previous = Some(sample);
     }
-    beginning.is_some_and(|start| {
-        last_time.tick - start
-            >= binding
+    beginning.is_some_and(|start| last_time.tick - start >= required_stopped_ticks(binding, rule))
+}
+fn required_stopped_ticks(
+    binding: &demo::SimulationSkillBinding,
+    rule: &demo::SimulationVerificationProfile,
+) -> u64 {
+    rule.stopped_duration_ticks
+        .max(
+            binding
                 .service
                 .as_ref()
-                .map_or(0, |q| q.stable_duration_ticks)
-                .max(
+                .map_or(0, |q| q.stable_duration_ticks),
+        )
+        .max(
+            binding
+                .inspection
+                .as_ref()
+                .map_or(0, |q| q.stable_duration_ticks),
+        )
+        .max(
+            binding
+                .manipulation
+                .as_ref()
+                .or_else(|| {
                     binding
-                        .manipulation
+                        .cooperative
                         .as_ref()
-                        .or_else(|| {
-                            binding
-                                .cooperative
-                                .as_ref()
-                                .and_then(|p| p.primary.as_ref())
-                        })
-                        .map_or(rule.stopped_duration_ticks, |q| {
-                            q.stable_duration_ticks.max(rule.stopped_duration_ticks)
-                        }),
-                )
-    })
+                        .and_then(|p| p.primary.as_ref())
+                })
+                .map_or(0, |q| q.stable_duration_ticks),
+        )
 }
+
 fn angular_distance(actual: &demo::Pose, target: &demo::Pose) -> f64 {
     let yaw = |pose: &demo::Pose| {
         (2.0 * (pose.qw * pose.qz + pose.qx * pose.qy))
@@ -917,6 +950,34 @@ async fn retained_verification(
     verified
         .verification
         .ok_or(MissionError::InvalidStoredState)
+}
+
+async fn insert_verification_index(
+    tx: &Transaction<'_>,
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    result: &demo::VerificationResult,
+    report: &execution_postgres::AdmittedReport,
+    root: &Path,
+) -> Result<(proto::EvidenceReference, Uuid), MissionError> {
+    if profile.schema_version != super::execution_service::PROFILE {
+        return Err(MissionError::InvalidStoredState);
+    }
+    let (digest, size) = execution_artifacts::verification_index(root, result)?;
+    let s = &state.definition.scope;
+    let evidence = Uuid::now_v7();
+    let segment = Uuid::now_v7();
+    tx.execute("INSERT INTO engram.evidence_objects(evidence_id,tenant_id,site_id,kind,uri,mime_type,byte_size,sha256,created_at,encrypted,retention_class,privacy_class,source_actor_id,purpose_scope) VALUES($1,$2,$3,'TELEMETRY',$4,'application/vnd.engram.swarm-verification+protobuf',$5::text::numeric,$6,$7,false,'AUDIT_REQUIRED','SITE_INTERNAL',$8,ARRAY[$9])",&[&evidence,&s.tenant_id,&s.site_id,&format!("engram-cas:sha256:{}",execution_wire::hex(&digest)),&size.to_string(),&&digest[..],&execution_postgres::utc(Some(&report.observed_at))?,&wire::id(&profile.verifier_actor_id)?,&s.purpose]).await.map_err(database)?;
+    let metadata = json!({"evidence_class":"SIMULATED","index_type":"type.googleapis.com/engram.demo.v1.VerificationResult","execution_id":wire::id(&result.execution_id)?.to_string(),"verification_id":wire::id(&result.verification_id)?.to_string(),"observation_count":result.observation_ids.len(),"individual_segments_retained":true});
+    tx.execute("INSERT INTO engram.evidence_segments(evidence_segment_id,tenant_id,site_id,evidence_id,channel_or_topic,purpose_scope,metadata) VALUES($1,$2,$3,$4,'public-verification-index',ARRAY[$5],$6)",&[&segment,&s.tenant_id,&s.site_id,&evidence,&s.purpose,&metadata]).await.map_err(database)?;
+    Ok((
+        proto::EvidenceReference {
+            evidence_id: evidence.as_bytes().to_vec(),
+            channel_or_topic: "public-verification-index".into(),
+            ..Default::default()
+        },
+        segment,
+    ))
 }
 
 async fn insert_checkpoint_evidence(

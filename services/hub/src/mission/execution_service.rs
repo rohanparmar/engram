@@ -251,6 +251,49 @@ pub(super) fn passes(
         && conserved(new_before, new_now, true)
 }
 
+pub(super) fn request(request: &demo::SkillRequest) -> bool {
+    matches!(
+        request.operation,
+        Some(demo::skill_request::Operation::BatteryExchange(_))
+    )
+}
+pub(super) fn duration(
+    binding: &demo::SimulationSkillBinding,
+    profile: &str,
+) -> Result<u64, MissionError> {
+    if profile == PROFILE
+        && matches!(
+            binding.request.as_ref().and_then(|r| r.operation.as_ref()),
+            Some(
+                demo::skill_request::Operation::Navigate(_)
+                    | demo::skill_request::Operation::Park(_)
+            )
+        )
+    {
+        return Ok(30_000_000_000);
+    }
+    if let Some(q) = &binding.service {
+        Ok(q.max_wall_duration_ns)
+    } else if let Some(q) = binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        })
+        .filter(|q| q.max_wall_duration_ns > 0)
+    {
+        Ok(q.max_wall_duration_ns)
+    } else {
+        binding
+            .max_duration_ticks
+            .checked_mul(2_000_000)
+            .ok_or(MissionError::InvalidArgument)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,13 +412,13 @@ mod tests {
         for mutate in [
             |b: &mut demo::SimulationSkillBinding| b.max_duration_ticks = 100_001,
             |b: &mut demo::SimulationSkillBinding| {
-                b.service.as_mut().unwrap().max_wall_duration_ns = 600_000_000_001
+                b.service.as_mut().unwrap().max_wall_duration_ns = 600_000_000_001;
             },
             |b: &mut demo::SimulationSkillBinding| {
-                b.service.as_mut().unwrap().postcheck_min_peak_position_m = 0.0
+                b.service.as_mut().unwrap().postcheck_min_peak_position_m = 0.0;
             },
             |b: &mut demo::SimulationSkillBinding| {
-                b.service.as_mut().unwrap().recipient_robot_id = b.robot_id.clone()
+                b.service.as_mut().unwrap().recipient_robot_id = b.robot_id.clone();
             },
         ] {
             let mut bad = b.clone();
@@ -399,13 +442,13 @@ mod tests {
             |r: &mut demo::BatteryServiceReadings| r.postcheck_return_tick = r.postcheck_peak_tick,
             |r: &mut demo::BatteryServiceReadings| r.postcheck_return_tick = 1001,
             |r: &mut demo::BatteryServiceReadings| {
-                r.old_pack_current.as_mut().unwrap().energy_wh = 450.0
+                r.old_pack_current.as_mut().unwrap().energy_wh = 450.0;
             },
             |r: &mut demo::BatteryServiceReadings| {
-                r.replacement_current.as_mut().unwrap().energy_wh = 450.0
+                r.replacement_current.as_mut().unwrap().energy_wh = 450.0;
             },
             |r: &mut demo::BatteryServiceReadings| {
-                r.replacement_current.as_mut().unwrap().draw_wh = 0.0
+                r.replacement_current.as_mut().unwrap().draw_wh = 0.0;
             },
             |r: &mut demo::BatteryServiceReadings| r.replacement_current = None,
             |r: &mut demo::BatteryServiceReadings| r.old_pack_speed_m_s = f64::NAN,
@@ -421,7 +464,7 @@ mod tests {
         for mutate in [
             |s: &mut demo::RobotObservation| s.available = false,
             |s: &mut demo::RobotObservation| {
-                s.schema_version = "engram.swarm-demo/observation.v5".into()
+                s.schema_version = "engram.swarm-demo/observation.v5".into();
             },
             |s: &mut demo::RobotObservation| s.source_profile_sha256 = vec![9; 32],
             |s: &mut demo::RobotObservation| s.robot_id = vec![9; 16],
@@ -431,34 +474,5 @@ mod tests {
             mutate(&mut bad);
             assert!(!passes(&b, &bad));
         }
-    }
-}
-
-pub(super) fn request(request: &demo::SkillRequest) -> bool {
-    matches!(
-        request.operation,
-        Some(demo::skill_request::Operation::BatteryExchange(_))
-    )
-}
-pub(super) fn duration(binding: &demo::SimulationSkillBinding) -> Result<u64, MissionError> {
-    if let Some(q) = &binding.service {
-        Ok(q.max_wall_duration_ns)
-    } else if let Some(q) = binding
-        .manipulation
-        .as_ref()
-        .or_else(|| {
-            binding
-                .cooperative
-                .as_ref()
-                .and_then(|p| p.primary.as_ref())
-        })
-        .filter(|q| q.max_wall_duration_ns > 0)
-    {
-        Ok(q.max_wall_duration_ns)
-    } else {
-        binding
-            .max_duration_ticks
-            .checked_mul(2_000_000)
-            .ok_or(MissionError::InvalidArgument)
     }
 }

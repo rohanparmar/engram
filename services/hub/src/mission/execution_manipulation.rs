@@ -422,3 +422,49 @@ fn floor_passes(
                 .acos()
             <= q.orientation_tolerance_rad
 }
+
+#[cfg(test)]
+mod floor_tests {
+    use super::*;
+    #[test]
+    fn installed_floor_requires_released_supported_exact_target_pose() {
+        let pose = demo::Pose {
+            qw: 1.0,
+            ..Default::default()
+        };
+        let q = demo::SimulationManipulationQualification {
+            part_mass_kg: 4.0,
+            position_tolerance_m: 0.02,
+            orientation_tolerance_rad: 0.02,
+            support_target_pose: Some(pose),
+            ..Default::default()
+        };
+        let original = demo::ManipulationReadings {
+            part_pose: Some(pose),
+            support_name: "floor".into(),
+            support_observed: true,
+            support_force_n: 25.0,
+            ..Default::default()
+        };
+        assert!(floor_passes(&q, &original));
+        for mutate in [
+            |m: &mut demo::ManipulationReadings| m.support_force_n = 0.0,
+            |m: &mut demo::ManipulationReadings| m.grasp_connector_active = true,
+            |m: &mut demo::ManipulationReadings| m.support_connector_active = true,
+            |m: &mut demo::ManipulationReadings| m.support_observed = false,
+            |m: &mut demo::ManipulationReadings| {
+                m.support_name = "other-floor".into();
+            },
+            |m: &mut demo::ManipulationReadings| {
+                m.part_pose.as_mut().unwrap().x_m = 0.021;
+            },
+            |m: &mut demo::ManipulationReadings| {
+                m.part_pose = None;
+            },
+        ] {
+            let mut bad = original.clone();
+            mutate(&mut bad);
+            assert!(!floor_passes(&q, &bad));
+        }
+    }
+}

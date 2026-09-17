@@ -1,0 +1,32 @@
+[
+  {
+    "path": "inspection-public-red.log.gz",
+    "sha256": "9a6ebbe81f004369c5d40378df98d8e010040fc8a6e1a79c084d750ad6916d67",
+    "uncompressed_sha256": "fc23827cf50a612900fbd9de34c7551c39ffc7e48d3a3cedbeebf9fb990750ea"
+  },
+  {
+    "path": "public-green.log.gz",
+    "sha256": "9804107f4034a3079fdd0f17fb2dcc29d51fe35ce06d3e2b12893ebdeeb91439",
+    "uncompressed_sha256": "fb4336b209f22582bb44a137b7bb2c1cc6ada3e87b27e0795ae332d25b6d18e9"
+  },
+  {
+    "path": "mission-green.log.gz",
+    "sha256": "177a4b799655ac5ef5a01cd209f81bb448d340c14cb5a72fdebe02e7806dc10e",
+    "uncompressed_sha256": "b3c6fc698f1cd80e55afbd10138575edd8bc0b9c248c475ddd2d310e9f61828c"
+  },
+  {
+    "path": "clippy-green.log.gz",
+    "sha256": "ce5c53ae04ab87f0d0d85207be35c5a7d4639d37ea468e938a5e8dc6d98c58d2",
+    "uncompressed_sha256": "463ff03fc9c25b8d62cec61bfed4fa7e15546979fa815c41c9df8320459b3c0d"
+  },
+  {
+    "path": "draft44-build.log.gz",
+    "sha256": "5da6ff5dd3913348506c6daeb30f42bdf0aebc10cf20b692de3af0febc9ee3e5",
+    "uncompressed_sha256": "7f24d9fa36b00ee3015913194643da5db1a8883c7d469dc39d54c9d456e8c193"
+  },
+  {
+    "path": "draft44-breaking.log.gz",
+    "sha256": "8d77bcda3810888e68b5680a8b307f05587812f322d8c85bfbb1859d3f25f9b3",
+    "uncompressed_sha256": "57c565ddb6082812a04f73bbf3d29949e88711fe5be786739f9a6fa141c72bdd"
+  }
+]

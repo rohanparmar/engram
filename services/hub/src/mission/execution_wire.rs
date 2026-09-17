@@ -151,7 +151,7 @@ pub fn service_execution_schema_registrations() -> [EventSchemaRegistration<'sta
                 validate_history(bytes, limits, super::execution_service::VERSION)
             },
             descriptor_sha256: Sha256::digest(include_bytes!(
-                "../../../../proto/compatibility/draft-baselines/0043-swarm-full-world-wall-budget.binpb"
+                "../../../../proto/compatibility/draft-baselines/0044-swarm-full-verification.binpb"
             ))
             .into(),
             validator_manifest_sha256: Sha256::digest(include_bytes!(
@@ -258,6 +258,10 @@ fn validate_manipulation_observation_version(
 }
 
 pub(super) fn history_version(operation: &Operation) -> &'static str {
+    if matches!(operation, Operation::Verified(v) if v.execution_profile_version == super::execution_service::PROFILE)
+    {
+        return super::execution_service::VERSION;
+    }
     if matches!(operation, Operation::Configured(p) if p.schema_version == super::execution_service::PROFILE)
         || matches!(operation, Operation::PolicyConfigured(p) if p.context_mapping_version == super::execution_policy::SERVICE_MAPPING)
         || matches!(operation, Operation::Requested(r) if r.input.as_ref().is_some_and(|i|i.policy_logic_version==engram_decision::swarm::COMPOSED_LOGIC_VERSION))
@@ -518,8 +522,8 @@ pub(super) fn validate_profile(
             || binding.manifest_activation_generation == 0
             || binding.manifest_sha256.len() != 32
             || binding.max_duration_ticks == 0
-            || super::execution_service::duration(binding).is_err()
-            || super::execution_service::duration(binding)
+            || super::execution_service::duration(binding, &profile.schema_version).is_err()
+            || super::execution_service::duration(binding, &profile.schema_version)
                 .is_ok_and(|ns| ns > profile.max_lease_duration_ns)
             || !binding.max_speed_m_s.is_finite()
             || binding.max_speed_m_s <= 0.0
@@ -609,7 +613,16 @@ pub(super) fn validate_profile(
         {
             return Err(invalid);
         }
-        if binding.service.is_some() || binding.inspection.is_some() || name == "inspect" {
+        if name == "inspect" {
+            if profile.schema_version != super::execution_inspection::PROFILE
+                || binding.max_duration_ticks > 30000
+            {
+                return Err(invalid);
+            }
+            super::execution_inspection::validate(binding)?;
+            continue;
+        }
+        if binding.service.is_some() || binding.inspection.is_some() {
             return Err(invalid);
         }
         if profile.schema_version == super::execution_manipulation::PROFILE
@@ -913,7 +926,8 @@ pub(super) fn replay(
                     || command.run_epoch != profile.run_epoch
                     || command.max_duration_ticks != binding.max_duration_ticks
                     || command.max_speed_m_s.to_bits() != binding.max_speed_m_s.to_bits()
-                    || lease.duration_ns != super::execution_service::duration(binding)?
+                    || lease.duration_ns
+                        != super::execution_service::duration(binding, &profile.schema_version)?
                     || lease.resources != resources
                     || lease.gateway_boot_id != profile.gateway_boot_id
                     || lease.policy_epoch != profile.authority_epoch
@@ -1014,7 +1028,13 @@ pub(super) fn replay(
                 .tasks
                 .get(&input.task_name)
                 .ok_or(MissionError::InvalidStoredState)?;
-            if event.actor_id != profile.verifier_actor_id
+            if verified.execution_profile_version
+                != if profile.schema_version == super::execution_service::PROFILE {
+                    profile.schema_version.as_str()
+                } else {
+                    ""
+                }
+                || event.actor_id != profile.verifier_actor_id
                 || result.verifier_profile_sha256 != rule.verifier_profile_sha256
                 || outcome.action_proposal_id
                     != request
@@ -1279,6 +1299,16 @@ fn validate_requested(
                     .is_some_and(|r| super::execution_manipulation::names(r).is_some())
             {
                 command.max_duration_ticks > 30000 || lease.duration_ns == 0
+            } else if event.schema_version == super::execution_service::VERSION
+                && matches!(
+                    command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(
+                        demo::skill_request::Operation::Navigate(_)
+                            | demo::skill_request::Operation::Park(_)
+                    )
+                )
+            {
+                command.max_duration_ticks > 5000 || lease.duration_ns != 30_000_000_000
             } else {
                 command.max_duration_ticks.checked_mul(2_000_000) != Some(lease.duration_ns)
             }
@@ -1299,6 +1329,22 @@ fn validate_requested(
                     } else {
                         60_000_000_000
                     }
+                } else if matches!(
+                    command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(demo::skill_request::Operation::Inspect(_))
+                ) && event.schema_version == super::execution_service::VERSION
+                {
+                    60_000_000_000
+                } else if event.schema_version == super::execution_service::VERSION
+                    && matches!(
+                        command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                        Some(
+                            demo::skill_request::Operation::Navigate(_)
+                                | demo::skill_request::Operation::Park(_)
+                        )
+                    )
+                {
+                    30_000_000_000
                 } else {
                     10_000_000_000
                 }
@@ -1570,6 +1616,34 @@ pub(super) fn production_time(
     )
     .map_err(|_| MissionError::InvalidArgument)
 }
+pub(super) fn verification_observation_limit(profile: &str) -> usize {
+    if profile == super::execution_service::PROFILE {
+        512
+    } else {
+        128
+    }
+}
+fn verified_predicate_allowed(v: &demo::SimulationExecutionVerified, predicate: &str) -> bool {
+    [
+        "simulation.at-zone-stopped",
+        super::execution_lift::EFFECT,
+        super::execution_manipulation::PICKUP_EFFECT,
+        super::execution_manipulation::PLACE_EFFECT,
+    ]
+    .contains(&predicate)
+        || (!v.stage_name.is_empty()
+            && [
+                "simulation.part-cooperatively-held-stopped",
+                "simulation.part-cooperatively-supported-released",
+                "simulation.part-carried-stopped",
+                "simulation.part-cooperatively-carried-stopped",
+            ]
+            .contains(&predicate))
+        || (v.execution_profile_version == super::execution_service::PROFILE
+            && ((predicate == super::execution_service::EFFECT && v.stage_name.is_empty())
+                || (predicate == super::execution_inspection::EFFECT && !v.stage_name.is_empty())))
+}
+
 fn validate_verified(
     verified: &demo::SimulationExecutionVerified,
     limits: PayloadResourceLimits,
@@ -1588,18 +1662,15 @@ fn validate_verified(
     if (!verified.stage_name.is_empty() && !valid_name(&verified.stage_name))
         || result.verifier_profile_sha256.len() != 32
         || result.task_revision == 0
-        || result.observation_ids.len() > 128
+        || (!verified.execution_profile_version.is_empty()
+            && verified.execution_profile_version != super::execution_service::PROFILE)
+        || result.observation_ids.len()
+            > verification_observation_limit(&verified.execution_profile_version)
         || result.observation_ids.len() != verified.observation_event_ids.len()
         || result.evidence_sha256.len() != result.observation_ids.len() + usize::from(success)
         || result.evidence_sha256.iter().any(|hash| hash.len() != 32)
         || if success {
-            ![
-                "simulation.at-zone-stopped",
-                super::execution_lift::EFFECT,
-                super::execution_manipulation::PICKUP_EFFECT,
-                super::execution_manipulation::PLACE_EFFECT,
-            ]
-            .contains(&result.predicate.as_str())
+            !verified_predicate_allowed(verified, &result.predicate)
                 || outcome
                     .observed_effects
                     .first()
@@ -1629,4 +1700,100 @@ fn validate_verified(
     engram_core::event::validate_action_outcome_payload(&outcome.encode_to_vec(), limits)
         .map_err(|_| invalid)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod verification_contract_tests {
+    use super::*;
+    fn unknown(count: usize, profile: &str) -> demo::SimulationExecutionVerified {
+        let id = || uuid::Uuid::now_v7().as_bytes().to_vec();
+        demo::SimulationExecutionVerified {
+            execution_profile_version: profile.into(),
+            outcome_event_id: id(),
+            observation_event_ids: (0..count).map(|_| id()).collect(),
+            verification: Some(demo::VerificationResult {
+                verification_id: id(),
+                execution_id: id(),
+                verdict: demo::EffectVerdict::Unknown as i32,
+                predicate: "simulation.effect-evidence-incomplete".into(),
+                verifier_profile_sha256: vec![1; 32],
+                observation_ids: (0..count).map(|_| id()).collect(),
+                evidence_sha256: vec![vec![2; 32]; count],
+                task_revision: 1,
+            }),
+            outcome: Some(engram_core::proto::ActionOutcome {
+                action_outcome_id: id(),
+                action_proposal_id: id(),
+                authorization_decision_id: id(),
+                status: engram_core::proto::ActionOutcomeStatus::OutcomeUnknown as i32,
+                started_at: Some(prost_types::Timestamp {
+                    seconds: 1_800_000_000,
+                    nanos: 0,
+                }),
+                ended_at: Some(prost_types::Timestamp {
+                    seconds: 1_800_000_001,
+                    nanos: 0,
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+    #[test]
+    fn full_unknown_lineage_admits512_but_never_upgrades_legacy128() {
+        let limits = engram_core::event::DEFAULT_PAYLOAD_RESOURCE_LIMITS;
+        assert!(validate_verified(&unknown(128, ""), limits).is_ok());
+        assert!(validate_verified(&unknown(129, ""), limits).is_err());
+        let full = unknown(512, super::super::execution_service::PROFILE);
+        assert!(validate_verified(&full, limits).is_ok());
+        assert_eq!(
+            history_version(&Operation::Verified(full)),
+            super::super::execution_service::VERSION
+        );
+        assert!(validate_verified(
+            &unknown(513, super::super::execution_service::PROFILE),
+            limits
+        )
+        .is_err());
+        assert!(validate_verified(
+            &unknown(129, "engram.swarm-demo/execution-profile.v5"),
+            limits
+        )
+        .is_err());
+    }
+    #[test]
+    fn additional_effects_require_exact_stage_and_profile_identity() {
+        let mut v = unknown(0, "");
+        assert!(!verified_predicate_allowed(
+            &v,
+            "simulation.part-cooperatively-held-stopped"
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+        v.stage_name = "pickup".into();
+        assert!(verified_predicate_allowed(
+            &v,
+            "simulation.part-cooperatively-held-stopped"
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_inspection::EFFECT
+        ));
+        v.execution_profile_version = super::super::execution_service::PROFILE.into();
+        assert!(verified_predicate_allowed(
+            &v,
+            super::super::execution_inspection::EFFECT
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+        v.stage_name.clear();
+        assert!(verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+    }
 }

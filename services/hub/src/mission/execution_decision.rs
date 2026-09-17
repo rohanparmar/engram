@@ -75,7 +75,7 @@ pub(super) fn prepare(
     let millis = policy::UnixMillis::new(
         u64::try_from(now.timestamp_millis()).map_err(|_| MissionError::InvalidArgument)?,
     );
-    let duration = super::execution_service::duration(binding)?;
+    let duration = super::execution_service::duration(binding, &profile.schema_version)?;
     let expires = gateway
         .monotonic_ns
         .checked_add(duration)

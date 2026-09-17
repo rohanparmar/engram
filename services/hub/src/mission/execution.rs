@@ -28,6 +28,12 @@ pub struct GatewaySession {
 }
 
 impl GatewaySession {
+    /// Native tick from this authenticated gateway cut; never a wall-clock estimate.
+    #[must_use]
+    pub const fn observed_tick(&self) -> u64 {
+        self.tick
+    }
+
     /// Bind an already authenticated gateway Hello/reply. No model argument may
     /// construct the connection identity or its clock/safety state.
     ///
@@ -169,6 +175,15 @@ impl MissionStore<'_> {
             self.configuration.source_actor_id,
         )
         .await?;
+        if binding.inspection.is_some() {
+            super::plans::validate_inspection_catalogue(
+                binding,
+                planning
+                    .catalogue
+                    .as_ref()
+                    .ok_or(MissionError::ScopeDenied)?,
+            )?;
+        }
         planning
             .check_current_task(
                 &tx,
@@ -471,42 +486,61 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if let Some(q) = &binding.service {
-            let required = [
-                format!("mechanism.{}.arm", q.service_worker_name),
-                format!("mechanism.{}.lift", q.recipient_robot_name),
-                format!("asset.{}", q.old_pack_name),
-                format!("asset.{}", q.replacement_pack_name),
-                format!("service.{}", q.service_bay_name),
-                format!("cradle.{}", q.depleted_cradle_name),
-            ];
-            if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
-                return Err(MissionError::ScopeDenied);
-            }
-            continue;
+        if binding.inspection.as_ref().is_some_and(|q| {
+            q.goal_sha256 != state.definition.goal_sha256
+                || q.design_sha256 != state.definition.design_sha256
+                || q.sensor_profile_sha256 != profile.physics_profile_sha256
+        }) {
+            return Err(MissionError::ScopeDenied);
         }
-        if binding.cooperative.is_some() || binding.manipulation.is_some() {
-            let required = manipulation_resources(binding, zone)?;
-            if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
-                return Err(MissionError::ScopeDenied);
-            }
-            continue;
-        }
-        let resource = if let Some(lift) = &binding.lift {
-            format!(
-                "mechanism.{}",
-                lift.joint_name
-                    .strip_suffix(".z")
-                    .ok_or(MissionError::InvalidArgument)?
-            )
-        } else {
-            format!("zone.{zone}")
-        };
-        if !task.is_some_and(|task| task.resources.contains(&resource)) {
+        let required = binding_resources(binding, zone)?;
+        if !task.is_some_and(|task| {
+            required
+                .iter()
+                .all(|resource| task.resources.contains(resource))
+        }) {
             return Err(MissionError::ScopeDenied);
         }
     }
     Ok(())
+}
+
+fn binding_resources(
+    binding: &demo::SimulationSkillBinding,
+    zone: &str,
+) -> Result<Vec<String>, MissionError> {
+    if let Some(q) = &binding.service {
+        return Ok(vec![
+            format!("mechanism.{}.arm", q.service_worker_name),
+            format!("mechanism.{}.lift", q.recipient_robot_name),
+            format!("asset.{}", q.old_pack_name),
+            format!("asset.{}", q.replacement_pack_name),
+            format!("service.{}", q.service_bay_name),
+            format!("cradle.{}", q.depleted_cradle_name),
+        ]);
+    }
+    if let Some(q) = &binding.inspection {
+        return Ok(q
+            .parts
+            .iter()
+            .map(|p| format!("asset.{}", p.part_name))
+            .chain(q.mate_names.iter().map(|m| format!("mate.{m}")))
+            .chain(std::iter::once(format!("sensor.{}", q.sensor_name)))
+            .collect());
+    }
+    if binding.cooperative.is_some() || binding.manipulation.is_some() {
+        return manipulation_resources(binding, zone);
+    }
+    Ok(vec![if let Some(lift) = &binding.lift {
+        format!(
+            "mechanism.{}",
+            lift.joint_name
+                .strip_suffix(".z")
+                .ok_or(MissionError::InvalidArgument)?
+        )
+    } else {
+        format!("zone.{zone}")
+    }])
 }
 
 fn manipulation_resources(
@@ -618,7 +652,26 @@ pub(super) async fn check_manifest(
     {
         return Err(MissionError::ScopeDenied);
     }
-    if binding
+    if !qualified_sensors_available(binding, active.manifest.as_proto()) {
+        return Err(MissionError::ScopeDenied);
+    }
+    if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
+        return Err(MissionError::ScopeDenied);
+    }
+    Ok(active)
+}
+fn qualified_sensors_available(
+    binding: &demo::SimulationSkillBinding,
+    manifest: &engram_core::proto::RobotManifest,
+) -> bool {
+    let available = |name: &str, modality: &str| {
+        manifest.sensor_capabilities.iter().any(|s| {
+            s.capability_id == name
+                && s.modality == modality
+                && s.status == engram_core::proto::CapabilityStatus::Available as i32
+        })
+    };
+    binding
         .manipulation
         .as_ref()
         .or_else(|| {
@@ -627,46 +680,20 @@ pub(super) async fn check_manifest(
                 .as_ref()
                 .and_then(|p| p.primary.as_ref())
         })
-        .is_some_and(|q| {
-            !active
-                .manifest
-                .as_proto()
-                .sensor_capabilities
-                .iter()
-                .any(|s| {
-                    s.capability_id == q.sensor_name
-                        && s.modality == "manipulation"
-                        && s.status == engram_core::proto::CapabilityStatus::Available as i32
-                })
+        .is_none_or(|q| available(&q.sensor_name, "manipulation"))
+        && binding
+            .inspection
+            .as_ref()
+            .is_none_or(|q| available(&q.sensor_name, "construction-inspection"))
+        && binding.service.as_ref().is_none_or(|q| {
+            if binding.robot_id == q.recipient_robot_id {
+                available("C1.lift.joints", "joints")
+            } else {
+                available(&q.sensor_name, "battery-service")
+            }
         })
-    {
-        return Err(MissionError::ScopeDenied);
-    }
-    if let Some(q) = &binding.service {
-        let (sensor_name, modality) = if binding.robot_id == q.recipient_robot_id {
-            ("C1.lift.joints", "joints")
-        } else {
-            (q.sensor_name.as_str(), "battery-service")
-        };
-        if !active
-            .manifest
-            .as_proto()
-            .sensor_capabilities
-            .iter()
-            .any(|s| {
-                s.capability_id == sensor_name
-                    && s.modality == modality
-                    && s.status == engram_core::proto::CapabilityStatus::Available as i32
-            })
-        {
-            return Err(MissionError::ScopeDenied);
-        }
-    }
-    if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
-        return Err(MissionError::ScopeDenied);
-    }
-    Ok(active)
 }
+
 pub(super) fn history(
     state: &MissionSnapshot,
     actor: &AuthenticatedActor,

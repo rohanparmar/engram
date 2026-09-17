@@ -43,7 +43,9 @@ pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
         Some(demo::skill_request::Operation::BatteryExchange(_)) => {
             return super::execution_service::EFFECT
         }
-        Some(demo::skill_request::Operation::Inspect(_)) => return "simulation.assembly-inspected",
+        Some(demo::skill_request::Operation::Inspect(_)) => {
+            return super::execution_inspection::EFFECT
+        }
         Some(demo::skill_request::Operation::CooperativePickup(_)) => {
             return "simulation.part-cooperatively-held-stopped"
         }
@@ -129,6 +131,8 @@ pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struc
             text(&q.replacement_pack_name),
         );
         fields.insert("depleted_cradle_name".into(), text(&q.depleted_cradle_name));
+    } else if let Some(q) = &binding.inspection {
+        fields.insert("assembly_name".into(), text(&q.assembly_name));
     } else if let Some(lift) = &binding.lift {
         fields.insert("target_name".into(), text(target));
         fields.insert("joint_name".into(), text(&lift.joint_name));
@@ -148,6 +152,16 @@ pub(super) fn source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
+    if sample.schema_version == super::execution_inspection::OBSERVATION {
+        return profile.schema_version == super::execution_inspection::PROFILE
+            && profile.skills.iter().any(|b| {
+                b.robot_id == sample.robot_id
+                    && b.inspection.as_ref().is_some_and(|q| {
+                        q.sensor_name == sample.sensor_name
+                            && q.sensor_profile_sha256 == sample.source_profile_sha256
+                    })
+            });
+    }
     if sample.schema_version == super::execution_service::OBSERVATION {
         return profile.schema_version == super::execution_service::PROFILE
             && profile.skills.iter().any(|b| {
