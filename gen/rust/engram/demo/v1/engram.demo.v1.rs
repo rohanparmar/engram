@@ -1216,6 +1216,143 @@ pub struct MissionResult {
     #[prost(message, optional, tag="10")]
     pub original_intent: ::core::option::Option<WorkerIntent>,
 }
+/// Frozen operator/owner input, never accepted from a supervisor proposal. The
+/// catalogue digest commits its authenticated canonical preimage; goal/design
+/// digests must equal the immutable MissionCreated values. Requirements cannot
+/// disappear during resequencing. Stock names identify retained CAD parts.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanCatalogue {
+    #[prost(bytes="vec", tag="1")]
+    pub catalogue_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, repeated, tag="4")]
+    pub requirement_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="5")]
+    pub tasks: ::prost::alloc::vec::Vec<ConstructionPlanTaskDefinition>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanTaskDefinition {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub requirement_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="3")]
+    pub required_predecessors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Empty only for a non-stock operation such as assembly inspection.
+    #[prost(string, tag="4")]
+    pub stock_part_name: ::prost::alloc::string::String,
+}
+/// Model proposal: no capability, stock, authority or completion assertions.
+/// Worker order is significant for cooperative roles. These are preferences,
+/// not assignments or grants. Dependencies require actual VERIFIED predecessors.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanNode {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub depends_on: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="3")]
+    pub preferred_worker_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanIntent {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub mission_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(uint64, tag="4")]
+    pub expected_revision: u64,
+    #[prost(message, repeated, tag="5")]
+    pub nodes: ::prost::alloc::vec::Vec<ConstructionPlanNode>,
+}
+/// Trusted current manifest bindings and native CAD nominal qualification.
+/// Geometry qualification is not inferred from a model-supplied feasible flag.
+/// No route, energy, custody or physical-effect verdict is implied.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanWorkerBinding {
+    #[prost(string, tag="1")]
+    pub worker_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanWorkerCombination {
+    #[prost(string, repeated, tag="1")]
+    pub worker_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanTaskQualification {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="2")]
+    pub allowed_combinations: ::prost::alloc::vec::Vec<ConstructionPlanWorkerCombination>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanNominalInputs {
+    #[prost(bytes="vec", tag="1")]
+    pub inputs_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="2")]
+    pub workers: ::prost::alloc::vec::Vec<ConstructionPlanWorkerBinding>,
+    #[prost(string, repeated, tag="3")]
+    pub stock_part_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="4")]
+    pub task_qualifications: ::prost::alloc::vec::Vec<ConstructionPlanTaskQualification>,
+}
+/// Owner-produced accepted revision; does not assign or execute a task. Started,
+/// unknown and verified nodes retain their dependencies and bound worker identity
+/// across revisions. Only idle work may be resequenced under the same catalogue.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanAccepted {
+    #[prost(bytes="vec", tag="1")]
+    pub catalogue_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub previous_revision: u64,
+    #[prost(uint64, tag="3")]
+    pub revision: u64,
+    #[prost(message, repeated, tag="4")]
+    pub nodes: ::prost::alloc::vec::Vec<ConstructionPlanNode>,
+    #[prost(message, optional, tag="5")]
+    pub nominal_inputs: ::core::option::Option<ConstructionPlanNominalInputs>,
+}
+/// Separate exact schema admission from MissionHistoryEvent v1. Adding plan
+/// operations must not widen that event's descriptor-pinned validator. This event
+/// shares the canonical mission sequence, transaction and original-request receipt.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionPlanHistoryEvent {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="3")]
+    pub mission_sequence: u64,
+    #[prost(uint64, tag="4")]
+    pub coordinator_generation: u64,
+    #[prost(bytes="vec", tag="5")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="6")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="7")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(oneof="mission_plan_history_event::Operation", tags="8, 9")]
+    pub operation: ::core::option::Option<mission_plan_history_event::Operation>,
+}
+/// Nested message and enum types in `MissionPlanHistoryEvent`.
+pub mod mission_plan_history_event {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag="8")]
+        CatalogueFrozen(super::ConstructionPlanCatalogue),
+        #[prost(message, tag="9")]
+        PlanAccepted(super::ConstructionPlanAccepted),
+    }
+}
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.
