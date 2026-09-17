@@ -639,6 +639,7 @@ impl NativeOdometryCollector {
         match self.schema_version(sample) {
             "swarm-robot-observation-v7" => journal::sign_inspection(envelope, source),
             "swarm-robot-observation-v6" => journal::sign_service(envelope, source),
+            "swarm-robot-observation-v5" => journal::sign_floor_manipulation(envelope, source),
             "swarm-robot-observation-v4" => {
                 journal::sign_construction_manipulation(envelope, source)
             }
@@ -653,6 +654,10 @@ impl NativeOdometryCollector {
             "swarm-robot-observation-v7"
         } else if matches!(self.kind, SensorKind::Service) {
             "swarm-robot-observation-v6"
+        } else if matches!(self.kind, SensorKind::ConstructionManipulation)
+            && sample.schema_version == "engram.swarm-demo/observation.v5"
+        {
+            "swarm-robot-observation-v5"
         } else if matches!(self.kind, SensorKind::ConstructionManipulation)
             && sample.schema_version == "engram.swarm-demo/observation.v4"
         {
@@ -690,7 +695,10 @@ impl NativeOdometryCollector {
         ) {
             (sample.schema_version == "engram.swarm-demo/observation.v3"
                 || matches!(self.kind, SensorKind::ConstructionManipulation)
-                    && sample.schema_version == "engram.swarm-demo/observation.v4")
+                    && matches!(
+                        sample.schema_version.as_str(),
+                        "engram.swarm-demo/observation.v4" | "engram.swarm-demo/observation.v5"
+                    ))
                 && (matches!(
                     sample.reading,
                     Some(demo::robot_observation::Reading::Manipulation(_))
@@ -729,6 +737,7 @@ impl NativeOdometryCollector {
             registry.extend(engram_hub::mission::manipulation_execution_schema_registrations());
             if matches!(self.kind, SensorKind::ConstructionManipulation) {
                 registry.extend(engram_hub::mission::construction_execution_schema_registrations());
+                registry.extend(engram_hub::mission::service_execution_schema_registrations());
             }
         } else if matches!(
             self.kind,
@@ -821,23 +830,33 @@ mod tests {
     }
     #[test]
     fn construction_journals_cannot_reopen_as_legacy_sensor_domains() {
-        signed_journal_roundtrip(SensorKind::ConstructionManipulation);
+        signed_journal_roundtrip(SensorKind::ConstructionManipulation, false);
     }
     #[test]
     fn service_signed_journal_roundtrip_preserves_explicit_version_and_sequence() {
-        signed_journal_roundtrip(SensorKind::Service);
+        signed_journal_roundtrip(SensorKind::Service, false);
     }
     #[test]
     fn inspection_signed_journal_roundtrip_preserves_explicit_version_and_sequence() {
-        signed_journal_roundtrip(SensorKind::Inspection);
+        signed_journal_roundtrip(SensorKind::Inspection, false);
         assert_eq!(SensorKind::Inspection.sequence(23).unwrap(), 95);
         assert_ne!(
             SensorKind::Inspection.domain(),
             SensorKind::Service.domain()
         );
     }
-    fn signed_journal_roundtrip(kind: SensorKind) {
-        let (sensor, payload_version, schema) = if matches!(kind, SensorKind::Inspection) {
+    #[test]
+    fn floor_support_signed_journal_preserves_explicit_v5() {
+        signed_journal_roundtrip(SensorKind::ConstructionManipulation, true);
+    }
+    fn signed_journal_roundtrip(kind: SensorKind, floor: bool) {
+        let (sensor, payload_version, schema) = if floor {
+            (
+                "A1.arm.manipulation",
+                "engram.swarm-demo/observation.v5",
+                "swarm-robot-observation-v5",
+            )
+        } else if matches!(kind, SensorKind::Inspection) {
             (
                 "I1.construction.inspection",
                 "engram.swarm-demo/observation.v7",
