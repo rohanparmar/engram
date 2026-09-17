@@ -44,6 +44,13 @@ class FullMaterialTests(unittest.TestCase):
             wire.SimulationSkillBinding.FromString(base64.b64decode(raw))
             for raw in material["skills"]
         ]
+        resources = {t["task_name"]: set(t["resources"]) for t in material["tasks"]}
+        for binding in bindings:
+            if binding.HasField("inspection"):
+                self.assertTrue(
+                    {"mate." + n for n in binding.inspection.mate_names}
+                    <= resources[binding.task_name]
+                )
         for binding in bindings:
             if binding.task_name in catalogue.ancillary_task_names:
                 self.assertFalse(binding.HasField("stage"))

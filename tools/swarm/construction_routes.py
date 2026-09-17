@@ -26,7 +26,20 @@ def expand_routes():
 
         def route(robot, points, *, loaded=False, reverse=False):
             start = positions[robot]
-            for target in points:
+            expanded = []
+            previous = start
+            for point in points:
+                if not loaded and math.dist(previous[:2], point[:2]) > 1e-9:
+                    travel_heading = math.atan2(point[1] - previous[1], point[0] - previous[0])
+                    turn = math.atan2(
+                        math.sin(travel_heading - previous[2]),
+                        math.cos(travel_heading - previous[2]),
+                    )
+                    if abs(turn) > math.pi / 2 + 0.01:
+                        expanded.append((*previous[:2], travel_heading))
+                expanded.append(point)
+                previous = point
+            for target in expanded:
                 length = math.dist(start[:2], target[:2])
                 if (
                     length < 1e-9
