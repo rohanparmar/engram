@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v1.json"
+PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v2.json"
 
 
 def expand_routes():
@@ -24,7 +24,7 @@ def expand_routes():
         stages = []
         name = parent["task_name"]
 
-        def route(robot, points, *, loaded=False, reverse=False):
+        def route(robot, points, *, loaded=False, reverse=False, speed=None):
             start = positions[robot]
             expanded = []
             previous = start
@@ -80,7 +80,9 @@ def expand_routes():
                             reverse=reverse,
                             target_xy_yaw=[*xy, heading],
                             max_duration_ticks=30000 if loaded else 5000,
-                            max_speed_m_s=(
+                            max_speed_m_s=speed
+                            if speed is not None
+                            else (
                                 0.10
                                 if len(parent["worker_names"]) == 2
                                 else 0.05
@@ -168,11 +170,30 @@ def expand_routes():
             fy = sum(r["y_m"] for r in final) / len(final)
             heading = final[0]["yaw_rad"]
             positions["A1"] = (px, py, yaw)
-            if name.endswith(".base") or ".tray-" in name:
+            if "loaded_route" in parent:
+                for waypoint in parent["loaded_route"]:
+                    route(
+                        "A1",
+                        [tuple(waypoint["target_xy_yaw"])],
+                        loaded=True,
+                        reverse=waypoint["reverse"],
+                        speed=waypoint["max_speed_m_s"],
+                    )
+            elif name.endswith(".base") or ".tray-" in name:
                 route("A1", [(px, 9.8, yaw)], loaded=True, reverse=True)
+                # Clear the stock at the original high turn point, then leave
+                # room for the loaded rack beside the static north post at X=-3.
+                transit_y = 9.5 if fx > -4.5 else 9.8
+                transit = [(-6.5, transit_y, 0)] if transit_y < 9.8 else []
                 route(
                     "A1",
-                    [(px, 9.8, 0), (fx, 9.8, 0), (fx, 9.8, heading), (fx, fy, heading)],
+                    [
+                        (px, 9.8, 0),
+                        *transit,
+                        (fx, transit_y, 0),
+                        (fx, transit_y, heading),
+                        (fx, fy, heading),
+                    ],
                     loaded=True,
                 )
             elif name.endswith((".mast", ".rail", ".top-rail")):
@@ -216,4 +237,10 @@ def expand_routes():
             for r in final:
                 positions[r["robot_name"]] = (r["x_m"], r["y_m"], r["yaw_rad"])
         parents.append({**parent, "stages": stages})
-    return {**plan, "parents": parents, "loaded_single_yaw_rate_rad_s": 0.08}, zones
+    return {
+        **plan,
+        "parents": parents,
+        "loaded_single_yaw_rate_rad_s": 0.08,
+        "stow_after_release": True,
+        "release_stow_part_names": sorted(p["part_name"] for p in parents if "part_name" in p),
+    }, zones

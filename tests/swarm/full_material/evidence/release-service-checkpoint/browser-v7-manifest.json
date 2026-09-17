@@ -1,0 +1,58 @@
+{
+  "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+  "evidence_class": "ACTUAL_NATIVE_CANONICAL_BACKEND_BROWSER_STARTUP",
+  "limitations": "Startup only; no plan acceptance, dispatch, or full construction completion in this browser run.",
+  "members": {
+    "initial-snapshot.txt": {
+      "size": 14522,
+      "sha256": "d4af4478642d0bff3c2eb576fb2e2b5fe0cb5a73dac1291479bf0d5a225ea070"
+    },
+    "dom-check.txt": {
+      "size": 1290,
+      "sha256": "b19a178e0a602e6444024d6b6d92a3b52824f10f755348ec52ce5812bc9cb711"
+    },
+    "snapshot.txt": {
+      "size": 14550,
+      "sha256": "d0c570c5663977bb3c44de4480130e185eb2831193ab393ab278f3db8b60643b"
+    },
+    "screenshot-command.txt": {
+      "size": 582,
+      "sha256": "c567f240e78f79ea79874e15db91c8156edc9307b74fe9e206b8cc06c5a73c9c"
+    },
+    "console.txt": {
+      "size": 94,
+      "sha256": "31017a56a35d826461b5f05451a5c940ccdc297da325e0a614655a01132837d5"
+    },
+    "requests.txt": {
+      "size": 934,
+      "sha256": "41ec7eafb8f982f0dbf0b056d0ff638a6e201998d19ef099aa5e208d8e8378f1"
+    },
+    "full-startup.png": {
+      "size": 588538,
+      "sha256": "810b8e368f9091e39fea6a416c86b969fd335ec05fe3c3685c9e7c75e42a0f27"
+    },
+    "receipt.json": {
+      "size": 650,
+      "sha256": "031e416fa903edd45d6b5b3a05c04a05ee8d6494048e273799555e990ee77b85"
+    },
+    "actual-browser.webm": {
+      "size": 361861,
+      "sha256": "a48c97131b065e5d50fd3d2ed436b02893fd9365c946d24a6f044b7af3574724"
+    },
+    "qualification-source.py": {
+      "size": 4310,
+      "sha256": "93c95d5941ba0d163bacab164c8703fb4869a069f27411b577ead6fda1466f49"
+    },
+    "command.json": {
+      "size": 771,
+      "sha256": "d51b00415fea39683616bad47bd73a2b97729c60e37e385768d3bec942913bc5"
+    },
+    "command.log": {
+      "size": 210,
+      "sha256": "3cd47d5da18d6619c44b2f451ab6e8ca77c1957357fc40f328d22d5af05d981d"
+    }
+  },
+  "archive_sha256": "29886fcc7671c3b5cd36abdadecd517221b473f8b9a7444d426b4c81b472c3d2",
+  "archive_size": 926046,
+  "archive": "browser-v7.tar.gz"
+}

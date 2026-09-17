@@ -102,6 +102,7 @@ class _Execution:
     reorientation_waypoints: tuple[Pose, ...] = ()
     reorientation_index: int = 0
     reorientation_pose: Pose | None = None
+    released_stow_goal: Pose | None = None
 
     def transition(self, phase, tick, reason=None):
         self.phase, self.updated_tick, self.reason = phase, tick, reason
@@ -119,13 +120,35 @@ class ManipulationController:
     TRACKING_POSITION_M = 0.015
     TRACKING_ANGLE_RAD = 0.04
 
-    def __init__(self, model, data, bindings: MechanismBindings, *, destinations=()):
+    def __init__(
+        self,
+        model,
+        data,
+        bindings: MechanismBindings,
+        *,
+        destinations=(),
+        stow_after_release=False,
+        release_stow_part_names=None,
+    ):
         self.model, self.data, self.bindings = model, data, bindings
+        if type(stow_after_release) is not bool:
+            raise PhysicsError("INVALID_MECHANISM", "RELEASE_PROFILE")
+        self.stow_after_release = stow_after_release
         self.source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         if model.opt.timestep != bindings.dt_s:
             raise PhysicsError("INVALID_MECHANISM", "CLOCK_MISMATCH")
         self.robots = {robot.name: robot for robot in bindings.robots}
         self.parts = {part.part_name: part for part in bindings.parts}
+        if release_stow_part_names is not None and (
+            not stow_after_release
+            or not isinstance(release_stow_part_names, tuple)
+            or not 1 <= len(release_stow_part_names) <= len(self.parts)
+            or any(not isinstance(name, str) for name in release_stow_part_names)
+            or tuple(sorted(set(release_stow_part_names))) != release_stow_part_names
+            or not set(release_stow_part_names).issubset(self.parts)
+        ):
+            raise PhysicsError("INVALID_MECHANISM", "RELEASE_SCOPE")
+        self.release_stow_part_names = release_stow_part_names
         self.destinations = {target.name: target for target in destinations}
         if len(self.destinations) != len(destinations) or len(destinations) > 64:
             raise PhysicsError("INVALID_MECHANISM", "DESTINATION_LIMIT")
@@ -191,7 +214,7 @@ class ManipulationController:
                     raise PhysicsError("INVALID_MECHANISM", "NATIVE_AXIS_BINDING")
         for part in bindings.parts:
             if not math.isclose(
-                float(model.body(f"part.{part.part_name}").mass[0]),
+                float(model.body_subtreemass[model.body(f"part.{part.part_name}").id]),
                 part.mass_kg,
                 rel_tol=1e-9,
                 abs_tol=1e-9,
@@ -646,6 +669,18 @@ class ManipulationController:
             "profile_sha256": self.bindings.profile_sha256,
             "bindings": asdict(self.bindings),
             "source_sha256": self.source_sha256,
+            "release_profile": (
+                "engram.swarm-demo/supported-release-stow-scoped.v3"
+                if self.release_stow_part_names is not None
+                else "engram.swarm-demo/supported-release-stow.v2"
+                if self.stow_after_release
+                else "engram.swarm-demo/supported-release.v1"
+            ),
+            **(
+                {"release_stow_part_names": list(self.release_stow_part_names)}
+                if self.release_stow_part_names is not None
+                else {}
+            ),
             "trajectory_profile": {
                 "schema_version": self.TRAJECTORY_VERSION,
                 "clearance_margin_m": self.CLEARANCE_MARGIN_M,
@@ -779,7 +814,7 @@ class ManipulationController:
             map(float, self.data.sensordata[sensor.adr[0] : sensor.adr[0] + sensor.dim[0]])
         )
 
-    def update(self, tick):
+    def update(self, tick, *, service_goals=None):
         self._current_tick(tick)
         if tick <= self.last_tick:
             raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
@@ -793,6 +828,12 @@ class ManipulationController:
         before_ctrl, before_eq = self.data.ctrl.copy(), self.data.eq_active.copy()
         for robot in self.robots.values():
             target = self.targets[robot.name].copy()
+            if service_goals and robot.name in service_goals:
+                if robot.name in self.active or robot.name in self.attachments:
+                    raise PhysicsError("ROBOT_BUSY", "SERVICE_TOOL_NOT_ISOLATED")
+                goal = service_goals[robot.name]
+                self._workspace(robot, goal)
+                target = self._ik(robot, goal)
             key = self.active.get(robot.name)
             # HELD custody still requires monitoring while waiting for the next skill.
             monitored = self.executions[key] if key else self.attachments.get(robot.name)
@@ -835,29 +876,38 @@ class ManipulationController:
         ):
             raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
 
+    def motion_fault(self, robot_name):
+        """Measured motion envelope shared by skills and isolated service detents."""
+        velocity = np.abs(self.data.qvel[self.dadr[robot_name]])
+        speeds = self.axis_limits[robot_name][2]
+        if np.any(velocity > speeds * 1.5 + 0.02):
+            return "MECHANISM_OVERSPEED"
+        if self.data.body(f"{robot_name}.base").xmat.reshape(3, 3)[2, 2] < math.cos(0.15):
+            return "MECHANISM_BASE_TILT"
+        return None
+
     def _runtime_guard(self, e, robot, tick):
         if e.phase == "UNKNOWN":
+            return
+        if e.phase == "RELEASE_STOW" and not self._released_support_stable(e):
+            e.transition("UNKNOWN", tick, "RELEASED_SUPPORT_LOST")
+            self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
+            self.velocities[robot.name].fill(0)
             return
         if any(self.assembly.observe(name).latch_fault for name in self._mate_names(e)):
             e.transition("UNKNOWN", tick, "ASSEMBLY_LATCH_LOST")
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             self.velocities[robot.name].fill(0)
             return
-        velocity = np.abs(self.data.qvel[self.dadr[robot.name]])
-        speeds = self.axis_limits[robot.name][2]
-        base = self.data.body(f"{robot.name}.base")
-        reason = None
-        if np.any(velocity > speeds * 1.5 + 0.02):
-            reason = "MECHANISM_OVERSPEED"
-        elif base.xmat.reshape(3, 3)[2, 2] < math.cos(0.15):
-            reason = "MECHANISM_BASE_TILT"
-        elif (
-            robot.kind == "fork_lift"
+        reason = self.motion_fault(robot.name)
+        if (
+            reason is None
+            and robot.kind == "fork_lift"
             and self._lift_load(robot)
             > robot.payload_kg * 9.81 * (1.0 if e.cooperative_id else 1.3) + 10
         ):
             reason = "MECHANISM_OVERLOAD"
-        elif robot.name in self.attachments:
+        elif reason is None and robot.name in self.attachments:
             held = self.attachments[robot.name].command
             eq = self.model.equality(
                 connector_name(robot.name, held.part_name, held.grasp_index)
@@ -1093,19 +1143,30 @@ class ManipulationController:
                 del self.attachments[robot.name]
                 e.transition("RELEASE_VERIFY", tick, e.reason)
             return goal
-        if e.phase == "RELEASE_VERIFY":
-            goal = normal_offset(e.goal, 0.08)
-            part = self.data.body(f"part.{e.command.part_name}")
-            position, angle = pose_distance(
-                native_pose(part.xpos, part.xquat), e.original_support.pose
+        if e.phase in {"RELEASE_VERIFY", "RELEASE_STOW"}:
+            goal = e.released_stow_goal or normal_offset(e.goal, 0.08)
+            stable = self._released_support_stable(e)
+            stow = self.stow_after_release and (
+                self.release_stow_part_names is None
+                or e.command.part_name in self.release_stow_part_names
             )
-            stable = (
-                self._support_ready(e)
-                and position <= 0.02
-                and angle <= self.bindings.orientation_tolerance_rad
-                and self._part_speed(e.command.part_name) <= 0.02
-            )
+            if stow and not e.cancel_requested:
+                stable = stable and self._tool_at(robot, goal, 0.008)
             if self._stable(e, tick, stable, self.bindings.stable_release_ticks):
+                if stow and not e.cancel_requested and e.phase == "RELEASE_VERIFY":
+                    # Retract only the empty tool after measured release clearance.
+                    # Preserve height/orientation; avoid sweeping back through the
+                    # installed part while returning inside the travel footprint.
+                    current = self.observe(robot.name).tool_pose
+                    base = self.data.body(f"{robot.name}.base")
+                    rotation = base.xmat.reshape(3, 3)
+                    local = rotation.T @ (np.asarray(current.xyz_m) - base.xpos)
+                    local[0], local[1] = 0.75, 0.0
+                    e.released_stow_goal = Pose(
+                        tuple(map(float, base.xpos + rotation @ local)), current.quaternion_xyzw
+                    )
+                    e.transition("RELEASE_STOW", tick)
+                    return e.released_stow_goal
                 e.transition(
                     "STOPPED"
                     if e.cancel_requested and e.reason == "CANCELLED"
@@ -1117,6 +1178,18 @@ class ManipulationController:
                 )
             return goal
         return None
+
+    def _released_support_stable(self, execution):
+        part = self.data.body(f"part.{execution.command.part_name}")
+        position, angle = pose_distance(
+            native_pose(part.xpos, part.xquat), execution.original_support.pose
+        )
+        return (
+            self._support_ready(execution)
+            and position <= 0.02
+            and angle <= self.bindings.orientation_tolerance_rad
+            and self._part_speed(execution.command.part_name) <= 0.02
+        )
 
     def _support_ready(self, execution):
         if execution.mate_name:

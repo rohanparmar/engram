@@ -211,6 +211,41 @@ impl GatewayClient {
             .map(|(session, _)| session)
     }
 
+    /// Read an authenticated native clock cut without creating sensor samples.
+    /// The original execution is only reconciled; no dispatch authority is added.
+    pub(crate) async fn report_tick(
+        &mut self,
+        binding: &GatewayBinding,
+        execution: Uuid,
+    ) -> Result<u64, GatewayError> {
+        if self.boot_id != binding.boot_id.as_bytes() {
+            return Err(GatewayError::ScopeDenied);
+        }
+        let reply = self
+            .request(Payload::Reconcile(demo::GatewayReconcile {
+                execution_ids: vec![execution.as_bytes().to_vec()],
+            }))
+            .await?;
+        let Some(Reply::Reports(reports)) = reply.result else {
+            return Err(GatewayError::Unavailable);
+        };
+        let status = reply.status.ok_or(GatewayError::Unavailable)?;
+        let time = status.time.ok_or(GatewayError::InvalidReply)?;
+        if reports
+            .reports
+            .iter()
+            .any(|r| r.execution_id != execution.as_bytes())
+            || time.run_id != binding.scope.run_id
+            || time.epoch != binding.run_epoch
+            || time.dt_numerator != binding.dt_numerator
+            || time.dt_denominator != binding.dt_denominator
+            || status.configuration_sha256 != binding.configuration_sha256
+        {
+            return Err(GatewayError::ScopeDenied);
+        }
+        Ok(time.tick)
+    }
+
     /// Return the current native session and public samples from one Observe
     /// reply, preserving their original sensor, evidence and clock fields.
     /// Delivery grants no source admission or verified Outcome.

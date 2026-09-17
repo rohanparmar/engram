@@ -73,6 +73,11 @@ class FullGatewayTests(unittest.TestCase):
                         for r in config.skills
                         if r.binding.binding_sha256 == effect.binding_sha256
                     )
+                    # The current original-start clearance stage faces north.
+                    self.assertAlmostEqual(
+                        2 * math.atan2(binding.target_pose.qz, binding.target_pose.qw),
+                        math.pi / 2,
+                    )
                     effect.schema_version = "engram.swarm-demo/command.v6"
                     effect.stage_name = binding.stage.stage_name
                     effect.participants.add(
@@ -113,13 +118,15 @@ class FullGatewayTests(unittest.TestCase):
                     pose = sample.odometry.pose
                     self.assertAlmostEqual(pose.x_m, -1.0, delta=0.06)
                     self.assertAlmostEqual(pose.y_m, 5.4, delta=0.06)
-                    self.assertAlmostEqual(2 * math.atan2(pose.qz, pose.qw), 0.0, delta=0.06)
+                    self.assertAlmostEqual(
+                        2 * math.atan2(pose.qz, pose.qw), math.pi / 2, delta=0.06
+                    )
             finally:
                 host.stop()
 
     def test_original_full_plan_initializes_only_with_exact_floor_and_inspection_bindings(self):
         config = native_material()
-        self.assertEqual(len(config.skills), 560)
+        self.assertEqual(len(config.skills), 739)
         with tempfile.TemporaryDirectory(prefix="full-native-", dir="/tmp") as directory:
             host = NativeHost(directory)
             try:

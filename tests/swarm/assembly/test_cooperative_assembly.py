@@ -16,7 +16,13 @@ from tests.swarm.mechanisms.test_mechanisms import mechanism_profile
 
 class CooperativeAssemblyTests(unittest.TestCase):
     def test_pair_places_original_panel_on_actual_cad_support(self):
-        mode = "cooperative"
+        self._place(False)
+
+    def test_pair_stows_both_released_tools_before_reporting_placed(self):
+        self._place(True)
+
+    def _place(self, stow):
+        mode = "cooperative-stow" if stow else "cooperative"
         construction = load_stock()
         root = ET.fromstring(make_world(construction).mjcf)
         for part, pos in (
@@ -45,7 +51,7 @@ class CooperativeAssemblyTests(unittest.TestCase):
         model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
         data = mujoco.MjData(model)
         mujoco.mj_forward(model, data)
-        controller = ManipulationController(model, data, bindings)
+        controller = ManipulationController(model, data, bindings, stow_after_release=stow)
         retain(mode, model, data, controller, ET.tostring(root, encoding="unicode"))
         tick = 0
         recorded_contact = False
@@ -105,10 +111,13 @@ class CooperativeAssemblyTests(unittest.TestCase):
                 execution_id="panel-place",
                 kind="place",
                 destination_name="solar-01.rail-to-panel",
+                # Full construction material already freezes 30000 ticks for
+                # place. Preserve the older fixture's 20000-tick command.
+                max_duration_ticks=30000 if stow else pick.max_duration_ticks,
             ),
             tick,
         )
-        for _ in range(220):
+        for _ in range(320 if stow else 220):
             advance(100)
             retain(mode, model, data, controller)
             if tick % 1000 == 0:
@@ -125,3 +134,11 @@ class CooperativeAssemblyTests(unittest.TestCase):
         self.assertIsNone(controller.observe("A1").attached_part_name)
         self.assertIsNone(controller.observe("L1").attached_part_name)
         self.assertEqual(int(data.eq_active.sum()), 3)
+        if stow:
+            for name in ("A1", "L1"):
+                sample = controller.observe(name)
+                base = data.body(name + ".base")
+                local = base.xmat.reshape(3, 3).T @ (np.asarray(sample.tool_pose.xyz_m) - base.xpos)
+                self.assertLessEqual(local[0], 0.8)
+                self.assertLessEqual(abs(local[1]), 0.02)
+                self.assertLess(max(abs(v) for v in sample.joint_velocities), 0.02)

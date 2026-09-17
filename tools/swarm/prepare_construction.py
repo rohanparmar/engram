@@ -28,7 +28,7 @@ from engram_swarm.sim.construction import GOAL_SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "construction-full.v1"
-FULL_SCENE_SHA256 = "b5b8106f0df9086d8697cb5af96d8ddfd3bb2be72121409999ce5a1b5f421672"
+FULL_SCENE_SHA256 = "cb5c751006519a8b03aaded9dcfc63595eea79c0127ceebe90ac856e0a84242a"
 
 
 def _json(value):

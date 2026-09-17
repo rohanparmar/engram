@@ -18414,3 +18414,76 @@ reports for exact scope and remaining obligations.
 ## 2026-09-18 — SW-18 immutable full scene formatter correction
 
 A frozen formatter rehearsal would rewrite15 content-addressed full-worksite JSON assets. Restore of those rehearsal edits preserved their qualified bytes; exact v3/v4/v5 paths now follow the existing authored-scene exclusion policy. No broad directory exclusion or asset modification is introduced. Clean-source actual full startup passed three tests in52.913 seconds at a1b3ab9a; final fmt/lint/test receipts remain pending.
+
+## 2026-09-18 — SW-06 controls-only native cache correction
+
+Branch `task/SW-06-native-throughput`, base `574752d5`; separate next-PR component.
+Actual full-v5 native profiling isolated repeated collision/position dynamics;
+retain existing implicitfast controls-only path while invalidating equality and
+other native input changes. Four differential/negative tests and15 legacy World
+tests pass, with exact raw failed/successful probes and source pins retained.
+Measured short-probe throughput improves1.33–1.44x; no deadline, full-route or
+LIVE acceptance claim. Root gates and independent review pending. No frozen
+physical tuple/limits/asset/authority changes. See
+[task report](task-reports/SW-06-native-forward-cache-20260918.md) for safety,
+compatibility, exact evidence, limitations and rollback.
+
+## 2026-09-18 — SW-23 measured service-motion correction
+
+Review reproduced missing measured overspeed/tilt guards for isolated module
+service detents at `4728df24`. Shared existing predicates now fail the component
+UNKNOWN before the next service control step; targets freeze without moving
+native state or releasing uncertain custody. Actual overspeed and tilt RED to
+GREEN, all nine module tests PASS 50.577 s, seventeen mechanism/World checks PASS
+6.525 s, and final formatted regressions PASS 3.950 s. Positive repair remains
+tick 23367; no canonical requalification or LIVE claimed. Full root gates and
+independent correction review remain integration work. Report and exact receipts:
+`docs/task-reports/SW-23-module-repair-component-20260918.md` and
+`tests/swarm/repair/evidence/motion-guard/receipts.json`.
+
+## 2026-09-18 — SW-16 release/service integration checkpoint
+
+PR #264 merged at `13211bff`; next component integration is pushed to PR #265.
+Stow, native cache and guarded mechanical module replacement preserve existing
+limits and UNKNOWN semantics. Full-v7 clears one post but retains a parked-C3
+route blocker. Independent component reviews are complete; integrated gates
+remain running. No full-route or new LIVE acceptance is claimed. See
+[checkpoint report](task-reports/SW-16-release-service-integration-20260918.md).
+
+## 2026-09-18 — SW-21 exact policy compilation reuse
+
+One successful full Cedar bundle compilation is retained with exact field/byte
+identity and a one-entry process bound. Every request evaluation, authority
+recheck and admitted history replay remains. Public validator RED to GREEN:
+32 repeated validations 214.362 ms to 0.012 ms; cold compilation remains about
+211 ms per 32. Five focused validation/evaluation/timing tests pass; strict
+scoped Clippy passes. This is seam evidence, not actual HTTP latency acceptance.
+Root gates and independent review remain integration work. Report and receipts:
+[policy compilation cache](task-reports/SW-21-policy-compile-cache-20260918.md).
+
+## 2026-09-18 — SW-16 scoped release and original-start prefix
+
+PR #265 now includes immutable v9 construction-only stow, the unchanged SHA-256
+debug optimization and exact policy compilation reuse. Independent installed
+battery exchange at original admission tick 5780 completes at 43315; native
+construction stow and support-loss checks pass. The fresh preceding v8 route
+places both original rack bases through 49 stages, then truthfully stops at C3
+contact on the third parent. v9 root fmt/lint and actual launcher/browser startup
+pass; full root/native runs remain pending, with the preceding root test again
+failing the known Homewalk ReceiptMismatch. One canonical construction stage is
+verified; full parent, six-worker and LIVE acceptance remain open. No operative
+policy activation or budget change. Exact result boundaries, original failures,
+review and visual evidence are in the updated
+[integration report](task-reports/SW-16-release-service-integration-20260918.md).
+
+## 2026-09-18 — SW-21 full-v9 canonical service qualification
+
+Actual full-v9 service passes native execution, signed evidence, canonical
+VERIFIED and original-operation retry with the same Outcome: fixture 177.104 s,
+unittest 178.739 s, 125 observation references, 516 admitted Events and 70 public
+calls without HTTP_UNAVAILABLE. Exact release binary and current v9 Python
+identities are retained with two prior debug attempts, including the original
+read-bound failure. Owned cleanup passed for all attempts. No source or bound
+changes in this evidence slice; full goal remains NOT_RUN, with no v10, LIVE or
+hardware qualification. See the [report](task-reports/SW-21-full-v9-canonical-service-20260918.md)
+and its archive receipts; final root gates remain independently reported.

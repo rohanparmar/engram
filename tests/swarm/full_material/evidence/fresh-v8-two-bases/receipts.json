@@ -1,0 +1,46 @@
+{
+  "schema": "engram.swarm-demo/native-two-base-prefix.v1",
+  "source_commit": "9feee53abc222aa9c2386083ea23f4e0f8f86ead",
+  "stage_count": 49,
+  "sum_measured_stage_wall_seconds": 1177.0867024150139,
+  "placed_ticks": {
+    "rack-01.base": 140080,
+    "rack-02.base": 322082
+  },
+  "completed_prefix_tick": 322100,
+  "subsequent_failure": {
+    "execution_id": "solar-01.base-s00-A1-navigate",
+    "reason": "CONTACT_DETECTED",
+    "tick": 323540,
+    "contact_pairs": [
+      ["A1.arm.roll", "C3.chassis"],
+      ["A1.arm.pitch", "C3.chassis"]
+    ]
+  },
+  "full_goal_acceptance": "NOT_RUN",
+  "canonical_outcomes": "NOT_RUN",
+  "live": false,
+  "model_calls": 0,
+  "files": [
+    {
+      "file": "actual-route-and-next-parent-stop.log.gz",
+      "uncompressed_sha256": "a3f06f789c7461886dbc6f89a855d4deae73c3cc2f5ed48623062fad831b3801",
+      "archive_sha256": "5c06458a186f0eb7b352a8b10ccc88f387adb41fe18af785efd5d7255a5aaded"
+    },
+    {
+      "file": "actual-native-frames.jsonl.gz",
+      "uncompressed_sha256": "1d0e8fb9d873b0763aa49c4ae46f631f9cf698182a5c553b1b923a70bfabc6e4",
+      "archive_sha256": "bb71a2234b9ade964f41d59cda4dbb42d230a99a73f99cb7d1c435edbbbe156b"
+    },
+    {
+      "file": "source-inventory.json.gz",
+      "uncompressed_sha256": "ae10ad8387bf0570a6018a8cc3c9c4396b0497b54cafbe5375f1734e6df9e1ba",
+      "archive_sha256": "c60fd58252a58ecde6a3abe247792fef8c0356501cfea415d3b75f7ca2c39bf4"
+    },
+    {
+      "file": "continue-route.py.gz",
+      "uncompressed_sha256": "4a6a9944ed0419599f09cf451b1820b7721aadaf2dd781f3ec0db2beb81ffaac",
+      "archive_sha256": "839fae9e890d95b24af09ec40ec71ae09ae7fc68ecf72986e42647ef9c6857b3"
+    }
+  ]
+}

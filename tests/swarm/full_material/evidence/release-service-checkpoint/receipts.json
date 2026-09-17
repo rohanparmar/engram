@@ -1,0 +1,332 @@
+[
+  {
+    "label": "next-full-gateway-count-red",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.full_material.test_gateway.FullGatewayTests.test_original_full_plan_initializes_only_with_exact_floor_and_inspection_bindings",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "152ee3faf7deb2fc38fdb48932f904b08c623e1a",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:50:25.686675+00:00",
+      "status": "FINISHED",
+      "pid": 97187,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-full-gateway-count-red.log",
+      "exit_code": 1,
+      "elapsed_seconds": 3.3594165419999626,
+      "finished_at": "2026-09-17T20:50:29.046423+00:00"
+    },
+    "raw_sha256": "862df6aced40cea9c0756b3c2a7e86dfecfa97f687c5188a8914e7cec4650cb2",
+    "gzip_sha256": "7c6ab15bebd38a98dfe930647b3f09e855e8098d5fb34e41a6a31851b5a31b21",
+    "gzip_path": "next-full-gateway-count-red.log.gz"
+  },
+  {
+    "label": "next-integration-native",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.repair.test_module_service",
+        "tests.swarm.mechanisms.test_skills",
+        "tests.swarm.physics.test_world",
+        "tests.swarm.physics.test_forward_cache",
+        "tests.swarm.full_material.test_gateway",
+        "tests.swarm.full_material.test_material",
+        "tests.swarm.full_material.test_scene",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "67a19161c875892b76f731e2e8e9728c4a3f43ea",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:55:41.886752+00:00",
+      "status": "FINISHED",
+      "pid": 1117,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-integration-native.log",
+      "exit_code": 1,
+      "elapsed_seconds": 130.5210506250005,
+      "finished_at": "2026-09-17T20:57:52.408562+00:00"
+    },
+    "raw_sha256": "3fdd8c63d40fa3262a9719ae08c15d308fe8a744bd3dfe0df43ab5fc8e01fd7d",
+    "gzip_sha256": "91a47748b1aa86dbe6d88daf76d6c2f29551fd9ab563ceabd401316c44c9dc20",
+    "gzip_path": "next-integration-native.log.gz"
+  },
+  {
+    "label": "next-integration-native-corrected",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.repair.test_module_service",
+        "tests.swarm.physics.test_world",
+        "tests.swarm.physics.test_forward_cache",
+        "tests.swarm.full_material.test_gateway",
+        "tests.swarm.full_material.test_material",
+        "tests.swarm.full_material.test_scene",
+        "tests.swarm.full_material.test_courier_observations",
+        "tests.swarm.full_material.test_routes",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "8ec3267740b265d361a83bdeecd5acefb52f2189",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:58:43.880189+00:00",
+      "status": "FINISHED",
+      "pid": 3695,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-integration-native-corrected.log",
+      "exit_code": 1,
+      "elapsed_seconds": 147.3045676670008,
+      "finished_at": "2026-09-17T21:01:11.200249+00:00"
+    },
+    "raw_sha256": "4fa48a7e59b8081d12b50c6a5b0a0d337f0c7255a2c12197f29b159ccc767a13",
+    "gzip_sha256": "2e3ab54cafa692b1596f1d4cf8c70f16e51004e0f9af9a863ba8256ef225a3f4",
+    "gzip_path": "next-integration-native-corrected.log.gz"
+  },
+  {
+    "label": "next-heading-green",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.full_material.test_gateway.FullGatewayTests.test_full_navigation_honors_frozen_heading_and_separate_wall_bound",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:59:47.920864+00:00",
+      "status": "FINISHED",
+      "pid": 4669,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-heading-green.log",
+      "exit_code": 0,
+      "elapsed_seconds": 29.19293283300067,
+      "finished_at": "2026-09-17T21:00:17.123475+00:00"
+    },
+    "raw_sha256": "7cb86deb1e5939f7ea447dfcef40826e5920c8c4fa84f60fff3a5b760718fae5",
+    "gzip_sha256": "95f70c7d32612b7b31b607bc3d00fb721c383d2d6f0add7aa1ac33182dee4357",
+    "gzip_path": "next-heading-green.log.gz"
+  },
+  {
+    "label": "next-frozen-native",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.repair.test_module_service",
+        "tests.swarm.physics.test_world",
+        "tests.swarm.physics.test_forward_cache",
+        "tests.swarm.full_material.test_gateway",
+        "tests.swarm.full_material.test_material",
+        "tests.swarm.full_material.test_scene",
+        "tests.swarm.full_material.test_courier_observations",
+        "tests.swarm.full_material.test_routes",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:01:49.253097+00:00",
+      "status": "FINISHED",
+      "pid": 27224,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-frozen-native.log",
+      "exit_code": 0,
+      "elapsed_seconds": 145.4648298750035,
+      "finished_at": "2026-09-17T21:04:14.719205+00:00"
+    },
+    "raw_sha256": "627ff8e9d712b413403e233e565086e572cf86caf814f53a7f6a73fed855ae81",
+    "gzip_sha256": "b5dba37e623cd86d624f0447d3c416f8d36c8a155dd870113d14357fd84f6b6f",
+    "gzip_path": "next-frozen-native.log.gz"
+  },
+  {
+    "label": "next-mechanism-compatibility",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests",
+        "tests.swarm.mechanisms.test_world_mechanisms",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "67a19161c875892b76f731e2e8e9728c4a3f43ea",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:57:24.538187+00:00",
+      "status": "FINISHED",
+      "pid": 2886,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-mechanism-compatibility.log",
+      "exit_code": 0,
+      "elapsed_seconds": 38.15093695799442,
+      "finished_at": "2026-09-17T20:58:02.689569+00:00"
+    },
+    "raw_sha256": "2b6f2b0c10f1d3ff5ea5d8132ac7aac841220f90acba1b66a037461c6da6662d",
+    "gzip_sha256": "1a5e3d23c7ccd52c8ce0d084a30cc07839f234db259813240e04e4ebbd099ca4",
+    "gzip_path": "next-mechanism-compatibility.log.gz"
+  },
+  {
+    "label": "next-full-startup",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/next-full-startup",
+        ".venv/bin/python",
+        "-B",
+        "tests/swarm/full_material/run_launch.py"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "67a19161c875892b76f731e2e8e9728c4a3f43ea",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:56:58.528567+00:00",
+      "status": "FINISHED",
+      "pid": 2471,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-full-startup.log",
+      "exit_code": 0,
+      "elapsed_seconds": 61.53848345800361,
+      "finished_at": "2026-09-17T20:58:00.067576+00:00"
+    },
+    "raw_sha256": "1b8dd01f8923dfac276c183f4d57fb347f80b6209e02ef041e010730131926c3",
+    "gzip_sha256": "1f9e3d6ab373c081cfd27b9af1d0e8045c1d798eaf222e14dd2c5f7794111bfa",
+    "gzip_path": "next-full-startup.log.gz"
+  },
+  {
+    "label": "next-root-fmt",
+    "receipt": {
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "67a19161c875892b76f731e2e8e9728c4a3f43ea",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:55:41.896560+00:00",
+      "status": "FINISHED",
+      "pid": 1124,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-root-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 5.572588625000208,
+      "finished_at": "2026-09-17T20:55:47.469479+00:00"
+    },
+    "raw_sha256": "d3bd519a0fecefa8070644bfdcd6323d17a8f6d7919865a74095b1210c468cbe",
+    "gzip_sha256": "496a9bc71ae7d8b934b8636a9f05770bf078b268f0e14f660bb0741261918df2",
+    "gzip_path": "next-root-fmt.log.gz"
+  },
+  {
+    "label": "next-frozen-root-fmt",
+    "receipt": {
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:00:19.526659+00:00",
+      "status": "FINISHED",
+      "pid": 5327,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-frozen-root-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 6.758562541996071,
+      "finished_at": "2026-09-17T21:00:26.287298+00:00"
+    },
+    "raw_sha256": "827f21c7ca630e975ade36f0e18923111bf14f190924be45990507a8e88e5b7b",
+    "gzip_sha256": "28b93f61ecda5e71034886d8fe99ef55d2bfbc766d2c2c1e4837594468c09424",
+    "gzip_path": "next-frozen-root-fmt.log.gz"
+  },
+  {
+    "label": "next-frozen-root-lint",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/next-gate-venv",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:00:20.708786+00:00",
+      "status": "FINISHED",
+      "pid": 5388,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-frozen-root-lint.log",
+      "exit_code": 0,
+      "elapsed_seconds": 88.07091466700513,
+      "finished_at": "2026-09-17T21:01:48.784920+00:00"
+    },
+    "raw_sha256": "cbcc8f67d10ddd6ab3df851dc2c665a637b197990f6ba9511d29d9128e3a3c52",
+    "gzip_sha256": "085e03bdce3f19923fd7f73bf854ea97e7625f730c728939a8312f3024ffc670",
+    "gzip_path": "next-frozen-root-lint.log.gz"
+  },
+  {
+    "label": "next-v7-canonical-service",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/next-v7-service",
+        ".venv/bin/python",
+        "-B",
+        "tests/swarm/full_material/run_service.py"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T20:59:49.095646+00:00",
+      "status": "FINISHED",
+      "pid": 4740,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-v7-canonical-service.log",
+      "exit_code": 1,
+      "elapsed_seconds": 187.94493066600262,
+      "finished_at": "2026-09-17T21:02:57.056721+00:00"
+    },
+    "raw_sha256": "7f6a8f7d9fa4b6cce811febcc13c1d81b2745653d6d69024a94ddaca7389ca96",
+    "gzip_sha256": "85d7dc3be644fd73a3d30f01af65ca232639fae4edee9d84a2d1c159c6481951",
+    "gzip_path": "next-v7-canonical-service.log.gz"
+  }
+]

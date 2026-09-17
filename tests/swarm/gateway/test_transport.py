@@ -47,6 +47,12 @@ class NativeHost:
             ],
         }
         read_fd, write_fd = os.pipe()
+        root = Path(__file__).resolve().parents[3]
+        environment = dict(os.environ)
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [str(root), str(root / "python"), str(root / "gen/python")]
+            + ([environment["PYTHONPATH"]] if environment.get("PYTHONPATH") else [])
+        )
         self.process = subprocess.Popen(
             [
                 sys.executable,
@@ -56,6 +62,7 @@ class NativeHost:
                 "--bootstrap-fd",
                 str(read_fd),
             ],
+            env=environment,
             pass_fds=(read_fd,),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

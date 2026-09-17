@@ -1,0 +1,92 @@
+[
+  {
+    "file": "causal-probe.py.gz",
+    "uncompressed_sha256": "6a812cfe5da6ef5a2b4e692137661422b9b803b59c85d2c7ad5f6f02de15abd7",
+    "archive_sha256": "3a075220c80fb686d292843bc3a183e6c6f3a18486a16fadb177b546fbca6229"
+  },
+  {
+    "file": "causal-exact-5780.log.gz",
+    "uncompressed_sha256": "65a8397be1544751546b18b5320f8b10ed8e014afc34e3060e49f123cd315a84",
+    "archive_sha256": "feb17f6be5bcede410cc9ec8a39f96b179be9e933e6c8d25242693f0b5a986c7"
+  },
+  {
+    "file": "causal-receipt.json.gz",
+    "uncompressed_sha256": "52a6a58e710413e627bda6fbe36b395c18c2257d2b6348c2bf749cf947f144d0",
+    "archive_sha256": "4f36763ac23d457b28a4e0257a82fbca0ace30aa9512dd68cc4ac226a9a537cc"
+  },
+  {
+    "file": "causal-public-manifest.json.gz",
+    "uncompressed_sha256": "74e08754692256154533df45a3b3c97d4271e8afc165018ae415146b76d8138d",
+    "archive_sha256": "3e5f465f0a46d852337188aff42d8de8030da61c5f55cf9e36772dfd593e74e1"
+  },
+  {
+    "file": "scope-red.log.gz",
+    "uncompressed_sha256": "3b80c97d2ef2d495171983547dbf31c87f4fd7c76646e787b43c598ccfa811ae",
+    "archive_sha256": "75142142b5d4201146cb6d1342170236d9e3b614dd44576b4f135d428a8f378a"
+  },
+  {
+    "file": "scope-initial-green.log.gz",
+    "uncompressed_sha256": "1573000b8058b565841745dc2bb64bc0f37ce4fd4c436e9ce595d8817a5e5f43",
+    "archive_sha256": "e8d61983b7dc8969255529528a204e33780de1bce6b3d06ff0de68db175d1944"
+  },
+  {
+    "file": "material-green.log.gz",
+    "uncompressed_sha256": "86e6de0279815a8dddbc031aa4e8ae4f857a6f7fb224ebe17a8aa2a4827caede",
+    "archive_sha256": "ec392ead59294303eff2bc351a38da9f6c11d7a4aca436e6d4bd4b599623d457"
+  },
+  {
+    "file": "assets-missing-dependency.log.gz",
+    "uncompressed_sha256": "c55b5e6837cc91cef9796ca07be55c681b7293965aca42da3c882f5501546b30",
+    "archive_sha256": "3a944e18491370f59f31b8a1ddf2324f67c05e0132a4cc82914af205ec88e0cb"
+  },
+  {
+    "file": "assets-existing-directory.log.gz",
+    "uncompressed_sha256": "4d2430fe35eb2b54be11e8a528531da335b26b6fe10cbf5396f861faf4abfec8",
+    "archive_sha256": "e1c558f602eb9527399a56453bc2bb6ed72fd6ddaa05d9eb0b19e7c607af9b86"
+  },
+  {
+    "file": "assets-green.log.gz",
+    "uncompressed_sha256": "0de5ea92149d90fc9f2d104cf4ce339a765b1591605aeec4d9249407af79bd2d",
+    "archive_sha256": "0f6bda52980d5969474c26c1a55c23d806ad16623a5f33064994ec0a09f6eb97"
+  },
+  {
+    "file": "freeze-source.py.gz",
+    "uncompressed_sha256": "51ca64eb69cedcfb0eb831d659bdaa327bff90e32708336d773a5e7cb9ee61de",
+    "archive_sha256": "6ca40266e924749c0673ac68aed80260b9f1939136a69afe682b86769442d314"
+  },
+  {
+    "file": "freeze.log.gz",
+    "uncompressed_sha256": "23a8dd5d41ed18cc0f5b383c051e6991c920c55ae1eda1b005f697ed0eb2a659",
+    "archive_sha256": "93a6dd1fe456390e2770999fd31efab39d8972b86cb3639c0e43c59728d4fba1"
+  },
+  {
+    "file": "construction-stow-and-support-loss-green.log.gz",
+    "uncompressed_sha256": "75725f1bd0b44accdde1e33df0eacb2c3618aa5bf722a1a65d35d6a8caf5fd5e",
+    "archive_sha256": "93e507a7d01fb6ad7eec4f55aadef4e7e0ea672d54ae6430b828193f3fe46dae"
+  },
+  {
+    "file": "installed-v9-probe.log.gz",
+    "uncompressed_sha256": "447f4ccbde6e4e3abf5b30e5e835f1f0fa166e77b95880d72813ae62c47e9da2",
+    "archive_sha256": "9110922ab652babd0acbbf4d571022d02259d6b2f088533eb02645de809f4785"
+  },
+  {
+    "file": "installed-v9-probe.py.gz",
+    "uncompressed_sha256": "d265b1382942c656cd00d088c3256ab710da4855d3b4e6812feb8f5c63fb355f",
+    "archive_sha256": "8257a8316d3b2b31e2bfb249da3d399ec7c71e7de6ff1ef6e753471bd19494a6"
+  },
+  {
+    "file": "installed-v9-public-artifact-manifest.json.gz",
+    "uncompressed_sha256": "44cee5a35800d801be377abd5040db932afdb99fa2d3fd1df993919b02e02ad3",
+    "archive_sha256": "9f4f9bc7c4b7da4c24637b47f30bfd3c0ba2b854849c2b344fe4ab7b90bd8570"
+  },
+  {
+    "file": "installed-v9-installed_v9-last20.json.gz",
+    "uncompressed_sha256": "1e5822b32fb1482cbcbaf3cd192459599209db03da01c7bc12123ee1079cbd80",
+    "archive_sha256": "4f2399e584082931e3fe8d5abe91a5a12d2544b3a0b7cf16e51669214ceee322"
+  },
+  {
+    "file": "installed-v9-receipt.json.gz",
+    "uncompressed_sha256": "358a1d7cc2a3ab4311f77ff5da40a15c6f9151cf7437559959ca9c0f0e4134c7",
+    "archive_sha256": "f3ccfbb89ef1bcdde1f16e3471b3b5390c0732dce990c232d584b0415ca20cd6"
+  }
+]

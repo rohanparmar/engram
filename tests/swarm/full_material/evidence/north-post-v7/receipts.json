@@ -1,0 +1,78 @@
+[
+  {
+    "file": "route-red.log.gz",
+    "uncompressed_sha256": "3386e820ea98d0f6299a0e2adacbdf9851be5f59e2cae5593a4f92a2e4275fa2",
+    "archive_sha256": "8c5d1fd7e9111cc1100eecaadb455ffc4498ab095b6c09cf9ea19a3a47a91c0e"
+  },
+  {
+    "file": "route-fixture-bound-error.log.gz",
+    "uncompressed_sha256": "170644ce9ad9530d9e6c4f3020d3c24c311441c45fb4bdd35ce297f29b1b8bad",
+    "archive_sha256": "1778c4f4c9ea9042b06990cf2cf5ac1dc274fa6107f8b5d97092c8efcfc475d4"
+  },
+  {
+    "file": "route-green.log.gz",
+    "uncompressed_sha256": "7bb5c72de8dca670ee93b10948b1d269b039918a657478cab5ac09f5b23ddc55",
+    "archive_sha256": "412085de195ea798bdbaeb0d70b11c3336b4fcfcc2f8899735760859a196e17f"
+  },
+  {
+    "file": "material-old-scene-pin.log.gz",
+    "uncompressed_sha256": "09bf6a37b4e9e39882dc5325a2fc3fd886c4a0628a3c485f8b473876a0f06007",
+    "archive_sha256": "a124f06cf9ce5082ea04f5830296a9eefa0c7b02ea7b18ad9d82ae61aa22883b"
+  },
+  {
+    "file": "material-source-bytes-pin.log.gz",
+    "uncompressed_sha256": "884f040db5e84bfdbf67a8097bdb95d8faef77685756584647a23065798f5383",
+    "archive_sha256": "88f48da0462a37400873674211d3f44f8f9cf06ffe9276ae12ac7fc893d72e8a"
+  },
+  {
+    "file": "material-green.log.gz",
+    "uncompressed_sha256": "5945f0bfa49b930657f3ddb949da1e3230c413f335853dea1bef3955e1d30190",
+    "archive_sha256": "169f4a65c464f90af80a1c2c2f15893ccd7f154fa5252ed61d0547fa3aa77ab3"
+  },
+  {
+    "file": "asset-export.log.gz",
+    "uncompressed_sha256": "deefbb28015479e11b4553d3d0a61274372d8c7e4165b945f8f83f50662b8683",
+    "archive_sha256": "60ff2233b8b97e7507195ee493289617f0528d2ccff3707ccaaeaf0c4ebb6d99"
+  },
+  {
+    "file": "freeze-source.py.gz",
+    "uncompressed_sha256": "e0885d80203748cb44ae4808365bdf55703ca8d828bd39d7b5e6d4c537eed563",
+    "archive_sha256": "1e571c3578165a3639dda0ada6269283860982b00ccfa037c6ff68442b8059be"
+  },
+  {
+    "file": "obstacle-probe.py.gz",
+    "uncompressed_sha256": "7fca0ffbef208cdc472c4c79c1cfcf610435e796f754625e7246d48974ca350b",
+    "archive_sha256": "038c996c9e8d5dc90556dddf69abb80af059e0aaeb7f97cb1c9a5f498a70eb3c"
+  },
+  {
+    "file": "recovery-probe.py.gz",
+    "uncompressed_sha256": "d754ccda7db63b28d396e29e87d1380dd453b5034853ec21e105c5aae2791c36",
+    "archive_sha256": "3acd7e08860ae63e7569b7db11f8be853dfa6d910f93a3f286b8998ee94d8b31"
+  },
+  {
+    "file": "transit-probe.py.gz",
+    "uncompressed_sha256": "24ee3fbe95ed6f6930355c7820458c9345aaaa2560f73bcbf7dc759feb3e5a74",
+    "archive_sha256": "f50970f21128cc5cdb268639a0e359f1744e3c7216c8c79204af11cb55b66401"
+  },
+  {
+    "file": "actual-v6-stop-and-readonly-diagnosis.log.gz",
+    "uncompressed_sha256": "3b151e4f2422622a62af72cf0b6ebf3821c6ec2cdcc74be6f4beaca1d31aa5c1",
+    "archive_sha256": "bd365a89e4436b944ecaf99bce60a7ec3b37c4ab233de29e985493075aca0691",
+    "classification": "EXACT_PREFIX_BEFORE_DECLARED_NONCANONICAL_DIAGNOSTIC"
+  },
+  {
+    "file": "retained-world-post-crossing-and-C3-block.log.gz",
+    "uncompressed_sha256": "0ce57863b78c1dad87a013d1d92b60975d5153f5057cab8a9c04ab845a6307dc",
+    "archive_sha256": "6d4ae08ccf7b919bf4a16f947ac046253e8b427fcb480806666ca9493f1746e3"
+  },
+  {
+    "file": "south-obstacle-probe.py.gz",
+    "uncompressed_sha256": "db966ec1394b16697c576fef19348f331317ef2dd14e35a2de03a21549d4a128",
+    "archive_sha256": "01d1ac11f1bbb9eddfbdd3edfe36e6e3edf62fdac3322523617e0e3280cfbd97"
+  },
+  {
+    "file": "refused-courier-clearance-probe.py.gz",
+    "uncompressed_sha256": "05bf3f4c5aaaf4e21d7580b6ddb9882bcb78cb46c43b77b808e19c0213d0e2ff",
+    "archive_sha256": "47aac6e82b57156c332c578cfab949f2a5e3aacb0bc53090fd9808c6c2a07cff"
+  }
+]

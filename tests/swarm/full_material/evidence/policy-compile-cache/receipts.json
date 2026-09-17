@@ -1,0 +1,36 @@
+{
+  "base": "199aff9b4240ed1c456c7fc4d51d8fbc843e0c87",
+  "classification": "Synthetic real Cedar compile/evaluate seam; not actual service latency or policy activation",
+  "receipts": [
+    {
+      "file": "red.log.gz",
+      "sha256": "9255a03dd09eef5c819aead603d9c94ed4e0b7860704996f6ee37ec93cf3a36e",
+      "raw_sha256": "78e57b78654c72b464ebcb76453233d8af2df90568e0232819e4f450f03de3ac",
+      "encoding": "gzip"
+    },
+    {
+      "file": "green.log.gz",
+      "sha256": "1b16391b5b913b4dc0906a4440824b21aecaaf122871e4048d97a971c4bb7ffa",
+      "raw_sha256": "cf6d0e02e2377d0b828fe7a3fd8839ad4842cf6bba833c714eb6ec935c1bfa6a",
+      "encoding": "gzip"
+    },
+    {
+      "file": "evaluation.log.gz",
+      "sha256": "83e2610cf1133431ac863cfcdbaa40547e6f6aaa427a0fb2b2d276b1384bc52c",
+      "raw_sha256": "6263d43beb6ed107ea12a8b3f09b357ee34084cfd668ec1f78658d1557648f46",
+      "encoding": "gzip"
+    },
+    {
+      "file": "clippy.log.gz",
+      "sha256": "45907fd9c666dbc3708ad73a8f2b1f67926bcafc241d7ca7199ac0514ed521eb",
+      "raw_sha256": "69c86c46c0aa53502c1d2912b1a892f6867b652dca1ab510596207f62db6e02c",
+      "encoding": "gzip"
+    },
+    {
+      "file": "compatibility.log.gz",
+      "sha256": "ef5e7c18db9654412a680696ab490f2dc4b3c8e39d15468384000a1f09cf9fc9",
+      "raw_sha256": "923731356852b1ae2b7f62ca97374e736d9c8bfbd405023820eb1766ee40e071",
+      "encoding": "gzip"
+    }
+  ]
+}
