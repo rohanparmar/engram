@@ -14,12 +14,19 @@ ROOT = Path(__file__).resolve().parents[2]
 PROTECTION = "docs/campaigns/swarm-demo/protected-paths.json"
 PROTECTION_SHA256 = "0b85de7dc9ff49904915954274be1053c9e1e4ea7ad3c1fbf30a6c9777a1f246"
 CATALOG = "specs/homewalk-demo/v1/manifest.json"
-CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-consent-withdrawal.json"
-CATALOG_REFRESH_SHA256 = "c567d513faf44050aaf2a7125672deaf9d01d49fad07b4d55127a4aad7c5d5a6"
-# One explicitly reconciled Engram test oracle. The pinned catalog transition
-# also verifies these exact bytes; the original protected manifest stays intact.
-RECONCILED_FIXTURE = "services/hub/tests/homewalk/current_consent_original_fixture.rs"
-RECONCILED_FIXTURE_SHA256 = "0fe702b3135fc670bfd7c369e892b73707635fe5f04b4c2ffd74fcaa328305d7"
+CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-image-teaching-order.json"
+CATALOG_REFRESH_SHA256 = "1a84cb219f05c528c85638477a09755db36d50082f83fa3ad10123edf441d2d7"
+# Exact approved foundation corrections, also checked by the pinned catalog
+# transition. The original protection manifest and historical receipts stay intact.
+RECONCILED_FILES = {
+    "services/hub/tests/homewalk/current_consent_original_fixture.rs": "0fe702b3135fc670bfd7c369e892b73707635fe5f04b4c2ffd74fcaa328305d7",
+    "services/hub/src/homewalk/app_source_material.rs": "821e60211de245f3514173fc1ca9d436991d0777e74f227c14bea961885f598b",
+}
+# Exact reviewed canonical migration-0042 login SQL. Its historical table/lock
+# names are foundation reuse, not an import or call into the external runtime.
+# Any byte change requires a new review; other matches remain forbidden.
+FOUNDATION_LOGIN_SQL = "services/hub/src/mission/local_database.rs"
+FOUNDATION_LOGIN_SQL_SHA256 = "0e2389651eca8d8305ce3652ad22c7fdfd91e9200d3db86becfd1e5efa42792b"
 RUNTIME_PATHS = (
     "tools/swarm",
     "python/engram_swarm",
@@ -110,9 +117,7 @@ def check_scope() -> int:
         expected = (
             refreshed_catalog_digest(entry["sha256"])
             if entry["path"] == CATALOG
-            else RECONCILED_FIXTURE_SHA256
-            if entry["path"] == RECONCILED_FIXTURE
-            else entry["sha256"]
+            else RECONCILED_FILES.get(entry["path"], entry["sha256"])
         )
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise ValueError(f"PROTECTED_PATH_CHANGED: {entry['path']}")
@@ -123,8 +128,13 @@ def check_scope() -> int:
             continue
         for source in runtime_files(path):
             check_regular(source)
-            if source.is_file() and b"homewalk" in source.read_bytes().lower():
-                raise ValueError(f"FORBIDDEN_DEPENDENCY: {source.relative_to(ROOT)}")
+            if source.is_file():
+                content = source.read_bytes()
+                if b"homewalk" in content.lower() and not (
+                    source.relative_to(ROOT).as_posix() == FOUNDATION_LOGIN_SQL
+                    and hashlib.sha256(content).hexdigest() == FOUNDATION_LOGIN_SQL_SHA256
+                ):
+                    raise ValueError(f"FORBIDDEN_DEPENDENCY: {source.relative_to(ROOT)}")
     in_swarm_recipe = False
     for line in (ROOT / "justfile").read_text().splitlines():
         if line and not line[0].isspace() and not line.startswith("#"):

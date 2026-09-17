@@ -104,6 +104,8 @@ def implementation_identity() -> dict:
             "world.py",
             "controllers.py",
             "profiles.py",
+            "native_material.py",
+            "construction.py",
             "gateway_wire.py",
             "gateway_state.py",
             "gateway_checkpoint.py",

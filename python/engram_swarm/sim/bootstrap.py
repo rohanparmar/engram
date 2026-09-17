@@ -21,7 +21,8 @@ from engram_swarm.contracts import MAX_FRAME_BYTES, _decode_wire
 from tools.swarm import import_assets as assets
 
 from .gateway_wire import GatewayError, canonical
-from .profiles import load_profile
+from .native_material import registered_profile
+from .profiles import PhysicsError
 from .transport import serve_gateway
 
 
@@ -41,9 +42,10 @@ def validate_scene(scene_root: Path, initialize, expected_sha256: bytes):
         or hashlib.sha256(canonical(initialize)).digest() != expected_sha256
     ):
         raise GatewayError("CONFIGURATION_DIGEST_MISMATCH")
-    profile = load_profile()
-    if initialize.source_profile_sha256.hex() != profile.sha256:
-        raise GatewayError("PROFILE_MISMATCH")
+    try:
+        profile = registered_profile(initialize.source_profile_sha256)
+    except PhysicsError:
+        raise GatewayError("PROFILE_MISMATCH") from None
     with assets.directory(scene_root) as root:
         with assets.local_file(root, "scene-package.json") as stream:
             raw = stream.read(assets.JSON_LIMIT + 1)

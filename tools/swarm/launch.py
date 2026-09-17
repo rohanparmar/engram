@@ -643,13 +643,20 @@ async def launch_config(config_path: Path, *, live: bool):
         "ui_root",
         "browser_cli",
     }
-    optional = {"codex_binary", "budget_path", "approval_path"}
+    optional = {"codex_binary", "budget_path", "approval_path", "native_variant"}
     if not required <= config.keys() or config.keys() - required - optional:
         raise LaunchError("INVALID_LAUNCH_CONFIGURATION")
-    if live and not optional <= config.keys():
+    if live and not {"codex_binary", "budget_path", "approval_path"} <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     workspace = Path(config["workspace"])
     identity = new_identity("swarm-construction-demo", valid_for_seconds=3600)
+    if "native_variant" in config:
+        if type(config["native_variant"]) is not str or config["native_variant"] not in {
+            "g1",
+            "construction-v1",
+        }:
+            raise LaunchError("UNSUPPORTED_NATIVE_VARIANT")
+        identity["native_variant"] = config["native_variant"]
     async with NativeRun(
         workspace, Path(config["scene_root"]), Path(config["binary"]), identity
     ) as native:

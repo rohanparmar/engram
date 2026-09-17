@@ -1,0 +1,17 @@
+{
+  "archive": "/tmp/engram-native-advance-b031465a.tar.gz",
+  "bytes": 227873,
+  "sha256": "ec7da72c6846d6b424d413120cd33d12133d2960deb399915f4f7d5bd36a23b6",
+  "manifest_sha256": "bc669a366e45b54996d5e3a10372ceaf5b4d850e78199a1a6b26f29e1e8e938f",
+  "payload_entries": 53,
+  "command_receipts": 7,
+  "verified_output_streams": 14,
+  "fixed_sources": {
+    "python/engram_swarm/sim/world.py": "072d6bf70bc3f7c205bc545ad2a7ef8fca06f1e40ff65eb3fd4b2b126ecd90fe",
+    "tests/swarm/physics/test_advancement.py": "8f3e82a4860d53bacd7e351de1bf936916a2279fb7afd5124688d0f35d5e8099"
+  },
+  "head": "b031465a1c034344837918958706e9003cb2396c",
+  "base": "e8af15615cba24258d9e1f75aac67e92ff05a671",
+  "clean": true,
+  "pushed": true
+}

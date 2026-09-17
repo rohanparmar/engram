@@ -10,6 +10,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mission"))
 from harness import EVIDENCE, ROOT, cleanup, run, setup
 
 SOURCE_PATHS = [
+    "python/engram_swarm/sim/world.py",
+    "python/engram_swarm/sim/native_material.py",
+    "python/engram_swarm/sim/construction.py",
+    "python/engram_swarm/sim/bootstrap.py",
+    "python/engram_swarm/sim/gateway_state.py",
+    "demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+    "demo/swarm/assets/construction-worksite-v1/scene-package.json",
+    "demo/swarm/missions/construction-c1-navigate-v1.json",
     "tools/swarm/launch.py",
     "tests/swarm/g1/test_launch.py",
     "tests/swarm/g1/run_launch.py",
@@ -52,7 +60,7 @@ try:
     run(
         "launcher",
         [
-            str(ROOT / ".venv/bin/python"),
+            sys.executable,
             "-B",
             "-m",
             "unittest",

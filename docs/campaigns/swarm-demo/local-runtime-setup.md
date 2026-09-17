@@ -86,8 +86,10 @@ actual failing reproduction. No new full repository suite was run for these fixe
 The last root checkpoint (`2e7d33b2`) passed `just fmt` (4.638 seconds) and
 `just lint` (58.804 seconds). `just test` failed after 958.792 seconds in
 `original_image_teaching_creates_both_canonical_endpoints_once` (receipt phase 6,
-expected 3); its precise refusal cause remains unverified. This outstanding
-failure is recorded separately from launcher evidence. Full regression checks
+expected 3). The [canonical ordering diagnosis](image-teaching-canonicalization.md)
+subsequently reproduced and corrected its cause; the unchanged focused HTTP case
+passed in 20.523 seconds. The earlier whole-suite failure remains recorded; no
+new full-suite pass is claimed. Full regression checks
 are reserved for substantial integration checkpoints per the operator's direction.
 
 Neither setup nor these checks establish LIVE G1, construction, energy/wear,

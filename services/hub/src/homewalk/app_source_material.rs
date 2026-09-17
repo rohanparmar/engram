@@ -283,7 +283,10 @@ fn sha(bytes: &[u8]) -> String {
     result
 }
 fn canonical(value: &Value) -> Result<Vec<u8>, Error> {
-    serde_json::to_vec(value).map_err(|_| Error::InvalidDocument)
+    // Keep sorted object keys even when another crate enables preserve_order.
+    let mut value = value.clone();
+    value.sort_all_objects();
+    serde_json::to_vec(&value).map_err(|_| Error::InvalidDocument)
 }
 fn joined(values: &[&str]) -> String {
     sha(values.join("\u{1f}").as_bytes())

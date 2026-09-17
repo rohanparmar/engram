@@ -74,3 +74,44 @@ fn malformed_duplicate_and_changed_identity_inputs_refuse_before_native_start() 
     let duplicate = raw.replacen('{', "{\"schema_version\":\"duplicate\",", 1);
     assert!(PreparedRun::decode(duplicate.as_bytes()).is_err());
 }
+
+#[test]
+fn explicit_construction_variant_binds_its_native_tuple_without_changing_default() {
+    let mut input = identity();
+    let original = PreparedRun::decode(&serde_json::to_vec(&input).unwrap()).unwrap();
+    input["native_variant"] = json!("construction-v1");
+    let construction = PreparedRun::decode(&serde_json::to_vec(&input).unwrap()).unwrap();
+    let native = construction.native_initialize();
+    assert_ne!(
+        native.source_profile_sha256,
+        original.native_initialize().source_profile_sha256
+    );
+    assert_ne!(
+        native.model_sha256,
+        original.native_initialize().model_sha256
+    );
+    assert_ne!(
+        native.scene_sha256,
+        original.native_initialize().scene_sha256
+    );
+    assert_eq!(
+        native.static_scene_sha256,
+        original.native_initialize().static_scene_sha256
+    );
+    assert_eq!(native.max_lease_duration_ns, 10_000_000_000);
+    assert_eq!(
+        native.skills[0]
+            .binding
+            .as_ref()
+            .unwrap()
+            .max_duration_ticks,
+        5000
+    );
+    let retry = PreparedRun::decode(&serde_json::to_vec(&input).unwrap()).unwrap();
+    assert_eq!(
+        native.encode_to_vec(),
+        retry.native_initialize().encode_to_vec()
+    );
+    input["native_variant"] = json!("unregistered");
+    assert!(PreparedRun::decode(&serde_json::to_vec(&input).unwrap()).is_err());
+}

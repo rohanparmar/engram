@@ -1,0 +1,62 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+    "/tmp/split-construction.py"
+  ],
+  "duration_seconds": 0.1186849579680711,
+  "green_scan": {
+    "command": [
+      "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+      "scripts/check_secrets.py",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-001",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-002",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-003",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-004",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-005",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-006",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-007",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-008",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-009",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-010",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-011",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-012",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-013",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-014",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-015",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-016",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-017",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-018",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-019",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz.part-020",
+      "demo/swarm/physics/construction-v1/evidence/manifest.json",
+      "demo/swarm/physics/construction-v1/evidence/manifest.unsplit.json",
+      "demo/swarm/physics/construction-v1/evidence/packaging-receipt.json",
+      "demo/swarm/physics/construction-v1/evidence/packaging-source.py.txt",
+      "docs/campaigns/swarm-demo/construction-qualification.md"
+    ],
+    "duration_seconds": 0.029142541927285492,
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "Secret policy scan passed with no high-confidence findings.\n"
+  },
+  "maximum_part_bytes": 3145728,
+  "original_archive_bytes": 62678680,
+  "original_archive_sha256": "ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1",
+  "original_scan": {
+    "command": [
+      "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+      "scripts/check_secrets.py",
+      "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz"
+    ],
+    "exit_code": 1,
+    "stderr": "Secret scan failed closed: tracked file exceeds 5242880 byte scan limit: /Users/rohanparmar/Desktop/engram-swarm-physics/demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz\n",
+    "stdout": ""
+  },
+  "parts": 20,
+  "physics_rerun": false,
+  "reconstructed_sha256": "ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1",
+  "schema_version": "engram.swarm-demo/construction-evidence-split.v1",
+  "source_file": "packaging-source.py.txt",
+  "source_sha256": "29d35ed10ff2e7b763505502c00d50f0357cecd8292e56905338dd6007ee0462",
+  "unchanged_qualification_source_files": 6
+}
