@@ -63,7 +63,6 @@ pub(super) fn catalogue_from_proto(
 }
 
 pub(super) fn catalogue_to_proto(catalogue: &PlanCatalogue) -> demo::ConstructionPlanCatalogue {
-        ancillary_task_names: Vec::new(),
     demo::ConstructionPlanCatalogue {
         ancillary_task_names: catalogue.ancillary_task_names.clone(),
         catalogue_sha256: catalogue.catalogue_sha256.to_vec(),
@@ -333,7 +332,7 @@ mod tests {
         })
         .unwrap();
         let mut catalogue = demo::ConstructionPlanCatalogue {
-        ancillary_task_names: Vec::new(),
+            ancillary_task_names: Vec::new(),
             goal_sha256: vec![1; 32],
             design_sha256: vec![2; 32],
             requirement_names: vec!["part-present:base".into()],

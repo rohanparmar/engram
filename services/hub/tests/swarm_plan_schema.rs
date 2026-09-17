@@ -7,7 +7,6 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 fn catalogue() -> demo::ConstructionPlanCatalogue {
-        ancillary_task_names: Vec::new(),
     let mut value = demo::ConstructionPlanCatalogue {
         ancillary_task_names: Vec::new(),
         catalogue_sha256: vec![],
