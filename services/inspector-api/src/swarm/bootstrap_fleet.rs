@@ -315,6 +315,7 @@ fn requirements(
             Ok((name, resources))
         }
         Operation::BatteryExchange(_) => Err(invalid("service profile required")),
+        Operation::Inspect(_) => Err(invalid("inspection profile required")),
     }
 }
 
