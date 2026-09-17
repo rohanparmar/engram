@@ -437,6 +437,15 @@ pub fn validate_catalogue(
             )
         })
         .collect();
+    required_nodes.extend(ancillary_nodes(catalogue, &all_names)?);
+    validate_graph(catalogue, &required_nodes)
+}
+
+fn ancillary_nodes(
+    catalogue: &PlanCatalogue,
+    all_names: &BTreeSet<&str>,
+) -> Result<BTreeMap<String, PlanNode>, MissionError> {
+    let mut nodes = BTreeMap::new();
     for task in &catalogue.ancillary_tasks {
         if !unique_names(&task.required_predecessors, 127, valid_name)
             || task
@@ -446,7 +455,7 @@ pub fn validate_catalogue(
         {
             return Err(MissionError::InvalidArgument);
         }
-        required_nodes.insert(
+        nodes.insert(
             task.task_name.clone(),
             PlanNode {
                 task_name: task.task_name.clone(),
@@ -455,5 +464,5 @@ pub fn validate_catalogue(
             },
         );
     }
-    validate_graph(catalogue, &required_nodes)
+    Ok(nodes)
 }
