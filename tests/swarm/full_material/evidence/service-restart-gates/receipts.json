@@ -1,0 +1,157 @@
+[
+  {
+    "compressed_bytes": 103,
+    "compressed_sha256": "f4fc16c69e8c8ca0bd4a6a545ff973c3d4dfba86664236c36b20e8db74b8cd16",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/Desktop/engram-swarm-service-restart/.cache/api-restart-initial",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/run_prebuilt_service_api_restart.py",
+        "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/qualified-release/engram-swarm",
+        "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+        "defee86dd022e1311d436e4f89cc370a7cb4414f"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 181.57017924999673,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:27:41.323377+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-api-restart-initial.log",
+      "pid": 75403,
+      "source_head": "a9270156e33234e04dbcd81d7c4dea0970433626",
+      "started_at": "2026-09-17T22:24:39.751824+00:00",
+      "status": "FINISHED",
+      "working_tree": true
+    },
+    "log": "service-api-restart-initial.log.gz",
+    "raw_bytes": 162,
+    "raw_sha256": "65183177824f04c56b33576a9be8c32710046b8b7935fc1bedc845605e319fd6"
+  },
+  {
+    "compressed_bytes": 1312,
+    "compressed_sha256": "483f85166e11e5752ad7a380bb1878394e6388773e1b7b6ebd4720fcaa96152f",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/restart-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 8.167152666996117,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:31:53.401461+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-restart-fmt.log",
+      "pid": 6741,
+      "source_head": "5893f042a3e21fd5261e6756b6df18c453c32445",
+      "started_at": "2026-09-17T22:31:45.233830+00:00",
+      "status": "FINISHED",
+      "working_tree": true
+    },
+    "log": "service-restart-fmt.log.gz",
+    "raw_bytes": 6389,
+    "raw_sha256": "1a096d22027a201bac77294d38d6d72b290bb2a49914385d4cc43ee28bcb2bf5"
+  },
+  {
+    "compressed_bytes": 10929,
+    "compressed_sha256": "133287125a8834b35b49fcb1aa24fb9b8ff05aec7dd6da0660c58e6c35eb1d6c",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/restart-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 170.77370533400244,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:37:08.225075+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-restart-root-lint.log",
+      "pid": 41269,
+      "source_head": "1095740f442c02f2e756c423292f018b58255743",
+      "started_at": "2026-09-17T22:34:17.440861+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "service-restart-root-lint.log.gz",
+    "raw_bytes": 58395,
+    "raw_sha256": "68f6e0480463286deed92216ab33aa895945f72fd9b04274d72ffe97f20b33a5"
+  },
+  {
+    "compressed_bytes": 107,
+    "compressed_sha256": "14cfa49854775e3473a591c84681c3e04895878dd94c7be2d8bf432a6da384ed",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/Desktop/engram-swarm-service-restart/.cache/database-restart-initial",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/run_prebuilt_service_database_restart.py",
+        "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/qualified-release/engram-swarm",
+        "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+        "defee86dd022e1311d436e4f89cc370a7cb4414f"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 201.75340416600375,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:36:26.674424+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-database-restart-initial.log",
+      "pid": 31235,
+      "source_head": "1095740f442c02f2e756c423292f018b58255743",
+      "started_at": "2026-09-17T22:33:04.912102+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "service-database-restart-initial.log.gz",
+    "raw_bytes": 167,
+    "raw_sha256": "7a1348235a92004febaea97a7cfddbfa2dccd16473bdf360159c69963c052181"
+  },
+  {
+    "compressed_bytes": 96,
+    "compressed_sha256": "866ed8a3decc1c7b5c3b6963f0ea0453a97b7bc78e61466dd4275b9c784d8c4e",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/Desktop/engram-swarm-service-restart/.cache/shared-fixture-baseline",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/run_prebuilt_service_baseline.py",
+        "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/qualified-release/engram-swarm",
+        "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+        "defee86dd022e1311d436e4f89cc370a7cb4414f"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+      "elapsed_seconds": 201.98565912500635,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:36:26.929214+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-shared-fixture-baseline.log",
+      "pid": 31250,
+      "source_head": "1095740f442c02f2e756c423292f018b58255743",
+      "started_at": "2026-09-17T22:33:04.934722+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "service-shared-fixture-baseline.log.gz",
+    "raw_bytes": 150,
+    "raw_sha256": "e1aea45e1eacf4bb03be0922f8a19030b1f0479be74ce7759124b383e6b54c4c"
+  }
+]
