@@ -137,6 +137,7 @@ pub enum MissionError {
     ResourceBusy,
     IdempotencyConflict,
     AdmissionDenied,
+    ResponseBudgetExceeded,
     InvalidStoredState,
     Database,
 }

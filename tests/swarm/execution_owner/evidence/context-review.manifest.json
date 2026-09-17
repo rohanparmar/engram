@@ -1,0 +1,608 @@
+{
+  "schema_version": "engram.swarm-owner-review-evidence.v1",
+  "base_commit": "5de4e1e81285e4f7f6098599e40deff9be9e814c",
+  "archive": "context-review.json.gz",
+  "sha256": "635b70745461a7953ad4bda8336638d476025181ed3b4541bdc9958ba9e9e940",
+  "uncompressed_sha256": "965a0ff6d91d5dcb483d52866f1338884b6993034f76c8409c47f473155da053",
+  "records": 685,
+  "artifact_count": 24,
+  "runs": [
+    {
+      "run": "context-budget-green",
+      "records": 57,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.408
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.023
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.099
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.038
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.053
+        },
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 5.21
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.25
+        }
+      ]
+    },
+    {
+      "run": "context-budget-red",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.027
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.112
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.139
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.071
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 7.265
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.222
+        }
+      ]
+    },
+    {
+      "run": "context-final-db",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.031
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.102
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.063
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.069
+        },
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 14.682
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.221
+        }
+      ]
+    },
+    {
+      "run": "context-final-pure",
+      "records": 2,
+      "checks": [
+        {
+          "name": "pure",
+          "exit_code": 0,
+          "elapsed_seconds": 3.606
+        },
+        {
+          "name": "payload",
+          "exit_code": 0,
+          "elapsed_seconds": 4.262
+        }
+      ]
+    },
+    {
+      "run": "context-limits-current",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.032
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.118
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.079
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.062
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 13.347
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.219
+        }
+      ]
+    },
+    {
+      "run": "context-quality-final",
+      "records": 4,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.36
+        },
+        {
+          "name": "format-check",
+          "exit_code": 0,
+          "elapsed_seconds": 1.309
+        },
+        {
+          "name": "clippy",
+          "exit_code": 0,
+          "elapsed_seconds": 12.04
+        },
+        {
+          "name": "diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        }
+      ]
+    },
+    {
+      "run": "context-quality-first",
+      "records": 2,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.38
+        },
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 11.814
+        }
+      ]
+    },
+    {
+      "run": "context-quality-second",
+      "records": 2,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.418
+        },
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 25.632
+        }
+      ]
+    },
+    {
+      "run": "context-read-fixed",
+      "records": 57,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.396
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.023
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.13
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.057
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.055
+        },
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 5.643
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.234
+        }
+      ]
+    },
+    {
+      "run": "context-read-green",
+      "records": 57,
+      "checks": [
+        {
+          "name": "format",
+          "exit_code": 0,
+          "elapsed_seconds": 1.467
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.023
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.125
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.059
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.057
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 14.15
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.254
+        }
+      ]
+    },
+    {
+      "run": "context-read-red",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.026
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.121
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.063
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.058
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 23.803
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.245
+        }
+      ]
+    },
+    {
+      "run": "context-result-first",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.032
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.111
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.056
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.053
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 1.998
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.016
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.255
+        }
+      ]
+    },
+    {
+      "run": "context-result-linked",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.029
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.108
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.066
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.055
+        },
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 10.482
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.232
+        }
+      ]
+    },
+    {
+      "run": "context-result-method-red",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.024
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.126
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.058
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.04
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 3.167
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.268
+        }
+      ]
+    },
+    {
+      "run": "context-result-red",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.027
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.121
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.038
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.039
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 5.909
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.019
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.246
+        }
+      ]
+    },
+    {
+      "run": "context-result-runtime",
+      "records": 56,
+      "checks": [
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.024
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.124
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.066
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.059
+        },
+        {
+          "name": "owner",
+          "exit_code": 101,
+          "elapsed_seconds": 11.122
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.214
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "crates/engram-mission/src/lib.rs": "b0993a13bc818ea498eafee032213f07685763a7db63dbc89cc0d454292210de",
+    "services/hub/src/mission/mod.rs": "dc98b2c27fb55e2e08851fa412fdec0f72285c697758ffd1c2680560c97fe9c2",
+    "services/hub/src/mission/context.rs": "a0702af9b008c33983f5112d768d44ed33c1ccf9e0bf9f04e0660e1874add55c",
+    "services/hub/src/mission/context_history.rs": "f0eb1c7b5d167a40ed5f63488f78ce4feccb54a500d90122bb628128cd926703",
+    "services/hub/tests/swarm_execution.rs": "4ec1f9c7fbfc73dd0ec8a8e97d9393d613eb99321647a9ba67946096be976d86",
+    "tests/swarm/execution_owner/context.rs": "9a24bc1ae771a6a11ebb72187f59bc8be20edfdb1f8c56b21b40c3c3b6b3c0d3",
+    "tests/swarm/execution_owner/fixture.rs": "2b938d93e2e44015d31401bb8b97bdfb84fb5dd5e6b7160a5edbc6c4a4119ad6",
+    "tests/swarm/execution_owner/process.rs": "d28754f074199a2c5e7ce9e83b9f81aeacbc3fd4b9eadfacb34fa0cf9777c344",
+    "tests/swarm/execution_owner/run.py": "bd7b223597494ca0b99529470cffe611fa528c28f53375dde7f53daf0d4b4da2",
+    "tests/swarm/mission/harness.py": "4ad74fce2c15b92fc3ddd95117ad613991468feced9302f96e4c26ff17c2e9f5",
+    "proto/engram/demo/v1/swarm.proto": "b5b556e6e3664821e8bcf9c896d392bb8f2d9f79e4be1ad26097ec39b0d41f55",
+    "db/migrations/0047_swarm_mission.sql": "2dfd272dfd9c78b6fe9b7b343df8c148b6527c699791225bff3d16bd0a784ac1",
+    "db/migrations/0048_swarm_execution.sql": "970cd65003798bf9e0ad139bb4f424f1360b292c90a94f5256b2c6439f577a4a",
+    "db/migrations/0049_swarm_execution_policy.sql": "b8b84c6a8cf02a62baa523128296b755240b82d600a487d1c7a3b6c4c31c08f1"
+  }
+}

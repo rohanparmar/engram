@@ -3,6 +3,8 @@
 //! The caller authenticates the process/session before constructing an actor.
 //! Assignment is task responsibility and reservation, never an actuator grant.
 
+mod context;
+mod context_history;
 mod execution;
 mod execution_artifacts;
 mod execution_decision;
