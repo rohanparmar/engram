@@ -1,0 +1,18 @@
+actual approach contacts [(('A1.arm.z', 'part.solar-01.rail.collision.0'), [3.2500092580491637, -1.3716655767887782, 1.8783436812603858, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.0'), [2.2791555133548487, -0.7912892926335, 1.4878662207213484, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.0'), [2.098955491633922, -0.6736044254622617, 1.4253510661716604, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.0'), [3.07734318647584, -1.256985186063664, 1.820358000412176, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.3'), [2.3355061195387945, -0.5981530887639879, 1.7373530307748064, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.4'), [1.8474750333036631, -0.5895165852444932, 1.25795844805917, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.5'), [3.077336263533965, -1.2569817312335403, 1.8203545323004247, 0.0, 0.0, 0.0]), (('A1.arm.z', 'part.solar-01.rail.collision.5'), [2.0989500467825954, -0.6736019246906794, 1.425348122091916, 0.0, 0.0, 0.0])]
+paired CAD pickup CooperativeStatus(execution_id='panel-pick', robot_names=('A1', 'L1'), phase='FAILED', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=1000, updated_tick=1870)
+F
+======================================================================
+FAIL: test_pair_places_original_panel_on_actual_cad_support (tests.swarm.assembly.test_cooperative_assembly.CooperativeAssemblyTests.test_pair_places_original_panel_on_actual_cad_support)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/assembly/test_cooperative_assembly.py", line 86, in test_pair_places_original_panel_on_actual_cad_support
+    self.assertEqual(controller.status("panel-pick").phase, "HELD")
+AssertionError: 'FAILED' != 'HELD'
+- FAILED
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 16.631s
+
+FAILED (failures=1)

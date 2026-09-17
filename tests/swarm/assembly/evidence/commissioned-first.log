@@ -1,0 +1,6 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 14.763s
+
+OK
+commissioned real CAD latch MateObservation(mate_name='solar-01.base-to-mast', support_part_name='solar-01.base', installed_part_name='solar-01.mast', position_error_m=5.146215746065113e-05, orientation_error_rad=9.504041838648043e-11, relative_speed_m_s=3.149723338929884e-10, contact_force_n=27.757131696573943, aligned=True, contact=True, support_observed=True, latch_active=True, physical_effect_verified=False)

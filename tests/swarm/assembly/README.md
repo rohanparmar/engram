@@ -7,7 +7,7 @@ construction, or G2/LIVE completion. Sources are `source-v1/TASKS.jsonl` SW-15�
 and `source-v1/SIMULATION_AND_SERVICE.md` sections on manipulation and assembly.
 
 `Construction.load` retains the exact frozen Design mates; composition creates
-22 inactive compliant site-pair welds using those exact connector names. The
+28 inactive compliant site-pair welds using those exact connector names. The
 construction identity includes the mates and implementation source. No assembly
 body replaces the original parts. The trusted controller accepts an existing
 `place` command whose destination is a frozen mate name, checks the installed
@@ -90,3 +90,50 @@ Root fmt/lint/test, independent two-axis review, canonical gateway activation,
 original-stock navigation/transport, all remaining mates and complete assemblies,
 public inspection, restart recovery and full-demo acceptance remain coordinator
 or subsequent-slice work. No partial native test is labeled full SW-16 completion.
+
+## Frozen geometry-v2 qualification, 2026-09-17
+
+Implementation is `2f4aa1f4` with the separate World accessor `b03e5665`, based on
+`fed83bfd`. Profile raw SHA-256 is
+`e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98`.
+The exact pre/post source hashes and command environments are retained in
+`evidence/final-geometry-v2/`; all source bytes were unchanged during each run.
+
+- Assembly: 13 tests PASS in 447.106 s, including actual paired high panel
+  placement, single supported release, early cancellation, post-latch UNKNOWN,
+  latch-loss UNKNOWN, alignment/contact/support/dwell and binding refusals.
+- Mechanism/World/cooperative/construction regression: 35 tests in 652.597 s;
+  34 PASS and one incorrect new test count failed (expected 22 mates; the exact
+  frozen Design has 28: 12 solar and 16 rack). The implementation already
+  composed all 28. Correcting only the assertion and documentation, the native
+  connector test PASS in 1.328 s. The failed receipt is retained; the entire
+  35-test command was not rerun after that test-only correction.
+- Original floor pickup, all three rated arm payloads, side grasp, blocked
+  approach, paired floor handling, stale single/paired cancellation and World
+  integration passed under the new geometry. The blocked-contact test's
+  observation window now includes its existing stop sequence; command duration
+  and physical guards remain unchanged. The side-grasp fixture explicitly uses
+  a longer 22 s command budget for the additional vertical travel.
+- Scoped Ruff format/check and Git whitespace checks passed. Whole-root gates
+  remain with the coordinator.
+
+At native dt 0.002 s, single mast pickup ran ticks 500→5336 (9.672 s) and
+placement 5400→9535 (8.270 s). Paired panel pickup ran 1000→7789 (13.578 s),
+placement 7800→27213 (38.826 s). Early mast cancellation ran 5400→7983
+(5.166 s); post-latch cancellation and injected loss retained UNKNOWN at 8400.
+`native-command-timings.json` records terminal ticks for every traced command.
+Walltime is measured per suite; individual command walltime was not separately
+instrumented. No 10 s canonical lease is inferred to cover these operations.
+
+Large gzip trajectories are stored as lossless chunks no larger than 4 MiB.
+Each manifest gives ordered filenames, chunk hashes and the original gzip hash;
+concatenation was checked byte-for-byte before packaging. Model XML, binding
+metadata and all sampled trajectories remain available. Development logs are
+historical diagnostics and do not claim the final source identity. The archived
+runner reproduces the command construction; use a new evidence destination for
+any future run rather than appending to these frozen trajectories.
+
+Independent review subsequently found the World accessor lacked the existing
+health guard; the coordinator fixed it separately in `a97ecbe7` with a native
+fault red/green check. The receipts here truthfully identify the earlier accessor
+source; integrated corrected-tuple qualification remains with the coordinator.
