@@ -1,0 +1,50 @@
+{
+  "classification": "OFFLINE_NATIVE_ASSET_MATERIAL_NOT_LIVE",
+  "raw_logs": {
+    "scene-red": {
+      "path": "tests/swarm/full_material/evidence/scene-v3/scene-red.log.gz",
+      "content_sha256": "653a61a6f976a72347d4502c6c07dd3d126f6ae4fed689499563e19064d829a6",
+      "archive_sha256": "ca517bc58b87301c28bada7e23312fa9451a0294acbda0113fbf850d52cca59f",
+      "bytes": 1325
+    },
+    "scene-green": {
+      "path": "tests/swarm/full_material/evidence/scene-v3/scene-green.log.gz",
+      "content_sha256": "8396d340a01eda49296c2a8388b2386a5172f706ca99e95b196afa8bda09861b",
+      "archive_sha256": "cc077f9b0ff10feebff33791486e3bf48a46fd45f73b6db5d761b676bdfd433d",
+      "bytes": 1055
+    },
+    "visual-export": {
+      "path": "tests/swarm/full_material/evidence/scene-v3/visual-export.log.gz",
+      "content_sha256": "c268fc8ae76c789a0b66a7a938f7c0053af74269a22f4cfa5dfd58a678d113b8",
+      "archive_sha256": "7a7d2f136033b81a7d3659c6875be910a5f404337471c8d926b26aec15060175",
+      "bytes": 401
+    },
+    "viewer-build": {
+      "path": "tests/swarm/full_material/evidence/scene-v3/viewer-build.log.gz",
+      "content_sha256": "36433102abb20bd6c2bbf25ed80492977742984ca4450722acd2ef1db520a745",
+      "archive_sha256": "fc6bb08a7f1b99bc0531c671f605fc69e91cc76b1f2bdfa44af21bc78af7fa6e",
+      "bytes": 799
+    },
+    "reproduction": {
+      "path": "tests/swarm/full_material/evidence/scene-v3/reproduction.log.gz",
+      "content_sha256": "bc9a2bd95ab7274d852e88ab1883c442cfb3dbe42d1ebeea1e08c95fb494d813",
+      "archive_sha256": "66ebdc443520852b713bfd958561e01b82a27db21744c0c8e7d84bea86cdd5e2",
+      "bytes": 1430
+    }
+  },
+  "reproduced_files": {
+    "navigation.json": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+    "robot-visuals.glb": "a1f09170456f3a0329d68faf78618cd76b4c1c22ca56cdaf2d54b0c48e3ad684",
+    "scene-package.json": "6b825712fce5ded28a93b06c071b18c851d8c8cc54cfc3d636814377f3f91e27",
+    "world.rad": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740",
+    "collider.glb": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+    "light-probes.json": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+    "native-fixed-visuals.json": "fec9272ed6891dfd73604e1c9ecc72909ab58fb27b15094ffe1c7e099f7d0282",
+    "native-visuals.json": "0939e794d47aeba2533bf093d4e60f5a9b92aaa3c7a9dd9432337eea7784c4e8",
+    "RIGHTS.txt": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+    "scene.xml": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+    "CAD-RIGHTS.txt": "8b5c2b5c1ee374db4cbae94c380d51f2fd8d2cd9d5fd8643d56fb0dae80f06c9",
+    "fixed-visuals.glb": "4bfd64a675c1ebc0bb06775a20cb249ec2b080e803675fb2681f702c5ad928da"
+  },
+  "all_generated_files_byte_identical": true
+}

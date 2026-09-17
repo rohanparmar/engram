@@ -60,7 +60,15 @@ def expand_routes():
                             reverse=reverse,
                             target_xy_yaw=[*xy, heading],
                             max_duration_ticks=30000 if loaded else 5000,
-                            max_speed_m_s=0.12 if loaded else 0.45,
+                            max_speed_m_s=(
+                                0.10
+                                if len(parent["worker_names"]) == 2
+                                else 0.05
+                                if reverse
+                                else 0.12
+                            )
+                            if loaded
+                            else 0.45,
                             completes_task=False,
                         )
                     )
@@ -188,4 +196,4 @@ def expand_routes():
             for r in final:
                 positions[r["robot_name"]] = (r["x_m"], r["y_m"], r["yaw_rad"])
         parents.append({**parent, "stages": stages})
-    return {**plan, "parents": parents}, zones
+    return {**plan, "parents": parents, "loaded_single_yaw_rate_rad_s": 0.08}, zones

@@ -7,6 +7,18 @@ from tools.swarm.construction_routes import expand_routes
 
 
 class FullRouteTests(unittest.TestCase):
+    def test_declared_loaded_limits_preserve_finite_stock_clearance(self):
+        plan, _ = expand_routes()
+        self.assertEqual(plan["loaded_single_yaw_rate_rad_s"], 0.08)
+        for parent in plan["parents"]:
+            for stage in parent["stages"]:
+                if stage["operation"] != "loaded_transport":
+                    continue
+                expected = (
+                    0.10 if len(parent["worker_names"]) == 2 else 0.05 if stage["reverse"] else 0.12
+                )
+                self.assertEqual(stage["max_speed_m_s"], expected)
+
     def test_intermediate_westbound_waypoints_do_not_turn_to_next_corridor(self):
         plan, _ = expand_routes()
         rack = plan["parents"][0]
