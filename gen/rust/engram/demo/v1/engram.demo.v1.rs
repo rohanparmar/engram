@@ -828,6 +828,10 @@ pub struct SimulationManipulationQualification {
     pub support_target_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag="18")]
     pub support_target_pose: ::core::option::Option<Pose>,
+    /// Explicit v6 finite wall deadline; zero preserves older tick-derived leases.
+    /// Full-world manipulation permits at most180 seconds; simulation ticks remain bounded separately.
+    #[prost(uint64, tag="19")]
+    pub max_wall_duration_ns: u64,
 }
 /// Stages refine work beneath the unchanged parent task catalogue. Completing
 /// a pickup stage is progress only; only a frozen final physical predicate can

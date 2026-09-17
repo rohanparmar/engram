@@ -16690,6 +16690,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationManipulationQualification
     kMinSupportForceNFieldNumber = 13,
     kStableDurationTicksFieldNumber = 14,
     kStoppedAngularVelocityRadSFieldNumber = 15,
+    kMaxWallDurationNsFieldNumber = 19,
     kGraspIndexFieldNumber = 4,
   };
   // repeated string additional_mate_names = 16 [json_name = "additionalMateNames"];
@@ -16920,6 +16921,16 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationManipulationQualification
   void _internal_set_stopped_angular_velocity_rad_s(double value);
 
   public:
+  // uint64 max_wall_duration_ns = 19 [json_name = "maxWallDurationNs"];
+  void clear_max_wall_duration_ns() ;
+  [[nodiscard]] ::uint64_t max_wall_duration_ns() const;
+  void set_max_wall_duration_ns(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_max_wall_duration_ns() const;
+  void _internal_set_max_wall_duration_ns(::uint64_t value);
+
+  public:
   // uint32 grasp_index = 4 [json_name = "graspIndex"];
   void clear_grasp_index() ;
   [[nodiscard]] ::uint32_t grasp_index() const;
@@ -16934,7 +16945,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationManipulationQualification
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<5, 18,
+      ::google::protobuf::internal::TcParseTable<5, 19,
                           1, 171,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -16980,6 +16991,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SimulationManipulationQualification
     double min_support_force_n_;
     ::uint64_t stable_duration_ticks_;
     double stopped_angular_velocity_rad_s_;
+    ::uint64_t max_wall_duration_ns_;
     ::uint32_t grasp_index_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -50162,7 +50174,7 @@ inline void SimulationManipulationQualification::set_allocated_grasp_name(::std:
 inline void SimulationManipulationQualification::clear_grasp_index() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.grasp_index_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00020000U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00040000U);
 }
 inline ::uint32_t SimulationManipulationQualification::grasp_index() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationManipulationQualification.grasp_index)
@@ -50170,7 +50182,7 @@ inline ::uint32_t SimulationManipulationQualification::grasp_index() const {
 }
 inline void SimulationManipulationQualification::set_grasp_index(::uint32_t value) {
   _internal_set_grasp_index(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00020000U);
+  SetHasBit(_impl_._has_bits_[0], 0x00040000U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationManipulationQualification.grasp_index)
 }
 inline ::uint32_t SimulationManipulationQualification::_internal_grasp_index() const {
@@ -50798,6 +50810,30 @@ inline void SimulationManipulationQualification::set_allocated_support_target_po
 
   _impl_.support_target_pose_ = reinterpret_cast<::engram::demo::v1::Pose*>(value);
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SimulationManipulationQualification.support_target_pose)
+}
+
+// uint64 max_wall_duration_ns = 19 [json_name = "maxWallDurationNs"];
+inline void SimulationManipulationQualification::clear_max_wall_duration_ns() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_wall_duration_ns_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00020000U);
+}
+inline ::uint64_t SimulationManipulationQualification::max_wall_duration_ns() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.SimulationManipulationQualification.max_wall_duration_ns)
+  return _internal_max_wall_duration_ns();
+}
+inline void SimulationManipulationQualification::set_max_wall_duration_ns(::uint64_t value) {
+  _internal_set_max_wall_duration_ns(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00020000U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.SimulationManipulationQualification.max_wall_duration_ns)
+}
+inline ::uint64_t SimulationManipulationQualification::_internal_max_wall_duration_ns() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.max_wall_duration_ns_;
+}
+inline void SimulationManipulationQualification::_internal_set_max_wall_duration_ns(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.max_wall_duration_ns_ = value;
 }
 
 // -------------------------------------------------------------------
