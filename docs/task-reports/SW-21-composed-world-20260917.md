@@ -107,3 +107,19 @@ Exact logs, failed diagnostic attempts, final native model/state and metadata,
 command, source hashes and compressed-byte receipts are retained under
 `tests/swarm/composition/evidence/qualification.json`. This is physical component
 qualification; the canonical signed service Outcome remains a separate slice.
+## Contact-sampling performance correction
+
+The full-scene diagnostic attributed 6.034 seconds of the 1000-tick profile to
+constructing every physical contact pair twice per tick. Charging consumes only
+registered connector pairs. Native vector views now validate every distance for
+nonfinite values, then materialize that exact subset once at each boundary.
+Matched work and the existing final forward remain unchanged.
+
+A real combined World differential test first failed on the missing filtered
+seam, then passed against the complete contact-set reference, including a
+nonfinite unrelated contact that must still fail closed. All 33 focused energy,
+charging and contact tests passed in 7.512 seconds. Ruff checks passed. Exact
+logs/hashes are retained in `contact-sampling-receipts.json`. The new diagnostic
+spent 0.051 seconds in 2000 contact samples; total 1000-tick profiled wall time
+was 4.605 seconds, dominated by native step/forward. Concurrent host load makes
+these diagnostic timings unsuitable as a general benchmark or real-time claim.

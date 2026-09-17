@@ -9,6 +9,7 @@ import math
 import re
 
 import mujoco
+import numpy as np
 
 from .profiles import PhysicsError
 
@@ -342,13 +343,18 @@ class _EnergySample:
     stopped_pack_ports: frozenset[str]
 
 
-def _contacts(data) -> frozenset[tuple[int, int]]:
-    result = set()
-    for contact in data.contact:
-        _require(math.isfinite(contact.dist), "NONFINITE_CONTACT")
-        if contact.dist <= 0 and contact.efc_address >= 0:
-            result.add(tuple(sorted((int(contact.geom1), int(contact.geom2)))))
-    return frozenset(result)
+def _contacts(data, connector_mask=None) -> frozenset[tuple[int, int]]:
+    # Validate every physical distance even when only charging connector pairs
+    # matter. Native vector views avoid constructing millions of unrelated pairs.
+    contacts = data.contact
+    _require(bool(np.isfinite(contacts.dist).all()), "NONFINITE_CONTACT")
+    active = (contacts.dist <= 0) & (contacts.efc_address >= 0)
+    if connector_mask is not None:
+        active &= connector_mask[contacts.geom1] & connector_mask[contacts.geom2]
+    return frozenset(
+        tuple(sorted((int(first), int(second))))
+        for first, second in zip(contacts.geom1[active], contacts.geom2[active], strict=True)
+    )
 
 
 class EnergySystem:
@@ -372,6 +378,8 @@ class EnergySystem:
             geom = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, item.connector_geom)
             _require(geom >= 0, "CONNECTOR_BINDING")
             self._connectors[item.connector_geom] = geom
+        self._connector_mask = np.zeros(model.ngeom, dtype=bool)
+        self._connector_mask[list(self._connectors.values())] = True
         for port in profile.pack_charge_ports:
             geom = self._connectors[port.connector_geom]
             body = int(model.geom_bodyid[geom])
@@ -530,7 +538,7 @@ class EnergySystem:
             end_tick,
             tuple(map(float, data.actuator_force)),
             tuple(map(float, data.actuator_velocity)),
-            _contacts(data),
+            _contacts(data, self._connector_mask),
             self._stopped_pack_ports(data),
         )
 
@@ -586,6 +594,7 @@ class EnergySystem:
         forces = data.actuator_force if sample is None else sample.forces
         velocities = data.actuator_velocity if sample is None else sample.velocities
         charge = {}
+        end_contacts = _contacts(data, self._connector_mask)
         used_chargers = set()
         for connection in connections:
             _require(isinstance(connection, ChargeConnection), "CONNECTION_TYPE")
@@ -617,7 +626,7 @@ class EnergySystem:
                     )
                 )
             )
-            contacting = pair in sample.contacts and pair in _contacts(data)
+            contacting = pair in sample.contacts and pair in end_contacts
             charge[robot.pack_id] = self._charging_power(
                 robot.pack_id, charger, connection.power_w, contacting
             )
@@ -625,7 +634,6 @@ class EnergySystem:
         # draw from this path. Both native contact boundaries must agree.
         spare_candidates = {}
         installed = {robot.pack_id for robot in self._robots.values()}
-        end_contacts = _contacts(data)
         end_stopped = self._stopped_pack_ports(data)
         for port in self._profile.pack_charge_ports:
             if port.pack_id in installed or port.charger_id in used_chargers:

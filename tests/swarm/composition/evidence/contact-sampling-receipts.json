@@ -1,0 +1,17 @@
+[
+  {
+    "path": "sw21-contacts-red.log.gz",
+    "raw_sha256": "24b210472ccf1fde667cc0a5d749ec8b2f598e6b3968e256ca23b493236e592f",
+    "gzip_sha256": "b9bd936723daa79e14f883b0ab30ee6a388e574ebd03f20bec232ab5964bb6ac"
+  },
+  {
+    "path": "sw21-contacts-green.log.gz",
+    "raw_sha256": "e6c0c963e5637fea98e28dc2b9b8d840e99ffa0ac0dabdad2fc0c3c8e16995e8",
+    "gzip_sha256": "06550a7537acbf257e01e61b8b74dbc69e849dccc17f3419ade261306930930a"
+  },
+  {
+    "path": "sw21-contacts-profile-green.log.gz",
+    "raw_sha256": "bd8d630120fe7412bc256dcf80d8d45b7f6e195c27af77d98e463ee8e6873505",
+    "gzip_sha256": "df8e5d2030c32219875f006374194c51cf6df7fda1328f9adde3a9acc2ea95cf"
+  }
+]
