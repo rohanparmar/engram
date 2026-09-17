@@ -1353,6 +1353,58 @@ pub mod mission_plan_history_event {
         PlanAccepted(super::ConstructionPlanAccepted),
     }
 }
+/// Read-only, supervisor-scoped plan page. Zero expected_revision starts a read;
+/// subsequent pages retain the returned revision and refuse a changed plan.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanContextRequest {
+    #[prost(bytes="vec", tag="1")]
+    pub mission_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub expected_revision: u64,
+    #[prost(string, tag="3")]
+    pub after_task_name: ::prost::alloc::string::String,
+    #[prost(uint32, tag="4")]
+    pub max_nodes: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanContext {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="3")]
+    pub mission_sequence: u64,
+    #[prost(bytes="vec", tag="4")]
+    pub catalogue_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub revision: u64,
+    #[prost(uint32, tag="8")]
+    pub required_count: u32,
+    #[prost(uint32, tag="9")]
+    pub task_count: u32,
+    #[prost(message, repeated, tag="10")]
+    pub nodes: ::prost::alloc::vec::Vec<ConstructionPlanNode>,
+    #[prost(string, tag="11")]
+    pub next_task_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="12")]
+    pub has_more: bool,
+}
+/// Stateless qualification of the exact model intent. This is not acceptance,
+/// assignment, authorization or a physical Outcome. Accept revalidates all
+/// current inputs and requires SHA256 of the exact canonical intent bytes.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanCandidate {
+    #[prost(message, optional, tag="1")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="2")]
+    pub intent_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="3")]
+    pub proposed_plan: ::core::option::Option<ConstructionPlanAccepted>,
+}
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw
 // UUIDv7 bytes unless explicitly described as a local name.

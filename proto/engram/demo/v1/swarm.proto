@@ -897,3 +897,36 @@ message MissionPlanHistoryEvent {
     ConstructionPlanAccepted plan_accepted = 9;
   }
 }
+
+// Read-only, supervisor-scoped plan page. Zero expected_revision starts a read;
+// subsequent pages retain the returned revision and refuse a changed plan.
+message ConstructionPlanContextRequest {
+  bytes mission_id = 1;
+  uint64 expected_revision = 2;
+  string after_task_name = 3;
+  uint32 max_nodes = 4;
+}
+
+message ConstructionPlanContext {
+  string schema_version = 1;
+  Scope scope = 2;
+  uint64 mission_sequence = 3;
+  bytes catalogue_sha256 = 4;
+  bytes goal_sha256 = 5;
+  bytes design_sha256 = 6;
+  uint64 revision = 7;
+  uint32 required_count = 8;
+  uint32 task_count = 9;
+  repeated ConstructionPlanNode nodes = 10;
+  string next_task_name = 11;
+  bool has_more = 12;
+}
+
+// Stateless qualification of the exact model intent. This is not acceptance,
+// assignment, authorization or a physical Outcome. Accept revalidates all
+// current inputs and requires SHA256 of the exact canonical intent bytes.
+message ConstructionPlanCandidate {
+  Scope scope = 1;
+  bytes intent_sha256 = 2;
+  ConstructionPlanAccepted proposed_plan = 3;
+}

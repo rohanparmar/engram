@@ -1418,3 +1418,53 @@ class MissionPlanHistoryEvent(_message.Message):
     catalogue_frozen: ConstructionPlanCatalogue
     plan_accepted: ConstructionPlanAccepted
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., coordinator_generation: _Optional[int] = ..., actor_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., catalogue_frozen: _Optional[_Union[ConstructionPlanCatalogue, _Mapping]] = ..., plan_accepted: _Optional[_Union[ConstructionPlanAccepted, _Mapping]] = ...) -> None: ...
+
+class ConstructionPlanContextRequest(_message.Message):
+    __slots__ = ("mission_id", "expected_revision", "after_task_name", "max_nodes")
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_REVISION_FIELD_NUMBER: _ClassVar[int]
+    AFTER_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    MAX_NODES_FIELD_NUMBER: _ClassVar[int]
+    mission_id: bytes
+    expected_revision: int
+    after_task_name: str
+    max_nodes: int
+    def __init__(self, mission_id: _Optional[bytes] = ..., expected_revision: _Optional[int] = ..., after_task_name: _Optional[str] = ..., max_nodes: _Optional[int] = ...) -> None: ...
+
+class ConstructionPlanContext(_message.Message):
+    __slots__ = ("schema_version", "scope", "mission_sequence", "catalogue_sha256", "goal_sha256", "design_sha256", "revision", "required_count", "task_count", "nodes", "next_task_name", "has_more")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    CATALOGUE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    REQUIRED_COUNT_FIELD_NUMBER: _ClassVar[int]
+    TASK_COUNT_FIELD_NUMBER: _ClassVar[int]
+    NODES_FIELD_NUMBER: _ClassVar[int]
+    NEXT_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    HAS_MORE_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    mission_sequence: int
+    catalogue_sha256: bytes
+    goal_sha256: bytes
+    design_sha256: bytes
+    revision: int
+    required_count: int
+    task_count: int
+    nodes: _containers.RepeatedCompositeFieldContainer[ConstructionPlanNode]
+    next_task_name: str
+    has_more: bool
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., catalogue_sha256: _Optional[bytes] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., revision: _Optional[int] = ..., required_count: _Optional[int] = ..., task_count: _Optional[int] = ..., nodes: _Optional[_Iterable[_Union[ConstructionPlanNode, _Mapping]]] = ..., next_task_name: _Optional[str] = ..., has_more: _Optional[bool] = ...) -> None: ...
+
+class ConstructionPlanCandidate(_message.Message):
+    __slots__ = ("scope", "intent_sha256", "proposed_plan")
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    INTENT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PROPOSED_PLAN_FIELD_NUMBER: _ClassVar[int]
+    scope: Scope
+    intent_sha256: bytes
+    proposed_plan: ConstructionPlanAccepted
+    def __init__(self, scope: _Optional[_Union[Scope, _Mapping]] = ..., intent_sha256: _Optional[bytes] = ..., proposed_plan: _Optional[_Union[ConstructionPlanAccepted, _Mapping]] = ...) -> None: ...

@@ -193,6 +193,12 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::MissionPlanHistoryEvent
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::ConstructionPlanContextRequest
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::ConstructionPlanContext
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::ConstructionPlanCandidate
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
 };
 }  // namespace
 #endif
@@ -6321,6 +6327,175 @@ const ::_pbi::ClassData* ConstructionPlanNode_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class ConstructionPlanContextRequest::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<ConstructionPlanContextRequest>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_._has_bits_);
+};
+
+constexpr ConstructionPlanContextRequest::ParseTableT_ ConstructionPlanContextRequest::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_._has_bits_),
+      0, // no _extensions_
+      4, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967280,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      4,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::ConstructionPlanContextRequest>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // uint32 max_nodes = 4 [json_name = "maxNodes"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(ConstructionPlanContextRequest, _impl_.max_nodes_), 3>(),
+       {32, 3, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.max_nodes_)}},
+      // bytes mission_id = 1 [json_name = "missionId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.mission_id_)}},
+      // uint64 expected_revision = 2 [json_name = "expectedRevision"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(ConstructionPlanContextRequest, _impl_.expected_revision_), 2>(),
+       {16, 2, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.expected_revision_)}},
+      // string after_task_name = 3 [json_name = "afterTaskName"];
+      {::_pbi::TcParser::FastUS1,
+       {26, 1, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.after_task_name_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes mission_id = 1 [json_name = "missionId"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.mission_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 expected_revision = 2 [json_name = "expectedRevision"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.expected_revision_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // string after_task_name = 3 [json_name = "afterTaskName"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.after_task_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // uint32 max_nodes = 4 [json_name = "maxNodes"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.max_nodes_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+    }},
+    // no aux_entries
+    {{
+      "\55\0\0\17\0\0\0\0"
+      "engram.demo.v1.ConstructionPlanContextRequest"
+      "after_task_name"
+    }},
+  };
+}
+
+
+inline constexpr ConstructionPlanContextRequest::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        mission_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        after_task_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        expected_revision_{::uint64_t{0u}},
+        max_nodes_{0u} {}
+
+template <typename>
+constexpr ConstructionPlanContextRequest::ConstructionPlanContextRequest(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL ConstructionPlanContextRequest::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) ConstructionPlanContextRequest(arena);
+}
+constexpr auto ConstructionPlanContextRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(ConstructionPlanContextRequest), alignof(ConstructionPlanContextRequest));
+}
+constexpr auto ConstructionPlanContextRequest::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &ConstructionPlanContextRequest::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<ConstructionPlanContextRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &ConstructionPlanContextRequest::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<ConstructionPlanContextRequest>(), &ConstructionPlanContextRequest::ByteSizeLong,
+              &ConstructionPlanContextRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[82],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct ConstructionPlanContextRequestGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr ConstructionPlanContextRequestGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 ConstructionPlanContextRequest_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(ConstructionPlanContextRequest::InternalGenerateClassData_(
+            _default, &ConstructionPlanContextRequest_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanContextRequest>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~ConstructionPlanContextRequestGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) ConstructionPlanContextRequest _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanContextRequest>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequestGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST ConstructionPlanContextRequestGlobalsTypeInternal ConstructionPlanContextRequest_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* ConstructionPlanContextRequest_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return ConstructionPlanContextRequest_globals_.GetClassData();
+#else
+  return ConstructionPlanContextRequest_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class CancelIntent::_Internal {
  public:
   using HasBits = decltype(::std::declval<CancelIntent>()._impl_._has_bits_);
@@ -8935,6 +9110,257 @@ const ::_pbi::ClassData* ConstructionPlanIntent_get_class_data() {
   return ConstructionPlanIntent_globals_.GetClassData();
 #else
   return ConstructionPlanIntent_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class ConstructionPlanContext::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<ConstructionPlanContext>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_._has_bits_);
+};
+
+constexpr ConstructionPlanContext::ParseTableT_ ConstructionPlanContext::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_._has_bits_),
+      0, // no _extensions_
+      12, 120,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294963200,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      12,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::ConstructionPlanContext>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // string schema_version = 1 [json_name = "schemaVersion"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.schema_version_)}},
+      // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+      {::_pbi::TcParser::FastMtS1,
+       {18, 6, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.scope_)}},
+      // uint64 mission_sequence = 3 [json_name = "missionSequence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(ConstructionPlanContext, _impl_.mission_sequence_), 7>(),
+       {24, 7, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.mission_sequence_)}},
+      // bytes catalogue_sha256 = 4 [json_name = "catalogueSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 2, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.catalogue_sha256_)}},
+      // bytes goal_sha256 = 5 [json_name = "goalSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {42, 3, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.goal_sha256_)}},
+      // bytes design_sha256 = 6 [json_name = "designSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 4, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.design_sha256_)}},
+      // uint64 revision = 7 [json_name = "revision"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(ConstructionPlanContext, _impl_.revision_), 8>(),
+       {56, 8, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.revision_)}},
+      // uint32 required_count = 8 [json_name = "requiredCount"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(ConstructionPlanContext, _impl_.required_count_), 9>(),
+       {64, 9, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.required_count_)}},
+      // uint32 task_count = 9 [json_name = "taskCount"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(ConstructionPlanContext, _impl_.task_count_), 10>(),
+       {72, 10, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.task_count_)}},
+      // repeated .engram.demo.v1.ConstructionPlanNode nodes = 10 [json_name = "nodes"];
+      {::_pbi::TcParser::FastMtR1,
+       {82, 0, 1,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.nodes_)}},
+      // string next_task_name = 11 [json_name = "nextTaskName"];
+      {::_pbi::TcParser::FastUS1,
+       {90, 5, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.next_task_name_)}},
+      // bool has_more = 12 [json_name = "hasMore"];
+      {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(ConstructionPlanContext, _impl_.has_more_), 11>(),
+       {96, 11, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.has_more_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string schema_version = 1 [json_name = "schemaVersion"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.schema_version_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.scope_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // uint64 mission_sequence = 3 [json_name = "missionSequence"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.mission_sequence_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes catalogue_sha256 = 4 [json_name = "catalogueSha256"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.catalogue_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes goal_sha256 = 5 [json_name = "goalSha256"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.goal_sha256_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes design_sha256 = 6 [json_name = "designSha256"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.design_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 revision = 7 [json_name = "revision"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.revision_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint32 required_count = 8 [json_name = "requiredCount"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.required_count_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      // uint32 task_count = 9 [json_name = "taskCount"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.task_count_), _Internal::kHasBitsOffset + 10, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      // repeated .engram.demo.v1.ConstructionPlanNode nodes = 10 [json_name = "nodes"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.nodes_), _Internal::kHasBitsOffset + 0, 1, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // string next_task_name = 11 [json_name = "nextTaskName"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.next_task_name_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bool has_more = 12 [json_name = "hasMore"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.has_more_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::Scope>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::Scope_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::ConstructionPlanNode>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::ConstructionPlanNode_globals_},
+        #endif
+    }},
+    {{
+      "\46\16\0\0\0\0\0\0\0\0\0\16\0\0\0\0"
+      "engram.demo.v1.ConstructionPlanContext"
+      "schema_version"
+      "next_task_name"
+    }},
+  };
+}
+
+
+inline constexpr ConstructionPlanContext::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        nodes_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::ConstructionPlanContext,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.nodes_)>()
+         }
+        ,
+        schema_version_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        catalogue_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        goal_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        design_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        next_task_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        scope_{nullptr},
+        mission_sequence_{::uint64_t{0u}},
+        revision_{::uint64_t{0u}},
+        required_count_{0u},
+        task_count_{0u},
+        has_more_{false} {}
+
+template <typename>
+constexpr ConstructionPlanContext::ConstructionPlanContext(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL ConstructionPlanContext::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) ConstructionPlanContext(arena);
+}
+constexpr auto ConstructionPlanContext::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(ConstructionPlanContext), alignof(ConstructionPlanContext));
+}
+constexpr auto ConstructionPlanContext::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &ConstructionPlanContext::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<ConstructionPlanContext>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &ConstructionPlanContext::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<ConstructionPlanContext>(), &ConstructionPlanContext::ByteSizeLong,
+              &ConstructionPlanContext::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[83],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct ConstructionPlanContextGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr ConstructionPlanContextGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 ConstructionPlanContext_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(ConstructionPlanContext::InternalGenerateClassData_(
+            _default, &ConstructionPlanContext_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanContext>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~ConstructionPlanContextGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) ConstructionPlanContext _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanContext>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(ConstructionPlanContextGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST ConstructionPlanContextGlobalsTypeInternal ConstructionPlanContext_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* ConstructionPlanContext_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return ConstructionPlanContext_globals_.GetClassData();
+#else
+  return ConstructionPlanContext_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -13683,6 +14109,175 @@ const ::_pbi::ClassData* GatewayReply_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class ConstructionPlanCandidate::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<ConstructionPlanCandidate>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_._has_bits_);
+};
+
+constexpr ConstructionPlanCandidate::ParseTableT_ ConstructionPlanCandidate::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_._has_bits_),
+      0, // no _extensions_
+      3, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967288,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      3,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::ConstructionPlanCandidate>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.scope_)}},
+      // bytes intent_sha256 = 2 [json_name = "intentSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 0, 0,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.intent_sha256_)}},
+      // .engram.demo.v1.ConstructionPlanAccepted proposed_plan = 3 [json_name = "proposedPlan"];
+      {::_pbi::TcParser::FastMtS1,
+       {26, 2, 1,
+        PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.proposed_plan_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.scope_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // bytes intent_sha256 = 2 [json_name = "intentSha256"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.intent_sha256_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // .engram.demo.v1.ConstructionPlanAccepted proposed_plan = 3 [json_name = "proposedPlan"];
+      {PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.proposed_plan_), _Internal::kHasBitsOffset + 2, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::Scope>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::Scope_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::ConstructionPlanAccepted>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::ConstructionPlanAccepted_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr ConstructionPlanCandidate::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        intent_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        scope_{nullptr},
+        proposed_plan_{nullptr} {}
+
+template <typename>
+constexpr ConstructionPlanCandidate::ConstructionPlanCandidate(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL ConstructionPlanCandidate::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) ConstructionPlanCandidate(arena);
+}
+constexpr auto ConstructionPlanCandidate::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(ConstructionPlanCandidate), alignof(ConstructionPlanCandidate));
+}
+constexpr auto ConstructionPlanCandidate::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &ConstructionPlanCandidate::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<ConstructionPlanCandidate>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &ConstructionPlanCandidate::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<ConstructionPlanCandidate>(), &ConstructionPlanCandidate::ByteSizeLong,
+              &ConstructionPlanCandidate::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[84],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct ConstructionPlanCandidateGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr ConstructionPlanCandidateGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 ConstructionPlanCandidate_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(ConstructionPlanCandidate::InternalGenerateClassData_(
+            _default, &ConstructionPlanCandidate_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanCandidate>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~ConstructionPlanCandidateGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) ConstructionPlanCandidate _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<ConstructionPlanCandidate>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidateGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST ConstructionPlanCandidateGlobalsTypeInternal ConstructionPlanCandidate_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* ConstructionPlanCandidate_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return ConstructionPlanCandidate_globals_.GetClassData();
+#else
+  return ConstructionPlanCandidate_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class SimulationExecutionVerified::_Internal {
  public:
   using HasBits = decltype(::std::declval<SimulationExecutionVerified>()._impl_._has_bits_);
@@ -16675,6 +17270,53 @@ const ::uint32_t
         3,
         ~0u,
         ~0u,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContextRequest, _impl_._has_bits_),
+        7, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContextRequest, _impl_.mission_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContextRequest, _impl_.expected_revision_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContextRequest, _impl_.after_task_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContextRequest, _impl_.max_nodes_),
+        0,
+        2,
+        1,
+        3,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_._has_bits_),
+        15, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.schema_version_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.scope_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.mission_sequence_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.catalogue_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.goal_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.design_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.revision_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.required_count_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.task_count_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.nodes_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.next_task_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.has_more_),
+        1,
+        6,
+        7,
+        2,
+        3,
+        4,
+        8,
+        9,
+        10,
+        0,
+        5,
+        11,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanCandidate, _impl_._has_bits_),
+        6, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanCandidate, _impl_.scope_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanCandidate, _impl_.intent_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanCandidate, _impl_.proposed_plan_),
+        1,
+        0,
+        2,
 };
 
 static const ::_pbi::MigrationSchema
@@ -16761,6 +17403,9 @@ static const ::_pbi::MigrationSchema
         {1087, sizeof(::engram::demo::v1::ConstructionPlanNominalInputs)},
         {1098, sizeof(::engram::demo::v1::ConstructionPlanAccepted)},
         {1111, sizeof(::engram::demo::v1::MissionPlanHistoryEvent)},
+        {1134, sizeof(::engram::demo::v1::ConstructionPlanContextRequest)},
+        {1145, sizeof(::engram::demo::v1::ConstructionPlanContext)},
+        {1172, sizeof(::engram::demo::v1::ConstructionPlanCandidate)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -16846,6 +17491,9 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::demo::v1::ConstructionPlanNominalInputs_globals_,
         &::engram::demo::v1::ConstructionPlanAccepted_globals_,
         &::engram::demo::v1::MissionPlanHistoryEvent_globals_,
+        &::engram::demo::v1::ConstructionPlanContextRequest_globals_,
+        &::engram::demo::v1::ConstructionPlanContext_globals_,
+        &::engram::demo::v1::ConstructionPlanCandidate_globals_,
 };
 const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
@@ -17395,74 +18043,96 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "atalogueH\000R\017catalogueFrozen\022O\n\rplan_acce"
     "pted\030\t \001(\0132(.engram.demo.v1.Construction"
     "PlanAcceptedH\000R\014planAcceptedB\013\n\toperatio"
-    "n*g\n\007RunMode\022\030\n\024RUN_MODE_UNSPECIFIED\020\000\022\032"
-    "\n\026RUN_MODE_DETERMINISTIC\020\001\022\021\n\rRUN_MODE_L"
-    "IVE\020\002\022\023\n\017RUN_MODE_REPLAY\020\003*~\n\nSourceKind"
-    "\022\033\n\027SOURCE_KIND_UNSPECIFIED\020\000\022\030\n\024SOURCE_"
-    "KIND_AUTHORED\020\001\022\031\n\025SOURCE_KIND_GENERATED"
-    "\020\002\022\036\n\032SOURCE_KIND_MIXED_DECLARED\020\003*\353\001\n\013P"
-    "rocessRole\022\034\n\030PROCESS_ROLE_UNSPECIFIED\020\000"
-    "\022\031\n\025PROCESS_ROLE_OPERATOR\020\001\022\033\n\027PROCESS_R"
-    "OLE_SUPERVISOR\020\002\022\027\n\023PROCESS_ROLE_WORKER\020"
-    "\003\022\027\n\023PROCESS_ROLE_DRIVER\020\004\022\031\n\025PROCESS_RO"
-    "LE_VERIFIER\020\005\022\035\n\031PROCESS_ROLE_PRESENTATI"
-    "ON\020\006\022\032\n\026PROCESS_ROLE_EVALUATOR\020\007*\276\002\n\014Mis"
-    "sionPhase\022\035\n\031MISSION_PHASE_UNSPECIFIED\020\000"
-    "\022\031\n\025MISSION_PHASE_CREATED\020\001\022\032\n\026MISSION_P"
-    "HASE_PLANNING\020\002\022\027\n\023MISSION_PHASE_READY\020\003"
-    "\022\031\n\025MISSION_PHASE_RUNNING\020\004\022\033\n\027MISSION_P"
-    "HASE_VERIFYING\020\005\022\032\n\026MISSION_PHASE_COMPLE"
-    "TE\020\006\022\030\n\024MISSION_PHASE_PAUSED\020\007\022\034\n\030MISSIO"
-    "N_PHASE_RECOVERING\020\010\022\031\n\025MISSION_PHASE_BL"
-    "OCKED\020\t\022\030\n\024MISSION_PHASE_FAILED\020\n*\304\002\n\tTa"
-    "skState\022\032\n\026TASK_STATE_UNSPECIFIED\020\000\022\026\n\022T"
-    "ASK_STATE_BLOCKED\020\001\022\024\n\020TASK_STATE_READY\020"
-    "\002\022\027\n\023TASK_STATE_RESERVED\020\003\022\026\n\022TASK_STATE"
-    "_RUNNING\020\004\022\030\n\024TASK_STATE_VERIFYING\020\005\022\027\n\023"
-    "TASK_STATE_VERIFIED\020\006\022\033\n\027TASK_STATE_NEED"
-    "S_REPLAN\020\007\022\025\n\021TASK_STATE_FAILED\020\010\022\036\n\032TAS"
-    "K_STATE_OUTCOME_UNKNOWN\020\t\022\033\n\027TASK_STATE_"
-    "TRANSFERRING\020\n\022\030\n\024TASK_STATE_CANCELLED\020\013"
-    "*\272\002\n\017WorkerLifecycle\022 \n\034WORKER_LIFECYCLE"
-    "_UNSPECIFIED\020\000\022\033\n\027WORKER_LIFECYCLE_ACTIV"
-    "E\020\001\022\034\n\030WORKER_LIFECYCLE_DERATED\020\002\022%\n!WOR"
-    "KER_LIFECYCLE_SERVICE_REQUIRED\020\003\022\036\n\032WORK"
-    "ER_LIFECYCLE_SERVICING\020\004\022!\n\035WORKER_LIFEC"
-    "YCLE_REQUALIFYING\020\005\022\034\n\030WORKER_LIFECYCLE_"
-    "RETIRED\020\006\022\031\n\025WORKER_LIFECYCLE_HOLD\020\007\022\'\n#"
-    "WORKER_LIFECYCLE_PARKED_REPLACEMENT\020\010*\375\004"
-    "\n\tErrorCode\022\032\n\026ERROR_CODE_UNSPECIFIED\020\000\022"
-    "\037\n\033ERROR_CODE_INVALID_ARGUMENT\020\001\022\033\n\027ERRO"
-    "R_CODE_SCOPE_DENIED\020\002\022\035\n\031ERROR_CODE_STAL"
-    "E_REVISION\020\003\022\034\n\030ERROR_CODE_RESOURCE_BUSY"
-    "\020\004\022\"\n\036ERROR_CODE_CAPABILITY_MISMATCH\020\005\022 "
-    "\n\034ERROR_CODE_ENERGY_INFEASIBLE\020\006\022 \n\034ERRO"
-    "R_CODE_HEALTH_INELIGIBLE\020\007\022#\n\037ERROR_CODE"
-    "_EVIDENCE_UNAVAILABLE\020\010\022 \n\034ERROR_CODE_ST"
-    "ALE_OBSERVATION\020\t\022\035\n\031ERROR_CODE_UNKNOWN_"
-    "EFFECT\020\n\022\"\n\036ERROR_CODE_UNSUPPORTED_PROFI"
-    "LE\020\013\022 \n\034ERROR_CODE_DEPENDENCY_FAILED\020\014\022\033"
-    "\n\027ERROR_CODE_RATE_LIMITED\020\r\022 \n\034ERROR_COD"
-    "E_MODEL_UNAVAILABLE\020\016\022\037\n\033ERROR_CODE_BUDG"
-    "ET_EXHAUSTED\020\017\022#\n\037ERROR_CODE_IDEMPOTENCY"
-    "_CONFLICT\020\020\022\034\n\030ERROR_CODE_ASSET_MISSING\020"
-    "\021\022\"\n\036ERROR_CODE_PHYSICS_UNAVAILABLE\020\022*\223\002"
-    "\n\014AdapterPhase\022\035\n\031ADAPTER_PHASE_UNSPECIF"
-    "IED\020\000\022\032\n\026ADAPTER_PHASE_ACCEPTED\020\001\022\031\n\025ADA"
-    "PTER_PHASE_STARTED\020\002\022\036\n\032ADAPTER_PHASE_CH"
-    "ECKPOINTED\020\003\022 \n\034ADAPTER_PHASE_STOP_REQUE"
-    "STED\020\004\022\031\n\025ADAPTER_PHASE_STOPPED\020\005\022\033\n\027ADA"
-    "PTER_PHASE_COMPLETED\020\006\022\031\n\025ADAPTER_PHASE_"
-    "UNKNOWN\020\007\022\030\n\024ADAPTER_PHASE_FAILED\020\010*\203\001\n\r"
-    "EffectVerdict\022\036\n\032EFFECT_VERDICT_UNSPECIF"
-    "IED\020\000\022\033\n\027EFFECT_VERDICT_VERIFIED\020\001\022\031\n\025EF"
-    "FECT_VERDICT_FAILED\020\002\022\032\n\026EFFECT_VERDICT_"
-    "UNKNOWN\020\003*\326\001\n\024CommandDeliveryState\022&\n\"CO"
-    "MMAND_DELIVERY_STATE_UNSPECIFIED\020\000\022\"\n\036CO"
-    "MMAND_DELIVERY_STATE_PENDING\020\001\022%\n!COMMAN"
-    "D_DELIVERY_STATE_DISPATCHED\020\002\022\'\n#COMMAND"
-    "_DELIVERY_STATE_ACKNOWLEDGED\020\003\022\"\n\036COMMAN"
-    "D_DELIVERY_STATE_UNKNOWN\020\004b\006proto3"
+    "n\"\261\001\n\036ConstructionPlanContextRequest\022\035\n\n"
+    "mission_id\030\001 \001(\014R\tmissionId\022+\n\021expected_"
+    "revision\030\002 \001(\004R\020expectedRevision\022&\n\017afte"
+    "r_task_name\030\003 \001(\tR\rafterTaskName\022\033\n\tmax_"
+    "nodes\030\004 \001(\rR\010maxNodes\"\350\003\n\027ConstructionPl"
+    "anContext\022%\n\016schema_version\030\001 \001(\tR\rschem"
+    "aVersion\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1"
+    ".ScopeR\005scope\022)\n\020mission_sequence\030\003 \001(\004R"
+    "\017missionSequence\022)\n\020catalogue_sha256\030\004 \001"
+    "(\014R\017catalogueSha256\022\037\n\013goal_sha256\030\005 \001(\014"
+    "R\ngoalSha256\022#\n\rdesign_sha256\030\006 \001(\014R\014des"
+    "ignSha256\022\032\n\010revision\030\007 \001(\004R\010revision\022%\n"
+    "\016required_count\030\010 \001(\rR\rrequiredCount\022\035\n\n"
+    "task_count\030\t \001(\rR\ttaskCount\022:\n\005nodes\030\n \003"
+    "(\0132$.engram.demo.v1.ConstructionPlanNode"
+    "R\005nodes\022$\n\016next_task_name\030\013 \001(\tR\014nextTas"
+    "kName\022\031\n\010has_more\030\014 \001(\010R\007hasMore\"\274\001\n\031Con"
+    "structionPlanCandidate\022+\n\005scope\030\001 \001(\0132\025."
+    "engram.demo.v1.ScopeR\005scope\022#\n\rintent_sh"
+    "a256\030\002 \001(\014R\014intentSha256\022M\n\rproposed_pla"
+    "n\030\003 \001(\0132(.engram.demo.v1.ConstructionPla"
+    "nAcceptedR\014proposedPlan*g\n\007RunMode\022\030\n\024RU"
+    "N_MODE_UNSPECIFIED\020\000\022\032\n\026RUN_MODE_DETERMI"
+    "NISTIC\020\001\022\021\n\rRUN_MODE_LIVE\020\002\022\023\n\017RUN_MODE_"
+    "REPLAY\020\003*~\n\nSourceKind\022\033\n\027SOURCE_KIND_UN"
+    "SPECIFIED\020\000\022\030\n\024SOURCE_KIND_AUTHORED\020\001\022\031\n"
+    "\025SOURCE_KIND_GENERATED\020\002\022\036\n\032SOURCE_KIND_"
+    "MIXED_DECLARED\020\003*\353\001\n\013ProcessRole\022\034\n\030PROC"
+    "ESS_ROLE_UNSPECIFIED\020\000\022\031\n\025PROCESS_ROLE_O"
+    "PERATOR\020\001\022\033\n\027PROCESS_ROLE_SUPERVISOR\020\002\022\027"
+    "\n\023PROCESS_ROLE_WORKER\020\003\022\027\n\023PROCESS_ROLE_"
+    "DRIVER\020\004\022\031\n\025PROCESS_ROLE_VERIFIER\020\005\022\035\n\031P"
+    "ROCESS_ROLE_PRESENTATION\020\006\022\032\n\026PROCESS_RO"
+    "LE_EVALUATOR\020\007*\276\002\n\014MissionPhase\022\035\n\031MISSI"
+    "ON_PHASE_UNSPECIFIED\020\000\022\031\n\025MISSION_PHASE_"
+    "CREATED\020\001\022\032\n\026MISSION_PHASE_PLANNING\020\002\022\027\n"
+    "\023MISSION_PHASE_READY\020\003\022\031\n\025MISSION_PHASE_"
+    "RUNNING\020\004\022\033\n\027MISSION_PHASE_VERIFYING\020\005\022\032"
+    "\n\026MISSION_PHASE_COMPLETE\020\006\022\030\n\024MISSION_PH"
+    "ASE_PAUSED\020\007\022\034\n\030MISSION_PHASE_RECOVERING"
+    "\020\010\022\031\n\025MISSION_PHASE_BLOCKED\020\t\022\030\n\024MISSION"
+    "_PHASE_FAILED\020\n*\304\002\n\tTaskState\022\032\n\026TASK_ST"
+    "ATE_UNSPECIFIED\020\000\022\026\n\022TASK_STATE_BLOCKED\020"
+    "\001\022\024\n\020TASK_STATE_READY\020\002\022\027\n\023TASK_STATE_RE"
+    "SERVED\020\003\022\026\n\022TASK_STATE_RUNNING\020\004\022\030\n\024TASK"
+    "_STATE_VERIFYING\020\005\022\027\n\023TASK_STATE_VERIFIE"
+    "D\020\006\022\033\n\027TASK_STATE_NEEDS_REPLAN\020\007\022\025\n\021TASK"
+    "_STATE_FAILED\020\010\022\036\n\032TASK_STATE_OUTCOME_UN"
+    "KNOWN\020\t\022\033\n\027TASK_STATE_TRANSFERRING\020\n\022\030\n\024"
+    "TASK_STATE_CANCELLED\020\013*\272\002\n\017WorkerLifecyc"
+    "le\022 \n\034WORKER_LIFECYCLE_UNSPECIFIED\020\000\022\033\n\027"
+    "WORKER_LIFECYCLE_ACTIVE\020\001\022\034\n\030WORKER_LIFE"
+    "CYCLE_DERATED\020\002\022%\n!WORKER_LIFECYCLE_SERV"
+    "ICE_REQUIRED\020\003\022\036\n\032WORKER_LIFECYCLE_SERVI"
+    "CING\020\004\022!\n\035WORKER_LIFECYCLE_REQUALIFYING\020"
+    "\005\022\034\n\030WORKER_LIFECYCLE_RETIRED\020\006\022\031\n\025WORKE"
+    "R_LIFECYCLE_HOLD\020\007\022\'\n#WORKER_LIFECYCLE_P"
+    "ARKED_REPLACEMENT\020\010*\375\004\n\tErrorCode\022\032\n\026ERR"
+    "OR_CODE_UNSPECIFIED\020\000\022\037\n\033ERROR_CODE_INVA"
+    "LID_ARGUMENT\020\001\022\033\n\027ERROR_CODE_SCOPE_DENIE"
+    "D\020\002\022\035\n\031ERROR_CODE_STALE_REVISION\020\003\022\034\n\030ER"
+    "ROR_CODE_RESOURCE_BUSY\020\004\022\"\n\036ERROR_CODE_C"
+    "APABILITY_MISMATCH\020\005\022 \n\034ERROR_CODE_ENERG"
+    "Y_INFEASIBLE\020\006\022 \n\034ERROR_CODE_HEALTH_INEL"
+    "IGIBLE\020\007\022#\n\037ERROR_CODE_EVIDENCE_UNAVAILA"
+    "BLE\020\010\022 \n\034ERROR_CODE_STALE_OBSERVATION\020\t\022"
+    "\035\n\031ERROR_CODE_UNKNOWN_EFFECT\020\n\022\"\n\036ERROR_"
+    "CODE_UNSUPPORTED_PROFILE\020\013\022 \n\034ERROR_CODE"
+    "_DEPENDENCY_FAILED\020\014\022\033\n\027ERROR_CODE_RATE_"
+    "LIMITED\020\r\022 \n\034ERROR_CODE_MODEL_UNAVAILABL"
+    "E\020\016\022\037\n\033ERROR_CODE_BUDGET_EXHAUSTED\020\017\022#\n\037"
+    "ERROR_CODE_IDEMPOTENCY_CONFLICT\020\020\022\034\n\030ERR"
+    "OR_CODE_ASSET_MISSING\020\021\022\"\n\036ERROR_CODE_PH"
+    "YSICS_UNAVAILABLE\020\022*\223\002\n\014AdapterPhase\022\035\n\031"
+    "ADAPTER_PHASE_UNSPECIFIED\020\000\022\032\n\026ADAPTER_P"
+    "HASE_ACCEPTED\020\001\022\031\n\025ADAPTER_PHASE_STARTED"
+    "\020\002\022\036\n\032ADAPTER_PHASE_CHECKPOINTED\020\003\022 \n\034AD"
+    "APTER_PHASE_STOP_REQUESTED\020\004\022\031\n\025ADAPTER_"
+    "PHASE_STOPPED\020\005\022\033\n\027ADAPTER_PHASE_COMPLET"
+    "ED\020\006\022\031\n\025ADAPTER_PHASE_UNKNOWN\020\007\022\030\n\024ADAPT"
+    "ER_PHASE_FAILED\020\010*\203\001\n\rEffectVerdict\022\036\n\032E"
+    "FFECT_VERDICT_UNSPECIFIED\020\000\022\033\n\027EFFECT_VE"
+    "RDICT_VERIFIED\020\001\022\031\n\025EFFECT_VERDICT_FAILE"
+    "D\020\002\022\032\n\026EFFECT_VERDICT_UNKNOWN\020\003*\326\001\n\024Comm"
+    "andDeliveryState\022&\n\"COMMAND_DELIVERY_STA"
+    "TE_UNSPECIFIED\020\000\022\"\n\036COMMAND_DELIVERY_STA"
+    "TE_PENDING\020\001\022%\n!COMMAND_DELIVERY_STATE_D"
+    "ISPATCHED\020\002\022\'\n#COMMAND_DELIVERY_STATE_AC"
+    "KNOWLEDGED\020\003\022\"\n\036COMMAND_DELIVERY_STATE_U"
+    "NKNOWN\020\004b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps[4] = {
@@ -17475,13 +18145,13 @@ static ::absl::once_flag descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_onc
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto = {
     false,
     false,
-    24554,
+    25416,
     descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto,
     "engram/demo/v1/swarm.proto",
     &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_once,
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps,
     4,
-    82,
+    85,
     schemas,
     file_message_globals,
     TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto::offsets,
@@ -47141,6 +47811,1158 @@ void MissionPlanHistoryEvent::InternalSwap(MissionPlanHistoryEvent* PROTOBUF_RES
 }
 
 ::google::protobuf::Metadata MissionPlanHistoryEvent::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+ConstructionPlanContextRequest::ConstructionPlanContextRequest(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanContextRequest_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.ConstructionPlanContextRequest)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanContextRequest::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::ConstructionPlanContextRequest& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        mission_id_(arena, from.mission_id_),
+        after_task_name_(arena, from.after_task_name_) {}
+
+ConstructionPlanContextRequest::ConstructionPlanContextRequest(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const ConstructionPlanContextRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanContextRequest_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ConstructionPlanContextRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, expected_revision_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, expected_revision_),
+           offsetof(Impl_, max_nodes_) -
+               offsetof(Impl_, expected_revision_) +
+               sizeof(Impl_::max_nodes_));
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.ConstructionPlanContextRequest)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanContextRequest::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        mission_id_(arena),
+        after_task_name_(arena) {}
+
+inline void ConstructionPlanContextRequest::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, expected_revision_),
+           0,
+           offsetof(Impl_, max_nodes_) -
+               offsetof(Impl_, expected_revision_) +
+               sizeof(Impl_::max_nodes_));
+}
+ConstructionPlanContextRequest::~ConstructionPlanContextRequest() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.ConstructionPlanContextRequest)
+  SharedDtor(*this);
+}
+inline void ConstructionPlanContextRequest::SharedDtor(MessageLite& self) {
+  ConstructionPlanContextRequest& this_ = static_cast<ConstructionPlanContextRequest&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.mission_id_.Destroy();
+  this_._impl_.after_task_name_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull ConstructionPlanContextRequest_class_data_ =
+        ConstructionPlanContextRequest::InternalGenerateClassData_(ConstructionPlanContextRequest_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanContextRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanContextRequest_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(ConstructionPlanContextRequest_class_data_.tc_table);
+  return ConstructionPlanContextRequest_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanContextRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanContextRequest_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&ConstructionPlanContextRequest_globals_));
+  return ConstructionPlanContextRequest_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const ConstructionPlanContextRequest::ParseTableT_
+    ConstructionPlanContextRequest::_table_ =
+        ConstructionPlanContextRequest::InternalGenerateParseTable_(ConstructionPlanContextRequest_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void ConstructionPlanContextRequest::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.ConstructionPlanContextRequest)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.mission_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.after_task_name_.ClearNonDefaultToEmpty();
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000cU)) {
+    ::memset(&_impl_.expected_revision_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.max_nodes_) -
+        reinterpret_cast<char*>(&_impl_.expected_revision_)) + sizeof(_impl_.max_nodes_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanContextRequest::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const ConstructionPlanContextRequest& this_ = static_cast<const ConstructionPlanContextRequest&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanContextRequest::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const ConstructionPlanContextRequest& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.ConstructionPlanContextRequest)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes mission_id = 1 [json_name = "missionId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_mission_id().empty()) {
+      const ::std::string& _s = this_._internal_mission_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // uint64 expected_revision = 2 [json_name = "expectedRevision"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_expected_revision() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          2, this_._internal_expected_revision(), target);
+    }
+  }
+
+  // string after_task_name = 3 [json_name = "afterTaskName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_after_task_name().empty()) {
+      const ::std::string& _s = this_._internal_after_task_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.ConstructionPlanContextRequest.after_task_name");
+      target = stream->WriteStringMaybeAliased(3, _s, target);
+    }
+  }
+
+  // uint32 max_nodes = 4 [json_name = "maxNodes"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_max_nodes() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
+          4, this_._internal_max_nodes(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.ConstructionPlanContextRequest)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t ConstructionPlanContextRequest::ByteSizeLong(const MessageLite& base) {
+  const ConstructionPlanContextRequest& this_ = static_cast<const ConstructionPlanContextRequest&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t ConstructionPlanContextRequest::ByteSizeLong() const {
+  const ConstructionPlanContextRequest& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.ConstructionPlanContextRequest)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    // bytes mission_id = 1 [json_name = "missionId"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_mission_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_mission_id());
+      }
+    }
+    // string after_task_name = 3 [json_name = "afterTaskName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_after_task_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_after_task_name());
+      }
+    }
+    // uint64 expected_revision = 2 [json_name = "expectedRevision"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_expected_revision() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_expected_revision());
+      }
+    }
+    // uint32 max_nodes = 4 [json_name = "maxNodes"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_max_nodes() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
+            this_._internal_max_nodes());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void ConstructionPlanContextRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<ConstructionPlanContextRequest*>(&to_msg);
+  auto& from = static_cast<const ConstructionPlanContextRequest&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.ConstructionPlanContextRequest)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_mission_id().empty()) {
+        _this->_internal_set_mission_id(from._internal_mission_id());
+      } else {
+        if (_this->_impl_.mission_id_.IsDefault()) {
+          _this->_internal_set_mission_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_after_task_name().empty()) {
+        _this->_internal_set_after_task_name(from._internal_after_task_name());
+      } else {
+        if (_this->_impl_.after_task_name_.IsDefault()) {
+          _this->_internal_set_after_task_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_expected_revision() != 0) {
+        _this->_impl_.expected_revision_ = from._impl_.expected_revision_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_max_nodes() != 0) {
+        _this->_impl_.max_nodes_ = from._impl_.max_nodes_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void ConstructionPlanContextRequest::CopyFrom(const ConstructionPlanContextRequest& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.ConstructionPlanContextRequest)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void ConstructionPlanContextRequest::InternalSwap(ConstructionPlanContextRequest* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.mission_id_, &other->_impl_.mission_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.after_task_name_, &other->_impl_.after_task_name_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.max_nodes_)
+      + sizeof(ConstructionPlanContextRequest::_impl_.max_nodes_)
+      - PROTOBUF_FIELD_OFFSET(ConstructionPlanContextRequest, _impl_.expected_revision_)>(
+          reinterpret_cast<char*>(&_impl_.expected_revision_),
+          reinterpret_cast<char*>(&other->_impl_.expected_revision_));
+}
+
+::google::protobuf::Metadata ConstructionPlanContextRequest::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+ConstructionPlanContext::ConstructionPlanContext(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanContext_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.ConstructionPlanContext)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanContext::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::ConstructionPlanContext& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        nodes_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::ConstructionPlanContext,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.nodes_)>()
+          , from.nodes_
+        }
+        ,
+        schema_version_(arena, from.schema_version_),
+        catalogue_sha256_(arena, from.catalogue_sha256_),
+        goal_sha256_(arena, from.goal_sha256_),
+        design_sha256_(arena, from.design_sha256_),
+        next_task_name_(arena, from.next_task_name_) {}
+
+ConstructionPlanContext::ConstructionPlanContext(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const ConstructionPlanContext& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanContext_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ConstructionPlanContext* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000040U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
+                : nullptr;
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, mission_sequence_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, mission_sequence_),
+           offsetof(Impl_, has_more_) -
+               offsetof(Impl_, mission_sequence_) +
+               sizeof(Impl_::has_more_));
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.ConstructionPlanContext)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanContext::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        nodes_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::ConstructionPlanContext,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::ConstructionPlanContext, _impl_.nodes_)>()
+         }
+        ,
+        schema_version_(arena),
+        catalogue_sha256_(arena),
+        goal_sha256_(arena),
+        design_sha256_(arena),
+        next_task_name_(arena) {}
+
+inline void ConstructionPlanContext::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, scope_),
+           0,
+           offsetof(Impl_, has_more_) -
+               offsetof(Impl_, scope_) +
+               sizeof(Impl_::has_more_));
+}
+ConstructionPlanContext::~ConstructionPlanContext() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.ConstructionPlanContext)
+  SharedDtor(*this);
+}
+inline void ConstructionPlanContext::SharedDtor(MessageLite& self) {
+  ConstructionPlanContext& this_ = static_cast<ConstructionPlanContext&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.schema_version_.Destroy();
+  this_._impl_.catalogue_sha256_.Destroy();
+  this_._impl_.goal_sha256_.Destroy();
+  this_._impl_.design_sha256_.Destroy();
+  this_._impl_.next_task_name_.Destroy();
+  delete this_._impl_.scope_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull ConstructionPlanContext_class_data_ =
+        ConstructionPlanContext::InternalGenerateClassData_(ConstructionPlanContext_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanContext::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanContext_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(ConstructionPlanContext_class_data_.tc_table);
+  return ConstructionPlanContext_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanContext::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanContext_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&ConstructionPlanContext_globals_));
+  return ConstructionPlanContext_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const ConstructionPlanContext::ParseTableT_
+    ConstructionPlanContext::_table_ =
+        ConstructionPlanContext::InternalGenerateParseTable_(ConstructionPlanContext_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void ConstructionPlanContext::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.ConstructionPlanContext)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.nodes_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.schema_version_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.catalogue_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.goal_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.design_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      _impl_.next_task_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      ABSL_DCHECK(_impl_.scope_ != nullptr);
+      _impl_.scope_->Clear();
+    }
+  }
+  _impl_.mission_sequence_ = ::uint64_t{0u};
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    ::memset(&_impl_.revision_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.has_more_) -
+        reinterpret_cast<char*>(&_impl_.revision_)) + sizeof(_impl_.has_more_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanContext::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const ConstructionPlanContext& this_ = static_cast<const ConstructionPlanContext&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanContext::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const ConstructionPlanContext& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.ConstructionPlanContext)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string schema_version = 1 [json_name = "schemaVersion"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_schema_version().empty()) {
+      const ::std::string& _s = this_._internal_schema_version();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.ConstructionPlanContext.schema_version");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        2, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
+        stream);
+  }
+
+  // uint64 mission_sequence = 3 [json_name = "missionSequence"];
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    if (this_._internal_mission_sequence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_mission_sequence(), target);
+    }
+  }
+
+  // bytes catalogue_sha256 = 4 [json_name = "catalogueSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_catalogue_sha256().empty()) {
+      const ::std::string& _s = this_._internal_catalogue_sha256();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  // bytes goal_sha256 = 5 [json_name = "goalSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_goal_sha256().empty()) {
+      const ::std::string& _s = this_._internal_goal_sha256();
+      target = stream->WriteBytesMaybeAliased(5, _s, target);
+    }
+  }
+
+  // bytes design_sha256 = 6 [json_name = "designSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_design_sha256().empty()) {
+      const ::std::string& _s = this_._internal_design_sha256();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  // uint64 revision = 7 [json_name = "revision"];
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (this_._internal_revision() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          7, this_._internal_revision(), target);
+    }
+  }
+
+  // uint32 required_count = 8 [json_name = "requiredCount"];
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (this_._internal_required_count() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
+          8, this_._internal_required_count(), target);
+    }
+  }
+
+  // uint32 task_count = 9 [json_name = "taskCount"];
+  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (this_._internal_task_count() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
+          9, this_._internal_task_count(), target);
+    }
+  }
+
+  // repeated .engram.demo.v1.ConstructionPlanNode nodes = 10 [json_name = "nodes"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_nodes_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_nodes().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              10, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  // string next_task_name = 11 [json_name = "nextTaskName"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (!this_._internal_next_task_name().empty()) {
+      const ::std::string& _s = this_._internal_next_task_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.ConstructionPlanContext.next_task_name");
+      target = stream->WriteStringMaybeAliased(11, _s, target);
+    }
+  }
+
+  // bool has_more = 12 [json_name = "hasMore"];
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (this_._internal_has_more() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteBoolToArray(
+          12, this_._internal_has_more(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.ConstructionPlanContext)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t ConstructionPlanContext::ByteSizeLong(const MessageLite& base) {
+  const ConstructionPlanContext& this_ = static_cast<const ConstructionPlanContext&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t ConstructionPlanContext::ByteSizeLong() const {
+  const ConstructionPlanContext& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.ConstructionPlanContext)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    // repeated .engram.demo.v1.ConstructionPlanNode nodes = 10 [json_name = "nodes"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_nodes_size();
+      for (const auto& msg : this_._internal_nodes()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // string schema_version = 1 [json_name = "schemaVersion"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_schema_version().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_schema_version());
+      }
+    }
+    // bytes catalogue_sha256 = 4 [json_name = "catalogueSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_catalogue_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_catalogue_sha256());
+      }
+    }
+    // bytes goal_sha256 = 5 [json_name = "goalSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_goal_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_goal_sha256());
+      }
+    }
+    // bytes design_sha256 = 6 [json_name = "designSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_design_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_design_sha256());
+      }
+    }
+    // string next_task_name = 11 [json_name = "nextTaskName"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!this_._internal_next_task_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_next_task_name());
+      }
+    }
+    // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
+    }
+    // uint64 mission_sequence = 3 [json_name = "missionSequence"];
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      if (this_._internal_mission_sequence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_mission_sequence());
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    // uint64 revision = 7 [json_name = "revision"];
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (this_._internal_revision() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_revision());
+      }
+    }
+    // uint32 required_count = 8 [json_name = "requiredCount"];
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (this_._internal_required_count() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
+            this_._internal_required_count());
+      }
+    }
+    // uint32 task_count = 9 [json_name = "taskCount"];
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (this_._internal_task_count() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
+            this_._internal_task_count());
+      }
+    }
+    // bool has_more = 12 [json_name = "hasMore"];
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (this_._internal_has_more() != 0) {
+        total_size += 2;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void ConstructionPlanContext::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<ConstructionPlanContext*>(&to_msg);
+  auto& from = static_cast<const ConstructionPlanContext&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.ConstructionPlanContext)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_nodes()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_nodes());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_schema_version().empty()) {
+        _this->_internal_set_schema_version(from._internal_schema_version());
+      } else {
+        if (_this->_impl_.schema_version_.IsDefault()) {
+          _this->_internal_set_schema_version("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_catalogue_sha256().empty()) {
+        _this->_internal_set_catalogue_sha256(from._internal_catalogue_sha256());
+      } else {
+        if (_this->_impl_.catalogue_sha256_.IsDefault()) {
+          _this->_internal_set_catalogue_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_goal_sha256().empty()) {
+        _this->_internal_set_goal_sha256(from._internal_goal_sha256());
+      } else {
+        if (_this->_impl_.goal_sha256_.IsDefault()) {
+          _this->_internal_set_goal_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_design_sha256().empty()) {
+        _this->_internal_set_design_sha256(from._internal_design_sha256());
+      } else {
+        if (_this->_impl_.design_sha256_.IsDefault()) {
+          _this->_internal_set_design_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (!from._internal_next_task_name().empty()) {
+        _this->_internal_set_next_task_name(from._internal_next_task_name());
+      } else {
+        if (_this->_impl_.next_task_name_.IsDefault()) {
+          _this->_internal_set_next_task_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      ABSL_DCHECK(from._impl_.scope_ != nullptr);
+      if (_this->_impl_.scope_ == nullptr) {
+        _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
+      } else {
+        _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      if (from._internal_mission_sequence() != 0) {
+        _this->_impl_.mission_sequence_ = from._impl_.mission_sequence_;
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000f00U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (from._internal_revision() != 0) {
+        _this->_impl_.revision_ = from._impl_.revision_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (from._internal_required_count() != 0) {
+        _this->_impl_.required_count_ = from._impl_.required_count_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (from._internal_task_count() != 0) {
+        _this->_impl_.task_count_ = from._impl_.task_count_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (from._internal_has_more() != 0) {
+        _this->_impl_.has_more_ = from._impl_.has_more_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void ConstructionPlanContext::CopyFrom(const ConstructionPlanContext& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.ConstructionPlanContext)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void ConstructionPlanContext::InternalSwap(ConstructionPlanContext* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.nodes_.InternalSwap(&other->_impl_.nodes_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.schema_version_, &other->_impl_.schema_version_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.catalogue_sha256_, &other->_impl_.catalogue_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.goal_sha256_, &other->_impl_.goal_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.design_sha256_, &other->_impl_.design_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.next_task_name_, &other->_impl_.next_task_name_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.has_more_)
+      + sizeof(ConstructionPlanContext::_impl_.has_more_)
+      - PROTOBUF_FIELD_OFFSET(ConstructionPlanContext, _impl_.scope_)>(
+          reinterpret_cast<char*>(&_impl_.scope_),
+          reinterpret_cast<char*>(&other->_impl_.scope_));
+}
+
+::google::protobuf::Metadata ConstructionPlanContext::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+ConstructionPlanCandidate::ConstructionPlanCandidate(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanCandidate_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.ConstructionPlanCandidate)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanCandidate::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::ConstructionPlanCandidate& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        intent_sha256_(arena, from.intent_sha256_) {}
+
+ConstructionPlanCandidate::ConstructionPlanCandidate(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const ConstructionPlanCandidate& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, ConstructionPlanCandidate_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ConstructionPlanCandidate* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000002U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
+                : nullptr;
+  _impl_.proposed_plan_ = (CheckHasBit(cached_has_bits, 0x00000004U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.proposed_plan_)
+                : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.ConstructionPlanCandidate)
+}
+PROTOBUF_NDEBUG_INLINE ConstructionPlanCandidate::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        intent_sha256_(arena) {}
+
+inline void ConstructionPlanCandidate::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, scope_),
+           0,
+           offsetof(Impl_, proposed_plan_) -
+               offsetof(Impl_, scope_) +
+               sizeof(Impl_::proposed_plan_));
+}
+ConstructionPlanCandidate::~ConstructionPlanCandidate() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.ConstructionPlanCandidate)
+  SharedDtor(*this);
+}
+inline void ConstructionPlanCandidate::SharedDtor(MessageLite& self) {
+  ConstructionPlanCandidate& this_ = static_cast<ConstructionPlanCandidate&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.intent_sha256_.Destroy();
+  delete this_._impl_.scope_;
+  delete this_._impl_.proposed_plan_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull ConstructionPlanCandidate_class_data_ =
+        ConstructionPlanCandidate::InternalGenerateClassData_(ConstructionPlanCandidate_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanCandidate::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanCandidate_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(ConstructionPlanCandidate_class_data_.tc_table);
+  return ConstructionPlanCandidate_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+ConstructionPlanCandidate::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&ConstructionPlanCandidate_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&ConstructionPlanCandidate_globals_));
+  return ConstructionPlanCandidate_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const ConstructionPlanCandidate::ParseTableT_
+    ConstructionPlanCandidate::_table_ =
+        ConstructionPlanCandidate::InternalGenerateParseTable_(ConstructionPlanCandidate_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void ConstructionPlanCandidate::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.ConstructionPlanCandidate)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.intent_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(_impl_.scope_ != nullptr);
+      _impl_.scope_->Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      ABSL_DCHECK(_impl_.proposed_plan_ != nullptr);
+      _impl_.proposed_plan_->Clear();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanCandidate::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const ConstructionPlanCandidate& this_ = static_cast<const ConstructionPlanCandidate&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL ConstructionPlanCandidate::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const ConstructionPlanCandidate& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.ConstructionPlanCandidate)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
+        stream);
+  }
+
+  // bytes intent_sha256 = 2 [json_name = "intentSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_intent_sha256().empty()) {
+      const ::std::string& _s = this_._internal_intent_sha256();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // .engram.demo.v1.ConstructionPlanAccepted proposed_plan = 3 [json_name = "proposedPlan"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        3, *this_._impl_.proposed_plan_, this_._impl_.proposed_plan_->GetCachedSize(), target,
+        stream);
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.ConstructionPlanCandidate)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t ConstructionPlanCandidate::ByteSizeLong(const MessageLite& base) {
+  const ConstructionPlanCandidate& this_ = static_cast<const ConstructionPlanCandidate&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t ConstructionPlanCandidate::ByteSizeLong() const {
+  const ConstructionPlanCandidate& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.ConstructionPlanCandidate)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    // bytes intent_sha256 = 2 [json_name = "intentSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_intent_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_intent_sha256());
+      }
+    }
+    // .engram.demo.v1.Scope scope = 1 [json_name = "scope"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
+    }
+    // .engram.demo.v1.ConstructionPlanAccepted proposed_plan = 3 [json_name = "proposedPlan"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.proposed_plan_);
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void ConstructionPlanCandidate::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<ConstructionPlanCandidate*>(&to_msg);
+  auto& from = static_cast<const ConstructionPlanCandidate&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.ConstructionPlanCandidate)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_intent_sha256().empty()) {
+        _this->_internal_set_intent_sha256(from._internal_intent_sha256());
+      } else {
+        if (_this->_impl_.intent_sha256_.IsDefault()) {
+          _this->_internal_set_intent_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(from._impl_.scope_ != nullptr);
+      if (_this->_impl_.scope_ == nullptr) {
+        _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
+      } else {
+        _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      ABSL_DCHECK(from._impl_.proposed_plan_ != nullptr);
+      if (_this->_impl_.proposed_plan_ == nullptr) {
+        _this->_impl_.proposed_plan_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.proposed_plan_);
+      } else {
+        _this->_impl_.proposed_plan_->MergeFrom(*from._impl_.proposed_plan_);
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void ConstructionPlanCandidate::CopyFrom(const ConstructionPlanCandidate& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.ConstructionPlanCandidate)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void ConstructionPlanCandidate::InternalSwap(ConstructionPlanCandidate* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.intent_sha256_, &other->_impl_.intent_sha256_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.proposed_plan_)
+      + sizeof(ConstructionPlanCandidate::_impl_.proposed_plan_)
+      - PROTOBUF_FIELD_OFFSET(ConstructionPlanCandidate, _impl_.scope_)>(
+          reinterpret_cast<char*>(&_impl_.scope_),
+          reinterpret_cast<char*>(&other->_impl_.scope_));
+}
+
+::google::protobuf::Metadata ConstructionPlanCandidate::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // @@protoc_insertion_point(namespace_scope)
