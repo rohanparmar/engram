@@ -69,3 +69,19 @@ Exact log prefix and captured source inventory are retained as
 `native-v6-wall-clearance-green.log.gz` and `native-v6-source.json.gz`. The full
 route continues; later parents and final canonical/evaluator agreement remain
 unqualified.
+
+Paired A1/L1 release-and-stow now passes the actual native cooperative component
+fixture: 1 test in 281.341 s, PLACED at tick 29385 after acceptance at tick 6800.
+Both released tools are compact and stopped, the actual assembly latch remains
+active, and neither worker retains the panel. The fixture uses its existing
+commissioned support chain and mechanism profile; this is not original-stock
+full-scene or canonical acceptance. The new test uses the full material's already
+frozen 30000-tick placement command. An initial attempt with the older fixture's
+20000-tick command correctly timed out at tick 26800 during release/stow and
+returned UNKNOWN/ASSEMBLY_EFFECT_REQUIRES_RECONCILIATION (1 failed assertion,
+234.306 s). That original failure and exact source are retained alongside the
+30000-tick pass; no runtime or legacy fixture deadline was increased. The test
+is `tests.swarm.assembly.test_cooperative_assembly.CooperativeAssemblyTests.
+test_pair_stows_both_released_tools_before_reporting_placed`, using the same
+native Python command and environment above. Exact outputs and both source
+variants are the four `cooperative-*` gzip members in the receipts file.
