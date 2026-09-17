@@ -90,7 +90,10 @@ class CooperativeTests(unittest.TestCase):
         np.testing.assert_array_equal(native._data.ctrl, before)
         self.assertEqual(int(native._data.eq_active.sum()), 0)
 
-    def _native_pair(self, mode):
+    def test_delayed_pair_cancel_cannot_take_new_held_custody(self):
+        self._native_pair("place", stale_cancel=True)
+
+    def _native_pair(self, mode, stale_cancel=False):
         native = world()
         native.advance(500)
         initial = next(
@@ -181,6 +184,18 @@ class CooperativeTests(unittest.TestCase):
         self.assertAlmostEqual(pose.z_m, initial.z_m, delta=0.02)
         self.assertAlmostEqual(pose.y_m, 3.6 if mode == "place" else initial.y_m, delta=0.02)
         self.assertEqual(len(native.presentation_poses()), 70)
+        if stale_cancel:
+            native.submit_mechanism(replace(command, execution_id="pair-2"))
+            for _ in range(140):
+                native.advance(100)
+                if native.mechanism_status("pair-2").phase in {"HELD", "UNKNOWN", "FAILED"}:
+                    break
+            self.assertEqual(native.mechanism_status("pair-2").phase, "HELD")
+            before = native.checkpoint_state().metadata_json
+            with self.assertRaisesRegex(ValueError, "STALE_EXECUTION"):
+                native.cancel_mechanism("pair")
+            self.assertEqual(native.checkpoint_state().metadata_json, before)
+            self.assertEqual(native.cancel_mechanism("pair-2").phase, "STOP_REQUESTED")
 
 
 if __name__ == "__main__":

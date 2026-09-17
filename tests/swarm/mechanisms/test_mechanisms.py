@@ -342,7 +342,10 @@ class CadPickupTests(unittest.TestCase):
     def test_native_cad_pickup_and_supported_release_preserve_the_28_part_inventory(self):
         self._native_pickup_and_release(cancel=False)
 
-    def _native_pickup_and_release(self, cancel, lose_connector=False):
+    def test_delayed_cancel_cannot_take_new_held_custody(self):
+        self._native_pickup_and_release(False, stale_cancel=True)
+
+    def _native_pickup_and_release(self, cancel, lose_connector=False, stale_cancel=False):
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import (
             ManipulationCommand,
@@ -416,7 +419,19 @@ class CadPickupTests(unittest.TestCase):
         print("placement", tick, controller.status(key), data.xpos[part].tolist())
         self.assertEqual(controller.status(key).phase, final_phase)
         np.testing.assert_allclose(data.xpos[part], final_pose, atol=0.02)
-        self.assertEqual(int(data.eq_active.sum()), 0)
+        if stale_cancel:
+            controller.submit(replace(pickup, execution_id="pick-2"), tick)
+            for _ in range(150):
+                advance(100)
+                if controller.status("pick-2").phase in {"HELD", "UNKNOWN", "FAILED"}:
+                    break
+            self.assertEqual(controller.status("pick-2").phase, "HELD")
+            before = controller.checkpoint_state()
+            with self.assertRaisesRegex(ValueError, "STALE_EXECUTION"):
+                controller.cancel("pick-1", tick)
+            self.assertEqual(controller.checkpoint_state(), before)
+            self.assertEqual(controller.cancel("pick-2", tick).phase, "STOP_REQUESTED")
+        self.assertEqual(int(data.eq_active.sum()), 1 if stale_cancel else 0)
         self.assertEqual(
             len([n for n in range(model.nbody) if model.body(n).name.startswith("part.")]), 28
         )

@@ -122,6 +122,7 @@ class ManipulationController:
             if model.body_rootid[support.bodyid[0]] != 0:
                 raise PhysicsError("INVALID_MECHANISM", "STATIC_SUPPORT_REQUIRED")
         self.executions, self.active, self.attachments = {}, {}, {}
+        self.latest = {}
         self.cooperatives, self.cooperative_poses = {}, {}
         self.qadr = {
             r.name: np.array([model.joint(a.name).qposadr[0] for a in r.axes])
@@ -231,6 +232,7 @@ class ManipulationController:
             self._admit_manipulation(execution, robot)
         self.executions[command.execution_id] = execution
         self.active[robot.name] = command.execution_id
+        self.latest[robot.name] = command.execution_id
         return self.status(command.execution_id)
 
     def _submit_cooperative(self, command, tick):
@@ -283,6 +285,7 @@ class ManipulationController:
         for execution in members:
             self.executions[execution.command.execution_id] = execution
             self.active[execution.command.robot_name] = execution.command.execution_id
+            self.latest[execution.command.robot_name] = execution.command.execution_id
         return self.status(command.execution_id)
 
     def _cooperative_barriers(self, tick):
@@ -469,6 +472,7 @@ class ManipulationController:
             "source_sha256": self.source_sha256,
             "executions": {key: asdict(value) for key, value in sorted(self.executions.items())},
             "active": dict(sorted(self.active.items())),
+            "latest": dict(sorted(self.latest.items())),
             "cooperatives": dict(sorted(self.cooperatives.items())),
             "cooperative_poses": {
                 key: asdict(value) for key, value in sorted(self.cooperative_poses.items())
@@ -505,7 +509,7 @@ class ManipulationController:
                 return self.status(key)
             members = self.cooperatives[key]
             if any(
-                self.active.get(self.executions[member].command.robot_name, member) != member
+                self.latest.get(self.executions[member].command.robot_name) != member
                 for member in members
             ):
                 raise PhysicsError("STALE_EXECUTION", "LATER_EXECUTION_ACTIVE")
@@ -516,7 +520,7 @@ class ManipulationController:
         robot = e.command.robot_name
         if e.phase in {"STOPPED", "PLACED", "FAILED", "UNKNOWN", "COMPLETED"}:
             return self.status(key)
-        if robot in self.active and self.active[robot] != key:
+        if self.latest.get(robot) != key:
             raise PhysicsError("STALE_EXECUTION", "LATER_EXECUTION_ACTIVE")
         e.cancel_requested = True
         e.stop_tick = tick

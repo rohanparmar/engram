@@ -230,3 +230,27 @@ in order to reconstruct the original `.jsonl.gz`, verify its original SHA256,
 then decompress normally. All eight were reassembled byte-for-byte before the
 large working-tree copies were removed; original Git blobs remain in commit
 `1f6dbf69`. No samples, precision, or failure traces were discarded.
+
+## Delayed cancellation ownership repair (2026-09-17)
+
+Independent review found that old pickup executions retained HELD status after
+later placement. Once a newer pickup reached HELD and left the active-motion map,
+a delayed cancellation of the old pickup could incorrectly reactivate it against
+new custody. Actual native pickup/place/pickup sequences reproduced this for both
+single-worker and paired manipulation (`evidence/stale-cancel/red.log`, two
+expected failures, 108.279 s).
+
+The controller now retains the latest admitted execution per worker separately
+from currently moving executions and exports it in the private checkpoint.
+Cancellation checks that ownership before mutation; paired cancellation checks
+both workers before changing either. Exact retries do not reacquire ownership.
+The regression also checks that refusal leaves checkpoint state unchanged and
+that cancellation of the current grasp remains admitted. This is a cancellation
+repair, not enabled-state restoration or canonical ownership acceptance.
+
+Frozen repair checks: both native stale-cancel regressions passed (109.484 s);
+the existing single and paired supported-cancel paths plus all five World seam
+tests passed (7 tests, 103.327 s). Before/after source hashes matched in both
+receipts. Scoped Ruff check/format and diff checks passed. Profile bytes did not
+change. Root gates and independent finding closure belong to the combined
+coordinator revision; no root test result is claimed here.
