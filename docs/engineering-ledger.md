@@ -18328,3 +18328,16 @@ Ruff and formatting pass; the initial formatting failure is retained. No
 browser, native, database, model, or operative approval was invoked. Integrated
 review and root checks remain coordinator-owned. See the
 [qualification](campaigns/swarm-demo/browser-output-qualification.md).
+
+### 2026-09-17 — Provision audited local swarm database credentials
+
+Added the private `mission::local_database::provision_json` operator seam over
+the unchanged migration 0042 login-pair audit. It atomically creates the two
+nonprivileged logins and exact memberships, refuses adoption or changed retries,
+and verifies current catalog state plus actual password/capability separation.
+Two public-seam tests pass against owned PostgreSQL, including rollback, concurrent
+retry, current-audit refusal and bounded cancellation; scoped static checks pass.
+The initial API red, stale-image refusal and test/static corrections are retained.
+No Homewalk runtime, policy activation, new schema, dependency or source authority
+is introduced. CLI/persistent restart/full health and root gates remain
+coordinator-owned. See the [qualification](campaigns/swarm-demo/local-database-qualification.md).
