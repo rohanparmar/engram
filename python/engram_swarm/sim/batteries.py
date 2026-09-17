@@ -171,6 +171,10 @@ def commissioned_cell():
 
 
 def commissioned_energy_profile(model, layout):
+    return _pack_energy_profile(tuple(model.actuator(i).name for i in range(model.nu)), layout)
+
+
+def _pack_energy_profile(actuator_names, layout):
     from .energy import EnergyProfile, PackSpec, RobotPower
 
     packs = tuple(
@@ -189,11 +193,7 @@ def commissioned_energy_profile(model, layout):
         RobotPower(
             r,
             "pack-" + r,
-            tuple(
-                model.actuator(i).name
-                for i in range(model.nu)
-                if model.actuator(i).name.startswith(r + ".")
-            ),
+            tuple(name for name in actuator_names if name.startswith(r + ".")),
             0.8,
             20,
             5,
@@ -253,7 +253,10 @@ class MobileBatteryLayout:
             "recipient_start_xy_m",
             "service_worker_yaw_rad",
         }
-        if c.get("schema_version") == "engram.swarm.mobile-service-geometry.v2":
+        if c.get("schema_version") in {
+            "engram.swarm.mobile-service-geometry.v2",
+            "engram.swarm.mobile-service-geometry.v3",
+        }:
             keys |= {
                 "stand_lift_travel_m",
                 "stand_lift_target_m",
@@ -274,6 +277,7 @@ class MobileBatteryLayout:
             not in {
                 "engram.swarm.mobile-service-geometry.v1",
                 "engram.swarm.mobile-service-geometry.v2",
+                "engram.swarm.mobile-service-geometry.v3",
             }
             or c["classification"] != "SYNTHETIC_NATIVE_COMPONENT_UNCALIBRATED"
         ):
@@ -312,7 +316,7 @@ class MobileBatteryLayout:
             or not 25 <= c["stand_dwell_ticks"] <= 1000
         ):
             raise PhysicsError("INVALID_BATTERY_LAYOUT", "UNQUALIFIED_BOUNDS")
-        if c["schema_version"].endswith(".v2") and not (
+        if c["schema_version"].endswith((".v2", ".v3")) and not (
             0 < c["stand_lift_target_m"] < c["stand_lift_travel_m"] <= 0.01
             and 0 < c["stand_lift_speed_m_s"] <= 0.005
             and 0 < c["stand_lift_force_n"] <= 1000
@@ -444,13 +448,24 @@ class MobileBatteryLayout:
                 name="pack-geom." + pack,
                 type="box",
                 size=".12 .08 .06",
-                mass="4",
+                mass="3.999" if c["schema_version"].endswith(".v3") else "4",
                 friction=".8 .005 .0001",
             )
             ET.SubElement(
                 body, "site", name="part." + pack + ".grasp.0", pos="0 0 .06", size=".002"
             )
             ET.SubElement(body, "site", name="pack-connector." + pack, size=".002")
+            if c["schema_version"].endswith(".v3"):
+                ET.SubElement(
+                    body,
+                    "geom",
+                    name="pack-charge-port." + pack,
+                    type="box",
+                    pos="0 0 -.058",
+                    size=".025 .025 .002",
+                    mass=".001",
+                    rgba=".8 .6 .15 1",
+                )
             if "spare" in pack:
                 top = c["pack_shelf_top_m"]
                 ET.SubElement(
@@ -587,10 +602,16 @@ class MobileBatteryLayout:
         return replace(bindings, parts=bindings.parts + tuple(pack_part(p) for p in self.packs))
 
     def energy_profile(self, model):
+        return self.energy_profile_from_actuators(
+            tuple(model.actuator(i).name for i in range(model.nu))
+        )
+
+    def energy_profile_from_actuators(self, actuator_names):
+        """Build the same inventory before compilation; World checks joint ownership."""
         from dataclasses import replace
 
         return replace(
-            commissioned_energy_profile(model, self),
+            _pack_energy_profile(actuator_names, self),
             profile_id="mobile-pack-service-energy-"
             + self.configuration["schema_version"].rsplit(".", 1)[1],
             service_stand_actuator="service-stand.lift"

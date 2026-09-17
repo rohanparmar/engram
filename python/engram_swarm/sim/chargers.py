@@ -23,13 +23,15 @@ class ChargingLayout:
     alignment_tolerance_rad: float = 0.06
     lateral_tolerance_m: float = 0.025
     max_connected_speed_m_s: float = 0.02
+    pack_stations: tuple[DockStation, ...] = ()
 
     @property
     def sha256(self):
+        material = asdict(self)
+        if not self.pack_stations:
+            material.pop("pack_stations")
         return hashlib.sha256(
-            json.dumps(
-                asdict(self), sort_keys=True, separators=(",", ":"), allow_nan=False
-            ).encode()
+            json.dumps(material, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
         ).hexdigest()
 
     def compose(self, root: ET.Element, world: WorldProfile, energy: EnergyProfile):
@@ -39,7 +41,15 @@ class ChargingLayout:
             or not 1 <= len(self.stations) <= 16
             or not all(isinstance(s, DockStation) for s in self.stations)
             or len({s.charger_id for s in self.stations}) != len(self.stations)
-            or {s.charger_id for s in self.stations} != {c.charger_id for c in energy.chargers}
+            or type(self.pack_stations) is not tuple
+            or len(self.pack_stations) > 1
+            or not all(isinstance(s, DockStation) for s in self.pack_stations)
+            or len({s.charger_id for s in self.stations + self.pack_stations})
+            != len(self.stations) + len(self.pack_stations)
+            or {s.charger_id for s in self.pack_stations}
+            != {p.charger_id for p in energy.pack_charge_ports}
+            or {s.charger_id for s in self.stations + self.pack_stations}
+            != {c.charger_id for c in energy.chargers}
         ):
             raise PhysicsError("INVALID_CHARGER", "STATION_BINDING")
         for value, upper in (
@@ -83,7 +93,7 @@ class ChargingLayout:
                 friction="0.1 0.001 0.0001",
             )
         configs = {c.charger_id: c for c in energy.chargers}
-        for station in self.stations:
+        for station in self.stations + self.pack_stations:
             if (
                 type(station.connector_position_m) is not tuple
                 or len(station.connector_position_m) != 3
@@ -103,7 +113,7 @@ class ChargingLayout:
                 size=".001",
                 rgba="0 0 0 0",
             )
-            for robot in energy.robots:
+            for robot in energy.robots if station in self.stations else ():
                 ET.SubElement(
                     equality,
                     "weld",
@@ -119,7 +129,7 @@ class ChargingLayout:
                 "geom",
                 name=configs[station.charger_id].connector_geom,
                 type="box",
-                size="0.008 0.055 0.055",
+                size="0.008 0.055 0.055" if station in self.stations else "0.035 0.035 0.003",
                 pos=" ".join(map(str, station.connector_position_m)),
                 quat=f"{math.cos(station.yaw_rad / 2)} 0 0 {math.sin(station.yaw_rad / 2)}",
                 rgba="0.95 0.7 0.15 1",
@@ -148,6 +158,10 @@ def load_charging_layout(raw: bytes) -> ChargingLayout:
         values["stations"] = tuple(
             DockStation(**dict(row, connector_position_m=tuple(row["connector_position_m"])))
             for row in values["stations"]
+        )
+        values["pack_stations"] = tuple(
+            DockStation(**dict(row, connector_position_m=tuple(row["connector_position_m"])))
+            for row in values.get("pack_stations", ())
         )
         return ChargingLayout(**values)
     except (KeyError, TypeError, ValueError, OverflowError, RecursionError) as error:
