@@ -209,3 +209,32 @@ Private credential handoff, gateway database and hidden native checkpoints are
 excluded. This does not qualify cooperative carrying, multi-mate assembly,
 battery service, the complete CAD plan or a LIVE provider run. Integrated root
 fmt/lint/test and fixed-point review remain the coordinator's gates.
+
+## Explicit full-contract v6 qualification — 2026-09-18
+
+Actual owned PostgreSQL/native run at `44dee581`: **1 passed, 0 failed,
+94.23 seconds**. It reused the commissioned original single-mast physical tuple
+under explicit execution-profile.v6; this is not full 28-part construction,
+cooperative manipulation, battery service, provider/LIVE or campaign acceptance.
+
+The original pickup and place retained their execution identities through lost
+acknowledgment and journal reopening. Missing/stale readings remained UNKNOWN;
+prior-execution readings and invalid binding/boot/stale fence/policy were refused.
+Pickup retained HELD custody and the running parent; placement alone closed the
+parent with two canonical SUCCEEDED Outcomes total. A completed intermediate
+stage did not hide the later request on the next driver-work page. Both stages
+replayed identically, each using 36 actual signed observations.
+
+Startup attempt 1 exposed an unrelated unfinished Inspect bootstrap match; the
+isolated qualification explicitly refuses that unsupported entrypoint. Attempt 2
+exposed the commissioned-world startup guard omitting v6; root fixed the explicit
+allowlist. Attempt 3 exposed a fixture expecting higher operator-granted fences
+to be rejected, despite the new version's explicit monotonic authority semantics.
+The negative now uses the stale lower fence for v5/v6 and preserves legacy
+v3/v4 exact-fence behavior. Attempt 4 passed; all preceding failures are retained.
+
+[Public evidence archive](evidence/canonical-full-contract-manipulation-20260918.tar.gz)
+and [exact hashes](evidence/canonical-full-contract-manipulation-20260918.json)
+contain signed journals, public observation preimages, canonical events, command
+and profile protobufs, and run receipts. Private credentials, SQLite databases,
+and native checkpoint arrays are excluded. Owned database cleanup passed.
