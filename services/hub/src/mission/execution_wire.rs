@@ -119,6 +119,46 @@ pub fn construction_execution_schema_registrations() -> [EventSchemaRegistration
         },
     )
 }
+/// Draft mobile-service sensor registry. It grants no execution capability.
+#[must_use]
+pub fn service_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 1] {
+    [EventSchemaRegistration {
+        event_type: OBSERVATION_EVENT_TYPE,
+        payload_type_url: OBSERVATION_TYPE_URL,
+        schema_version: "swarm-robot-observation-v6",
+        validator: validate_service_observation_payload,
+        descriptor_sha256: Sha256::digest(include_bytes!(
+            "../../../../proto/compatibility/draft-baselines/0039-swarm-battery-service.binpb"
+        ))
+        .into(),
+        validator_manifest_sha256: Sha256::digest(include_bytes!(
+            "execution-service-validator-manifest.json"
+        ))
+        .into(),
+    }]
+}
+fn validate_service_observation_payload(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    let invalid = || PayloadValidationError::SchemaViolation("invalid_swarm_service_observation");
+    if bytes.len() > 1_048_576 || limits.max_nesting_depth < 4 {
+        return Err(invalid());
+    }
+    let observed =
+        demo::RobotObservation::decode(bytes).map_err(|_| PayloadValidationError::Malformed)?;
+    if observed.encode_to_vec() != bytes
+        || observed.schema_version != super::execution_service::OBSERVATION
+        || observed
+            .reading
+            .as_ref()
+            .is_some_and(|r| !matches!(r, demo::robot_observation::Reading::BatteryService(_)))
+        || validate_observation(&observed).is_err()
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
 fn validate_multi_observation_payload(
     bytes: &[u8],
     limits: PayloadResourceLimits,
@@ -1151,6 +1191,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
         "engram.swarm-demo/observation.v2",
         super::execution_manipulation::OBSERVATION,
         super::execution_manipulation::MULTI_OBSERVATION,
+        super::execution_service::OBSERVATION,
     ]
     .contains(&observed.schema_version.as_str())
         || !valid_name(&observed.sensor_name)
@@ -1238,7 +1279,14 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
                 return Err(invalid);
             }
         }
-        Some(demo::robot_observation::Reading::BatteryService(_)) => return Err(invalid),
+        Some(demo::robot_observation::Reading::BatteryService(reading)) => {
+            if observed.schema_version != super::execution_service::OBSERVATION
+                || observed.sensor_name != "S1.battery-service"
+                || !super::execution_service::valid_reading(reading)
+            {
+                return Err(invalid);
+            }
+        }
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())

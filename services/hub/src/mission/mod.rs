@@ -20,6 +20,11 @@ mod execution_policy;
 mod execution_policy_owner;
 mod execution_postgres;
 mod execution_reports;
+#[allow(
+    dead_code,
+    reason = "service owner routing follows the separately registered observation boundary"
+)]
+mod execution_service;
 mod execution_verification;
 mod execution_wire;
 pub mod local_database;
@@ -33,7 +38,7 @@ pub use execution::GatewaySession;
 pub use execution_wire::{
     construction_execution_schema_registrations, execution_schema_registrations,
     lift_execution_schema_registrations, manipulation_execution_schema_registrations,
-    mixed_execution_schema_registrations,
+    mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
 pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
