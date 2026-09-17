@@ -1,0 +1,504 @@
+"""Private native energy accounting; no planner or battery-state setters."""
+
+from dataclasses import asdict, dataclass
+from functools import cached_property
+from fractions import Fraction
+import hashlib
+import json
+import math
+import re
+
+import mujoco
+
+from .profiles import PhysicsError
+
+
+def _require(condition: bool, reason: str) -> None:
+    if not condition:
+        raise PhysicsError("INVALID_ENERGY", reason)
+
+
+def _number(value, lower: float, upper: float) -> bool:
+    return type(value) in (float, int) and math.isfinite(value) and lower <= value <= upper
+
+
+def _name(value) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", value) is not None
+
+
+@dataclass(frozen=True)
+class PackSpec:
+    pack_id: str
+    capacity_wh: float
+    health_fraction: float
+    initial_energy_wh: float
+    custody: str
+    compatibility: str
+    nominal_voltage_v: float
+
+
+@dataclass(frozen=True)
+class RobotPower:
+    robot_name: str
+    pack_id: str
+    actuator_names: tuple[str, ...]
+    actuator_efficiency: float
+    idle_w: float
+    aux_w: float
+    max_tool_w: float
+    connector_geom: str | None = None
+
+
+@dataclass(frozen=True)
+class ChargerSpec:
+    charger_id: str
+    connector_geom: str
+    compatibility: str
+    max_power_w: float
+    efficiency: float
+
+
+@dataclass(frozen=True)
+class ChargeConnection:
+    """Trusted local controller request, never proof of physical contact."""
+
+    charger_id: str
+    robot_name: str
+    power_w: float
+
+
+@dataclass(frozen=True)
+class TelemetryError:
+    """Declared deterministic biases within public error bounds, not calibrated hardware."""
+
+    soc_bias_fraction: float = 0.0
+    soc_error_fraction: float = 0.02
+    voltage_bias_v: float = 0.0
+    voltage_error_v: float = 0.1
+    current_bias_a: float = 0.0
+    current_error_a: float = 0.1
+
+
+@dataclass(frozen=True)
+class EnergyProfile:
+    profile_id: str
+    packs: tuple[PackSpec, ...]
+    robots: tuple[RobotPower, ...]
+    energy_multiplier: float = 1.0
+    chargers: tuple[ChargerSpec, ...] = ()
+    telemetry: TelemetryError = TelemetryError()
+
+    @cached_property
+    def sha256(self) -> str:
+        raw = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    def validate(self) -> None:
+        _require(_name(self.profile_id), "PROFILE_ID")
+        _require(_number(self.energy_multiplier, 0.001, 1000), "ENERGY_MULTIPLIER")
+        _require(isinstance(self.telemetry, TelemetryError), "TELEMETRY_TYPE")
+        for bias, error, maximum in (
+            (self.telemetry.soc_bias_fraction, self.telemetry.soc_error_fraction, 1),
+            (self.telemetry.voltage_bias_v, self.telemetry.voltage_error_v, 1000),
+            (self.telemetry.current_bias_a, self.telemetry.current_error_a, 1_000_000),
+        ):
+            _require(
+                _number(bias, -maximum, maximum)
+                and _number(error, 0, maximum)
+                and abs(bias) <= error,
+                "TELEMETRY_BOUNDS",
+            )
+        _require(type(self.packs) is tuple and 1 <= len(self.packs) <= 64, "PACK_COUNT")
+        _require(type(self.robots) is tuple and 1 <= len(self.robots) <= 64, "ROBOT_COUNT")
+        _require(type(self.chargers) is tuple and len(self.chargers) <= 16, "CHARGER_COUNT")
+        _require(all(isinstance(c, ChargerSpec) for c in self.chargers), "CHARGER_TYPE")
+        _require(all(isinstance(p, PackSpec) for p in self.packs), "PACK_TYPE")
+        _require(all(isinstance(r, RobotPower) for r in self.robots), "ROBOT_TYPE")
+        connectors = [r.connector_geom for r in self.robots if r.connector_geom is not None] + [
+            c.connector_geom for c in self.chargers
+        ]
+        _require(all(_name(name) for name in connectors), "CONNECTOR_NAME")
+        _require(len(set(connectors)) == len(connectors), "DUPLICATE_CONNECTOR")
+        for pack in self.packs:
+            _require(
+                all(_name(v) for v in (pack.pack_id, pack.custody, pack.compatibility)), "PACK_ID"
+            )
+            _require(_number(pack.capacity_wh, 0.001, 100_000), "CAPACITY")
+            _require(_number(pack.health_fraction, 0.001, 1), "HEALTH")
+            _require(
+                _number(pack.initial_energy_wh, 0, pack.capacity_wh * pack.health_fraction),
+                "INITIAL_ENERGY",
+            )
+            _require(_number(pack.nominal_voltage_v, 0.1, 1000), "VOLTAGE")
+        packs = {p.pack_id: p for p in self.packs}
+        _require(len(packs) == len(self.packs), "DUPLICATE_PACK")
+        _require(len({p.custody for p in self.packs}) == len(self.packs), "DUPLICATE_CUSTODY")
+        for robot in self.robots:
+            _require(_name(robot.robot_name) and _name(robot.pack_id), "ROBOT_ID")
+            _require(
+                robot.pack_id in packs and packs[robot.pack_id].custody == robot.robot_name,
+                "PACK_BINDING",
+            )
+            _require(
+                type(robot.actuator_names) is tuple
+                and 1 <= len(robot.actuator_names) <= 32
+                and all(_name(n) for n in robot.actuator_names),
+                "ACTUATOR_NAMES",
+            )
+            _require(_number(robot.actuator_efficiency, 0.001, 1), "EFFICIENCY")
+            _require(
+                all(_number(v, 0, 100_000) for v in (robot.idle_w, robot.aux_w, robot.max_tool_w)),
+                "LOAD_BOUNDS",
+            )
+        _require(len({r.robot_name for r in self.robots}) == len(self.robots), "DUPLICATE_ROBOT")
+        for charger in self.chargers:
+            _require(
+                all(
+                    _name(v)
+                    for v in (charger.charger_id, charger.connector_geom, charger.compatibility)
+                ),
+                "CHARGER_ID",
+            )
+            _require(
+                _number(charger.max_power_w, 0.001, 100_000)
+                and _number(charger.efficiency, 0.001, 1),
+                "CHARGER_BOUNDS",
+            )
+        _require(
+            len({c.charger_id for c in self.chargers}) == len(self.chargers), "DUPLICATE_CHARGER"
+        )
+
+
+@dataclass(frozen=True)
+class PackState:
+    pack_id: str
+    custody: str
+    energy_wh: float
+    draw_wh: float = 0.0
+    charge_input_wh: float = 0.0
+    unserved_wh: float = 0.0
+    charge_loss_wh: float = 0.0
+    spill_wh: float = 0.0
+
+
+@dataclass(frozen=True)
+class EnergyFlow:
+    pack_id: str
+    demand_wh: float
+    draw_wh: float
+    charge_input_wh: float
+    charge_loss_wh: float
+    spill_wh: float
+    unserved_wh: float
+    before_wh: float
+    after_wh: float
+
+
+@dataclass(frozen=True)
+class EnergySnapshot:
+    run_id: str
+    epoch: int
+    tick: int
+    packs: tuple[PackState, ...]
+    profile_sha256: str
+    dt_numerator: int
+    dt_denominator: int
+    audience: str = "PRIVATE_EVALUATOR"
+
+
+@dataclass(frozen=True)
+class EnergyStep:
+    run_id: str
+    epoch: int
+    tick: int
+    depleted_robots: tuple[str, ...]
+    flows: tuple[EnergyFlow, ...]
+
+
+@dataclass(frozen=True)
+class EnergyObservation:
+    """Local sensor value; canonical transport and eligibility are separate owners."""
+
+    robot_name: str
+    pack_id: str
+    run_id: str
+    epoch: int
+    tick: int
+    dt_numerator: int
+    dt_denominator: int
+    profile_sha256: str
+    usable_capacity_wh: float
+    soc_fraction: float
+    soc_error_fraction: float
+    voltage_v: float
+    voltage_error_v: float
+    current_a: float
+    current_error_a: float
+
+
+class EnergySystem:
+    def __init__(self, model, profile: EnergyProfile, *, run_id: str, epoch: int):
+        profile.validate()
+        _require(_name(run_id) and type(epoch) is int and 1 <= epoch < 2**64, "CLOCK_IDENTITY")
+        _require(_number(float(model.opt.timestep), 1e-6, 0.1), "TIMESTEP")
+        self._dt = float(model.opt.timestep)
+        self._model = model
+        self._profile = profile
+        self._run_id = run_id
+        self._epoch = epoch
+        self._tick = 0
+        self._dt_fraction = Fraction(str(self._dt))
+        self._last_current = {r.robot_name: 0.0 for r in profile.robots}
+        self._outputs = {}
+        self._connectors = {}
+        for item in (*profile.robots, *profile.chargers):
+            if item.connector_geom is None:
+                continue
+            geom = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, item.connector_geom)
+            _require(geom >= 0, "CONNECTOR_BINDING")
+            self._connectors[item.connector_geom] = geom
+        owned = set()
+        for robot in profile.robots:
+            outputs = []
+            for name in robot.actuator_names:
+                actuator = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
+                _require(actuator >= 0 and actuator not in owned, "ACTUATOR_BINDING")
+                owned.add(actuator)
+                _require(
+                    model.actuator_outnum[actuator] == 1
+                    and model.actuator_ctrlnum[actuator] == 1
+                    and model.actuator_trntype[actuator] == mujoco.mjtTrn.mjTRN_JOINT,
+                    "UNSUPPORTED_TRANSMISSION",
+                )
+                joint = int(model.actuator_trnid[actuator, 0])
+                _require(
+                    int(model.jnt_type[joint])
+                    in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE))
+                    and not model.jnt_actfrclimited[joint]
+                    and not model.jnt_actgravcomp[joint],
+                    "UNSUPPORTED_JOINT_FORCE_MAPPING",
+                )
+                outputs.append(int(model.actuator_outadr[actuator]))
+            self._outputs[robot.robot_name] = tuple(outputs)
+        _require(len(owned) == model.nactuator, "UNACCOUNTED_ACTUATOR")
+        self._packs = {
+            pack.pack_id: PackState(pack.pack_id, pack.custody, pack.initial_energy_wh)
+            for pack in profile.packs
+        }
+        self._specs = {p.pack_id: p for p in profile.packs}
+        self._robots = {r.robot_name: r for r in profile.robots}
+        self._chargers = {c.charger_id: c for c in profile.chargers}
+
+    def advance(
+        self,
+        data,
+        *,
+        end_tick: int,
+        tool_loads=None,
+        connections: tuple[ChargeConnection, ...] = (),
+    ) -> EnergyStep:
+        _require(
+            type(end_tick) is int and end_tick == self._tick + 1 and end_tick < 2**64,
+            "NONCONSECUTIVE_TICK",
+        )
+        _require(
+            data.model is self._model and float(self._model.opt.timestep) == self._dt,
+            "NATIVE_MODEL_CHANGED",
+        )
+        _require(
+            math.isfinite(data.time)
+            and math.isclose(data.time, end_tick * self._dt, rel_tol=1e-8, abs_tol=1e-9),
+            "NATIVE_TIME_MISMATCH",
+        )
+        loads = {} if tool_loads is None else tool_loads
+        _require(isinstance(loads, dict) and set(loads) <= set(self._outputs), "TOOL_LOAD_BINDING")
+        _require(
+            type(connections) is tuple and len(connections) <= len(self._chargers),
+            "CONNECTION_COUNT",
+        )
+        charge = {}
+        used_chargers = set()
+        for connection in connections:
+            _require(isinstance(connection, ChargeConnection), "CONNECTION_TYPE")
+            _require(_name(connection.robot_name) and _name(connection.charger_id), "CONNECTION_ID")
+            _require(
+                connection.robot_name in self._robots and connection.charger_id in self._chargers,
+                "CONNECTION_BINDING",
+            )
+            robot = self._robots[connection.robot_name]
+            charger = self._chargers[connection.charger_id]
+            _require(robot.connector_geom is not None, "CONNECTOR_NOT_MODELED")
+            _require(
+                robot.robot_name not in charge and charger.charger_id not in used_chargers,
+                "CONNECTION_EXCLUSIVE",
+            )
+            _require(
+                charger.compatibility == self._specs[robot.pack_id].compatibility,
+                "INCOMPATIBLE_PACK",
+            )
+            _require(_number(connection.power_w, 0, charger.max_power_w), "CHARGE_POWER_BOUNDS")
+            used_chargers.add(charger.charger_id)
+            pair = {
+                self._connectors[robot.connector_geom],
+                self._connectors[charger.connector_geom],
+            }
+            contacting = False
+            for contact in data.contact:
+                if {int(contact.geom1), int(contact.geom2)} == pair:
+                    _require(math.isfinite(contact.dist), "NONFINITE_CONTACT")
+                    contacting |= contact.dist <= 0 and contact.efc_address >= 0
+            charge[robot.robot_name] = (
+                connection.power_w if contacting else 0.0,
+                charger.efficiency,
+            )
+        next_packs = dict(self._packs)
+        next_current = {}
+        flows = []
+        scale = self._dt * self._profile.energy_multiplier / 3600
+        for robot in self._profile.robots:
+            pack = self._packs[robot.pack_id]
+            tool_w = loads.get(robot.robot_name, 0.0)
+            _require(_number(tool_w, 0, robot.max_tool_w), "TOOL_LOAD_BOUNDS")
+            _require(
+                all(
+                    math.isfinite(float(data.actuator_force[i]))
+                    and math.isfinite(float(data.actuator_velocity[i]))
+                    for i in self._outputs[robot.robot_name]
+                ),
+                "NONFINITE_ACTUATOR",
+            )
+            mechanical = sum(
+                max(float(data.actuator_force[i]) * float(data.actuator_velocity[i]), 0.0)
+                for i in self._outputs[robot.robot_name]
+            )
+            draw = (
+                robot.idle_w + robot.aux_w + tool_w + mechanical / robot.actuator_efficiency
+            ) * scale
+            _require(math.isfinite(draw), "NONFINITE_DRAW")
+            power, efficiency = charge.get(robot.robot_name, (0.0, 1.0))
+            incoming = power * scale
+            stored = efficiency * incoming
+            loss = incoming - stored
+            capacity = (
+                self._specs[robot.pack_id].capacity_wh * self._specs[robot.pack_id].health_fraction
+            )
+            raw = pack.energy_wh + stored - draw
+            energy = min(capacity, max(0.0, raw))
+            supplied = min(pack.energy_wh + stored, draw)
+            unserved = draw - supplied
+            spill = max(0.0, raw - capacity)
+            totals = (
+                energy,
+                pack.draw_wh + supplied,
+                pack.charge_input_wh + incoming,
+                pack.unserved_wh + unserved,
+                pack.charge_loss_wh + loss,
+                pack.spill_wh + spill,
+            )
+            _require(all(math.isfinite(value) for value in totals), "NONFINITE_ENERGY")
+            next_packs[robot.pack_id] = PackState(
+                pack.pack_id,
+                pack.custody,
+                *totals,
+            )
+            flows.append(
+                EnergyFlow(
+                    pack.pack_id,
+                    draw,
+                    supplied,
+                    incoming,
+                    loss,
+                    spill,
+                    unserved,
+                    pack.energy_wh,
+                    energy,
+                )
+            )
+            # Signed pack current: positive discharge. The accelerated multiplier
+            # is already in the energy flow; voltage is the declared nominal model.
+            next_current[robot.robot_name] = (
+                (supplied - stored + spill)
+                * 3600
+                / self._dt
+                / self._specs[robot.pack_id].nominal_voltage_v
+            )
+            _require(math.isfinite(next_current[robot.robot_name]), "NONFINITE_CURRENT")
+        self._packs = next_packs
+        self._last_current = next_current
+        self._tick = end_tick
+        return EnergyStep(
+            self._run_id,
+            self._epoch,
+            end_tick,
+            tuple(
+                r.robot_name for r in self._profile.robots if self._packs[r.pack_id].energy_wh == 0
+            ),
+            tuple(flows),
+        )
+
+    def snapshot(self) -> EnergySnapshot:
+        return EnergySnapshot(
+            self._run_id,
+            self._epoch,
+            self._tick,
+            tuple(self._packs.values()),
+            self._profile.sha256,
+            self._dt_fraction.numerator,
+            self._dt_fraction.denominator,
+        )
+
+    def observation(self, robot_name: str) -> EnergyObservation:
+        _require(robot_name in self._robots, "ROBOT_BINDING")
+        robot = self._robots[robot_name]
+        pack = self._specs[robot.pack_id]
+        state = self._packs[robot.pack_id]
+        error = self._profile.telemetry
+        capacity = pack.capacity_wh * pack.health_fraction
+        return EnergyObservation(
+            robot_name,
+            pack.pack_id,
+            self._run_id,
+            self._epoch,
+            self._tick,
+            self._dt_fraction.numerator,
+            self._dt_fraction.denominator,
+            self._profile.sha256,
+            capacity,
+            min(1.0, max(0.0, state.energy_wh / capacity + error.soc_bias_fraction)),
+            error.soc_error_fraction,
+            pack.nominal_voltage_v + error.voltage_bias_v,
+            error.voltage_error_v,
+            self._last_current[robot_name] + error.current_bias_a,
+            error.current_error_a,
+        )
+
+
+def load_energy_profile(raw: bytes) -> EnergyProfile:
+    """Decode caller-supplied profile bytes; no I/O, network or implicit default."""
+    _require(type(raw) is bytes and 0 < len(raw) <= 65536, "PROFILE_BYTE_LIMIT")
+
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            _require(key not in result, "DUPLICATE_JSON_KEY")
+            result[key] = value
+        return result
+
+    def constant(_):
+        raise PhysicsError("INVALID_ENERGY", "NONFINITE_JSON")
+
+    try:
+        values = json.loads(raw, object_pairs_hook=unique, parse_constant=constant)
+        for name, cls in (("packs", PackSpec), ("robots", RobotPower), ("chargers", ChargerSpec)):
+            rows = values[name]
+            if name == "robots":
+                rows = [dict(row, actuator_names=tuple(row["actuator_names"])) for row in rows]
+            values[name] = tuple(cls(**row) for row in rows)
+        values["telemetry"] = TelemetryError(**values["telemetry"])
+        profile = EnergyProfile(**values)
+        profile.validate()
+        return profile
+    except (KeyError, TypeError, ValueError, OverflowError, RecursionError) as error:
+        if isinstance(error, PhysicsError):
+            raise
+        raise PhysicsError("INVALID_ENERGY", "MALFORMED_PROFILE") from error
