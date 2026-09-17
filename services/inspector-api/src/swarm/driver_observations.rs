@@ -913,7 +913,14 @@ mod tests {
     fn signed_journal_roundtrip(kind: SensorKind, floor: bool) {
         signed_journal_roundtrip_bounded(kind, floor, false);
     }
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One signed-journal fixture verifies exact bytes through admission and cold reopen"
+    )]
     fn signed_journal_roundtrip_bounded(kind: SensorKind, floor: bool, full_v6: bool) {
+        use engram_core::signature::KeyValidity;
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+
         let (sensor, payload_version, schema) = if floor {
             (
                 "A1.arm.manipulation",
@@ -939,8 +946,6 @@ mod tests {
                 "swarm-robot-observation-v4",
             )
         };
-        use engram_core::signature::KeyValidity;
-        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
         let directory = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "engram-construction-observation-{}",
             Uuid::now_v7()
