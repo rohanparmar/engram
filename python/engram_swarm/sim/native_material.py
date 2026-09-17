@@ -19,11 +19,11 @@ CAD_MANIFEST = "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7
 
 
 def registered_profile(digest: bytes):
-    from .composition import PROFILE_SHA256 as COMBINED_PROFILE
+    from .composition import INSTALLED_TUPLES
 
     try:
-        if digest.hex() == COMBINED_PROFILE:
-            profile = load_profile(ROOT / "demo/swarm/physics/construction-service-v1/profile.json")
+        if digest.hex() in INSTALLED_TUPLES:
+            profile = load_profile(INSTALLED_TUPLES[digest.hex()][0] / "profile.json")
         elif digest.hex() == MANIPULATION_PROFILE:
             profile = load_profile(
                 ROOT / "demo/swarm/physics/manipulation-commissioning-v1/profile.json"
@@ -40,9 +40,9 @@ def registered_profile(digest: bytes):
 
 
 def registered_construction(profile):
-    from .composition import PROFILE_SHA256 as COMBINED_PROFILE, construction_service_components
+    from .composition import INSTALLED_TUPLES, construction_service_components
 
-    if profile.sha256 == COMBINED_PROFILE:
+    if profile.sha256 in INSTALLED_TUPLES:
         return construction_service_components(bytes.fromhex(profile.sha256))["construction"]
     if profile.sha256 == MANIPULATION_PROFILE:
         return registered_manipulation_construction(profile)
