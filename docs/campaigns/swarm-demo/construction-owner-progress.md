@@ -130,3 +130,22 @@ Receipts: `tests/swarm/inspection_verifier/evidence/context-window/`. An owned
 native v6 fixture now additionally checks the public supervisor context before
 pickup and after its intermediate verified outcome; that new run is pending.
 The HTTP adapter separately must page whole parents by serialized JSON size.
+
+
+### Full staged context evidence handles — 2026-09-18
+
+A full-profile verification can retain 512 original observation IDs, exceeding
+one HTTP context page if its full latest execution summary is repeated there.
+Execution-profile.v6 staged parents now expose exact current and direct
+predecessor execution IDs, stage statuses and revisions without that duplicate
+summary. `get_execution` / the paginated owner `read_result` remain the source
+for complete reports, outcomes and original observation references. No admitted
+history, outcome evidence or authority changes. Standalone v6 tasks and older
+profiles retain their summaries.
+
+The regression starts with 512 retained observation IDs and an UNKNOWN current
+stage after a VERIFIED predecessor. It checks both original execution handles,
+status/revision, bounded context and unchanged v5/standalone behavior. RED was
+observed; all three context tests and strict hub test-target Clippy pass. Receipts
+are in `tests/swarm/inspection_verifier/evidence/context-summary/`. This focused
+projection test is not a native 512-observation canonical acceptance run.

@@ -165,3 +165,62 @@ fn full_partner_context_waits_for_current_joint_stage_and_keeps_its_primary_pred
     assert!(context.stages[0].partner_robot_id.is_empty());
     assert_eq!(context.stages[1].partner_robot_id, partner.as_bytes());
 }
+
+#[test]
+fn full_staged_context_keeps_execution_handles_without_repeating_large_evidence() {
+    let mut view = long_parent();
+    let name = "rack-01.side-left";
+    let previous = Uuid::now_v7();
+    let current = Uuid::now_v7();
+    let stages = view.execution.stages.as_mut().unwrap();
+    stages.begin(name, "stage-00", previous).unwrap();
+    stages
+        .conclude(
+            name,
+            "stage-00",
+            previous,
+            true,
+            "simulation.at-zone-stopped",
+        )
+        .unwrap();
+    stages.begin(name, "stage-01", current).unwrap();
+    stages
+        .conclude(
+            name,
+            "stage-01",
+            current,
+            false,
+            "simulation.at-zone-stopped",
+        )
+        .unwrap();
+    let summary = demo::MissionExecutionSummary {
+        latest_outcome: Some(demo::MissionOutcomeContext {
+            observation_ids: (0..512)
+                .map(|_| Uuid::now_v7().as_bytes().to_vec())
+                .collect(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let retained = summary.encode_to_vec();
+    let mut context = task_context(&view, name, &view.state.tasks[name]).unwrap();
+    attach_execution_summary(&view, name, &mut context, summary.clone());
+    assert!(context.latest_execution.is_none());
+    assert!(context.encoded_len() < 7168);
+    assert_eq!(context.stages[0].execution_id, previous.as_bytes());
+    assert_eq!(context.stages[0].status, "VERIFIED");
+    assert_eq!(context.stages[1].execution_id, current.as_bytes());
+    assert_eq!(context.stages[1].status, "UNKNOWN");
+    assert_eq!(context.stages[1].revision, 3);
+    assert_eq!(context.skills[0].stage_name, "stage-01");
+    assert_eq!(summary.encode_to_vec(), retained);
+    view.profile.as_mut().unwrap().schema_version = "engram.swarm-demo/execution-profile.v5".into();
+    attach_execution_summary(&view, name, &mut context, summary.clone());
+    assert_eq!(context.latest_execution, Some(summary.clone()));
+    view.profile.as_mut().unwrap().schema_version = "engram.swarm-demo/execution-profile.v6".into();
+    for binding in &mut view.profile.as_mut().unwrap().skills {
+        binding.stage = None;
+    }
+    attach_execution_summary(&view, name, &mut context, summary.clone());
+    assert_eq!(context.latest_execution, Some(summary));
+}

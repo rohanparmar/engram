@@ -1,0 +1,14 @@
+[
+  {
+    "file": "red.log.gz",
+    "uncompressed_sha256": "536110c61e464220ba246357a1152a600cd413d599c721069192364634a20af9"
+  },
+  {
+    "file": "green.log.gz",
+    "uncompressed_sha256": "fabd43ac31bfeb573d64fef79d457eab113fc55eb97151900c46cec9ee97847f"
+  },
+  {
+    "file": "clippy.log.gz",
+    "uncompressed_sha256": "bd849e628e3717e1fb208ce9f71197fa557feccc8089e13f4e0c2ece63af42d5"
+  }
+]
