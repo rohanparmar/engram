@@ -18316,3 +18316,15 @@ The coordinator owns the exact metadata refresh and independent review; a new
 full root run is deferred to the integrated G1 checkpoint by operator direction.
 No operative policy or LIVE work occurred. See the
 [qualification](campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md).
+
+### 2026-09-17 — Bound browser CLI output while reading
+
+Standards review identified post-read size checks in the G1 browser wrapper.
+Actual Node subprocesses reproduced both stdout and stderr deadline failures.
+Bounded reads now refuse promptly while preserving the existing limits,
+deadline, and kill/reap behavior. Three focused public-command tests pass,
+including exact-limit output, nonzero exit and cancellation cleanup. Scoped
+Ruff and formatting pass; the initial formatting failure is retained. No
+browser, native, database, model, or operative approval was invoked. Integrated
+review and root checks remain coordinator-owned. See the
+[qualification](campaigns/swarm-demo/browser-output-qualification.md).
