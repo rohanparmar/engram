@@ -104,6 +104,9 @@ fn qualified_profile() -> demo::SimulationExecutionProfile {
     });
     b.manipulation = Some(demo::SimulationManipulationQualification {
         additional_mate_names: vec![],
+        support_target_name: String::new(),
+        support_target_pose: None,
+        max_wall_duration_ns: 0,
         robot_name: "A1".into(),
         part_name: "solar-01.mast".into(),
         grasp_name: "solar-01.mast.grasp.0".into(),
@@ -339,4 +342,68 @@ fn cooperative_qualification_requires_two_distinct_original_grasps_and_full_mass
         seal(&mut invalid);
         assert!(engram_hub::mission::validate_simulation_execution_profile(&invalid).is_err());
     }
+}
+
+#[test]
+fn full_composition_bounds_ancillary_navigation_and_explicit_floor_support() {
+    let mut nav = lift_fixture();
+    nav.schema_version = "engram.swarm-demo/execution-profile.v6".into();
+    nav.max_lease_duration_ns = 600_000_000_000;
+    nav.skills[0].lift = None;
+    nav.skills[0].target_pose = Some(demo::Pose {
+        qw: 1.0,
+        ..Default::default()
+    });
+    nav.skills[0].request = Some(demo::SkillRequest {
+        operation: Some(demo::skill_request::Operation::Navigate(demo::Navigate {
+            destination_zone: "approach".into(),
+        })),
+    });
+    nav.skills[0].procedure.as_mut().unwrap().skill_slots[0].compatible_skill_names =
+        vec!["navigate".into()];
+    nav.skills[0].max_duration_ticks = 5000;
+    seal(&mut nav);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&nav).is_ok());
+    nav.skills[0].max_duration_ticks = 5001;
+    seal(&mut nav);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&nav).is_err());
+    let mut floor = staged_profile();
+    floor.schema_version = "engram.swarm-demo/execution-profile.v6".into();
+    floor.max_lease_duration_ns = 600_000_000_000;
+    for b in &mut floor.skills {
+        let q = b.manipulation.as_mut().unwrap();
+        q.max_wall_duration_ns = 180_000_000_000;
+        q.part_name = "solar-01.base".into();
+        q.grasp_name = "solar-01.base.grasp.0".into();
+        match b.request.as_mut().unwrap().operation.as_mut().unwrap() {
+            demo::skill_request::Operation::Pickup(p) => {
+                p.part_name.clone_from(&q.part_name);
+                p.grasp_name.clone_from(&q.grasp_name);
+            }
+            demo::skill_request::Operation::Place(p) => {
+                p.part_name.clone_from(&q.part_name);
+                p.grasp_name.clone_from(&q.grasp_name);
+                p.destination_name = "solar-01.base.floor-goal".into();
+                q.destination_name.clone_from(&p.destination_name);
+                q.support_target_name.clone_from(&p.destination_name);
+                q.support_target_pose = Some(demo::Pose {
+                    qw: 1.0,
+                    ..Default::default()
+                });
+            }
+            _ => unreachable!(),
+        }
+    }
+    seal(&mut floor);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&floor).is_ok());
+    let mut old = floor.clone();
+    old.schema_version = "engram.swarm-demo/execution-profile.v5".into();
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&old).is_err());
+    floor.skills[1]
+        .manipulation
+        .as_mut()
+        .unwrap()
+        .support_target_name = "arbitrary-floor".into();
+    seal(&mut floor);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&floor).is_err());
 }

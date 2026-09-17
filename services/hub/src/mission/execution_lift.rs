@@ -40,6 +40,10 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
 
 pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
     match request.operation.as_ref() {
+        Some(demo::skill_request::Operation::BatteryExchange(_)) => {
+            return super::execution_service::EFFECT
+        }
+        Some(demo::skill_request::Operation::Inspect(_)) => return "simulation.assembly-inspected",
         Some(demo::skill_request::Operation::CooperativePickup(_)) => {
             return "simulation.part-cooperatively-held-stopped"
         }
@@ -115,6 +119,16 @@ pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struc
         {
             fields.insert("destination_zone".into(), text(target));
         }
+    } else if let Some(q) = &binding.service {
+        fields.insert(
+            "recipient_robot_id".into(),
+            text(&super::wire::id(&q.recipient_robot_id)?.to_string()),
+        );
+        fields.insert(
+            "replacement_pack_name".into(),
+            text(&q.replacement_pack_name),
+        );
+        fields.insert("depleted_cradle_name".into(), text(&q.depleted_cradle_name));
     } else if let Some(lift) = &binding.lift {
         fields.insert("target_name".into(), text(target));
         fields.insert("joint_name".into(), text(&lift.joint_name));
@@ -134,14 +148,34 @@ pub(super) fn source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
+    if sample.schema_version == super::execution_service::OBSERVATION {
+        return profile.schema_version == super::execution_service::PROFILE
+            && profile.skills.iter().any(|b| {
+                b.robot_id == sample.robot_id
+                    && b.service.as_ref().is_some_and(|q| {
+                        q.sensor_name == sample.sensor_name
+                            && q.sensor_profile_sha256 == sample.source_profile_sha256
+                    })
+            });
+    }
+    if sample.schema_version == super::execution_manipulation::FLOOR_OBSERVATION
+        && profile.schema_version != super::execution_service::PROFILE
+    {
+        return false;
+    }
     if [
         super::execution_manipulation::OBSERVATION,
         super::execution_manipulation::MULTI_OBSERVATION,
+        super::execution_manipulation::FLOOR_OBSERVATION,
     ]
     .contains(&sample.schema_version.as_str())
     {
         if sample.schema_version == super::execution_manipulation::MULTI_OBSERVATION
-            && profile.schema_version != super::execution_construction::PROFILE
+            && ![
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
         {
             return false;
         }
@@ -149,6 +183,7 @@ pub(super) fn source_matches(
             super::execution_manipulation::PROFILE,
             super::execution_wire::MIXED_PROFILE,
             super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
@@ -173,6 +208,7 @@ pub(super) fn source_matches(
             PROFILE,
             super::execution_wire::MIXED_PROFILE,
             super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {

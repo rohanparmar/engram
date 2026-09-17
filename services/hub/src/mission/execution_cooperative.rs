@@ -20,7 +20,7 @@ pub(super) fn request(
         return Err(MissionError::InvalidArgument);
     };
     if intent.schema_version != execution_construction::INTENT
-        || !engram_mission::valid_name(&consent.stage_name)
+        || (!consent.stage_name.is_empty() && !engram_mission::valid_name(&consent.stage_name))
         || consent.primary_robot_id == consent.partner_robot_id
     {
         return Err(MissionError::InvalidArgument);
@@ -50,19 +50,39 @@ pub(super) fn binding<'a>(
             request: None,
         },
     )?;
-    if bound
-        .cooperative
-        .as_ref()
-        .is_none_or(|q| q.partner_robot_id != consent.partner_robot_id)
+    if partner(bound)?.is_none_or(|q| q.robot_id != consent.partner_robot_id)
+        || (consent.stage_name.is_empty()
+            && (profile.schema_version != super::execution_service::PROFILE
+                || bound.service.is_none()))
     {
         return Err(MissionError::ScopeDenied);
     }
+
     Ok(bound)
 }
 
+pub(super) fn partner_robot(binding: &demo::SimulationSkillBinding) -> Option<&[u8]> {
+    binding
+        .cooperative
+        .as_ref()
+        .map(|q| q.partner_robot_id.as_slice())
+        .or_else(|| super::execution_service::participant_robot_id(binding))
+}
+pub(super) fn partner(
+    binding: &demo::SimulationSkillBinding,
+) -> Result<Option<demo::SimulationSkillBinding>, MissionError> {
+    if binding.cooperative.is_some() {
+        partner_binding(binding).map(Some)
+    } else {
+        Ok(super::execution_service::partner_binding(binding))
+    }
+}
 pub(super) fn partner_binding(
     binding: &demo::SimulationSkillBinding,
 ) -> Result<demo::SimulationSkillBinding, MissionError> {
+    if let Some(partner) = super::execution_service::partner_binding(binding) {
+        return Ok(partner);
+    }
     let q = binding
         .cooperative
         .as_ref()
@@ -90,7 +110,12 @@ pub(super) fn validate(
         .as_ref()
         .ok_or(MissionError::InvalidArgument)?;
     request(intent)?;
-    if event.schema_version != execution_construction::VERSION
+    if event.schema_version
+        != if request(intent)?.0.stage_name.is_empty() {
+            super::execution_service::VERSION
+        } else {
+            execution_construction::VERSION
+        }
         || intent.mission_id
             != event
                 .scope
@@ -114,7 +139,7 @@ pub(super) fn validate(
 pub(super) fn replay(
     state: &mut MissionSnapshot,
     profile: &demo::SimulationExecutionProfile,
-    stages: &engram_mission::stages::StageState,
+    stages: Option<&engram_mission::stages::StageState>,
     policy: &demo::SimulationCedarPolicy,
     event: &demo::MissionExecutionEvent,
     record: &demo::SimulationCooperativeConsent,
@@ -127,7 +152,13 @@ pub(super) fn replay(
             .ok_or(MissionError::InvalidStoredState)?,
     )?;
     let bound = binding(profile, consent)?;
-    execution_construction::ready(stages, profile, bound)?;
+    if bound.stage.is_some() {
+        execution_construction::ready(
+            stages.ok_or(MissionError::InvalidStoredState)?,
+            profile,
+            bound,
+        )?;
+    }
     if !profile
         .workers
         .iter()
@@ -235,14 +266,16 @@ impl MissionStore<'_> {
         {
             return Ok(retained);
         }
-        execution_construction::ready(
-            history
-                .stages
-                .as_ref()
-                .ok_or(MissionError::InvalidStoredState)?,
-            profile,
-            bound,
-        )?;
+        if bound.stage.is_some() {
+            execution_construction::ready(
+                history
+                    .stages
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?,
+                profile,
+                bound,
+            )?;
+        }
         let mut resources = state.assignment_resources(&AssignmentRequest {
             robot_id: wire::id(&consent.primary_robot_id)?,
             ..expected.clone()

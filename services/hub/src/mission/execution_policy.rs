@@ -13,6 +13,8 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const SERVICE_MAPPING: &str = "engram-simulation-cedar-context-v6";
+pub(super) const SERVICE_SCHEMA: &str = include_str!("execution_policy_service_schema.json");
 pub(super) const CONSTRUCTION_MAPPING: &str = "engram-simulation-cedar-context-v5";
 pub(super) const CONSTRUCTION_SCHEMA: &str =
     include_str!("execution_policy_construction_schema.json");
@@ -49,20 +51,28 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
             MANIPULATION_MAPPING,
             MIXED_MAPPING,
             CONSTRUCTION_MAPPING,
+            SERVICE_MAPPING,
         ]
         .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
         || bundle.execution_profile_sha256.len() != 32
         || !engram_mission::valid_name(&bundle.policy_name)
         || !engram_mission::valid_name(&bundle.policy_version)
-        || bundle.cedar_schema_json.len() > 16_384
+        || bundle.cedar_schema_json.len()
+            > if bundle.context_mapping_version == SERVICE_MAPPING {
+                32768
+            } else {
+                16384
+            }
         || bundle.cedar_policy_text.len() > 65_536
     {
         return Err(MissionError::InvalidArgument);
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
     let expected: Value =
-        serde_json::from_str(if bundle.context_mapping_version == CONSTRUCTION_MAPPING {
+        serde_json::from_str(if bundle.context_mapping_version == SERVICE_MAPPING {
+            SERVICE_SCHEMA
+        } else if bundle.context_mapping_version == CONSTRUCTION_MAPPING {
             CONSTRUCTION_SCHEMA
         } else if bundle.context_mapping_version == MIXED_MAPPING {
             MIXED_SCHEMA
@@ -165,6 +175,10 @@ pub(super) fn request(
     });
     if let Some(stage) = &binding.stage {
         request["context"]["stage_name"] = json!(stage.stage_name);
+    } else if profile.schema_version == super::execution_service::PROFILE
+        && binding.service.is_none()
+    {
+        request["context"]["stage_name"] = json!("");
     }
     if let Some(q) = binding.manipulation.as_ref().or_else(|| {
         binding
@@ -202,6 +216,51 @@ pub(super) fn request(
             "sensor_profile_sha256".into(),
             json!(execution_wire::hex(&lift.sensor_profile_sha256)),
         );
+    }
+    if let Some(q) = &binding.service {
+        let peer = wire::id(&q.recipient_robot_id)?;
+        let worker = profile
+            .workers
+            .iter()
+            .find(|w| w.robot_id == q.recipient_robot_id)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let context = request["context"]
+            .as_object_mut()
+            .ok_or(MissionError::InvalidStoredState)?;
+        context.remove("zone");
+        for (name, value) in [
+            ("recipient_robot_id", peer.to_string()),
+            (
+                "recipient_actor_id",
+                wire::id(&worker.actor_id)?.to_string(),
+            ),
+            (
+                "recipient_manifest_sha256",
+                execution_wire::hex(&q.recipient_manifest_sha256),
+            ),
+            (
+                "recipient_manifest_activation_generation",
+                q.recipient_manifest_activation_generation.to_string(),
+            ),
+            ("recipient_robot_revision", state.robots[&peer].to_string()),
+            (
+                "recipient_resource_fence",
+                state.resources[&format!("robot.{peer}")].fence.to_string(),
+            ),
+            ("old_pack_name", q.old_pack_name.clone()),
+            ("replacement_pack_name", q.replacement_pack_name.clone()),
+            ("depleted_cradle_name", q.depleted_cradle_name.clone()),
+            ("service_bay_name", q.service_bay_name.clone()),
+            ("layout_sha256", execution_wire::hex(&q.layout_sha256)),
+            ("sensor_name", q.sensor_name.clone()),
+            (
+                "sensor_profile_sha256",
+                execution_wire::hex(&q.sensor_profile_sha256),
+            ),
+            ("max_wall_duration_ns", q.max_wall_duration_ns.to_string()),
+        ] {
+            context.insert(name.into(), json!(value));
+        }
     }
     canonical_json(&request)
 }
@@ -402,7 +461,9 @@ pub(super) fn validate_receipt(
     let action = request["action"]["id"]
         .as_str()
         .ok_or(MissionError::InvalidArgument)?;
-    let source = if history_version == super::execution_construction::VERSION {
+    let source = if history_version == super::execution_service::VERSION {
+        SERVICE_SCHEMA
+    } else if history_version == super::execution_construction::VERSION {
         CONSTRUCTION_SCHEMA
     } else if ["pickup", "place"].contains(&action) {
         MANIPULATION_SCHEMA

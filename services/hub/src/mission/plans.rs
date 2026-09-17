@@ -193,6 +193,18 @@ impl MissionStore<'_> {
             self.configuration.source_actor_id,
         )
         .await?;
+        if !catalogue.ancillary_task_names.is_empty() {
+            let profile = super::execution_postgres::profile(
+                &tx,
+                &state,
+                &self.ledger.schema_admission,
+                &self.candidate,
+                self.configuration.source_actor_id,
+            )
+            .await?
+            .ok_or(MissionError::ScopeDenied)?;
+            validate_ancillary_bindings(catalogue, &profile)?;
+        }
         let event = history(
             &state,
             actor,
@@ -443,7 +455,7 @@ fn history(
     operation: Operation,
 ) -> Result<demo::MissionPlanHistoryEvent, MissionError> {
     Ok(demo::MissionPlanHistoryEvent {
-        schema_version: plan_wire::VERSION.into(),
+        schema_version: if matches!(&operation, Operation::CatalogueFrozen(c) if !c.ancillary_task_names.is_empty()) {plan_wire::ANCILLARY_VERSION} else {plan_wire::VERSION}.into(),
         scope: Some(wire::scope_proto(&state.definition.scope)),
         mission_sequence: state
             .mission_sequence
@@ -460,7 +472,48 @@ fn payload(event: &demo::MissionPlanHistoryEvent) -> EventPayload {
     EventPayload {
         event_type: plan_wire::EVENT_TYPE,
         type_url: plan_wire::TYPE_URL,
-        schema_version: plan_wire::VERSION,
+        schema_version: if event.schema_version == plan_wire::ANCILLARY_VERSION {
+            plan_wire::ANCILLARY_VERSION
+        } else {
+            plan_wire::VERSION
+        },
         bytes: event.encode_to_vec(),
     }
+}
+
+fn validate_ancillary_bindings(
+    catalogue: &demo::ConstructionPlanCatalogue,
+    profile: &demo::SimulationExecutionProfile,
+) -> Result<(), MissionError> {
+    if profile.schema_version != super::execution_service::PROFILE {
+        return Err(MissionError::ScopeDenied);
+    }
+    for task in &catalogue.ancillary_task_names {
+        let bindings = profile
+            .skills
+            .iter()
+            .filter(|b| &b.task_name == task)
+            .collect::<Vec<_>>();
+        if bindings.len() != 1
+            || bindings[0].stage.is_some()
+            || !(bindings[0].service.is_some()
+                || matches!(
+                    bindings[0]
+                        .request
+                        .as_ref()
+                        .and_then(|r| r.operation.as_ref()),
+                    Some(demo::skill_request::Operation::Navigate(_))
+                ))
+        {
+            return Err(MissionError::ScopeDenied);
+        }
+    }
+    if profile
+        .skills
+        .iter()
+        .any(|b| b.stage.is_none() && !catalogue.ancillary_task_names.contains(&b.task_name))
+    {
+        return Err(MissionError::ScopeDenied);
+    }
+    Ok(())
 }

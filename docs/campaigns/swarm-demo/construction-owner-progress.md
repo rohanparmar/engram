@@ -29,3 +29,27 @@ Clippy with all test targets and `-D warnings` passed. `cargo fmt --all` passed.
 Actual paired canonical/native acceptance, root `just fmt/lint/test`, and the
 independent fixed-point review remain pending. This checkpoint does not qualify
 the complete demo, battery service, CAD final inspection or LIVE execution.
+
+
+## Full-profile owner checkpoint (2026-09-17 UTC)
+
+Added explicit execution-profile/command/history v6 with distinct composed and
+service decision identities. Per-operation admission retains 10-second navigation
+and lift, adds explicitly qualified manipulation wall time up to 180 seconds with
+unchanged 30000 simulation ticks, and standalone battery service up to 600 seconds
+wall / 100000 ticks. Older v1-v5 caps and registrations remain selected separately.
+Single commands retain primary participant fencing; battery service requires the
+current C1 participant consent and atomic S1/C1 resources. New floor support admits
+only the six named original base targets. Ancillary navigation/service have no
+construction requirement credit; frozen ancillary dependency graphs are bounded
+and included in plan-history v2. Public context exposes only exact frozen peer
+consent bindings and current peer revisions from the same transaction cut.
+
+Observed checks: cargo check -p engram-hub --tests PASS; public swarm_manipulation
+6 PASS; engram-decision swarm 5 PASS; cargo fmt PASS. Strict Clippy initially found
+the separately integrated ancillary reducer line bound and three local style
+issues; fixes are applied and final strict rerun follows. Root just fmt/lint/test
+and both independent review axes remain integration responsibilities. Inspection
+signed registry is available but Inspect execution remains fail-closed pending its
+next owner slice. No full-v6 canonical/native acceptance, provider run, operative
+policy activation, or full-demo completion is claimed by this checkpoint.

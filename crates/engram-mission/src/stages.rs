@@ -52,7 +52,9 @@ pub struct StageState {
 fn terminal_predicate(predicate: &str) -> bool {
     matches!(
         predicate,
-        "simulation.part-supported-released" | "simulation.part-cooperatively-supported-released"
+        "simulation.part-supported-released"
+            | "simulation.part-cooperatively-supported-released"
+            | "simulation.assembly-inspected"
     )
 }
 

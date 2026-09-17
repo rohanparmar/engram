@@ -4,6 +4,7 @@ use engram_core::demo;
 use engram_mission::MissionError;
 
 pub(super) const PROFILE: &str = "engram.swarm-demo/execution-profile.v6";
+pub(super) const VERSION: &str = "swarm-mission-execution-v6";
 pub(super) const COMMAND: &str = "engram.swarm-demo/command.v6";
 pub(super) const OBSERVATION: &str = "engram.swarm-demo/observation.v6";
 pub(super) const EFFECT: &str = "simulation.battery-exchanged-postchecked";
@@ -45,6 +46,7 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
         || binding.manipulation.is_some()
         || binding.cooperative.is_some()
         || binding.stage.is_some()
+        || binding.inspection.is_some()
         || !id(&binding.robot_id)
         || !id(&q.recipient_robot_id)
         || q.recipient_robot_id == binding.robot_id
@@ -429,5 +431,34 @@ mod tests {
             mutate(&mut bad);
             assert!(!passes(&b, &bad));
         }
+    }
+}
+
+pub(super) fn request(request: &demo::SkillRequest) -> bool {
+    matches!(
+        request.operation,
+        Some(demo::skill_request::Operation::BatteryExchange(_))
+    )
+}
+pub(super) fn duration(binding: &demo::SimulationSkillBinding) -> Result<u64, MissionError> {
+    if let Some(q) = &binding.service {
+        Ok(q.max_wall_duration_ns)
+    } else if let Some(q) = binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        })
+        .filter(|q| q.max_wall_duration_ns > 0)
+    {
+        Ok(q.max_wall_duration_ns)
+    } else {
+        binding
+            .max_duration_ticks
+            .checked_mul(2_000_000)
+            .ok_or(MissionError::InvalidArgument)
     }
 }

@@ -12,6 +12,8 @@ use serde::Serialize;
 pub const LOGIC_VERSION: &str = "engram-decision/simulation-navigate-park-v1";
 pub const MANIPULATION_LOGIC_VERSION: &str = "engram-decision/simulation-manipulation-v1";
 pub const CONSTRUCTION_LOGIC_VERSION: &str = "engram-decision/simulation-construction-v1";
+pub const COMPOSED_LOGIC_VERSION: &str = "engram-decision/simulation-composed-construction-v1";
+pub const SERVICE_LOGIC_VERSION: &str = "engram-decision/simulation-service-v1";
 pub const ADAPTER_ID: &str = "engram-sim/mujoco-swarm-v1";
 
 /// Evaluate a separately provisioned single-arm simulation profile.
@@ -38,6 +40,32 @@ pub fn evaluate_construction(
         input,
         60_000_000_000,
         b"engram-simulation-construction-decision-input-v1\0",
+    )
+}
+
+/// Evaluate construction within the explicitly composed v6 profile.
+/// # Errors
+/// Malformed input refuses; typed owner gates retain shorter operation limits.
+pub fn evaluate_composed(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        180_000_000_000,
+        b"engram-simulation-composed-construction-decision-input-v1\0",
+    )
+}
+
+/// Evaluate the explicitly provisioned mobile service wall-clock budget.
+/// # Errors
+/// Malformed inputs refuse; the owner independently binds <=200 simulated seconds.
+pub fn evaluate_service(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        600_000_000_000,
+        b"engram-simulation-service-decision-input-v1\0",
     )
 }
 
