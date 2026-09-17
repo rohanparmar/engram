@@ -10,6 +10,7 @@ use crate::fixture;
 pub(super) fn catalogue(f: &fixture::Fixture) -> demo::ConstructionPlanCatalogue {
     let mut value = demo::ConstructionPlanCatalogue {
         ancillary_task_names: Vec::new(),
+        ancillary_tasks: Vec::new(),
         goal_sha256: f.definition.goal_sha256.to_vec(),
         design_sha256: f.definition.design_sha256.to_vec(),
         requirement_names: vec!["required-park".into()],
