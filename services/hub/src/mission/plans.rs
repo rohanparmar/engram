@@ -203,7 +203,13 @@ impl MissionStore<'_> {
             )
             .await?
             .ok_or(MissionError::ScopeDenied)?;
-            validate_ancillary_bindings(catalogue, &profile)?;
+            if !catalogue.ancillary_task_names.is_empty() {
+                validate_ancillary_bindings(catalogue, &profile)?;
+            }
+            let frozen = plan_codec::catalogue_from_proto(&state, catalogue)?;
+            for binding in &profile.skills {
+                validate_inspection_catalogue(binding, &frozen)?;
+            }
         }
         let event = history(
             &state,
@@ -516,4 +522,149 @@ fn validate_ancillary_bindings(
         return Err(MissionError::ScopeDenied);
     }
     Ok(())
+}
+
+pub(super) fn validate_inspection_catalogue(
+    binding: &demo::SimulationSkillBinding,
+    catalogue: &PlanCatalogue,
+) -> Result<(), MissionError> {
+    let Some(q) = &binding.inspection else {
+        return Ok(());
+    };
+    let task = catalogue
+        .tasks
+        .iter()
+        .find(|t| t.task_name == binding.task_name)
+        .ok_or(MissionError::ScopeDenied)?;
+    let mut parts = catalogue
+        .tasks
+        .iter()
+        .filter(|t| {
+            task.required_predecessors.contains(&t.task_name) && t.stock_part_name.is_some()
+        })
+        .collect::<Vec<_>>();
+    parts.sort_by(|a, b| a.stock_part_name.cmp(&b.stock_part_name));
+    let mut mates = parts
+        .iter()
+        .flat_map(|t| {
+            t.requirement_names
+                .iter()
+                .filter_map(|r| r.strip_prefix("mate:"))
+                .map(str::to_owned)
+        })
+        .collect::<Vec<_>>();
+    mates.sort();
+    if q.goal_sha256 != catalogue.goal_sha256
+        || q.design_sha256 != catalogue.design_sha256
+        || q.assembly_name != task.task_name
+        || task.stock_part_name.is_some()
+        || q.requirement_names != task.requirement_names
+        || q.mate_names != mates
+        || q.parts
+            .iter()
+            .map(|p| p.part_name.as_str())
+            .collect::<Vec<_>>()
+            != parts
+                .iter()
+                .filter_map(|t| t.stock_part_name.as_deref())
+                .collect::<Vec<_>>()
+        || q.parts.iter().any(|p| {
+            (p.minimum_floor_support_force_n > 0.0)
+                != (p.part_name == format!("{}.base", q.assembly_name))
+        })
+    {
+        return Err(MissionError::ScopeDenied);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod inspection_membership_tests {
+    use super::*;
+    #[test]
+    fn inspection_cannot_omit_or_borrow_original_requirements_parts_or_mates() {
+        let requirements = vec![
+            "assembly-inspected:solar-01".into(),
+            "assembly-stable:solar-01".into(),
+        ];
+        let catalogue = PlanCatalogue {
+            catalogue_sha256: [1; 32],
+            goal_sha256: [2; 32],
+            design_sha256: [3; 32],
+            requirement_names: requirements.clone(),
+            ancillary_task_names: vec![],
+            ancillary_tasks: vec![],
+            tasks: vec![
+                kernel::PlanTaskDefinition {
+                    task_name: "solar-01".into(),
+                    requirement_names: requirements.clone(),
+                    required_predecessors: vec!["solar-01.base".into(), "solar-01.mast".into()],
+                    stock_part_name: None,
+                },
+                kernel::PlanTaskDefinition {
+                    task_name: "solar-01.base".into(),
+                    requirement_names: vec![],
+                    required_predecessors: vec![],
+                    stock_part_name: Some("solar-01.base".into()),
+                },
+                kernel::PlanTaskDefinition {
+                    task_name: "solar-01.mast".into(),
+                    requirement_names: vec!["mate:solar-01.base-to-mast".into()],
+                    required_predecessors: vec![],
+                    stock_part_name: Some("solar-01.mast".into()),
+                },
+            ],
+        };
+        let original = demo::SimulationSkillBinding {
+            task_name: "solar-01".into(),
+            inspection: Some(demo::SimulationInspectionQualification {
+                assembly_name: "solar-01".into(),
+                goal_sha256: vec![2; 32],
+                design_sha256: vec![3; 32],
+                requirement_names: requirements,
+                mate_names: vec!["solar-01.base-to-mast".into()],
+                parts: vec![
+                    demo::InspectionPartTarget {
+                        part_name: "solar-01.base".into(),
+                        minimum_floor_support_force_n: 1.0,
+                        ..Default::default()
+                    },
+                    demo::InspectionPartTarget {
+                        part_name: "solar-01.mast".into(),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert!(validate_inspection_catalogue(&original, &catalogue).is_ok());
+        for mutate in [
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.parts.pop();
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.mate_names.clear();
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.requirement_names.pop();
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.goal_sha256[0] ^= 1;
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.parts[0].minimum_floor_support_force_n = 0.0;
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.parts[1].minimum_floor_support_force_n = 1.0;
+            },
+            |q: &mut demo::SimulationInspectionQualification| {
+                q.assembly_name = "solar-02".into();
+            },
+        ] {
+            let mut bad = original.clone();
+            mutate(bad.inspection.as_mut().unwrap());
+            assert!(validate_inspection_catalogue(&bad, &catalogue).is_err());
+        }
+    }
 }

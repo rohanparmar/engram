@@ -480,6 +480,153 @@
           ]
         }
       },
+      "inspect": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assembly_name": {
+                "type": "String"
+              },
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "design_sha256": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "goal_sha256": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "mate_names": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "part_names": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "requirement_names": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "sensor_name": {
+                "type": "String"
+              },
+              "sensor_profile_sha256": {
+                "type": "String"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      },
       "lift": {
         "appliesTo": {
           "context": {

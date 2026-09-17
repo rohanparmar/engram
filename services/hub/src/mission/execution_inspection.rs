@@ -62,7 +62,11 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
         || !(1..=96).contains(&q.requirement_names.len())
         || !ordered(q.parts.iter().map(|p| p.part_name.as_str()))
         || !ordered(q.mate_names.iter().map(String::as_str))
-        || !ordered(q.requirement_names.iter().map(String::as_str))
+        || q.requirement_names
+            != [
+                format!("assembly-inspected:{}", q.assembly_name),
+                format!("assembly-stable:{}", q.assembly_name),
+            ]
         || q.parts.iter().any(|p| {
             !p.target_pose.as_ref().is_some_and(valid_pose)
                 || !nonnegative(p.minimum_floor_support_force_n)
@@ -210,7 +214,10 @@ mod tests {
                     minimum_floor_support_force_n: 1.0,
                 }],
                 mate_names: vec!["solar-01.base-to-mast".into()],
-                requirement_names: vec!["assembly.solar-01".into()],
+                requirement_names: vec![
+                    "assembly-inspected:solar-01".into(),
+                    "assembly-stable:solar-01".into(),
+                ],
                 position_tolerance_m: 0.02,
                 orientation_tolerance_rad: std::f64::consts::PI / 60.0,
                 stopped_velocity_m_s: 0.02,
