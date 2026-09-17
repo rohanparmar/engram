@@ -1,0 +1,104 @@
+{
+  "schema": "engram.swarm-demo/full-v10-service-browser-receipt.v1",
+  "source_commit": "fde9185881106a773862838d334d29d1e62ba758",
+  "archives": [
+    {
+      "archive": "canonical-full-v10-service-release-20260918.tar.gz",
+      "archive_bytes": 780272,
+      "archive_sha256": "3d788fdd56df489cb69bbd4ab0a7e0d27d2c13cf428d8e820ac9281b00ae723a",
+      "members": 2876,
+      "verified_payload_members": 2875,
+      "member_manifest_sha256": "585f1c494b2ea78cacbec608963a82a06fcc92515cc4cc6fc5d405003a5cca47"
+    },
+    {
+      "archive": "browser-full-v10-startup-20260918.tar.gz",
+      "archive_bytes": 919066,
+      "archive_sha256": "e29d5cf8fe1300621649821673fcbb7d12eecaeae61900b451a9cb61517b2fe2",
+      "members": 19,
+      "verified_payload_members": 18,
+      "member_manifest_sha256": "6256c99c01530b19864e8ee4cc013e647d72a9c854dc8247b0319e1d2efd67a7"
+    }
+  ],
+  "runtime_binary": {
+    "sha256": "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+    "bytes": 23321808,
+    "equivalent_source_commit": "defee86dd022e1311d436e4f89cc370a7cb4414f",
+    "actual_build_base_commit": "9f7503a7f0df6c4958ea7b2b68d92f71f08967f7",
+    "actual_build_delta": "Frozen launch_runtime.rs only; subsequently committeddefee86d. No diagnostic instrumentation.",
+    "runtime_source_sha256": "c01413026d519cd71cfaa4887d1a3bcdc099130701948443d3c969987807a959",
+    "build_command": "cargo build --release --offline --locked -p engram-inspector-api --bin engram-swarm",
+    "original_build_command_seconds": 57.228,
+    "rust_cargo_contracts_equal_defee_to_fde": true
+  },
+  "physical_package": "construction-full-worksite-v10",
+  "execution_profile": "engram.swarm-demo/execution-profile.v6",
+  "tuple_manifest_file_sha256": "b4ea8f4226803a970b80579dd9041e3b7efcc417e1f889490d2e089986ff7d1f",
+  "profile_sha256": "7efd4e7ed24536a7709468f37df0a8c385abe9c23675e7ac9e7b7a7ba3cad162",
+  "imported_scene_sha256": "214035dc72a24d888f0f0f52d03ef577533b666fb5285b4d2d6ce3659b0af4dd",
+  "bindings": 743,
+  "tasks": 89,
+  "original_goal_parents": 34,
+  "original_requirements": 96,
+  "service": {
+    "status": "PASS",
+    "fixture_seconds": 176.88300024999626,
+    "unittest_seconds": 178.638,
+    "harness_command_seconds": 180.87,
+    "candidate_sha256": "da8256480cb0c8313306918fc3d0083f48666af9141e7d5b71599eae5e58b591",
+    "execution_id": "01a0b168-013d-7d50-a55b-aaa0e2206e16",
+    "outcome_id": "01a0b16a-549a-7800-b2db-e4b893ae3cc0",
+    "native_reports": [
+      {
+        "phase": "ACCEPTED",
+        "tick": 3320
+      },
+      {
+        "phase": "STARTED",
+        "tick": 3330
+      },
+      {
+        "phase": "COMPLETED",
+        "tick": 40940
+      }
+    ],
+    "mission_sequence": 12,
+    "verdict": "EFFECT_VERDICT_VERIFIED",
+    "outcome_status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+    "observation_ids": 125,
+    "retry_same_execution": true,
+    "retry_same_outcome": true,
+    "final_task_state": "TASK_STATE_VERIFIED",
+    "canonical_events": 516,
+    "public_tool_calls": 71,
+    "http_unavailable": 0,
+    "model_calls": 0,
+    "live": false,
+    "owned_database_cleanup": "PASS"
+  },
+  "browser": {
+    "status": "PASS",
+    "evidence_class": "ACTUAL_NATIVE_CANONICAL_BACKEND_BROWSER_STARTUP",
+    "native_poses": 81,
+    "gaussian_primitives": 98684,
+    "active_robots": 5,
+    "parked_robots": 2,
+    "mode": "DETERMINISTIC",
+    "phase": "ready",
+    "pose_kind": "Exact model geometry",
+    "console_errors": 0,
+    "console_warnings": 1,
+    "visual_inspection": "PASS for startup; scene, loose stock, native robot/service geometry and exact-pose sidebar present.",
+    "policy_activated": false,
+    "model_calls": 0,
+    "elapsed_seconds": "NOT_RECORDED",
+    "owned_database_cleanup": "PASS",
+    "ui_build_source": "cdc6d475 built UI copied unchanged; UI source byte-identical throughfde91858"
+  },
+  "limitations": [
+    "Bounded v10 battery service and browser startup only. Full construction, first-parent completion, full goal and LIVE not qualified by these runs.",
+    "Original timeouts, retries, authorization, evidence intervals and native guards unchanged.",
+    "Signed public protobufs, canonical Events, native public CAS, build receipts, source hashes, browser screenshot and recording retained; private configuration/database/checkpoint arrays excluded.",
+    "Prior v9 debug negative attempts remain preserved in921655f1. Both currentv10 attempts passed on their first run.",
+    "Root fmt/lint/test and independent integration reviews remain coordinator-owned; no full-root PASS claimed."
+  ]
+}
