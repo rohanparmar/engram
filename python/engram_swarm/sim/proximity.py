@@ -30,6 +30,7 @@ def external_ray(model, data, origin, direction, own_root, maximum):
     foreign = visible & (roots != own_root)
     if (
         not np.isfinite(data.geom_xpos[foreign]).all()
+        or not np.isfinite(data.geom_xmat[foreign]).all()
         or not np.isfinite(model.geom_rbound[foreign]).all()
         or not np.isfinite(model.geom_size[foreign]).all()
     ):
