@@ -148,6 +148,7 @@ async fn authenticated_native_fault_prevents_http_admission_and_dispatches_no_ne
     resources.extend(["task.park-first".into(), format!("robot.{robot}")]);
     resources.sort();
     let config = demo::GatewayInitialize {
+        execution_profile_version: String::new(),
         mechanisms_profile_sha256: vec![],
         scope: Some(scope.clone()),
         run_epoch: 1,

@@ -419,6 +419,7 @@ impl Fixture {
             ..Default::default()
         };
         let mut binding = demo::SimulationSkillBinding {
+            manipulation: None,
             lift: None,
             task_name: "park-first".into(),
             robot_id: robot.as_bytes().to_vec(),
