@@ -1,0 +1,103 @@
+{
+  "base": "b940b2f5",
+  "classification": "ACTUAL_TCP_AND_OWNED_POSTGRES_NOT_LIVE",
+  "logs": [
+    {
+      "file": "red-mission-api.stderr.gz",
+      "raw_sha256": "f6aeb69d70dad1bbd33547aaf2e24f65a4b1068d179d6e087b1c6ebf83800949",
+      "raw_bytes": 5495
+    },
+    {
+      "file": "red-mission-api.stdout.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    },
+    {
+      "file": "red-commands.json.gz",
+      "raw_sha256": "06d610a31d9a901d47908a517df2cf4d21ecc3e5759728441dad56bb201ee1a7",
+      "raw_bytes": 40685
+    },
+    {
+      "file": "red2-commands.json.gz",
+      "raw_sha256": "dbc4507c6c639f17d53f049ca053225dfabc169a4856f1ddfb310ca08973b946",
+      "raw_bytes": 40738
+    },
+    {
+      "file": "red2-context-json.stdout.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    },
+    {
+      "file": "red2-context-json.stderr.gz",
+      "raw_sha256": "8ab43396922b8287eab6210f39e0bd35b17d0154c4821feac2d4afc1b785c40b",
+      "raw_bytes": 4087
+    },
+    {
+      "file": "red3-commands.json.gz",
+      "raw_sha256": "adc195dabe77dad33a5eb1e815def1480b1c5170d4603cc2d275eab1b4127c40",
+      "raw_bytes": 40736
+    },
+    {
+      "file": "red3-context-json.stdout.gz",
+      "raw_sha256": "1c0dfe30c13d253f6a9251f1ac61143cb95064107ead9110ac6018306a0fb6a4",
+      "raw_bytes": 323
+    },
+    {
+      "file": "red3-context-json.stderr.gz",
+      "raw_sha256": "bdc7af100dce6a23403e8639b33a13563ce6f04785d426e363c898325f222f9b",
+      "raw_bytes": 1099
+    },
+    {
+      "file": "red4-commands.json.gz",
+      "raw_sha256": "bb5c8b35e5145b0cc8e6cef4c8cf1c11213d9bc4177fa75f57be7216c76c23dc",
+      "raw_bytes": 40734
+    },
+    {
+      "file": "red4-context-json.stdout.gz",
+      "raw_sha256": "d7fe1e1e3eb650aca09cd411f445f0eca27163eb21f4c75dfbf156c5f39d087e",
+      "raw_bytes": 323
+    },
+    {
+      "file": "red4-context-json.stderr.gz",
+      "raw_sha256": "72fab4b3726f0c8bc3f229ff68b9cee30653c448073023289f87cb6a0d216c74",
+      "raw_bytes": 1426
+    },
+    {
+      "file": "green-commands.json.gz",
+      "raw_sha256": "e2bae531c38487a2fb6098398d84e105abdfdf6706b58d68cceedeb513b8e36a",
+      "raw_bytes": 40734
+    },
+    {
+      "file": "green-context-json.stdout.gz",
+      "raw_sha256": "fa500316767377b214a706a676de0e41775c9c76c693533b049bac8516c2aa96",
+      "raw_bytes": 279
+    },
+    {
+      "file": "green-context-json.stderr.gz",
+      "raw_sha256": "afd7e3d4747f8c7e3bd0e0488da7d2b00a3d5028653d6425a4cdade90d0435c0",
+      "raw_bytes": 874
+    },
+    {
+      "file": "all-commands.json.gz",
+      "raw_sha256": "e4278424111673125449ba161e966679fc325772464db214a11aa03257d732d8",
+      "raw_bytes": 40705
+    },
+    {
+      "file": "all-context-json.stdout.gz",
+      "raw_sha256": "5b99168516a7ddbb64940d3b31c386145822b1971aaedb1d69548cc7658b3aac",
+      "raw_bytes": 2408
+    },
+    {
+      "file": "all-context-json.stderr.gz",
+      "raw_sha256": "bc5fd1d5f460030dcb558575059fe18dd75b35a6e0bd964fbe87e853e95d0d76",
+      "raw_bytes": 17034
+    },
+    {
+      "file": "clippy.log.gz",
+      "raw_sha256": "25eac5030662bb9fbbe5bc1627da8e32d519f7442ee0766e8f00a6ae89682f61",
+      "raw_bytes": 2682
+    }
+  ],
+  "final_result": "26 tests PASS in 5.35s",
+  "clippy": "cargo clippy --offline --locked -p engram-inspector-api --test swarm_mission_api --no-deps -- -D warnings: PASS11.70s"
+}
