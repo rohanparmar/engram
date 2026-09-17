@@ -238,3 +238,19 @@ and [exact hashes](evidence/canonical-full-contract-manipulation-20260918.json)
 contain signed journals, public observation preimages, canonical events, command
 and profile protobufs, and run receipts. Private credentials, SQLite databases,
 and native checkpoint arrays are excluded. Owned database cleanup passed.
+
+### V6 current-context and atomic-publication rerun
+
+The follow-up actual run at `33aa5bc2` passed **1 test, 0 failures, 99.75 seconds**
+after atomic index publication and bounded current-stage context landed. The
+supervisor's actual owner read showed only pickup initially, then only place plus
+the exact VERIFIED pickup predecessor. The same native custody/negative/replay
+and page2 checks passed; pickup used 71 signed observations and place used 36.
+Owned database cleanup passed. This run does not exercise the >255-observation
+canonical index branch; its interruption/tamper guarantees have focused tests.
+
+[Public context-rerun evidence](evidence/canonical-full-context-manipulation-20260918.tar.gz)
+and [exact hashes](evidence/canonical-full-context-manipulation-20260918.json)
+retain the new signed original evidence separately from the previous successful
+run. Full original 28-part world/34-parent/96-requirement, peer/service, public
+HTTP material, LIVE, and campaign acceptance remain separate obligations.
