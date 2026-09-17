@@ -25,9 +25,7 @@
         "stdout_sha256": "f96a75999e603964eb51b90fbe09859c081ac6576e0ac3de560c4f3e9277ce4a",
         "stderr_sha256": "cbe0571021d635e26a41f292819f999e966b3e84095c1daad36db95ba8530d8f"
       },
-      "completed_stages": [
-        "s00-A1-navigate"
-      ],
+      "completed_stages": ["s00-A1-navigate"],
       "event_count": 35
     },
     {
@@ -50,9 +48,7 @@
         "stdout_sha256": "56cf4f4135e36c7d8f5683f2a7c01a47b09f338120cab5cb4dbcf036934a1101",
         "stderr_sha256": "4404cac03a23965016fdd9c5eed07cbe46e55e7ca23b7a3acca664a818a7ca91"
       },
-      "completed_stages": [
-        "s00-A1-navigate"
-      ],
+      "completed_stages": ["s00-A1-navigate"],
       "event_count": 39
     },
     {
@@ -75,9 +71,7 @@
         "stdout_sha256": "c6d185c882d563db609b44fc2e0fe64e0cba7ed6b5f160b9f88efc08da651264",
         "stderr_sha256": "f1468f6a85231c79f10d150f8e15aad7c86be25493b3136d0767285295a41675"
       },
-      "completed_stages": [
-        "s00-A1-navigate"
-      ],
+      "completed_stages": ["s00-A1-navigate"],
       "event_count": 39
     },
     {
@@ -100,9 +94,7 @@
         "stdout_sha256": "702e62f4a86a1016c574bd4d4babb553fa2197f21044d53f00b5ddc555f89c2e",
         "stderr_sha256": "1ff43990aff877a0980da43c2e44e4b8438096e6f55dc6f6e6f41863a75f150a"
       },
-      "completed_stages": [
-        "s00-A1-navigate"
-      ],
+      "completed_stages": ["s00-A1-navigate"],
       "event_count": 37
     }
   ],

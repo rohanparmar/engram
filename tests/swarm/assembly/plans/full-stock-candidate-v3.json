@@ -6,531 +6,225 @@
   "source_profile_sha256": "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26",
   "anchors": {
     "solar-01": {
-      "xyz_m": [
-        -8,
-        7,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [-8, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     },
     "solar-02": {
-      "xyz_m": [
-        -5,
-        7,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [-5, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     },
     "solar-03": {
-      "xyz_m": [
-        -2,
-        7,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [-2, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     },
     "solar-04": {
-      "xyz_m": [
-        1,
-        7,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [1, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     },
     "rack-01": {
-      "xyz_m": [
-        -6,
-        3,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [-6, 3, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     },
     "rack-02": {
-      "xyz_m": [
-        -2,
-        3,
-        0
-      ],
-      "quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
+      "xyz_m": [-2, 3, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
     }
   },
   "original_stock": [
     {
       "part_name": "rack-01.base",
       "pose": {
-        "xyz_m": [
-          -12.3,
-          8.55,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-01.side-left",
       "pose": {
-        "xyz_m": [
-          -12.9,
-          5.35,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-12.9, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "rack-01.side-right",
       "pose": {
-        "xyz_m": [
-          -11.5,
-          5.35,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-11.5, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "rack-01.top-rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          5.6,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-01.tray-lower",
       "pose": {
-        "xyz_m": [
-          -12.4,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.4, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-01.tray-upper",
       "pose": {
-        "xyz_m": [
-          -11.450000000000001,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.450000000000001, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-02.base",
       "pose": {
-        "xyz_m": [
-          -11.3,
-          8.55,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-02.side-left",
       "pose": {
-        "xyz_m": [
-          -12.9,
-          6.1499999999999995,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-12.9, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "rack-02.side-right",
       "pose": {
-        "xyz_m": [
-          -11.5,
-          6.1499999999999995,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-11.5, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "rack-02.top-rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          5.85,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-02.tray-lower",
       "pose": {
-        "xyz_m": [
-          -10.5,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.5, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "rack-02.tray-upper",
       "pose": {
-        "xyz_m": [
-          -9.55,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.55, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-01.base",
       "pose": {
-        "xyz_m": [
-          -12.4,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.4, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-01.mast",
       "pose": {
-        "xyz_m": [
-          -10.15,
-          3.2,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.2, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "solar-01.panel",
       "pose": {
-        "xyz_m": [
-          -12.3,
-          3.5,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-01.rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          4.6,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 4.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-02.base",
       "pose": {
-        "xyz_m": [
-          -11.5,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.5, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-02.mast",
       "pose": {
-        "xyz_m": [
-          -10.15,
-          3.5500000000000003,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.5500000000000003, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "solar-02.panel",
       "pose": {
-        "xyz_m": [
-          -10.9,
-          3.5,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.9, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-02.rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          4.85,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 4.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-03.base",
       "pose": {
-        "xyz_m": [
-          -10.6,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.6, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-03.mast",
       "pose": {
-        "xyz_m": [
-          -10.15,
-          3.9000000000000004,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.9000000000000004, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "solar-03.panel",
       "pose": {
-        "xyz_m": [
-          -12.3,
-          4.4,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-03.rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          5.1,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.1, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-04.base",
       "pose": {
-        "xyz_m": [
-          -9.7,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.7, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-04.mast",
       "pose": {
-        "xyz_m": [
-          -10.15,
-          4.25,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 4.25, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       }
     },
     {
       "part_name": "solar-04.panel",
       "pose": {
-        "xyz_m": [
-          -10.9,
-          4.4,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.9, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     },
     {
       "part_name": "solar-04.rail",
       "pose": {
-        "xyz_m": [
-          -9.65,
-          5.35,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.35, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       }
     }
   ],
@@ -1024,41 +718,19 @@
         "part-present:rack-01.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.base",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -12.3,
-          8.55,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -6.0,
-          3.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-6.0, 3.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1127,41 +799,19 @@
         "part-present:rack-02.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.base",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -11.3,
-          8.55,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          3.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 3.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1224,74 +874,42 @@
       ],
       "loaded_route": [
         {
-          "target_xy_yaw": [
-            -11.3,
-            9.8,
-            -1.5707963267948966
-          ],
+          "target_xy_yaw": [-11.3, 9.8, -1.5707963267948966],
           "reverse": true,
           "max_speed_m_s": 0.05
         },
         {
-          "target_xy_yaw": [
-            -11.3,
-            9.8,
-            0
-          ],
+          "target_xy_yaw": [-11.3, 9.8, 0],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -6.5,
-            9.5,
-            0
-          ],
+          "target_xy_yaw": [-6.5, 9.5, 0],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -4.5,
-            9.5,
-            0
-          ],
+          "target_xy_yaw": [-4.5, 9.5, 0],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -4.5,
-            9.5,
-            -1.5707963267948966
-          ],
+          "target_xy_yaw": [-4.5, 9.5, -1.5707963267948966],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -4.5,
-            3,
-            -1.5707963267948966
-          ],
+          "target_xy_yaw": [-4.5, 3, -1.5707963267948966],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -4.5,
-            3,
-            0
-          ],
+          "target_xy_yaw": [-4.5, 3, 0],
           "reverse": false,
           "max_speed_m_s": 0.12
         },
         {
-          "target_xy_yaw": [
-            -2.95,
-            3,
-            0
-          ],
+          "target_xy_yaw": [-2.95, 3, 0],
           "reverse": false,
           "max_speed_m_s": 0.05
         }
@@ -1304,41 +922,19 @@
         "part-present:solar-01.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-01.base",
       "assembly_name": "solar-01",
       "original_pose": {
-        "xyz_m": [
-          -12.4,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.4, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -8.0,
-          7.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-8.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-01.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1401,66 +997,18 @@
       ],
       "pickup_waypoints": {
         "A1": [
-          [
-            -2.95,
-            3.0,
-            -1.5707963267948966
-          ],
-          [
-            -2.95,
-            2.0,
-            -1.5707963267948966
-          ],
-          [
-            -2.95,
-            2.0,
-            -3.141592653589793
-          ],
-          [
-            -4.725,
-            2.0,
-            -3.141592653589793
-          ],
-          [
-            -4.725,
-            2.0,
-            1.5707963267948966
-          ],
-          [
-            -4.725,
-            3.7,
-            1.5707963267948966
-          ],
-          [
-            -4.725,
-            5.4,
-            1.5707963267948966
-          ],
-          [
-            -4.725,
-            5.4,
-            3.141592653589793
-          ],
-          [
-            -6.5,
-            5.4,
-            1.5707963267948966
-          ],
-          [
-            -6.5,
-            9.8,
-            3.141592653589793
-          ],
-          [
-            -12.4,
-            9.8,
-            -1.5707963267948966
-          ],
-          [
-            -12.4,
-            8.7,
-            -1.5707963267948966
-          ]
+          [-2.95, 3.0, -1.5707963267948966],
+          [-2.95, 2.0, -1.5707963267948966],
+          [-2.95, 2.0, -3.141592653589793],
+          [-4.725, 2.0, -3.141592653589793],
+          [-4.725, 2.0, 1.5707963267948966],
+          [-4.725, 3.7, 1.5707963267948966],
+          [-4.725, 5.4, 1.5707963267948966],
+          [-4.725, 5.4, 3.141592653589793],
+          [-6.5, 5.4, 1.5707963267948966],
+          [-6.5, 9.8, 3.141592653589793],
+          [-12.4, 9.8, -1.5707963267948966],
+          [-12.4, 8.7, -1.5707963267948966]
         ]
       }
     },
@@ -1471,41 +1019,19 @@
         "part-present:solar-02.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-02.base",
       "assembly_name": "solar-02",
       "original_pose": {
-        "xyz_m": [
-          -11.5,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.5, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -5.0,
-          7.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-5.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-02.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1574,41 +1100,19 @@
         "part-present:solar-03.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-03.base",
       "assembly_name": "solar-03",
       "original_pose": {
-        "xyz_m": [
-          -10.6,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.6, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          7.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-03.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1677,41 +1181,19 @@
         "part-present:solar-04.base"
       ],
       "required_predecessors": [],
-      "worker_names": [
-        "A1"
-      ],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-04.base",
       "assembly_name": "solar-04",
       "original_pose": {
-        "xyz_m": [
-          -9.7,
-          7.75,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.7, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          1.0,
-          7.0,
-          0.0
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [1.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-04.base.floor-goal",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1780,44 +1262,20 @@
         "part-pose:solar-01.mast",
         "part-present:solar-01.mast"
       ],
-      "required_predecessors": [
-        "solar-01.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-01.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-01.mast",
       "assembly_name": "solar-01",
       "original_pose": {
-        "xyz_m": [
-          -10.15,
-          3.2,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.2, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -8.0,
-          7.0,
-          0.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-8.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-01.base-to-mast",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1886,44 +1344,20 @@
         "part-pose:solar-02.mast",
         "part-present:solar-02.mast"
       ],
-      "required_predecessors": [
-        "solar-02.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-02.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-02.mast",
       "assembly_name": "solar-02",
       "original_pose": {
-        "xyz_m": [
-          -10.15,
-          3.5500000000000003,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.5500000000000003, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -5.0,
-          7.0,
-          0.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-5.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-02.base-to-mast",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -1992,44 +1426,20 @@
         "part-pose:solar-03.mast",
         "part-present:solar-03.mast"
       ],
-      "required_predecessors": [
-        "solar-03.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-03.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-03.mast",
       "assembly_name": "solar-03",
       "original_pose": {
-        "xyz_m": [
-          -10.15,
-          3.9000000000000004,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 3.9000000000000004, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          7.0,
-          0.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-03.base-to-mast",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2098,44 +1508,20 @@
         "part-pose:solar-04.mast",
         "part-present:solar-04.mast"
       ],
-      "required_predecessors": [
-        "solar-04.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-04.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-04.mast",
       "assembly_name": "solar-04",
       "original_pose": {
-        "xyz_m": [
-          -10.15,
-          4.25,
-          0.07
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-10.15, 4.25, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          1.0,
-          7.0,
-          0.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [1.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-04.base-to-mast",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2204,44 +1590,20 @@
         "part-pose:solar-01.rail",
         "part-present:solar-01.rail"
       ],
-      "required_predecessors": [
-        "solar-01.mast"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-01.mast"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-01.rail",
       "assembly_name": "solar-01",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          4.6,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 4.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -8.0,
-          7.0,
-          1.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-8.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-01.mast-to-rail",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2310,44 +1672,20 @@
         "part-pose:solar-02.rail",
         "part-present:solar-02.rail"
       ],
-      "required_predecessors": [
-        "solar-02.mast"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-02.mast"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-02.rail",
       "assembly_name": "solar-02",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          4.85,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 4.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -5.0,
-          7.0,
-          1.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-5.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-02.mast-to-rail",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2416,44 +1754,20 @@
         "part-pose:solar-03.rail",
         "part-present:solar-03.rail"
       ],
-      "required_predecessors": [
-        "solar-03.mast"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-03.mast"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-03.rail",
       "assembly_name": "solar-03",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          5.1,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.1, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          7.0,
-          1.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-03.mast-to-rail",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2522,44 +1836,20 @@
         "part-pose:solar-04.rail",
         "part-present:solar-04.rail"
       ],
-      "required_predecessors": [
-        "solar-04.mast"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["solar-04.mast"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-04.rail",
       "assembly_name": "solar-04",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          5.35,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.35, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          1.0,
-          7.0,
-          1.04
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [1.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "solar-04.mast-to-rail",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2628,46 +1918,20 @@
         "part-pose:solar-01.panel",
         "part-present:solar-01.panel"
       ],
-      "required_predecessors": [
-        "solar-01.rail"
-      ],
-      "worker_names": [
-        "A1",
-        "L1"
-      ],
+      "required_predecessors": ["solar-01.rail"],
+      "worker_names": ["A1", "L1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-01.panel",
       "assembly_name": "solar-01",
       "original_pose": {
-        "xyz_m": [
-          -12.3,
-          3.5,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -8.0,
-          7.0,
-          1.1
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-8.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0,
-        1
-      ],
+      "grasp_indices": [0, 1],
       "destination_name": "solar-01.rail-to-panel",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2748,46 +2012,20 @@
         "part-pose:solar-02.panel",
         "part-present:solar-02.panel"
       ],
-      "required_predecessors": [
-        "solar-02.rail"
-      ],
-      "worker_names": [
-        "A1",
-        "L1"
-      ],
+      "required_predecessors": ["solar-02.rail"],
+      "worker_names": ["A1", "L1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-02.panel",
       "assembly_name": "solar-02",
       "original_pose": {
-        "xyz_m": [
-          -10.9,
-          3.5,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.9, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -5.0,
-          7.0,
-          1.1
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-5.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0,
-        1
-      ],
+      "grasp_indices": [0, 1],
       "destination_name": "solar-02.rail-to-panel",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2868,46 +2106,20 @@
         "part-pose:solar-03.panel",
         "part-present:solar-03.panel"
       ],
-      "required_predecessors": [
-        "solar-03.rail"
-      ],
-      "worker_names": [
-        "A1",
-        "L1"
-      ],
+      "required_predecessors": ["solar-03.rail"],
+      "worker_names": ["A1", "L1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-03.panel",
       "assembly_name": "solar-03",
       "original_pose": {
-        "xyz_m": [
-          -12.3,
-          4.4,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.3, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          7.0,
-          1.1
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0,
-        1
-      ],
+      "grasp_indices": [0, 1],
       "destination_name": "solar-03.rail-to-panel",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -2988,46 +2200,20 @@
         "part-pose:solar-04.panel",
         "part-present:solar-04.panel"
       ],
-      "required_predecessors": [
-        "solar-04.rail"
-      ],
-      "worker_names": [
-        "A1",
-        "L1"
-      ],
+      "required_predecessors": ["solar-04.rail"],
+      "worker_names": ["A1", "L1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "solar-04.panel",
       "assembly_name": "solar-04",
       "original_pose": {
-        "xyz_m": [
-          -10.9,
-          4.4,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.9, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          1.0,
-          7.0,
-          1.1
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [1.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0,
-        1
-      ],
+      "grasp_indices": [0, 1],
       "destination_name": "solar-04.rail-to-panel",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -3108,44 +2294,20 @@
         "part-pose:rack-01.side-left",
         "part-present:rack-01.side-left"
       ],
-      "required_predecessors": [
-        "rack-01.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-01.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.side-left",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -12.9,
-          5.35,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-12.9, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -6.435,
-          3.0,
-          0.008
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-6.435, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.base-to-left",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -3214,44 +2376,20 @@
         "part-pose:rack-01.side-right",
         "part-present:rack-01.side-right"
       ],
-      "required_predecessors": [
-        "rack-01.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-01.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.side-right",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -11.5,
-          5.35,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-11.5, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -5.565,
-          3.0,
-          0.008
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-5.565, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.base-to-right",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -3320,44 +2458,20 @@
         "part-pose:rack-02.side-left",
         "part-present:rack-02.side-left"
       ],
-      "required_predecessors": [
-        "rack-02.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-02.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.side-left",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -12.9,
-          6.1499999999999995,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-12.9, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.435,
-          3.0,
-          0.008
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.435, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.base-to-left",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -3426,44 +2540,20 @@
         "part-pose:rack-02.side-right",
         "part-present:rack-02.side-right"
       ],
-      "required_predecessors": [
-        "rack-02.base"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-02.base"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.side-right",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -11.5,
-          6.1499999999999995,
-          0.025
-        ],
-        "quaternion_xyzw": [
-          0,
-          0.7071067811865476,
-          0,
-          0.7071067811865476
-        ]
+        "xyz_m": [-11.5, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
       },
       "target_pose": {
-        "xyz_m": [
-          -1.565,
-          3.0,
-          0.008
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-1.565, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.base-to-right",
       "additional_mate_names": [],
       "pickup_robot_poses": [
@@ -3533,49 +2623,22 @@
         "part-pose:rack-01.top-rail",
         "part-present:rack-01.top-rail"
       ],
-      "required_predecessors": [
-        "rack-01.side-left",
-        "rack-01.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.top-rail",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          5.6,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -6.0,
-          3.0,
-          1.208
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-6.0, 3.0, 1.208],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.left-to-top",
-      "additional_mate_names": [
-        "rack-01.right-to-top"
-      ],
+      "additional_mate_names": ["rack-01.right-to-top"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -3643,49 +2706,22 @@
         "part-pose:rack-02.top-rail",
         "part-present:rack-02.top-rail"
       ],
-      "required_predecessors": [
-        "rack-02.side-left",
-        "rack-02.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.top-rail",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -9.65,
-          5.85,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.65, 5.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          3.0,
-          1.208
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 3.0, 1.208],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.left-to-top",
-      "additional_mate_names": [
-        "rack-02.right-to-top"
-      ],
+      "additional_mate_names": ["rack-02.right-to-top"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -3753,49 +2789,22 @@
         "part-pose:rack-01.tray-lower",
         "part-present:rack-01.tray-lower"
       ],
-      "required_predecessors": [
-        "rack-01.side-left",
-        "rack-01.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.tray-lower",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -12.4,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-12.4, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -6.0,
-          3.0,
-          0.358
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-6.0, 3.0, 0.358],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.left-to-lower",
-      "additional_mate_names": [
-        "rack-01.right-to-lower"
-      ],
+      "additional_mate_names": ["rack-01.right-to-lower"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -3863,49 +2872,22 @@
         "part-pose:rack-01.tray-upper",
         "part-present:rack-01.tray-upper"
       ],
-      "required_predecessors": [
-        "rack-01.side-left",
-        "rack-01.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-01.tray-upper",
       "assembly_name": "rack-01",
       "original_pose": {
-        "xyz_m": [
-          -11.450000000000001,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-11.450000000000001, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -6.0,
-          3.0,
-          0.758
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-6.0, 3.0, 0.758],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-01.left-to-upper",
-      "additional_mate_names": [
-        "rack-01.right-to-upper"
-      ],
+      "additional_mate_names": ["rack-01.right-to-upper"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -3973,49 +2955,22 @@
         "part-pose:rack-02.tray-lower",
         "part-present:rack-02.tray-lower"
       ],
-      "required_predecessors": [
-        "rack-02.side-left",
-        "rack-02.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.tray-lower",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -10.5,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-10.5, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          3.0,
-          0.358
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 3.0, 0.358],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.left-to-lower",
-      "additional_mate_names": [
-        "rack-02.right-to-lower"
-      ],
+      "additional_mate_names": ["rack-02.right-to-lower"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -4083,49 +3038,22 @@
         "part-pose:rack-02.tray-upper",
         "part-present:rack-02.tray-upper"
       ],
-      "required_predecessors": [
-        "rack-02.side-left",
-        "rack-02.side-right"
-      ],
-      "worker_names": [
-        "A1"
-      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
       "qualification": "NOT_QUALIFIED",
       "part_name": "rack-02.tray-upper",
       "assembly_name": "rack-02",
       "original_pose": {
-        "xyz_m": [
-          -9.55,
-          7.0,
-          0.01
-        ],
-        "quaternion_xyzw": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "xyz_m": [-9.55, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
       },
       "target_pose": {
-        "xyz_m": [
-          -2.0,
-          3.0,
-          0.758
-        ],
-        "quaternion_xyzw": [
-          0.0,
-          0.0,
-          0.0,
-          1.0
-        ]
+        "xyz_m": [-2.0, 3.0, 0.758],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
       },
-      "grasp_indices": [
-        0
-      ],
+      "grasp_indices": [0],
       "destination_name": "rack-02.left-to-upper",
-      "additional_mate_names": [
-        "rack-02.right-to-upper"
-      ],
+      "additional_mate_names": ["rack-02.right-to-upper"],
       "pickup_robot_poses": [
         {
           "robot_name": "A1",
@@ -4197,9 +3125,7 @@
         "solar-01.panel",
         "solar-01.rail"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
@@ -4226,9 +3152,7 @@
         "solar-02.panel",
         "solar-02.rail"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
@@ -4255,9 +3179,7 @@
         "solar-03.panel",
         "solar-03.rail"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
@@ -4284,9 +3206,7 @@
         "solar-04.panel",
         "solar-04.rail"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
@@ -4315,9 +3235,7 @@
         "rack-01.tray-lower",
         "rack-01.tray-upper"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
@@ -4346,9 +3264,7 @@
         "rack-02.tray-lower",
         "rack-02.tray-upper"
       ],
-      "worker_names": [
-        "I1"
-      ],
+      "worker_names": ["I1"],
       "qualification": "NOT_QUALIFIED",
       "stages": [
         {
