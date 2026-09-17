@@ -5,12 +5,16 @@ use engram_inspector_api::swarm::gateway::{
     GatewayBinding, GatewayClient, GatewayCredentials, GatewayError, NativeGatewayClockSource,
 };
 use engram_inspector_api::swarm::mission::GatewayClockSource;
+use prost::Message;
 use serde_json::Value;
-use std::path::PathBuf;
+use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
 
 fn fixture() -> Option<(GatewayCredentials, uuid::Uuid)> {
     let Some(path) = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE") else {
-        eprintln!("NOT_RUN: actual native gateway client fixture is not configured; run tests/swarm/gateway_client/run.py");
+        eprintln!(
+            "NOT_RUN: actual native gateway client fixture is not configured; run tests/swarm/gateway_client/run.py"
+        );
         return None;
     };
     let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
@@ -29,6 +33,64 @@ fn fixture() -> Option<(GatewayCredentials, uuid::Uuid)> {
         credentials,
         uuid::Uuid::parse_str(value["robot_id"].as_str().unwrap()).unwrap(),
     ))
+}
+
+fn check_public_observations(
+    observations: &[demo::RobotObservation],
+    binding: &GatewayBinding,
+    robot: uuid::Uuid,
+    directory: &Path,
+) {
+    assert_eq!(observations.len(), 4);
+    let names: Vec<_> = observations
+        .iter()
+        .map(|o| o.sensor_name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "C1.odometry",
+            "C1.proximity.front-left",
+            "C1.proximity.front",
+            "C1.proximity.front-right",
+        ]
+    );
+    let time = observations[0].sample_time.as_ref().unwrap();
+    assert_eq!(time.run_id, binding.scope.run_id);
+    assert_eq!(
+        (time.epoch, time.dt_numerator, time.dt_denominator),
+        (1, 1, 500)
+    );
+    for observation in observations {
+        assert_eq!(observation.scope.as_ref(), Some(&binding.scope));
+        assert_eq!(observation.robot_id, robot.as_bytes());
+        assert_eq!(observation.sample_time.as_ref(), Some(time));
+        assert_eq!(observation.evidence_class, "SIMULATED");
+        assert!(observation.available);
+        assert!(
+            observation.execution_id.is_empty(),
+            "ambient reading has no execution"
+        );
+        assert_eq!(observation.valid_for_ticks, 50);
+        assert_eq!(observation.source_profile_sha256.len(), 32);
+        let mut preimage = observation.clone();
+        preimage.evidence_sha256.clear();
+        let encoded = preimage.encode_to_vec();
+        let digest = Sha256::digest(&encoded);
+        assert_eq!(observation.evidence_sha256, digest.as_slice());
+        let path = directory.join("evidence").join(format!("{digest:x}.pb"));
+        assert_eq!(std::fs::read(path).unwrap(), encoded);
+    }
+    // Retain exactly the public values returned at this seam, including their
+    // native observation IDs and evidence hashes, for independent inspection.
+    std::fs::write(
+        directory.join("sample-observations.pb"),
+        demo::GatewayObservations {
+            observations: observations.to_vec(),
+        }
+        .encode_to_vec(),
+    )
+    .unwrap();
 }
 
 #[tokio::test]
@@ -144,7 +206,7 @@ async fn native_status_binds_session_to_the_current_initialized_world() {
         return;
     };
     let path = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE").unwrap();
-    let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let value: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     let (mut client, _hello) = GatewayClient::connect(&credentials).await.unwrap();
     let id = |name: &str| {
         uuid::Uuid::parse_str(value["scope"][name].as_str().unwrap())
@@ -171,34 +233,37 @@ async fn native_status_binds_session_to_the_current_initialized_world() {
         *byte = u8::from_str_radix(&raw[index * 2..index * 2 + 2], 16).unwrap();
     }
     assert!(client.sample_session(&binding, robot).await.is_ok());
+    let (_session, observations) = client.sample_observations(&binding, robot).await.unwrap();
+    let directory = Path::new(&path).parent().unwrap();
+    check_public_observations(&observations, &binding, robot, directory);
     binding.configuration_sha256[0] ^= 1;
     assert!(matches!(
-        client.sample_session(&binding, robot).await,
+        client.sample_observations(&binding, robot).await,
         Err(GatewayError::ScopeDenied)
     ));
     binding.configuration_sha256[0] ^= 1;
     binding.run_epoch += 1;
     assert!(matches!(
-        client.sample_session(&binding, robot).await,
+        client.sample_observations(&binding, robot).await,
         Err(GatewayError::ScopeDenied)
     ));
     binding.run_epoch -= 1;
     binding.scope.run_id[0] ^= 1;
     assert!(matches!(
-        client.sample_session(&binding, robot).await,
+        client.sample_observations(&binding, robot).await,
         Err(GatewayError::ScopeDenied)
     ));
     binding.scope.run_id[0] ^= 1;
     binding.dt_denominator += 1;
     assert!(matches!(
-        client.sample_session(&binding, robot).await,
+        client.sample_observations(&binding, robot).await,
         Err(GatewayError::ScopeDenied)
     ));
     binding.dt_denominator -= 1;
     let boot = binding.boot_id;
     binding.boot_id = uuid::Uuid::now_v7();
     assert!(matches!(
-        client.sample_session(&binding, robot).await,
+        client.sample_observations(&binding, robot).await,
         Err(GatewayError::ScopeDenied)
     ));
     binding.boot_id = boot;
@@ -213,7 +278,7 @@ async fn native_status_binds_session_to_the_current_initialized_world() {
     let (mut without_status, _) = GatewayClient::connect(&missing).await.unwrap();
     binding.boot_id = uuid::Uuid::from_slice(without_status.boot_id()).unwrap();
     assert!(matches!(
-        without_status.sample_session(&binding, robot).await,
+        without_status.sample_observations(&binding, robot).await,
         Err(GatewayError::Unavailable)
     ));
 
@@ -226,7 +291,7 @@ async fn native_status_binds_session_to_the_current_initialized_world() {
     assert!(!hello.initialized);
     binding.boot_id = uuid::Uuid::from_slice(empty.boot_id()).unwrap();
     assert!(matches!(
-        empty.sample_session(&binding, robot).await,
+        empty.sample_observations(&binding, robot).await,
         Err(GatewayError::Unavailable)
     ));
 

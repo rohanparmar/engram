@@ -206,6 +206,23 @@ impl GatewayClient {
         binding: &GatewayBinding,
         robot_id: Uuid,
     ) -> Result<GatewaySession, GatewayError> {
+        self.sample_observations(binding, robot_id)
+            .await
+            .map(|(session, _)| session)
+    }
+
+    /// Return the current native session and public samples from one Observe
+    /// reply, preserving their original sensor, evidence and clock fields.
+    /// Delivery grants no source admission or verified Outcome.
+    ///
+    /// # Errors
+    /// Applies the same initialized identity, status and observation checks as
+    /// `sample_session`. A real dispatch fault is retained in the session.
+    pub async fn sample_observations(
+        &mut self,
+        binding: &GatewayBinding,
+        robot_id: Uuid,
+    ) -> Result<(GatewaySession, Vec<demo::RobotObservation>), GatewayError> {
         if self.boot_id != binding.boot_id.as_bytes()
             || binding.run_epoch == 0
             || binding.dt_numerator == 0
@@ -220,7 +237,7 @@ impl GatewayClient {
                 robot_ids: vec![robot_id.as_bytes().to_vec()],
             }))
             .await?;
-        let Some(Reply::Observations(observations)) = &reply.result else {
+        let Some(Reply::Observations(observations)) = reply.result else {
             return Err(GatewayError::Unavailable);
         };
         let status = reply.status.as_ref().ok_or(GatewayError::Unavailable)?;
@@ -241,14 +258,15 @@ impl GatewayClient {
         {
             return Err(GatewayError::ScopeDenied);
         }
-        GatewaySession::from_authenticated_driver(
+        let session = GatewaySession::from_authenticated_driver(
             binding.boot_id,
             time.epoch,
             reply.gateway_monotonic_ns,
             time.tick,
             status.dispatch_fault,
         )
-        .map_err(|_| GatewayError::InvalidReply)
+        .map_err(|_| GatewayError::InvalidReply)?;
+        Ok((session, observations.observations))
     }
 
     async fn exchange(&mut self, payload: Payload) -> Result<demo::GatewayReply, GatewayError> {
