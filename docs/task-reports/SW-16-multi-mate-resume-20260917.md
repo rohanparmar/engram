@@ -47,6 +47,9 @@ Exact compressed outputs and adjacent command/source/hash receipts are under
   supported release with no remaining grasp. Native test 86.688 s; precise wall
   duration and all implementation digests are in the bounded receipt.
 
-Second-latch loss negative, legacy single/cooperative regressions, independent
-review and root fmt/lint/test remain pending. No full rack or original-stock
+Frozen `2d554ab9` second-latch loss plus all four legacy single placement/cancel/
+fault cases and cooperative panel placement passed: 6 tests, 567.663 s wall,
+source unchanged. Exact receipt `multi-mate-frozen-regression.json` retains all
+command and source digests. Independent review and root fmt/lint/test remain
+pending. No full rack or original-stock
 construction acceptance, canonical effect or signed outcome is claimed here.

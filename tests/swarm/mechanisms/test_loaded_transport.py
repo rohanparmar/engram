@@ -17,8 +17,13 @@ from tests.swarm.mechanisms.test_mechanisms import mechanism_profile
 from tests.swarm.physics.test_construction import load_stock, PROFILE, SCENE, STOCK
 
 
-def transport_world(obstructed=False, extra_zones=(), extra_targets=()):
-    profile = load_profile(PROFILE)
+def transport_world(obstructed=False, extra_zones=(), extra_targets=(), combined=False):
+    components = {}
+    if combined:
+        from engram_swarm.sim.composition import construction_service_components, PROFILE_SHA256
+
+        components = construction_service_components(bytes.fromhex(PROFILE_SHA256))
+    profile = components.get("profile", load_profile(PROFILE))
     starts = {"A1": (-12.9, 2.6), "L1": (-11.7, 2.6)}
     profile = replace(
         profile,
@@ -28,7 +33,9 @@ def transport_world(obstructed=False, extra_zones=(), extra_targets=()):
             else r
             for r in profile.robots
         ),
-        zones=profile.zones + (Zone("stock-retreat", -12.3, 1.6, math.pi / 2),) + extra_zones,
+        zones=tuple(z for z in profile.zones if z.name != "stock-retreat")
+        + (Zone("stock-retreat", -12.3, 1.6, math.pi / 2),)
+        + extra_zones,
     )
     scene = SCENE.read_text()
     if obstructed:
@@ -50,6 +57,11 @@ def transport_world(obstructed=False, extra_zones=(), extra_targets=()):
     stock["source_profile_sha256"] = profile.sha256
     return World(
         "loaded-panel",
+        **{
+            key: components[key]
+            for key in ("battery_layout", "energy_profile", "charging_layout")
+            if key in components
+        },
         profile=profile,
         construction=load_stock(json.dumps(stock).encode()),
         mechanisms=mechanism_profile(),
@@ -186,3 +198,51 @@ class LoadedTransportTests(unittest.TestCase):
             )
         )
         self.assertTrue(all(native.observe(name).speed_m_s <= 0.02 for name in command.robot_names))
+
+
+class CombinedLoadedTransportTests(unittest.TestCase):
+    def test_mounted_packs_move_with_exact_custody_and_old_dock_retry_is_retained(self):
+        from engram_swarm.controllers.docking import DockCommand
+        from engram_swarm.controllers.transport import LoadedTransportCommand
+
+        native = transport_world(combined=True)
+        native.advance(500)
+        old = DockCommand("old-dock", "A1", "dock-2", 1000, 0.1, 0.9)
+        native.submit_dock(old)
+        retained = native.cancel_dock(old.execution_id)
+        native.submit_mechanism(
+            CooperativeManipulationCommand(
+                "pair", ("A1", "L1"), "pickup", "solar-01.panel", (0, 1), None, 14000
+            )
+        )
+        for _ in range(140):
+            native.advance(100)
+            if native.mechanism_status("pair").phase in {"HELD", "FAILED", "UNKNOWN"}:
+                break
+        self.assertEqual(native.mechanism_status("pair").phase, "HELD")
+        command = LoadedTransportCommand(
+            "retreat", ("A1", "L1"), "solar-01.panel", "stock-retreat", 20000, 0.1, True
+        )
+        native.submit_transport(command)
+        self.assertEqual(native.submit_dock(old), retained)
+        for _ in range(200):
+            native.advance(100)
+            if native.transport_status(command.execution_id).phase in {
+                "COMPLETED",
+                "FAILED",
+                "UNKNOWN",
+            }:
+                break
+        status = native.transport_status(command.execution_id)
+        print("combined carry", status, flush=True)
+        self.assertEqual(status.phase, "COMPLETED")
+        second = replace(command, execution_id="second")
+        native.submit_transport(second)
+        native._data.eq_active[native._model.equality("bay-latch.A1.pack-A1").id] = 0
+        native.advance()
+        status = native.transport_status(second.execution_id)
+        self.assertEqual(status.phase, "UNKNOWN")
+        self.assertEqual(status.reason, "MOUNTED_PACK_LOST")
+        for name in command.robot_names:
+            np.testing.assert_array_equal(native._data.ctrl[list(native._actuators[name])], 0)
+        self.assertEqual(native.submit_dock(old), retained)

@@ -68,3 +68,34 @@ A latched final-alignment phase now uses a tighter 5 mm internal arrival band;
 actual final acceptance stays 2 cm / 0.025 rad. Longer-route qualification,
 broader regression, review closure and root fmt/lint/test remain pending. This slice
 is not a complete construction demonstration or canonical dispatch acceptance.
+
+## Frozen extended route and combined scene
+
+The fixed-source original-stock panel route at `125a9050` passed in 704.990 s
+wall: pickup, 1 m retreat, east turn, 4.3 m east carry, north turn, 4.5 m north
+carry, and supported floor release at (-8,7), tick83200. The arm constraints
+remained real throughout all five loaded commands. This is a route proof and
+floor placement, not solar assembly or navigation from default robot starts.
+Exact compressed model, initial/final cuts and 100-tick observations are retained
+with SHA-256 inventory in `panel-stock-route-artifacts.json`. The preceding
+alignment-only attempt remains archived as RED: new turn commands also need to
+enter alignment when their initial center already satisfies the final position
+band. No pose/formation bounds were widened.
+
+Combined-scene review exposed two defects: mounted packs were classified as
+external contacts/obstacles, and a historical exact dock retry was blocked by a
+later active loaded command. Loaded transport now records the exact installed
+pack identities and uses World's freshly qualified bay latch/body/contact seam.
+Only the exact bracket/casing contact is internal; pack collision surfaces stay
+in the loaded proximity footprint. A missing or changed expected mount stops
+both drives as UNKNOWN. Foreign or unlatched packs are never broadly excluded.
+Historical dock receipts are returned before new-action resource exclusion.
+Native contact filtering now selects owned bodies using the same exact native
+arrays before Python iteration; contact thresholds and semantics are unchanged.
+
+The combined original-stock pair pickup/carry regression first failed on the
+retained dock retry (79.440 s). After both review fixes it passed in 141.682 s:
+carry completes tick15020, old dock identity remains unchanged, and severing one
+real installed-pack latch stops both drives with MOUNTED_PACK_LOST. The same
+World contains all28 original CAD parts, ten packs, service and chargers. A
+further frozen full transport suite and final review closure remain pending.
