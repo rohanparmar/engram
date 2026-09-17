@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use engram_mission::plans::{
-    accept_plan, NominalPlanInputs, PlanCatalogue, PlanNode, PlanProposal, PlanTaskDefinition,
-    WorkerBinding,
+    accept_plan, NominalPlanInputs, PlanAncillaryTaskDefinition, PlanCatalogue, PlanNode,
+    PlanProposal, PlanTaskDefinition, WorkerBinding,
 };
 use engram_mission::{MissionDefinition, MissionError, MissionSnapshot, Scope, TaskDefinition};
 use uuid::Uuid;
@@ -28,6 +28,10 @@ fn ancillary_service_has_its_own_node_without_goal_requirement_credit() {
     catalogue
         .ancillary_task_names
         .push("service-battery".into());
+    catalogue.ancillary_tasks.push(PlanAncillaryTaskDefinition {
+        task_name: "service-battery".into(),
+        required_predecessors: vec![],
+    });
     proposal.nodes.push(PlanNode {
         task_name: "service-battery".into(),
         depends_on: vec![],
@@ -40,6 +44,26 @@ fn ancillary_service_has_its_own_node_without_goal_requirement_credit() {
     assert_eq!(accepted.catalogue.requirement_names.len(), 4);
     assert_eq!(accepted.catalogue.tasks.len(), 3);
     assert_eq!(accepted.nodes.len(), 4);
+    catalogue.ancillary_tasks[0].required_predecessors = strings(&["place-base"]);
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_err());
+    proposal.nodes.last_mut().unwrap().depends_on = strings(&["place-base"]);
+    catalogue.tasks[1]
+        .required_predecessors
+        .push("service-battery".into());
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_err());
+    proposal
+        .nodes
+        .iter_mut()
+        .find(|node| node.task_name == "place-panel")
+        .unwrap()
+        .depends_on
+        .push("service-battery".into());
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_ok());
+    catalogue.ancillary_tasks[0]
+        .required_predecessors
+        .push("place-panel".into());
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_err());
+    catalogue.ancillary_tasks[0].required_predecessors.pop();
     let mut missing_goal = catalogue.clone();
     missing_goal.tasks.pop();
     missing_goal.ancillary_task_names.push("inspect".into());
@@ -79,6 +103,7 @@ fn fixture() -> (
     .unwrap();
     let catalogue = PlanCatalogue {
         ancillary_task_names: vec![],
+        ancillary_tasks: Vec::new(),
         catalogue_sha256: [5; 32],
         goal_sha256: [1; 32],
         design_sha256: [2; 32],
