@@ -1,0 +1,15 @@
+test_both_observed_grasps_are_required_for_a_valid_joint_binding (tests.swarm.mechanisms.test_cooperative_observations.CooperativeObservationTests.test_both_observed_grasps_are_required_for_a_valid_joint_binding) ... ERROR
+
+======================================================================
+ERROR: test_both_observed_grasps_are_required_for_a_valid_joint_binding (tests.swarm.mechanisms.test_cooperative_observations.CooperativeObservationTests.test_both_observed_grasps_are_required_for_a_valid_joint_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-assembly-resume/tests/swarm/mechanisms/test_cooperative_observations.py", line 14, in test_both_observed_grasps_are_required_for_a_valid_joint_binding
+    readings = native.cooperative_manipulation_observation(names, "solar-01.panel", grasps)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'World' object has no attribute 'cooperative_manipulation_observation'
+
+----------------------------------------------------------------------
+Ran 1 test in 1.273s
+
+FAILED (errors=1)

@@ -123,3 +123,15 @@ and minimum actual tool contact 25.900 N over the retained sample window. Native
 angular excursions still prevent early acceptance. This is a native fixture
 qualification; canonical signed observation/owner acceptance is a separate run.
 Root gates, independent review and wider v3 regressions remain pending.
+
+The v3 native gateway pickup/place regression passes (2 tests, 62.030 s),
+retaining original command identity and actual released CAD support evidence.
+`World.cooperative_manipulation_observation` now returns two measured readings
+for the exact A1/L1 pair and distinct named panel grasps. Each reading permits
+only its declared peer constraint; a lost peer or an extra active grasp makes
+joint binding invalid. The original single-arm accessor still rejects panels.
+The public-seam test performs original stock pickup using both actual arms,
+checks two measured loads/contacts, then severs one native connector and
+requires both bindings invalid plus UNKNOWN. RED missing interface (3.008 s),
+GREEN (41.595 s). These observations remain unverified inputs for the separate
+canonical owner; they neither reserve workers nor create custody themselves.
