@@ -121,7 +121,14 @@ class ManipulationController:
     TRACKING_ANGLE_RAD = 0.04
 
     def __init__(
-        self, model, data, bindings: MechanismBindings, *, destinations=(), stow_after_release=False
+        self,
+        model,
+        data,
+        bindings: MechanismBindings,
+        *,
+        destinations=(),
+        stow_after_release=False,
+        release_stow_part_names=None,
     ):
         self.model, self.data, self.bindings = model, data, bindings
         if type(stow_after_release) is not bool:
@@ -132,6 +139,16 @@ class ManipulationController:
             raise PhysicsError("INVALID_MECHANISM", "CLOCK_MISMATCH")
         self.robots = {robot.name: robot for robot in bindings.robots}
         self.parts = {part.part_name: part for part in bindings.parts}
+        if release_stow_part_names is not None and (
+            not stow_after_release
+            or not isinstance(release_stow_part_names, tuple)
+            or not 1 <= len(release_stow_part_names) <= len(self.parts)
+            or any(not isinstance(name, str) for name in release_stow_part_names)
+            or tuple(sorted(set(release_stow_part_names))) != release_stow_part_names
+            or not set(release_stow_part_names).issubset(self.parts)
+        ):
+            raise PhysicsError("INVALID_MECHANISM", "RELEASE_SCOPE")
+        self.release_stow_part_names = release_stow_part_names
         self.destinations = {target.name: target for target in destinations}
         if len(self.destinations) != len(destinations) or len(destinations) > 64:
             raise PhysicsError("INVALID_MECHANISM", "DESTINATION_LIMIT")
@@ -653,9 +670,16 @@ class ManipulationController:
             "bindings": asdict(self.bindings),
             "source_sha256": self.source_sha256,
             "release_profile": (
-                "engram.swarm-demo/supported-release-stow.v2"
+                "engram.swarm-demo/supported-release-stow-scoped.v3"
+                if self.release_stow_part_names is not None
+                else "engram.swarm-demo/supported-release-stow.v2"
                 if self.stow_after_release
                 else "engram.swarm-demo/supported-release.v1"
+            ),
+            **(
+                {"release_stow_part_names": list(self.release_stow_part_names)}
+                if self.release_stow_part_names is not None
+                else {}
             ),
             "trajectory_profile": {
                 "schema_version": self.TRAJECTORY_VERSION,
@@ -1122,14 +1146,14 @@ class ManipulationController:
         if e.phase in {"RELEASE_VERIFY", "RELEASE_STOW"}:
             goal = e.released_stow_goal or normal_offset(e.goal, 0.08)
             stable = self._released_support_stable(e)
-            if self.stow_after_release and not e.cancel_requested:
+            stow = self.stow_after_release and (
+                self.release_stow_part_names is None
+                or e.command.part_name in self.release_stow_part_names
+            )
+            if stow and not e.cancel_requested:
                 stable = stable and self._tool_at(robot, goal, 0.008)
             if self._stable(e, tick, stable, self.bindings.stable_release_ticks):
-                if (
-                    self.stow_after_release
-                    and not e.cancel_requested
-                    and e.phase == "RELEASE_VERIFY"
-                ):
+                if stow and not e.cancel_requested and e.phase == "RELEASE_VERIFY":
                     # Retract only the empty tool after measured release clearance.
                     # Preserve height/orientation; avoid sweeping back through the
                     # installed part while returning inside the travel footprint.

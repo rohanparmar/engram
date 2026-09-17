@@ -405,6 +405,7 @@ class World:
         support_targets: tuple[SupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
         stow_after_release: bool = False,
+        release_stow_part_names: tuple[str, ...] | None = None,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -559,6 +560,7 @@ class World:
                 mechanism_bindings,
                 destinations=support_targets,
                 stow_after_release=stow_after_release,
+                release_stow_part_names=release_stow_part_names,
             )
         self._check_native_state()
         self._forward_controls: bytes | None = None

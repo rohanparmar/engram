@@ -172,7 +172,7 @@ def build(output, node, *, full=False):
                 "sha256": hashlib.sha256(fixed_raw).hexdigest(),
             }
         )
-    manifest["scene_id"] = "construction-full-worksite-v8" if full else "construction-worksite-v1"
+    manifest["scene_id"] = "construction-full-worksite-v9" if full else "construction-worksite-v1"
     (output / "scene-package.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(
         json.dumps(

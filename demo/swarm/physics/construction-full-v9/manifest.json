@@ -1,0 +1,25 @@
+{
+  "schema_version": "engram.swarm.construction-full-tuple.v9",
+  "classification": "SYNTHETIC_NATIVE_UNCALIBRATED",
+  "files": {
+    "battery.json": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+    "charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "profile.json": "a295f34d484f6f76b29fb91ac4481e51e67ca66f4ab225739e7a1cd0feb97be8",
+    "routes.json": "a38e8a453435d2d51c46a41dbb67a5c0e098f5bb433c1db58cece391fd2b8809",
+    "stock.json": "2b95aaaba96b2286f8c83503744337d9704fc50581691bc1a6cf160cc02e473f"
+  },
+  "scene_sha256": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+  "mechanisms_sha256": "b631e54bd9f3a9076e566456174d5561056c9acfda397e24901e2b3e219ced8f",
+  "cad_manifest_sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7",
+  "inventory": {
+    "construction_parts": 28,
+    "robots": 7,
+    "packs": 10,
+    "spare_packs": 3,
+    "depleted_cradles": 2,
+    "robot_docks": 2,
+    "pack_chargers": 1,
+    "service_bays": 1
+  }
+}
