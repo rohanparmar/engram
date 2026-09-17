@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.swarm.local_setup import execute
+from tools.swarm.local_setup import command, execute
 from tools.swarm.launch import LaunchError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -71,6 +71,26 @@ class PersistentSetupTest(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("postgresql", json.dumps(ready))
                 owner = json.loads((directory / "workspace/database-owner.json").read_text())
                 self.assertEqual(await execute("setup", config), ready)
+                limits = await command(
+                    directory / "workspace",
+                    "query-timeouts",
+                    [
+                        str(directory / "workspace/psql-wrapper"),
+                        "--host",
+                        "127.0.0.1",
+                        "--username",
+                        "postgres",
+                        "--dbname",
+                        "engram",
+                        "--tuples-only",
+                        "--no-align",
+                        "--command",
+                        "SELECT current_setting('statement_timeout'), "
+                        "current_setting('lock_timeout'), "
+                        "current_setting('idle_in_transaction_session_timeout')",
+                    ],
+                )
+                self.assertEqual(limits.strip(), b"45s|5s|45s")
                 child = await asyncio.create_subprocess_exec(
                     sys.executable,
                     "-m",

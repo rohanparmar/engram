@@ -340,8 +340,9 @@ a=sys.argv[1:]
 i=a.index('--file') if '--file' in a else -1
 data=Path(a[i+1]).read_bytes() if i>=0 else None
 if i>=0:a[i+1]='-'
-env={**os.environ,'PGPASSWORD':settings['admin_password']}
-sys.exit(subprocess.run(['docker','exec','--interactive','--env','PGPASSWORD',receipt['container_id'],'psql',*a],input=data,env=env).returncode)
+env={**os.environ,'PGPASSWORD':settings['admin_password'],
+     'PGOPTIONS':'-c statement_timeout=45s -c lock_timeout=5s -c idle_in_transaction_session_timeout=45s'}
+sys.exit(subprocess.run(['docker','exec','--interactive','--env','PGPASSWORD','--env','PGOPTIONS',receipt['container_id'],'psql',*a],input=data,env=env).returncode)
 """
     retain(workspace, wrapper.name, body.encode())
     executable = workspace / "psql-wrapper"
