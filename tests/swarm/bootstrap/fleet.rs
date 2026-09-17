@@ -1,6 +1,6 @@
 //! Synthetic installed declarations exercise startup binding, not LIVE effects.
 use crate::bootstrap::{BootstrapSourceInput, G1BootstrapCandidate, InstalledMissionInput};
-use engram_core::{proto, robot_manifest::ValidatedRobotManifest};
+use engram_core::{demo, proto, robot_manifest::ValidatedRobotManifest};
 use engram_mission::TaskDefinition;
 use prost::Message;
 use sha2::{Digest, Sha256};
@@ -98,7 +98,10 @@ fn full_profile_candidate_uses_exact_service_policy_mapping() {
         .unwrap()
     );
     assert!(candidate
-        .with_installed_plan(Default::default(), Default::default())
+        .with_installed_plan(
+            demo::ConstructionPlanCatalogue::default(),
+            demo::ConstructionPlanNominalInputs::default(),
+        )
         .is_err());
 }
 

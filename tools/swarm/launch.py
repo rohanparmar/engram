@@ -130,16 +130,28 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
         stderr=asyncio.subprocess.PIPE,
     )
 
-    async def exchange():
+    async def send():
         child.stdin.write(data)
         await child.stdin.drain()
         child.stdin.close()
-        output, errors, code = await asyncio.gather(
-            child.stdout.read(1_048_577),
-            child.stderr.read(8_193),
-            child.wait(),
-        )
-        if code != 0 or len(output) > 1_048_576 or len(errors) > 8_192:
+
+    async def bounded_read(stream, maximum):
+        try:
+            await stream.readexactly(maximum + 1)
+        except asyncio.IncompleteReadError as end:
+            return end.partial
+        raise LaunchError("COMPILED_LAUNCHER_REFUSED")
+
+    pending = [
+        asyncio.create_task(send()),
+        asyncio.create_task(bounded_read(child.stdout, 1_048_576)),
+        asyncio.create_task(bounded_read(child.stderr, 8_192)),
+        asyncio.create_task(child.wait()),
+    ]
+
+    async def exchange():
+        _, output, _, code = await asyncio.gather(*pending)
+        if code != 0:
             raise LaunchError("COMPILED_LAUNCHER_REFUSED")
         try:
             return assets.strict_json(output)
@@ -151,9 +163,14 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
     except (OSError, asyncio.TimeoutError):
         raise LaunchError("COMPILED_LAUNCHER_UNAVAILABLE") from None
     finally:
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
         if child.returncode is None:
             child.kill()
-            await child.wait()
+        # Drain after termination too: Process.wait can otherwise wait forever
+        # for a paused stdout transport, even though its child has been reaped.
+        await child.communicate()
 
 
 class NativeRun:
