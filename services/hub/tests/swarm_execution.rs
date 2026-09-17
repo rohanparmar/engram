@@ -1,4 +1,6 @@
 //! Actual execution owner qualification, using a disposable scoped `PostgreSQL` instance.
+#[path = "../../../tests/swarm/execution_owner/context.rs"]
+mod context;
 #[path = "../../../tests/swarm/execution_owner/fixture.rs"]
 mod fixture;
 #[path = "../../../tests/swarm/execution_owner/policy.rs"]
@@ -429,6 +431,31 @@ async fn retained_profile_rechecks_current_manifest_authority() {
         .await
         .unwrap();
     assert_eq!(activated.active.activation_generation, 2);
+    let context_query = engram_core::demo::MissionContextRequest {
+        mission_id: mission.as_bytes().to_vec(),
+        ..Default::default()
+    };
+    let result_query = engram_core::demo::MissionResultRequest {
+        mission_id: mission.as_bytes().to_vec(),
+        selector: Some(
+            engram_core::demo::mission_result_request::Selector::IdempotencyKey("missing".into()),
+        ),
+        ..Default::default()
+    };
+    for actor in [
+        f.actor(ProcessRole::Worker),
+        f.actor(ProcessRole::Supervisor),
+    ] {
+        assert_eq!(
+            store.read_context(&actor, &context_query).await,
+            Err(MissionError::ScopeDenied)
+        );
+        assert_eq!(
+            store.read_result(&actor, &result_query).await,
+            Err(MissionError::ScopeDenied),
+            "current manifest is checked even before returning absent own-key results"
+        );
+    }
     assert_eq!(
         store
             .configure_execution(&operator, mission, &profile, "profile")
@@ -531,6 +558,10 @@ mod process;
 
 #[tokio::test]
 #[ignore = "child of the explicit owned PostgreSQL execution harness"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one actual child-process entry shares fixture bootstrapping for independently exercised owner operations"
+)]
 async fn execution_process() {
     use prost::Message;
     let spec: serde_json::Value = serde_json::from_slice(
@@ -543,6 +574,35 @@ async fn execution_process() {
     let mut store = f
         .open(&std::env::var("ENGRAM_SWARM_TEST_URL").unwrap(), &registry)
         .await;
+    if ["read-context", "read-result"].contains(&spec["operation"].as_str().unwrap_or("")) {
+        let wire: Vec<u8> = serde_json::from_value(spec["query_wire"].clone()).unwrap();
+        let actor = f.actor(ProcessRole::Worker);
+        let response = if spec["operation"] == "read-context" {
+            store
+                .read_context(
+                    &actor,
+                    &engram_core::demo::MissionContextRequest::decode(wire.as_slice()).unwrap(),
+                )
+                .await
+                .unwrap()
+                .encode_to_vec()
+        } else {
+            store
+                .read_result(
+                    &actor,
+                    &engram_core::demo::MissionResultRequest::decode(wire.as_slice()).unwrap(),
+                )
+                .await
+                .unwrap()
+                .encode_to_vec()
+        };
+        std::fs::write(
+            std::env::var("SWARM_EXECUTION_PROCESS_OUTPUT").unwrap(),
+            serde_json::to_vec(&serde_json::json!({"wire":response})).unwrap(),
+        )
+        .unwrap();
+        return;
+    }
     if spec["operation"] == "fifo-observation" {
         let signed = std::fs::read(spec["signed_event"].as_str().unwrap()).unwrap();
         let started = std::time::Instant::now();
@@ -1803,6 +1863,58 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     assert!(produced_start.is_some() && produced_end.is_some());
     assert_eq!(canonical[0].started_at, produced_start);
     assert_eq!(canonical[0].ended_at, produced_end);
+    // Completing the task clears assignment, not the original worker's scoped
+    // recovery right. Public context cannot reopen an unassigned task.
+    let public_query = demo::MissionContextRequest {
+        mission_id: mission.as_bytes().to_vec(),
+        ..Default::default()
+    };
+    let worker = f.actor(ProcessRole::Worker);
+    assert!(store
+        .read_context(&worker, &public_query)
+        .await
+        .unwrap()
+        .tasks
+        .is_empty());
+    let public = store
+        .read_context(&f.actor(ProcessRole::Supervisor), &public_query)
+        .await
+        .unwrap();
+    assert_eq!(public.tasks[0].state, demo::TaskState::Verified as i32);
+    let result_query = demo::MissionResultRequest {
+        mission_id: mission.as_bytes().to_vec(),
+        selector: Some(demo::mission_result_request::Selector::IdempotencyKey(
+            intent.idempotency_key.clone(),
+        )),
+        max_items: 64,
+        max_response_bytes: 65536,
+        ..Default::default()
+    };
+    let result = store.read_result(&worker, &result_query).await.unwrap();
+    assert_eq!(result.original_receipt.as_ref(), Some(&request));
+    assert_eq!(result.original_intent.as_ref(), Some(&intent));
+    let public_outcome = result
+        .summary
+        .as_ref()
+        .unwrap()
+        .latest_outcome
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        public_outcome.status,
+        engram_core::proto::ActionOutcomeStatus::Succeeded as i32
+    );
+    assert_eq!(public_outcome.started_at, canonical[0].started_at);
+    assert_eq!(public_outcome.ended_at, canonical[0].ended_at);
+    assert_eq!(
+        public_outcome.observation_ids,
+        outcome_result.observation_ids
+    );
+    assert!(result.history.iter().any(|entry|matches!(&entry.operation,Some(demo::mission_execution_entry::Operation::Outcome(o)) if o.verdict==demo::EffectVerdict::Unknown as i32)));
+    assert_eq!(
+        public.tasks[0].latest_execution.as_ref(),
+        result.summary.as_ref()
+    );
     // Only the admitted public verifier's actual success clears the policy
     // transition barrier; adapter completion or an UNKNOWN report cannot.
     let mut next_policy = f.cedar_policy(&profile);
