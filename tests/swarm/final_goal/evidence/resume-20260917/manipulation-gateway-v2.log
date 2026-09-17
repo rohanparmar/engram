@@ -1,0 +1,76 @@
+test_actual_native_pickup_then_place_keep_original_command_identity (tests.swarm.manipulation.test_gateway.ManipulationGatewayTests.test_actual_native_pickup_then_place_keep_original_command_identity) ... ok
+test_named_qualification_requires_exact_version_and_installed_tuple (tests.swarm.manipulation.test_gateway.ManipulationGatewayTests.test_named_qualification_requires_exact_version_and_installed_tuple) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 60.922s
+
+OK
+pickup native completed 4890 public evidence part_name: "solar-01.mast"
+grasp_name: "solar-01.mast.grasp.0"
+tool_pose {
+  x_m: -7.9999158959754437
+  y_m: 7.41000914038204
+  z_m: 0.69780275970897643
+  qx: 0.70708857171909667
+  qy: 3.5016014656362541e-05
+  qz: -7.06692335286218e-05
+  qw: 0.7071249857868015
+}
+part_pose {
+  x_m: -7.9999889048668669
+  y_m: 7.4499740094226379
+  z_m: 0.19779962907385296
+  qx: -3.4779087840378709e-05
+  qy: 7.5036342588018532e-05
+  qz: -2.5222012936397542e-05
+  qw: 0.99999999626190672
+}
+position_error_m: 5.0118210518673165e-07
+orientation_error_rad: 1.8071259593467213e-05
+relative_speed_m_s: 0.00015667585652066058
+part_speed_m_s: 0.0067985727008384672
+tool_contact_force_n: 0.701040685264891
+grasp_connector_active: true
+grasp_connector_binding_valid: true
+grasp_connector_force_n: 30.537548542366917
+relative_angular_speed_rad_s: 0.00025384267501816875
+part_angular_speed_rad_s: 0.00036509013566632544
+
+place native completed 8970 public evidence part_name: "solar-01.mast"
+grasp_name: "solar-01.mast.grasp.0"
+destination_name: "solar-01.base-to-mast"
+tool_pose {
+  x_m: -8.00004866043727
+  y_m: 6.8801258458989292
+  z_m: 0.53995193811148523
+  qx: 0.707106610111087
+  qy: 2.1219189559539236e-06
+  qz: 1.4983163398781842e-05
+  qw: 0.70710695210004
+}
+part_pose {
+  x_m: -8.0000001405773915
+  y_m: 7.0000002615300776
+  z_m: 0.039998548580239331
+  qx: 5.1650196373649037e-09
+  qy: -8.4222690712741316e-10
+  qz: 1.2540751199861355e-07
+  qw: 0.99999999999999289
+}
+position_error_m: 0.0798744388079051
+orientation_error_rad: 3.0068288915158135e-05
+relative_speed_m_s: 0.0020132534378977827
+part_speed_m_s: 2.681123858414824e-11
+support_name: "solar-01.base"
+grasp_connector_binding_valid: true
+support_connector_active: true
+support_connector_binding_valid: true
+support_position_error_m: 5.7025985982615808e-07
+support_orientation_error_rad: 3.8643844743487676e-12
+support_contact_force_n: 0.30598681696079078
+support_relative_speed_m_s: 1.1190833251788284e-10
+support_relative_angular_speed_rad_s: 1.1651385832889873e-10
+support_observed: true
+relative_angular_speed_rad_s: 0.0022698079684191704
+part_angular_speed_rad_s: 1.287397473150191e-10
+
