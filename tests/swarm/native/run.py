@@ -23,6 +23,7 @@ def main() -> int:
         "manipulation",
         "reorientation",
         "mobile_service",
+        "repair",
         "final_goal",
     ):
         for path in sorted((ROOT / "tests/swarm" / name).glob("test_*.py")):
