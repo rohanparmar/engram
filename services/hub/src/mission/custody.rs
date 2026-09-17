@@ -22,6 +22,10 @@ pub struct PartCustody {
     /// Last verified holder, retained through unresolved placement.
     pub holder_robot_id: Option<Uuid>,
     pub acting_robot_id: Uuid,
+    /// Ordered participants and original grasp roles; one entry for legacy custody.
+    pub holder_robot_ids: Vec<Uuid>,
+    pub acting_robot_ids: Vec<Uuid>,
+    pub grasp_names: Vec<String>,
     pub destination_name: String,
     pub execution_id: Uuid,
     pub verification_id: Option<Uuid>,
@@ -36,27 +40,40 @@ pub(super) struct CustodyReplay {
 impl CustodyReplay {
     pub fn check(&self, robot: Uuid, request: &demo::SkillRequest) -> Result<(), MissionError> {
         let names = execution_manipulation::names(request);
-        for c in self.parts.values().filter(|c| {
-            c.holder_robot_id == Some(robot)
-                || (c.status == CustodyStatus::Unresolved && c.acting_robot_id == robot)
+        let mut participants = vec![robot];
+        let mut grasps = names.map_or_else(Vec::new, |(_, grasp, _)| vec![grasp.to_owned()]);
+        if let Some((peer, grasp)) = execution_manipulation::partner(request) {
+            participants.push(wire::id(peer)?);
+            grasps.push(grasp.into());
+        }
+        if participants.len() == 2 && participants[0] == participants[1] {
+            return Err(MissionError::InvalidArgument);
+        }
+        let continues = execution_manipulation::is_transport(request)
+            || names.is_some_and(|(_, _, destination)| !destination.is_empty());
+        for custody in self.parts.values().filter(|c| {
+            c.holder_robot_ids.iter().any(|r| participants.contains(r))
+                || (c.status == CustodyStatus::Unresolved
+                    && c.acting_robot_ids.iter().any(|r| participants.contains(r)))
         }) {
-            if c.status != CustodyStatus::Held
-                || !names
-                    .is_some_and(|(p, g, d)| p == c.part_name && g == c.grasp_name && !d.is_empty())
+            if custody.status != CustodyStatus::Held
+                || !continues
+                || names.is_none_or(|(part, _, _)| part != custody.part_name)
+                || custody.holder_robot_ids != participants
+                || custody.grasp_names != grasps
             {
                 return Err(MissionError::ResourceBusy);
             }
         }
-        if let Some((part, grasp, destination)) = names {
-            if destination.is_empty() {
-                // Assembly disconnection and re-pickup require a later qualified capability.
+        if let Some((part, _, _)) = names {
+            if !continues {
                 if self.parts.contains_key(part) {
                     return Err(MissionError::ResourceBusy);
                 }
             } else if self.parts.get(part).is_none_or(|c| {
                 c.status != CustodyStatus::Held
-                    || c.holder_robot_id != Some(robot)
-                    || c.grasp_name != grasp
+                    || c.holder_robot_ids != participants
+                    || c.grasp_names != grasps
             }) {
                 return Err(MissionError::ResourceBusy);
             }
@@ -76,6 +93,16 @@ impl CustodyReplay {
         self.check(robot, request)?;
         if let Some((part, grasp, destination)) = execution_manipulation::names(request) {
             let holder = self.parts.get(part).and_then(|c| c.holder_robot_id);
+            let holders = self
+                .parts
+                .get(part)
+                .map_or_else(Vec::new, |c| c.holder_robot_ids.clone());
+            let mut actors = vec![robot];
+            let mut grasps = vec![grasp.to_string()];
+            if let Some((peer, name)) = execution_manipulation::partner(request) {
+                actors.push(wire::id(peer)?);
+                grasps.push(name.into());
+            }
             self.parts.insert(
                 part.into(),
                 PartCustody {
@@ -84,6 +111,9 @@ impl CustodyReplay {
                     status: CustodyStatus::Unresolved,
                     holder_robot_id: holder,
                     acting_robot_id: robot,
+                    holder_robot_ids: holders,
+                    acting_robot_ids: actors,
+                    grasp_names: grasps,
                     destination_name: destination.into(),
                     execution_id: wire::id(&command.execution_id)?,
                     verification_id: None,
@@ -129,8 +159,13 @@ impl CustodyReplay {
             } else {
                 CustodyStatus::Placed
             };
-            c.holder_robot_id = if destination.is_empty() {
-                Some(c.acting_robot_id)
+            c.holder_robot_ids = if destination.is_empty() {
+                c.acting_robot_ids.clone()
+            } else {
+                vec![]
+            };
+            c.holder_robot_id = if c.holder_robot_ids.len() == 1 {
+                Some(c.holder_robot_ids[0])
             } else {
                 None
             };

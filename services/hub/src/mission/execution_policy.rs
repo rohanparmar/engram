@@ -166,7 +166,12 @@ pub(super) fn request(
     if let Some(stage) = &binding.stage {
         request["context"]["stage_name"] = json!(stage.stage_name);
     }
-    if let Some(q) = &binding.manipulation {
+    if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+        binding
+            .cooperative
+            .as_ref()
+            .and_then(|p| p.primary.as_ref())
+    }) {
         let context = request["context"]
             .as_object_mut()
             .ok_or(MissionError::InvalidStoredState)?;
@@ -180,6 +185,7 @@ pub(super) fn request(
             json!(execution_wire::hex(&q.sensor_profile_sha256)),
         );
     }
+    construction_context(state, profile, binding, &mut request)?;
     if let Some(lift) = &binding.lift {
         let context = request["context"]
             .as_object_mut()
@@ -198,6 +204,66 @@ pub(super) fn request(
         );
     }
     canonical_json(&request)
+}
+
+fn construction_context(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    request: &mut Value,
+) -> Result<(), MissionError> {
+    if binding.stage.is_some() {
+        if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        }) {
+            request["context"]["additional_mate_names"] = json!(q.additional_mate_names);
+        }
+        if let Some(pair) = &binding.cooperative {
+            let robot = wire::id(&pair.partner_robot_id)?;
+            let worker = profile
+                .workers
+                .iter()
+                .find(|w| w.robot_id == pair.partner_robot_id)
+                .ok_or(MissionError::InvalidStoredState)?;
+            let peer = pair
+                .partner
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?;
+            request["context"]["partner_robot_id"] = json!(robot.to_string());
+            request["context"]["partner_actor_id"] = json!(wire::id(&worker.actor_id)?.to_string());
+            request["context"]["partner_grasp_name"] = json!(peer.grasp_name);
+            request["context"]["partner_manifest_sha256"] =
+                json!(execution_wire::hex(&pair.partner_manifest_sha256));
+            request["context"]["partner_manifest_activation_generation"] =
+                json!(pair.partner_manifest_activation_generation.to_string());
+            request["context"]["partner_robot_revision"] = json!(state.robots[&robot].to_string());
+            request["context"]["partner_resource_fence"] =
+                json!(state.resources[&format!("robot.{robot}")].fence.to_string());
+        }
+        if let Some(demo::skill_request::Operation::LoadedTransport(carry)) =
+            binding.request.as_ref().and_then(|r| r.operation.as_ref())
+        {
+            request["context"]["destination_zone"] = json!(carry.destination_zone);
+            request["context"]["reverse"] = json!(carry.reverse);
+            if binding.cooperative.is_none() {
+                for name in [
+                    "partner_robot_id",
+                    "partner_actor_id",
+                    "partner_grasp_name",
+                    "partner_manifest_sha256",
+                    "partner_manifest_activation_generation",
+                    "partner_robot_revision",
+                    "partner_resource_fence",
+                ] {
+                    request["context"][name] = json!("");
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn evaluate(

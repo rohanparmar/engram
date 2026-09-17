@@ -94,6 +94,7 @@ impl Fixture {
                 demo::skill_request::Operation::CooperativePickup(p) => ("cooperative_pickup", &p.part_name),
                 demo::skill_request::Operation::CooperativePlace(p) => ("cooperative_place", &p.destination_name),
                 demo::skill_request::Operation::LoadedTransport(p) => ("loaded_transport", &p.destination_zone),
+                demo::skill_request::Operation::BatteryExchange(p) => ("battery_exchange", &p.replacement_pack_name),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
@@ -365,7 +366,8 @@ impl Fixture {
             | demo::skill_request::Operation::Place(_)
             | demo::skill_request::Operation::CooperativePickup(_)
             | demo::skill_request::Operation::CooperativePlace(_)
-            | demo::skill_request::Operation::LoadedTransport(_) => {
+            | demo::skill_request::Operation::LoadedTransport(_)
+            | demo::skill_request::Operation::BatteryExchange(_) => {
                 panic!("use dedicated manipulation owner fixture")
             }
         };
@@ -461,6 +463,7 @@ impl Fixture {
         let mut binding = demo::SimulationSkillBinding {
             stage: None,
             cooperative: None,
+            service: None,
             manipulation: None,
             lift: None,
             task_name: "park-first".into(),

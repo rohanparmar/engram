@@ -325,11 +325,17 @@ pub(super) fn skill(request: &demo::SkillRequest) -> Result<(&'static str, &str)
         Some(demo::skill_request::Operation::Place(value)) => {
             ("place", value.destination_name.as_str())
         }
+        Some(demo::skill_request::Operation::CooperativePickup(p)) => {
+            ("cooperative_pickup", p.part_name.as_str())
+        }
+        Some(demo::skill_request::Operation::CooperativePlace(p)) => {
+            ("cooperative_place", p.destination_name.as_str())
+        }
+        Some(demo::skill_request::Operation::LoadedTransport(p)) => {
+            ("loaded_transport", p.destination_zone.as_str())
+        }
         Some(
             demo::skill_request::Operation::Lift(_)
-            | demo::skill_request::Operation::CooperativePickup(_)
-            | demo::skill_request::Operation::CooperativePlace(_)
-            | demo::skill_request::Operation::LoadedTransport(_)
             | demo::skill_request::Operation::BatteryExchange(_),
         )
         | None => return Err(MissionError::InvalidArgument),
@@ -375,7 +381,12 @@ pub(super) fn validate_profile(
         || profile.workers.is_empty()
         || profile.workers.len() > 128
         || profile.skills.is_empty()
-        || profile.skills.len() > 128
+        || profile.skills.len()
+            > if profile.schema_version == super::execution_construction::PROFILE {
+                4096
+            } else {
+                128
+            }
     {
         return Err(invalid);
     }
@@ -422,7 +433,16 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         let (name, _) = skill(binding.request.as_ref().ok_or(invalid)?)?;
-        if !["pickup", "place"].contains(&name) && binding.max_duration_ticks > 5000 {
+        if ![
+            "pickup",
+            "place",
+            "cooperative_pickup",
+            "cooperative_place",
+            "loaded_transport",
+        ]
+        .contains(&name)
+            && binding.max_duration_ticks > 5000
+        {
             return Err(invalid);
         }
         let procedure = binding.procedure.as_ref().ok_or(invalid)?;
@@ -462,6 +482,28 @@ pub(super) fn validate_profile(
         if profile.schema_version == super::execution_manipulation::PROFILE
             && !["pickup", "place"].contains(&name)
         {
+            return Err(invalid);
+        }
+        if [
+            "cooperative_pickup",
+            "cooperative_place",
+            "loaded_transport",
+        ]
+        .contains(&name)
+        {
+            if profile.schema_version != super::execution_construction::PROFILE {
+                return Err(invalid);
+            }
+            if binding.cooperative.as_ref().is_some_and(|q| {
+                super::wire::id(&q.partner_robot_id).is_err()
+                    || !robots.contains(&super::wire::id(&q.partner_robot_id).unwrap_or_default())
+            }) {
+                return Err(invalid);
+            }
+            super::execution_manipulation::validate_construction(binding)?;
+            continue;
+        }
+        if binding.cooperative.is_some() {
             return Err(invalid);
         }
         if ["pickup", "place"].contains(&name) {
@@ -535,7 +577,7 @@ pub(super) struct ExecutionReplay {
     pub stages: Option<engram_mission::stages::StageState>,
     pub(super) profile: Option<demo::SimulationExecutionProfile>,
     pub consents: super::execution_cooperative::Consents,
-    policy: Option<demo::SimulationCedarPolicy>,
+    pub(super) policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
     reports: std::collections::BTreeMap<uuid::Uuid, demo::AdapterReport>,
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
@@ -677,7 +719,13 @@ pub(super) fn replay(
                 .any(|w| w.actor_id == event.actor_id && w.robot_id == skill.robot_id)
                 || snapshot.execution_profile_sha256 != digest(profile)
                 || snapshot.participants
-                    != super::execution_construction::participants(current, profile, binding)?
+                    != super::execution_construction::participants(
+                        current,
+                        profile,
+                        binding,
+                        &replay.consents,
+                        bundle.policy_epoch,
+                    )?
                 || snapshot.task_revision != task.revision
                 || snapshot.robot_revision != current.robots[&assignment.robot_id]
                 || snapshot.assignment_fence != task.assignment_fence

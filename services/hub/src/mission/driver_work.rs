@@ -82,15 +82,15 @@ impl MissionStore<'_> {
         if actor.generation != state.coordinator_generation {
             return Err(MissionError::StaleGeneration);
         }
-        let profile = execution_postgres::profile(
+        let (_, _, execution) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
             &self.candidate,
             self.configuration.source_actor_id,
         )
-        .await?
-        .ok_or(MissionError::ScopeDenied)?;
+        .await?;
+        let profile = execution.profile.clone().ok_or(MissionError::ScopeDenied)?;
         if profile.driver_actor_id != actor.actor_id.as_bytes() {
             return Err(MissionError::ScopeDenied);
         }
@@ -112,6 +112,7 @@ impl MissionStore<'_> {
             state,
             profile: Some(profile),
             worker_robot: None,
+            execution: Box::new(execution),
         };
         let reader = ExecutionReader {
             tx: &tx,

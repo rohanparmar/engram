@@ -127,32 +127,87 @@ pub(super) fn participants(
     state: &engram_mission::MissionSnapshot,
     profile: &demo::SimulationExecutionProfile,
     binding: &demo::SimulationSkillBinding,
+    consents: &super::execution_cooperative::Consents,
+    policy_epoch: u64,
 ) -> Result<Vec<demo::SimulationParticipantAuthority>, MissionError> {
     if binding.stage.is_none() {
         return Ok(vec![]);
     }
-    if binding.cooperative.is_some() {
-        return Err(MissionError::ScopeDenied);
+    let one = |robot_bytes: &[u8],
+               generation,
+               manifest: &[u8],
+               consent: Vec<u8>|
+     -> Result<demo::SimulationParticipantAuthority, MissionError> {
+        let robot = super::wire::id(robot_bytes)?;
+        let worker = profile
+            .workers
+            .iter()
+            .find(|w| w.robot_id == robot_bytes)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let resource = state
+            .resources
+            .get(&format!("robot.{robot}"))
+            .ok_or(MissionError::InvalidStoredState)?;
+        Ok(demo::SimulationParticipantAuthority {
+            robot_id: robot_bytes.to_vec(),
+            actor_id: worker.actor_id.clone(),
+            robot_revision: *state.robots.get(&robot).ok_or(MissionError::ScopeDenied)?,
+            resource_fence: resource.fence,
+            manifest_activation_generation: generation,
+            manifest_sha256: manifest.to_vec(),
+            consent_event_id: consent,
+        })
+    };
+    let mut result = vec![one(
+        &binding.robot_id,
+        binding.manifest_activation_generation,
+        &binding.manifest_sha256,
+        vec![],
+    )?];
+    if let Some(q) = &binding.cooperative {
+        let (event, record) = consents
+            .get(&binding.binding_sha256)
+            .ok_or(MissionError::ScopeDenied)?;
+        let (consent, expected) = super::execution_cooperative::request(
+            record
+                .intent
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?,
+        )?;
+        if consent.primary_robot_id != binding.robot_id
+            || consent.partner_robot_id != q.partner_robot_id
+            || consent.stage_name
+                != binding
+                    .stage
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?
+                    .stage_name
+            || record.policy_epoch != policy_epoch
+            || state.tasks.get(&binding.task_name).is_none_or(|t| {
+                t.assignment_fence != record.assignment_fence
+                    || Some(t.revision) != expected.expected_task_revision.checked_add(1)
+            })
+        {
+            return Err(MissionError::ScopeDenied);
+        }
+        let peer = one(
+            &q.partner_robot_id,
+            q.partner_manifest_activation_generation,
+            &q.partner_manifest_sha256,
+            event.as_bytes().to_vec(),
+        )?;
+        if peer.robot_revision != record.partner_robot_revision
+            || peer.resource_fence != record.partner_resource_fence
+            || state.resources[&format!("robot.{}", super::wire::id(&q.partner_robot_id)?)]
+                .owner
+                .as_deref()
+                != Some(&binding.task_name)
+        {
+            return Err(MissionError::ScopeDenied);
+        }
+        result.push(peer);
     }
-    let robot = super::wire::id(&binding.robot_id)?;
-    let worker = profile
-        .workers
-        .iter()
-        .find(|w| w.robot_id == binding.robot_id)
-        .ok_or(MissionError::InvalidStoredState)?;
-    let resource = state
-        .resources
-        .get(&format!("robot.{robot}"))
-        .ok_or(MissionError::InvalidStoredState)?;
-    Ok(vec![demo::SimulationParticipantAuthority {
-        robot_id: binding.robot_id.clone(),
-        actor_id: worker.actor_id.clone(),
-        robot_revision: *state.robots.get(&robot).ok_or(MissionError::ScopeDenied)?,
-        resource_fence: resource.fence,
-        manifest_activation_generation: binding.manifest_activation_generation,
-        manifest_sha256: binding.manifest_sha256.clone(),
-        consent_event_id: vec![],
-    }])
+    Ok(result)
 }
 
 pub(super) fn valid_participants(
@@ -166,9 +221,37 @@ pub(super) fn valid_participants(
             Err(MissionError::InvalidArgument)
         };
     }
-    let [primary] = input.participants.as_slice() else {
+    let expected_partner = skill
+        .request
+        .as_ref()
+        .and_then(super::execution_manipulation::partner);
+    if input.participants.len() != if expected_partner.is_some() { 2 } else { 1 } {
         return Err(MissionError::InvalidArgument);
-    };
+    }
+    let primary = &input.participants[0];
+    for (index, participant) in input.participants.iter().enumerate() {
+        let robot = super::wire::id(&participant.robot_id)?;
+        super::wire::id(&participant.actor_id)?;
+        if participant.robot_revision == 0
+            || participant.resource_fence == 0
+            || participant.manifest_activation_generation == 0
+            || participant.manifest_sha256.len() != 32
+            || !input.resource_fences.iter().any(|r| {
+                r.resource_name == format!("robot.{robot}") && r.fence == participant.resource_fence
+            })
+        {
+            return Err(MissionError::InvalidArgument);
+        }
+        if index == 1 {
+            super::wire::id(&participant.consent_event_id)?;
+            if expected_partner.is_none_or(|(robot, _)| robot != participant.robot_id)
+                || primary.robot_id == participant.robot_id
+                || primary.actor_id == participant.actor_id
+            {
+                return Err(MissionError::InvalidArgument);
+            }
+        }
+    }
     if primary.robot_id != skill.robot_id
         || primary.actor_id != input.authenticated_actor_id
         || primary.robot_revision != input.robot_revision

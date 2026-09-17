@@ -145,14 +145,16 @@ impl MissionStore<'_> {
                 self.configuration.source_actor_id,
             )
             .await?;
-            if request
-                .command
+            if request.command.as_ref().is_none_or(|command| {
+                command.robot_id != observed.robot_id
+                    && !command
+                        .participants
+                        .iter()
+                        .any(|p| p.robot_id == observed.robot_id)
+            }) || request
+                .input
                 .as_ref()
-                .is_none_or(|command| command.robot_id != observed.robot_id)
-                || request
-                    .input
-                    .as_ref()
-                    .is_none_or(|input| time.tick < input.run_tick)
+                .is_none_or(|input| time.tick < input.run_tick)
             {
                 return Err(MissionError::ScopeDenied);
             }

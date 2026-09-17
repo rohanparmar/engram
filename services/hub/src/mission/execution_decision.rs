@@ -59,6 +59,7 @@ pub(super) fn prepare(
     gateway: &GatewaySession,
     hash: [u8; 32],
     evaluated: &EvaluatedPolicy,
+    participants: Vec<demo::SimulationParticipantAuthority>,
 ) -> Result<PreparedRequest, MissionError> {
     let (_, request) = request(intent)?;
     let task = state
@@ -88,7 +89,7 @@ pub(super) fn prepare(
             .stage
             .as_ref()
             .map_or_else(String::new, |s| s.stage_name.clone()),
-        participants: super::execution_construction::participants(state, profile, binding)?,
+        participants,
         execution_profile_sha256: profile_hash.to_vec(),
         authenticated_actor_id: actor.actor_id.as_bytes().to_vec(),
         task_name: request.task_name.clone(),

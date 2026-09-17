@@ -446,7 +446,7 @@ async fn driver_work_refuses_expired_current_source_without_mutating_policy() {
 async fn driver_work_survives_unrelated_sensor_source_expiry() {
     let f = fixture::Fixture::new();
     let expiring = f.sensor;
-    unrelated_source_expiry(f, expiring).await;
+    Box::pin(unrelated_source_expiry(f, expiring)).await;
 }
 
 #[tokio::test]
@@ -454,7 +454,7 @@ async fn driver_work_survives_unrelated_sensor_source_expiry() {
 async fn driver_work_survives_unrelated_verifier_source_expiry() {
     let f = fixture::Fixture::new();
     let expiring = f.verifier;
-    unrelated_source_expiry(f, expiring).await;
+    Box::pin(unrelated_source_expiry(f, expiring)).await;
 }
 
 #[allow(
