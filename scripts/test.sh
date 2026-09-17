@@ -166,3 +166,6 @@ python3 scripts/property_test_report.py verify --report-dir .cache/ci/property/s
 python3 scripts/property_test_report.py require-pass --report-dir .cache/ci/property/smoke
 
 printf 'Foundation test gate completed.\n'
+
+# Native construction/energy/control regressions; never selects LIVE.
+uv run --frozen --group swarm python -B tests/swarm/native/run.py
