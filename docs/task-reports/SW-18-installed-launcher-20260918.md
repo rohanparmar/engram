@@ -62,3 +62,16 @@ resources in the offline full material. That separate preparation correction
 and successful full startup remain required. The current full lint run also
 identified test-helper style violations; these are tracked independently.
 No LIVE calls or operative policy activation occurred.
+
+
+## Full-v5 private JSON envelope
+
+The corrected full-v5 constructor returns 1,113,636 JSON bytes around an835,025-byte
+native configuration. The native1MiB frame limit remains satisfied. The explicitly
+selected construction-full launcher now permits a2MiB JSON stdout envelope, matching
+its private-input bound; legacy stdout remains1MiB and stderr8KiB. A1.5MB full
+response first failed in0.204s; the updated real-process suite passes four tests
+in0.456s, including legacy refusal at that size, both profile overflow paths,
+large duplex exchange and cancellation cleanup. Standards review found no blocker.
+Actual candidate binding now succeeds; canonical backend provisioning is the next
+integration check, not an already-observed pass.

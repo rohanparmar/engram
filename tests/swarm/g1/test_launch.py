@@ -40,7 +40,7 @@ class CompiledPipeTest(unittest.TestCase):
                 " while True: time.sleep(1)\n"
                 "if request.get('overflow'):\n"
                 " while True: sys.stdout.write('x'*65536); sys.stdout.flush()\n"
-                "else: print(json.dumps({'payload':'x'*950000}))\n"
+                "else: print(json.dumps({'payload':'x'*request.get('size',950000)}))\n"
             )
             probe = root / "probe.py"
             probe.write_text(
@@ -50,6 +50,14 @@ class CompiledPipeTest(unittest.TestCase):
                 " binary=Path(sys.executable).resolve()\n"
                 " result=await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','input':'i'*600000})\n"
                 " assert len(result['payload'])==950000\n"
+                " result=await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','size':1500000})\n"
+                " assert len(result['payload'])==1500000\n"
+                " try: await run_cli(binary,sys.argv[1],{'size':1500000})\n"
+                " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
+                " else: raise AssertionError('legacy output limit widened')\n"
+                " try: await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','overflow':True})\n"
+                " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
+                " else: raise AssertionError('full output overflow accepted')\n"
                 " try: await run_cli(binary,sys.argv[1],{'overflow':True})\n"
                 " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
                 " else: raise AssertionError('overflow accepted')\n"
