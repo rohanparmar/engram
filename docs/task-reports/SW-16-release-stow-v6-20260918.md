@@ -57,3 +57,15 @@ the actually supported released part and do not report PLACED. Exact output is
 `interruption-green.log.gz` in the same receipts file. Test names are
 `test_empty_stow_retains_the_original_place_deadline` and
 `test_cancel_during_empty_stow_stops_under_original_execution`.
+
+The fresh full-v6 original-start route now closes the exact wall regression.
+All first-parent native stages completed, including actual floor placement and
+empty-arm stow at tick 140080 (recorded at 140100). In that same World,
+`rack-02.base-s07-A1-navigate` completed at tick 159590 with zero non-support
+contacts, reaching Y=9.745955 m beside the north wall. The v5 version stopped on
+that leg at tick 156840 with actual wall/arm contact. No pose or controller
+mutation intervened. Captured source hashes match `git archive ff5d6328`.
+Exact log prefix and captured source inventory are retained as
+`native-v6-wall-clearance-green.log.gz` and `native-v6-source.json.gz`. The full
+route continues; later parents and final canonical/evaluator agreement remain
+unqualified.
