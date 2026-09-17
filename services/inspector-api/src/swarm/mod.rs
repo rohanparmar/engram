@@ -2,6 +2,7 @@
 
 mod assets;
 pub mod gateway;
+pub mod mission;
 mod stream;
 
 use std::collections::BTreeSet;
