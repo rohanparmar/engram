@@ -63,5 +63,30 @@
     "file": "construction-stow-and-support-loss-green.log.gz",
     "uncompressed_sha256": "75725f1bd0b44accdde1e33df0eacb2c3618aa5bf722a1a65d35d6a8caf5fd5e",
     "archive_sha256": "93e507a7d01fb6ad7eec4f55aadef4e7e0ea672d54ae6430b828193f3fe46dae"
+  },
+  {
+    "file": "installed-v9-probe.log.gz",
+    "uncompressed_sha256": "447f4ccbde6e4e3abf5b30e5e835f1f0fa166e77b95880d72813ae62c47e9da2",
+    "archive_sha256": "9110922ab652babd0acbbf4d571022d02259d6b2f088533eb02645de809f4785"
+  },
+  {
+    "file": "installed-v9-probe.py.gz",
+    "uncompressed_sha256": "d265b1382942c656cd00d088c3256ab710da4855d3b4e6812feb8f5c63fb355f",
+    "archive_sha256": "8257a8316d3b2b31e2bfb249da3d399ec7c71e7de6ff1ef6e753471bd19494a6"
+  },
+  {
+    "file": "installed-v9-public-artifact-manifest.json.gz",
+    "uncompressed_sha256": "44cee5a35800d801be377abd5040db932afdb99fa2d3fd1df993919b02e02ad3",
+    "archive_sha256": "9f4f9bc7c4b7da4c24637b47f30bfd3c0ba2b854849c2b344fe4ab7b90bd8570"
+  },
+  {
+    "file": "installed-v9-installed_v9-last20.json.gz",
+    "uncompressed_sha256": "1e5822b32fb1482cbcbaf3cd192459599209db03da01c7bc12123ee1079cbd80",
+    "archive_sha256": "4f2399e584082931e3fe8d5abe91a5a12d2544b3a0b7cf16e51669214ceee322"
+  },
+  {
+    "file": "installed-v9-receipt.json.gz",
+    "uncompressed_sha256": "358a1d7cc2a3ab4311f77ff5da40a15c6f9151cf7437559959ca9c0f0e4134c7",
+    "archive_sha256": "f3ccfbb89ef1bcdde1f16e3471b3b5390c0732dce990c232d584b0415ca20cd6"
   }
 ]
