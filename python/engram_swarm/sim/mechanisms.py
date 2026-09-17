@@ -176,6 +176,16 @@ class Mechanisms:
                             type(item) in (float, int) and math.isfinite(item) and 0 < item <= 6000,
                             "ACTUATOR_LIMIT",
                         )
+            # The authored links and collision envelope qualify only these travels.
+            for block, key, lower, upper in (
+                ("lift", "range_m", 0, 1),
+                ("arm", "x_range_m", 0, 0.65),
+                ("arm", "y_range_m", -0.4, 0.4),
+                ("arm", "z_range_m", -0.8, 0.9),
+                ("arm", "angle_range_rad", -math.pi, math.pi),
+            ):
+                limits = value[block][key]
+                require(lower <= limits[0] <= 0 <= limits[1] <= upper, "GEOMETRY_TRAVEL_LIMIT")
             require(
                 value["lift"]["force_n"] <= 600
                 and value["arm"]["z_force_n"] <= 300
@@ -330,7 +340,7 @@ class Mechanisms:
             "geom",
             name=tool,
             type="cylinder",
-            size=".055 .015",
+            size=".025 .015",
             pos="0 0 -.04",
             mass=".5",
             friction=".8 .005 .0001",
