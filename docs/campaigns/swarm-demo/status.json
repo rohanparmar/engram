@@ -1,9 +1,15 @@
 {
   "campaign": "engram-only-construction-swarm",
-  "status": "CHECKPOINTED_INCOMPLETE_AWAITING_USER",
+  "status": "IN_PROGRESS",
   "base_commit": "5d808cbf78b883e404950777531360502812a8f4",
   "source_import_sha256": "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
-  "implemented_test_suites": ["SW-00", "SW-01"],
+  "implemented_test_suites": [
+    "SW-00",
+    "SW-01",
+    "SW-06",
+    "SW-11",
+    "SW-18"
+  ],
   "tasks": {
     "SW-00": "IN_PROGRESS",
     "SW-01": "IN_PROGRESS",
@@ -23,14 +29,14 @@
     "SW-15": "IN_PROGRESS",
     "SW-16": "IN_PROGRESS",
     "SW-17": "IN_PROGRESS",
-    "SW-18": "NOT_IMPLEMENTED",
+    "SW-18": "IN_PROGRESS",
     "SW-19": "IN_PROGRESS",
     "SW-20": "IN_PROGRESS",
     "SW-21": "IN_PROGRESS",
     "SW-22": "IN_PROGRESS",
     "SW-23": "NOT_IMPLEMENTED",
     "SW-24": "NOT_IMPLEMENTED",
-    "SW-25": "NOT_IMPLEMENTED",
+    "SW-25": "IN_PROGRESS",
     "SW-26": "NOT_IMPLEMENTED",
     "SW-27": "NOT_IMPLEMENTED",
     "SW-28": "NOT_IMPLEMENTED",
@@ -86,12 +92,16 @@
     "X03": "NOT_RUN"
   },
   "notes": [
-    "User requested all active work be checkpointed, pushed and merged, then development stop pending further instruction.",
-    "G1c exact approved live-model C1 navigation passed at source51a2f627; this is not full campaign acceptance.",
-    "Canonical CAD planning and native lift, cooperative handling, contact charging, usage wear and anchored battery exchange have bounded qualification evidence.",
-    "Canonical manipulation, flat-stock reorientation, mobile service and independent evaluator are preserved unfinished; see checkpoint report for failed and unrun checks.",
-    "All formal campaign acceptance entries remain NOT_RUN at their full requested scope. No task is promoted to DONE by source presence or a component test."
+    "User resumed the complete demo objective and requested regular push and merge checkpoints; development is active.",
+    "G1c exact approved live-model C1 navigation passed at source51a2f627; this is not full campaign acceptance and does not approve the full candidate.",
+    "Full-scene native boot, canonical backend, bounded89-task context and production headed browser startup are qualified; original28 parts and96 requirements remain.",
+    "Canonical staged manipulation, cooperative loaded transport, physical battery exchange and public inspection have bounded component evidence; actual full-world canonical service completion is still under qualification.",
+    "Full-v5 first parent completes, then a released extended tool contacts the next north route; separately reviewed stow and physical module repair work have not been integrated at this checkpoint.",
+    "Five workers have useful full installed bindings; C2 useful work, six-worker concurrency, complete construction/evaluator agreement, lifecycle/recovery integration and full LIVE qualification remain open.",
+    "All formal campaign acceptance entries retain their full requested scope and remain NOT_RUN. No task is promoted to DONE by source presence or component tests."
   ],
   "checkpoint_source_commit": "b2e2fdc1fd04fb7cc0ae7dda25b347f576023508",
-  "checkpoint_report": "CHECKPOINT-20260917-STOP.md"
+  "checkpoint_report": "CHECKPOINT-20260917-STOP.md",
+  "latest_implementation_source_commit": "8ca7e3ea3dbf5f9bb7c9a3cbb35bf970a1fafe82",
+  "latest_progress_report": "../../task-reports/SW-18-installed-launcher-20260918.md"
 }
