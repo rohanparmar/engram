@@ -18148,3 +18148,7 @@ The owner correction now evaluates pinned Cedar 4.12.0 against an exact schema a
 ### 2026-09-17 — Integrate simulation execution schema 49
 
 The coordinator pinned migrations 0048/0049, advanced canonical metadata and independent version expectations to 49, and extended the exact private-table ACL inventory. The real canonical migration harness reproduced the missing inventory failure, then passed in 76.490 seconds and regenerated the schema snapshot; all 11 static and 13 Rust version checks passed. Original failed/passing attempts and source states are retained in schema49-integration. The Cedar review's two outside-docs links now use immutable source URLs. Shared catalog and combined root/runtime acceptance remain pending; no operative policy is activated.
+
+### 2026-09-17 — Define scoped mission reads and original-request recovery
+
+Draft 30 adds bounded context and result contracts for the model tools, separating command delivery from admitted verified effects. Current worker scope excludes unassigned tasks, while original actor/key recovery retains exact prior intent and receipt semantics. Canonical generation, the protocol gate and the installed four-language suite pass; all 25 old vectors remain exact among 31. Red/generation failures and command artifacts are retained in context-contract. Owner/HTTP authorization implementation and full root/G1 qualification remain pending; no policy or execution authority is introduced.

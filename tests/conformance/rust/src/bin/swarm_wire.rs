@@ -44,6 +44,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "presentation" => roundtrip::<wire::PresentationSnapshot>(&input)?,
         "execution" => roundtrip::<wire::MissionExecutionEvent>(&input)?,
         "gateway" => roundtrip::<wire::GatewayFrame>(&input)?,
+        "context-query" => roundtrip::<wire::MissionContextRequest>(&input)?,
+        "context" => roundtrip::<wire::MissionContext>(&input)?,
+        "result-query" => roundtrip::<wire::MissionResultRequest>(&input)?,
+        "result" => roundtrip::<wire::MissionResult>(&input)?,
         _ => return Err("unsupported message kind".into()),
     };
     io::stdout().write_all(&output)?;

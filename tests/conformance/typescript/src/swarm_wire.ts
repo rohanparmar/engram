@@ -10,6 +10,10 @@ import {
   PresentationSnapshotSchema,
   MissionExecutionEventSchema,
   GatewayFrameSchema,
+  MissionContextRequestSchema,
+  MissionContextSchema,
+  MissionResultRequestSchema,
+  MissionResultSchema,
 } from "../../../../gen/typescript/engram/demo/v1/swarm_pb.ts";
 
 const schemas: Record<string, DescMessage> = {
@@ -21,6 +25,10 @@ const schemas: Record<string, DescMessage> = {
   presentation: PresentationSnapshotSchema,
   execution: MissionExecutionEventSchema,
   gateway: GatewayFrameSchema,
+  "context-query": MissionContextRequestSchema,
+  context: MissionContextSchema,
+  "result-query": MissionResultRequestSchema,
+  result: MissionResultSchema,
 };
 const schema = schemas[process.argv[2] ?? ""];
 if (!schema) throw new Error("unsupported message kind");

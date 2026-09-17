@@ -42,6 +42,14 @@ int main(int argc, char** argv) {
       output = roundtrip<MissionExecutionEvent>(input);
     } else if (kind == "gateway") {
       output = roundtrip<GatewayFrame>(input);
+    } else if (kind == "context-query") {
+      output = roundtrip<MissionContextRequest>(input);
+    } else if (kind == "context") {
+      output = roundtrip<MissionContext>(input);
+    } else if (kind == "result-query") {
+      output = roundtrip<MissionResultRequest>(input);
+    } else if (kind == "result") {
+      output = roundtrip<MissionResult>(input);
     } else {
       return 2;
     }

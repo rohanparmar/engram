@@ -503,7 +503,116 @@ def vectors():
             ],
         ]
         + gateway_vectors
+        + context_vectors(scope, intent, receipt)
     )
+
+
+def context_vectors(scope, intent, receipt):
+    summary = {
+        "decision": {
+            "proposalId": identifier(30),
+            "decisionId": identifier(21),
+            "executionId": identifier(20),
+            "finalDecision": "DECISION_USE",
+        },
+        "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+        "latestOutcome": {
+            "outcomeId": identifier(31),
+            "verificationId": identifier(32),
+            "status": "ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN",
+            "verdict": "EFFECT_VERDICT_UNKNOWN",
+            "taskRevision": "9007199254740993",
+            "observationIds": [identifier(25)],
+        },
+    }
+    context = {
+        "schemaVersion": "engram.swarm-demo/context.v1",
+        "scope": scope,
+        "goalSha256": blob(1),
+        "designSha256": blob(2),
+        "sceneSha256": blob(3),
+        "profileSha256": blob(4),
+        "missionSequence": "9007199254740993",
+        "coordinatorGeneration": "1",
+        "evidenceClass": "SIMULATED",
+        "tasks": [
+            {
+                "taskName": "move-first",
+                "state": "TASK_STATE_OUTCOME_UNKNOWN",
+                "taskRevision": "9007199254740993",
+                "assignedRobotId": identifier(2),
+                "skills": [
+                    {
+                        "robotId": identifier(2),
+                        "robotRevision": "7",
+                        "request": intent["skill"]["request"],
+                    }
+                ],
+                "resources": [{"resourceName": "zone.staging-a", "heldByTask": True}],
+                "latestExecution": summary,
+            }
+        ],
+        "nextTaskName": "move-first",
+        "hasMore": True,
+    }
+    result = {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": scope,
+        "missionSequence": "9007199254740993",
+        "originalReceipt": receipt,
+        "summary": summary,
+        "history": [
+            {
+                "missionSequence": "9007199254740993",
+                "eventId": identifier(33),
+                "outcome": summary["latestOutcome"],
+            }
+        ],
+        "nextAfterMissionSequence": "9007199254740993",
+        "found": True,
+        "originalIntent": intent,
+    }
+    return [
+        (
+            "mission-context-query",
+            "context-query",
+            wire.MissionContextRequest,
+            {
+                "missionId": identifier(1),
+                "maxTasks": 1,
+                "maxResponseBytes": 8192,
+                "expectedMissionSequence": "9007199254740993",
+            },
+        ),
+        ("mission-context-unknown", "context", wire.MissionContext, context),
+        (
+            "mission-result-key-query",
+            "result-query",
+            wire.MissionResultRequest,
+            {"missionId": identifier(1), "idempotencyKey": intent["idempotencyKey"], "maxItems": 1},
+        ),
+        (
+            "mission-result-execution-query",
+            "result-query",
+            wire.MissionResultRequest,
+            {
+                "missionId": identifier(1),
+                "executionId": identifier(20),
+                "afterMissionSequence": "9007199254740992",
+            },
+        ),
+        ("mission-result-unknown", "result", wire.MissionResult, result),
+        (
+            "mission-result-absent",
+            "result",
+            wire.MissionResult,
+            {
+                "schemaVersion": "engram.swarm-demo/result.v1",
+                "scope": scope,
+                "missionSequence": "1",
+            },
+        ),
+    ]
 
 
 def main():

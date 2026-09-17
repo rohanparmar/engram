@@ -43,6 +43,20 @@ REQUIRED = {
     "AdapterReport": ["producedAt", "producedMonotonicNs"],
     "IntentReceipt": ["idempotencyKey", "intentSha256", "missionId"],
     "Error": ["code", "correlationId", "reason"],
+    "MissionContextRequest": ["missionId"],
+    "MissionResultRequest": ["missionId"],
+    "MissionContext": [
+        "schemaVersion",
+        "scope",
+        "goalSha256",
+        "designSha256",
+        "sceneSha256",
+        "profileSha256",
+        "missionSequence",
+        "coordinatorGeneration",
+        "evidenceClass",
+    ],
+    "MissionResult": ["schemaVersion", "scope", "missionSequence"],
     "MissionHistoryEvent": [
         "schemaVersion",
         "scope",
@@ -74,6 +88,8 @@ VERSIONS = {
     "RobotObservation": "engram.swarm-demo/observation.v1",
     "MissionHistoryEvent": "swarm-mission-history-v1",
     "PresentationSnapshot": "engram.swarm-demo/presentation.v1",
+    "MissionContext": "engram.swarm-demo/context.v1",
+    "MissionResult": "engram.swarm-demo/result.v1",
 }
 
 
@@ -131,11 +147,69 @@ def message_schema(message):
             schema["oneOf"] = choices
     if message.name == "WorkerIntent":
         properties["expectedRevisions"].update({"minItems": 1, "maxItems": 32})
+    if message.name in {"MissionContextRequest", "MissionResultRequest"}:
+        bound, maximum = (
+            ("maxTasks", 32) if message.name == "MissionContextRequest" else ("maxItems", 64)
+        )
+        properties[bound] = {"type": "integer", "minimum": 0, "maximum": maximum}
+        properties["maxResponseBytes"] = {
+            "type": "integer",
+            "anyOf": [{"const": 0}, {"minimum": 4096, "maximum": 65536}],
+        }
+    if message.name == "MissionContext":
+        properties["evidenceClass"] = {"const": "SIMULATED"}
     return schema
 
 
 def document():
     paths = {}
+    for suffix, operation, request_name, response_name in (
+        ("context", "context", "MissionContextRequest", "MissionContext"),
+        ("results", "result", "MissionResultRequest", "MissionResult"),
+    ):
+        request = wire.DESCRIPTOR.message_types_by_name[request_name]
+        schema = message_schema(request)
+        parameters = [
+            {
+                "in": "path",
+                "name": "mission_id",
+                "required": True,
+                "schema": {"type": "string", "format": "uuid"},
+            }
+        ]
+        parameters.extend(
+            {
+                "in": "query",
+                "name": field.json_name,
+                "required": False,
+                "schema": schema["properties"][field.json_name],
+            }
+            for field in request.fields
+            if field.name != "mission_id"
+        )
+        paths["/v0/swarm/missions/{mission_id}/" + suffix] = {
+            "get": {
+                "operationId": "swarm_" + operation,
+                "description": "Current scoped owner projection. Identity and generation come only from the authenticated session. Results require exactly one original idempotencyKey or executionId. History cursors cover admitted events; command delivery is read fresh and never establishes a verified effect.",
+                "parameters": parameters,
+                "responses": {
+                    "200": {
+                        "description": "Bounded authorized read",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/" + response_name}
+                            }
+                        },
+                    },
+                    "default": {
+                        "description": "Typed rejection",
+                        "content": {
+                            "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+                        },
+                    },
+                },
+            }
+        }
     for suffix, operation in (
         ("assignments:request", "assignment"),
         ("skills:request", "skill"),
