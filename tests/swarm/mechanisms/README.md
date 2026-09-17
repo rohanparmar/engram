@@ -1,4 +1,11 @@
-# Actuated mechanisms: interrupted implementation checkpoint
+# Actuated mechanisms: native qualification history
+
+The sections below are chronological evidence. The initial checkpoint records
+its then-current limits; subsequent runtime, oriented-payload, World and
+cooperative sections supersede those specific outstanding implementation items.
+Campaign acceptance and canonical authorization remain coordinator-owned.
+
+## Initial interrupted implementation checkpoint
 
 This is a **partial deterministic native slice**, checkpointed at the operator's
 usage-limit request. It is not SW-06/SW-15/SW-16 completion, canonical custody,
@@ -155,3 +162,62 @@ through the cached construction path. The CAD commissioning fixture declares a
 new initial robot pose and matching stock/profile digest; the 28 parts and CAD
 shapes remain unchanged. Raw logs and frozen receipts are under `evidence/world/`.
 Root gates, independent review and canonical/LIVE construction remain outstanding.
+
+## Cooperative original-panel slice (2026-09-17)
+
+`CooperativeManipulationCommand` admits an ordered A1/L1 pair, distinct frozen
+CAD grasp indexes and one original execution ID. Both worker/part reservations
+are installed only after both admissions pass. Hashed `__coop.*` participant IDs
+are private controller state; public status retains the original ID and ordered
+worker pair. A direct solo command cannot take over a paired grasp.
+
+Both actual grasp pose/contact/relative-speed predicates must hold at the same
+native boundary before two predeclared lifting connectors activate. Both arms
+then track one common part-space target, limited to 0.1 m/s translation and
+0.3 rad/s rotation, advanced only while both tools remain within tracking bounds.
+The disclosed feedforward allocation is 50/50; measured loads are not assumed to
+match it. Each tool must observe more than 40 N before HELD; each actual tool
+force magnitude is continuously checked against 108.1 N (10 kg static payload
+plus 10 N tool/deadweight margin). Loss of either connector or measured overload
+halts common motion and retains both custody claims as UNKNOWN.
+
+Placement and cancellation share supported lowering. Both workers must reach the
+placement barrier before lowering, and both observed-support/low-speed predicates
+must hold before simultaneous connector release. Release remains unverified
+until the original part satisfies the stable support interval. No part is
+parented to a leader, teleported, replaced or removed.
+
+The first paired fixture exposed real A1/L1 crossbar contact. The authored
+crossbar geometry was reduced from 0.90 m to 0.80 m, matching its +/-0.4 m travel,
+so the original 0.90 m-spaced panel grasps can be handled without the bars touching.
+Collisions, effort caps, payload limits and acceptance tolerances were retained.
+This is a new synthetic model/profile tuple requiring its own qualification.
+The commissioning fixture places both wheeled workers south of original
+`solar-01.panel`; it does not prove autonomous navigation or arbitrary stock access.
+
+Development evidence observed the original 16 kg panel lifted about 0.20 m by
+both arms, with measured tool loads around 85–87 N each, moved to a named floor
+support, and separately returned to original support on cancellation. Explicit
+connector loss and a downward native-force disturbance retained UNKNOWN rather
+than fabricating a release. Invalid pair/grasp requests refused before controls.
+Raw failures and final frozen receipts are in `evidence/cooperative/`; compressed
+private evaluator trajectories sample all joint states, wheel controls, contacts,
+pair actuator efforts, tool wrenches and constraint activity every 100 native ticks,
+with additional fault samples where noted. They are sampled histories, not a
+claim to retain every 2 ms solver step.
+
+Independent review, root gates, gateway/canonical custody qualification, assembly
+latches, inspection and full-demo LIVE acceptance remain outstanding. Assembly
+support is not implied by floor placement; current SupportTarget accepts static
+supports only.
+
+Frozen cooperative qualification: the pre-format tuple passed all 5 cooperative
+cases (175.241 s) and all 18 mechanism/World regression cases (147.400 s), with
+matching before/after source hashes; those receipts and traces are retained in
+`evidence/cooperative/prior-raw-profile/`. After canonical JSON formatting, the
+current profile passed all 5 cooperative cases (165.212 s) and 6 focused
+profile/World checks (29.378 s), again with matching source hashes. The final
+mechanism-profile raw SHA-256 is
+`3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8`.
+Scoped Ruff check/format and `git diff --check` passed. Root fmt/lint/test and
+independent two-axis review are deferred to the coordinator's combined revision.

@@ -1,0 +1,5 @@
+1841 A1 UNEXPECTED_MECHANISM_CONTACT
+['A1.arm.y', 'L1.arm.y'] [0.23410683 0.20621088 0.02789595 0.         0.         0.        ]
+1841 L1 UNEXPECTED_MECHANISM_CONTACT
+['A1.arm.y', 'L1.arm.y'] [0.23410683 0.20621088 0.02789595 0.         0.         0.        ]
+1842 CooperativeStatus(execution_id='pair', robot_names=('A1', 'L1'), phase='STOP_REQUESTED', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=500, updated_tick=1841)
