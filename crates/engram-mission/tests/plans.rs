@@ -15,6 +15,39 @@ fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).into()).collect()
 }
 
+#[test]
+fn ancillary_service_has_its_own_node_without_goal_requirement_credit() {
+    let (original, mut catalogue, mut proposal, mut nominal) = fixture();
+    let mut definition = original.definition.clone();
+    definition.tasks.push(TaskDefinition {
+        task_name: "service-battery".into(),
+        resources: vec![],
+    });
+    let mission = MissionSnapshot::create(definition).unwrap();
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_err());
+    catalogue
+        .ancillary_task_names
+        .push("service-battery".into());
+    proposal.nodes.push(PlanNode {
+        task_name: "service-battery".into(),
+        depends_on: vec![],
+        preferred_worker_names: strings(&["C1"]),
+    });
+    nominal
+        .qualified_worker_combinations
+        .insert("service-battery".into(), vec![strings(&["C1"])]);
+    let accepted = accept_plan(&mission, &catalogue, None, &proposal, &nominal).unwrap();
+    assert_eq!(accepted.catalogue.requirement_names.len(), 4);
+    assert_eq!(accepted.catalogue.tasks.len(), 3);
+    assert_eq!(accepted.nodes.len(), 4);
+    let mut missing_goal = catalogue.clone();
+    missing_goal.tasks.pop();
+    missing_goal.ancillary_task_names.push("inspect".into());
+    assert!(accept_plan(&mission, &missing_goal, None, &proposal, &nominal).is_err());
+    catalogue.ancillary_task_names.push("place-base".into());
+    assert!(accept_plan(&mission, &catalogue, None, &proposal, &nominal).is_err());
+}
+
 fn fixture() -> (
     MissionSnapshot,
     PlanCatalogue,
@@ -45,6 +78,7 @@ fn fixture() -> (
     })
     .unwrap();
     let catalogue = PlanCatalogue {
+        ancillary_task_names: vec![],
         catalogue_sha256: [5; 32],
         goal_sha256: [1; 32],
         design_sha256: [2; 32],

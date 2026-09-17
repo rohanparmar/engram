@@ -8,7 +8,9 @@ use sha2::{Digest, Sha256};
 use crate::fixture;
 
 pub(super) fn catalogue(f: &fixture::Fixture) -> demo::ConstructionPlanCatalogue {
+        ancillary_task_names: Vec::new(),
     let mut value = demo::ConstructionPlanCatalogue {
+        ancillary_task_names: Vec::new(),
         goal_sha256: f.definition.goal_sha256.to_vec(),
         design_sha256: f.definition.design_sha256.to_vec(),
         requirement_names: vec!["required-park".into()],
