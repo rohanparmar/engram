@@ -7,6 +7,13 @@ from tools.swarm.construction_routes import expand_routes
 
 
 class FullRouteTests(unittest.TestCase):
+    def test_empty_reversal_is_a_separate_bounded_turn(self):
+        plan, _ = expand_routes()
+        second_base = plan["parents"][1]
+        first = second_base["stages"][0]
+        self.assertEqual(first["target_xy_yaw"], [-6.0, 3.95, math.pi / 2])
+        self.assertEqual(first["max_duration_ticks"], 5000)
+
     def test_declared_loaded_limits_preserve_finite_stock_clearance(self):
         plan, _ = expand_routes()
         self.assertEqual(plan["loaded_single_yaw_rate_rad_s"], 0.08)
@@ -23,7 +30,11 @@ class FullRouteTests(unittest.TestCase):
         plan, _ = expand_routes()
         rack = plan["parents"][0]
         self.assertEqual(rack["task_name"], "rack-01.base")
-        stages = rack["stages"]
-        self.assertEqual(stages[1]["target_xy_yaw"], [-2.833333333333333, 5.4, math.pi])
-        self.assertEqual(stages[2]["target_xy_yaw"], [-4.666666666666666, 5.4, math.pi])
-        self.assertEqual(stages[3]["target_xy_yaw"], [-6.5, 5.4, math.pi / 2])
+        stages = [
+            s
+            for s in rack["stages"]
+            if s.get("target_xy_yaw", [0, 0])[1] == 5.4 and s.get("target_xy_yaw", [0])[0] < -1
+        ]
+        self.assertEqual(stages[0]["target_xy_yaw"], [-2.833333333333333, 5.4, math.pi])
+        self.assertEqual(stages[1]["target_xy_yaw"], [-4.666666666666666, 5.4, math.pi])
+        self.assertEqual(stages[2]["target_xy_yaw"], [-6.5, 5.4, math.pi / 2])

@@ -1,0 +1,53 @@
+{
+  "classification": "NATIVE_COMPONENT_PROBES_NOT_CANONICAL_ACCEPTANCE",
+  "entries": [
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-v4-red.log.gz",
+      "content_sha256": "d9a7cc4fb0a2cc7d24bf89987136a41a7f28d15954cb230f5bd792502ae7f450",
+      "archive_sha256": "d6b1ee6e6ed20fe251ed2d7ef3193f9bc495f4375d6ed2975cd74ae6a839dd73",
+      "uncompressed_bytes": 1584
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-v4-green.log.gz",
+      "content_sha256": "470b7f11fc5baef8ef06424374c8860b528d36a91d4db1b92d9eb4a41a699bdb",
+      "archive_sha256": "3e41e1034ad5339c2178d40cbece6cba361e650a64cc78e0b5e78357356a4b7b",
+      "uncompressed_bytes": 1211
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-v4-export.log.gz",
+      "content_sha256": "9743eef4e366074dd46e326736ddfe42767a581d770dbb7190866d5de9754e25",
+      "archive_sha256": "6b916798bbba82e74df0eef81c251deb197c4657f82095dc0484036f8cefc9e8",
+      "uncompressed_bytes": 1556
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-parent-v3-retry.log.gz",
+      "content_sha256": "75b753bc5e58316b9aae84c08ae29a1064c2a99cc5a52d5edfc1c1b7baa6905b",
+      "archive_sha256": "0bf8f78885b5b773bbd68062f35cef03a6558a88425c5602fea921a38c8bf9cf",
+      "uncompressed_bytes": 26501
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-parent-v3-probe.py.gz",
+      "content_sha256": "b77b28fbaffb2bd8688a22f2eca8f33838a0c4acf534685bcb3a91d0033d6cda",
+      "archive_sha256": "7f6e80ba0467e10f930f43582b38b2dfe4ec129331e7b6efa8124147feb51050",
+      "uncompressed_bytes": 2241
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-parent-v3-retry.json.gz",
+      "content_sha256": "e73f8d43e696fe6097d69257b02a765b037bad2bff1167562a0a54e8651e3bb0",
+      "archive_sha256": "aed4a4dd2da39d4e66470b08b6fdbabace1e90c4e946875f47570da384d520c9",
+      "uncompressed_bytes": 9787
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-parent-v3.log.gz",
+      "content_sha256": "862d1c335090ac5bd06b4b053852441eb5d41e369dcbc630d40a9e2033ffc000",
+      "archive_sha256": "8d222db4be5ec741611fddd6585da6c2c9396e3b51025e443e6b3a2ab2f69449",
+      "uncompressed_bytes": 440
+    },
+    {
+      "path": "tests/swarm/full_material/evidence/route-v4/engram-full-parent-v3.json.gz",
+      "content_sha256": "fcb678806aec061491f2fc3704035fa7ca048bf76b68d5a9067eeef91f3ce584",
+      "archive_sha256": "f0eb2067eac0f1bd4bc4642673ab993250e84908c6363349499e70573b206cc6",
+      "uncompressed_bytes": 9789
+    }
+  ]
+}
