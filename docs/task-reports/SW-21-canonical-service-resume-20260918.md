@@ -35,3 +35,20 @@ receipts are preserved separately, including successful owned database cleanup.
 The runner now additionally exports admitted public Event protobuf bytes from
 its exclusive owned database before cleanup, on success or failure. It exports
 no source credentials or private native checkpoints.
+
+
+Attempt three passed full runtime setup and test-only policy activation, then
+real plan preview refused INVALID_ARGUMENT. The retained original nominal had
+unsorted worker and task-qualification collections. Sorting those outer entries
+before hashing preserves each ordered participant combination and satisfies the
+existing owner codec. Four admitted public bootstrap Events were exported.
+
+Attempt four accepted the complete 89-node plan (revision 1), assigned S1,
+admitted C1's exact authenticated consent, and admitted the service request with
+original execution `01a0b105-331d-7252-b112-38b46f367fc6`. Its first immediate
+read timed out while the backend was still alive. The fixture then failed and
+stopped its owned run; it observed no canonical service success. Ten admitted
+public Events and original operation receipts were exported. The fixture now
+permits at most eight transient read retries within its existing overall bound,
+always selecting that same original execution, with no replacement command/key.
+The preflight archive and per-member hashes retain both attempts separately.
