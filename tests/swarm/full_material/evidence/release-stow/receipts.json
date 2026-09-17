@@ -43,5 +43,10 @@
     "file": "material-final-green.log.gz",
     "uncompressed_sha256": "c7afddd39d73c8901fe3b158785bcf3bb0dc9022f5c459236ee910ebbe993e06",
     "archive_sha256": "3691c17b8e78865f15c22e575514dbf6604a921fffd5bee9b2df3da939ac3932"
+  },
+  {
+    "file": "interruption-green.log.gz",
+    "uncompressed_sha256": "37bc696321821c534c03315d5fa0845428a1cc6a5edb38efed0e3739fd69fb1f",
+    "archive_sha256": "2a3c1efb9d1bc6ad3d6f0d359160427cc730e7a1bcfe16cfc8e0868736f9aa95"
   }
 ]
