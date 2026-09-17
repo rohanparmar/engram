@@ -18386,3 +18386,14 @@ Explicit construction variant connects 28 CAD parts and 49 native bodies through
 - **Change:** Full-profile native commands, signed inspection/service streams, finite observation journals, scoped model tools, retained-material launcher and exact catalogue binding. Verification indexes now publish atomically and preserve every original evidence link.
 - **Evidence:** [Installed launcher report](task-reports/SW-18-installed-launcher-20260918.md), [native gateway report](task-reports/SW-18-full-native-gateway-20260918.md), and [model tool report](task-reports/SW-18-full-model-tools-20260918.md) distinguish actual component results, negative cases and remaining campaign work. Full native panel carry/release is component evidence; no full construction mission acceptance is claimed.
 - **Delivery:** Regular DCO checkpoints pushed to draft PR #264. Merge remains pending context/scene integration, current checks and independent review. Cumulative LIVE accounting and exact-approval boundaries are unchanged.
+
+
+## 2026-09-18 — SW-18 bounded launcher pipe correction
+
+Actual full preparation exposed a child-pipe deadlock at 966,760 output bytes.
+The regression failed at15.010s before the change; concurrent bounded drain and
+explicit cancellation/termination cleanup pass the four relevant real-process
+checks in0.379s. Command limits and policy authority are unchanged. The full
+startup now advances to candidate validation; material-shape fixes and full
+acceptance remain pending. See the installed launcher report above. Independent
+Standards review found no blocking issue; Spec review is recorded separately.

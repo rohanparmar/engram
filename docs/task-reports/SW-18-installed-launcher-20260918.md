@@ -42,3 +42,23 @@ canonical runs and 0/5 held-out cases. Repair, replacement, full recovery and
 continuous full-goal capture remain open. The existing cumulative LIVE budget
 and 300-second attempt reservation remain unchanged; no provider call or new
 operative policy activation occurred in these checks.
+
+
+## Subprocess output correction
+
+The actual full constructor emits 966,760 bytes on stdout. The launcher's old
+single `read(n)` returned a partial chunk, then waited for child exit while the
+remaining output filled the pipe. Its timeout cleanup also waited on the paused
+transport. A new real subprocess regression reproduced the hang at its outer
+15-second deadline. Concurrent bounded continuous reads, retained reader-task
+cancellation and post-termination draining now complete the exchange and reap
+children on output overflow and cancellation. All existing input, output and
+10-second command limits remain unchanged.
+
+The regression plus three existing browser subprocess checks pass: four tests,
+0.379 seconds. The full native test now reaches explicit candidate refusal;
+inspection identified unsupported multi-slot Procedures and reserved task
+resources in the offline full material. That separate preparation correction
+and successful full startup remain required. The current full lint run also
+identified test-helper style violations; these are tracked independently.
+No LIVE calls or operative policy activation occurred.
