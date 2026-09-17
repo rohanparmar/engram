@@ -42,9 +42,9 @@ Observed validation on 2026-09-17:
 
 Exact commands, terminal outputs, earlier failures, baseline/final source bytes,
 source hashes and cleanup observations are in the
-[evidence archive](../../../tests/swarm/mission/evidence/setup-cleanup-20260917.tar.gz)
+[evidence archive](https://github.com/rohanparmar/engram/blob/58bfcdeef911a96d818108c2fb83c201a62eb2c3/tests/swarm/mission/evidence/setup-cleanup-20260917.tar.gz)
 and its
-[manifest](../../../tests/swarm/mission/evidence/setup-cleanup-20260917.manifest.json).
+[manifest](https://github.com/rohanparmar/engram/blob/58bfcdeef911a96d818108c2fb83c201a62eb2c3/tests/swarm/mission/evidence/setup-cleanup-20260917.manifest.json).
 These are original synthetic local qualification fixtures, not production robot
 data or LIVE acceptance. No dependency, canonical contract, migration, protected
 catalog or policy changed. Full root `just test` is coordinator-owned while its
