@@ -1,0 +1,32 @@
+[
+  {
+    "path": "sw21-service-verifier-red.log.gz",
+    "raw_sha256": "79f96f48b37e3faad55f896eecf782c0f104e163aeb5ef4eb4e90ba94818ca2a",
+    "gzip_sha256": "5b9eca04bc9b1e261d1f6922ca5591056d769bfdd4ceeb488f6d1c51878e5861"
+  },
+  {
+    "path": "sw21-service-verifier-green-final.log.gz",
+    "raw_sha256": "90fe18aae49d151added3f4b4227b41bc849c55a714b89b72b10028c98c1aa8e",
+    "gzip_sha256": "04c3e3842317e81c3739527343ab6a1b643a4f02c30364015895e9f705d6f97c"
+  },
+  {
+    "path": "sw21-service-verifier-clippy.log.gz",
+    "raw_sha256": "0e338feddc4fde4323fdbc7d6351af2f86d480305bea496b0d5a7df7f31507ca",
+    "gzip_sha256": "93dae2f0a62a7fa096398e9f1c1236be3e6f95a52c7002b719ceab17359328c5"
+  },
+  {
+    "path": "sw21-service-proto-generate-final.log.gz",
+    "raw_sha256": "e15cebf766200efb1b34186cbaed9aa0b1c79705e894d39732394086f396a3f1",
+    "gzip_sha256": "40c30671b5c57a139a9b5a2bf6979d6db5e3759b2896a979e151e62e33dc310a"
+  },
+  {
+    "path": "sw21-service-proto-build-final.log.gz",
+    "raw_sha256": "7f24d9fa36b00ee3015913194643da5db1a8883c7d469dc39d54c9d456e8c193",
+    "gzip_sha256": "5da6ff5dd3913348506c6daeb30f42bdf0aebc10cf20b692de3af0febc9ee3e5"
+  },
+  {
+    "path": "sw21-service-proto-breaking.log.gz",
+    "raw_sha256": "57c565ddb6082812a04f73bbf3d29949e88711fe5be786739f9a6fa141c72bdd",
+    "gzip_sha256": "8d77bcda3810888e68b5680a8b307f05587812f322d8c85bfbb1859d3f25f9b3"
+  }
+]
