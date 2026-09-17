@@ -11,7 +11,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "python"), str(ROOT / "gen/python")]
+sys.path[:0] = [str(ROOT), str(ROOT / "python"), str(ROOT / "gen/python")]
 from engram.demo.v1 import swarm_pb2 as wire  # noqa: E402
 from engram_swarm.sim.transport import GatewayClient  # noqa: E402
 
@@ -30,7 +30,7 @@ def main():
         ],
     }
     read_fd, write_fd = os.pipe()
-    environment = {**os.environ, "PYTHONPATH": f"{ROOT / 'python'}:{ROOT / 'gen/python'}"}
+    environment = {**os.environ, "PYTHONPATH": f"{ROOT}:{ROOT / 'python'}:{ROOT / 'gen/python'}"}
     with (
         (directory / "gateway.stdout").open("wb") as stdout,
         (directory / "gateway.stderr").open("wb") as stderr,

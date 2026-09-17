@@ -17,7 +17,9 @@ mod execution_reports;
 mod execution_verification;
 mod execution_wire;
 pub mod local_database;
+mod plan_codec;
 mod plan_wire;
+mod plans;
 mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
@@ -288,6 +290,10 @@ impl<'registry> MissionStore<'registry> {
     /// # Errors
     /// Denies stale or unauthorized requests; exact authorized retries return
     /// the original receipt, while changed bytes under that key conflict.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one locked authorization and Event/projection commit is reviewed together"
+    )]
     pub async fn assign(
         &mut self,
         actor: &AuthenticatedActor,
@@ -322,6 +328,23 @@ impl<'registry> MissionStore<'registry> {
         {
             return receipt_result(receipt);
         }
+        let (_, planning) = postgres::history_with_plans(
+            &transaction,
+            &state,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            self.configuration.source_actor_id,
+        )
+        .await?;
+        planning
+            .check_current_task(
+                &transaction,
+                &self.configuration,
+                &state,
+                &request.task_name,
+                request.robot_id,
+            )
+            .await?;
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&transaction, &state, &resources).await?;
         let assignment = match state.assign(&request) {
