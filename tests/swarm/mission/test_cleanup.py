@@ -23,7 +23,19 @@ class MissionDatabaseCleanup(unittest.TestCase):
             "start", "start.stderr", "engram-cleanup-missing-entrypoint"
         )
 
-    def assert_failed_setup_cleanup(self, fault, stderr_name, reason):
+    def test_partial_start_of_borrowed_fixture_is_cleaned(self):
+        self.assert_failed_setup_cleanup(
+            "start",
+            "runner.stderr",
+            "engram-cleanup-missing-entrypoint",
+            [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "MissionDatabaseCleanup.test_failed_borrowed_run_keeps_container_and_volume",
+            ],
+        )
+
+    def assert_failed_setup_cleanup(self, fault, stderr_name, reason, command=None):
         docker = shutil.which("docker")
         self.assertIsNotNone(docker, "the real Docker daemon is required")
         evidence = Path(
@@ -47,11 +59,12 @@ class MissionDatabaseCleanup(unittest.TestCase):
             "ENGRAM_SWARM_EVIDENCE_DIR": str(evidence),
             "ENGRAM_CLEANUP_REAL_DOCKER": docker,
             "ENGRAM_CLEANUP_FAULT": fault,
+            "ENGRAM_CLEANUP_EVIDENCE_DIR": str(evidence / "child"),
             "PYTHONDONTWRITEBYTECODE": "1",
         }
         try:
             result = subprocess.run(
-                [sys.executable, str(ROOT / "tests/swarm/mission/run.py")],
+                command or [sys.executable, str(ROOT / "tests/swarm/mission/run.py")],
                 env=environment,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -117,25 +130,26 @@ class MissionDatabaseCleanup(unittest.TestCase):
         image_id = subprocess.check_output(
             [docker, "image", "inspect", image_name, "--format", "{{.Id}}"], text=True
         ).strip()
-        container = subprocess.check_output(
-            [
-                docker,
-                "run",
-                "--pull=never",
-                "--detach",
-                "--name",
-                name,
-                "--label",
-                "org.engram.swarm-mission=" + owner,
-                "--network",
-                "none",
-                "--env",
-                "POSTGRES_PASSWORD=synthetic-cleanup-only",
-                image_id,
-            ],
-            text=True,
-        ).strip()
+        container = name
         try:
+            container = subprocess.check_output(
+                [
+                    docker,
+                    "run",
+                    "--pull=never",
+                    "--detach",
+                    "--name",
+                    name,
+                    "--label",
+                    "org.engram.swarm-mission=" + owner,
+                    "--network",
+                    "none",
+                    "--env",
+                    "POSTGRES_PASSWORD=synthetic-cleanup-only",
+                    image_id,
+                ],
+                text=True,
+            ).strip()
             before = json.loads(subprocess.check_output([docker, "inspect", container]))[0]
             (evidence / "created-container.json").write_text(json.dumps(before, indent=2) + "\n")
             receipt = evidence / "borrowed-receipt.json"
@@ -172,7 +186,9 @@ class MissionDatabaseCleanup(unittest.TestCase):
             actual = json.loads(subprocess.check_output([docker, "inspect", container]))[0]
             self.assertEqual(actual["Config"]["Labels"]["org.engram.swarm-mission"], owner)
             cleanup = subprocess.run(
-                [docker, "rm", "--force", "--volumes", container], capture_output=True, check=True
+                [docker, "rm", "--force", "--volumes", actual["Id"]],
+                capture_output=True,
+                check=True,
             )
             (evidence / "test-owned-cleanup.stdout").write_bytes(cleanup.stdout)
 
