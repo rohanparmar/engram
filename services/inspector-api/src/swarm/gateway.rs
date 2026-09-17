@@ -2,16 +2,19 @@
 
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use engram_core::demo::{self, gateway_frame::Payload, gateway_reply::Result as Reply};
 use engram_hub::mission::GatewaySession;
+use engram_mission::MissionError;
 use prost::Message;
 use ring::hmac;
 use ring::rand::{SecureRandom, SystemRandom};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use uuid::Uuid;
+
+use super::mission::{GatewayClockFuture, GatewayClockSample, GatewayClockSource};
 
 const VERSION: &str = "engram.swarm-demo/gateway.v1";
 const DOMAIN: &[u8] = b"engram.swarm-demo/gateway.v1\0";
@@ -34,6 +37,46 @@ pub struct GatewayBinding {
     pub configuration_sha256: [u8; 32],
     pub dt_numerator: u32,
     pub dt_denominator: u32,
+}
+
+/// Fresh native status for HTTP admission, with launcher-frozen identity.
+/// Each sample owns its connection so timeout/cancellation cannot leave a
+/// half-read reply available to a later request.
+pub struct NativeGatewayClockSource {
+    credentials: GatewayCredentials,
+    binding: GatewayBinding,
+    robot_id: Uuid,
+}
+
+impl NativeGatewayClockSource {
+    #[must_use]
+    pub fn new(credentials: GatewayCredentials, binding: GatewayBinding, robot_id: Uuid) -> Self {
+        Self {
+            credentials,
+            binding,
+            robot_id,
+        }
+    }
+}
+
+impl GatewayClockSource for NativeGatewayClockSource {
+    fn sample(&self) -> GatewayClockFuture<'_> {
+        Box::pin(async {
+            // Age includes the handshake and observation, never just receipt.
+            let sampled_at = Instant::now();
+            let (mut client, _) = GatewayClient::connect(&self.credentials)
+                .await
+                .map_err(|_| MissionError::InvalidStoredState)?;
+            let session = client
+                .sample_session(&self.binding, self.robot_id)
+                .await
+                .map_err(|_| MissionError::InvalidStoredState)?;
+            Ok(GatewayClockSample {
+                session,
+                sampled_at,
+            })
+        })
+    }
 }
 
 /// Stable sanitized transport failure, with no peer bytes or credential material.
@@ -212,13 +255,17 @@ impl GatewayClient {
         if self.failed {
             return Err(GatewayError::Unavailable);
         }
+        // A caller may cancel at any await after partial I/O. Keep the
+        // connection poisoned unless the complete authenticated reply arrives.
+        self.failed = true;
         let result = match tokio::time::timeout(IO_TIMEOUT, self.exchange_inner(payload)).await {
             Ok(result) => result,
             Err(_) => Err(GatewayError::Timeout),
         };
         if result.is_err() {
-            self.failed = true;
             let _ = self.stream.shutdown().await;
+        } else {
+            self.failed = false;
         }
         result
     }

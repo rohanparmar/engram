@@ -193,6 +193,16 @@ def main():
     write_json(directory / "metadata.json", metadata)
     setup = json.loads(sys.stdin.readline(65537))
     keys = {name: secrets.token_bytes(32) for name in ("operator", "driver")}
+    if setup.get("export_client_credentials") is True:
+        # Private test-only handoff to the actual Rust transport client. This
+        # file is never part of public evidence or stdout.
+        descriptor = os.open(
+            directory / "native-client.private.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
+        )
+        with os.fdopen(descriptor, "w") as stream:
+            json.dump(
+                {"peer_uid": os.geteuid(), "keys": {k: v.hex() for k, v in keys.items()}}, stream
+            )
     bootstrap = {
         "schema_version": "engram.swarm-demo/gateway-bootstrap.v1",
         "private_dir": str(directory),

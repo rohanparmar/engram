@@ -2,8 +2,9 @@
 
 use engram_core::demo::{self, gateway_frame::Payload, gateway_reply::Result as Reply};
 use engram_inspector_api::swarm::gateway::{
-    GatewayBinding, GatewayClient, GatewayCredentials, GatewayError,
+    GatewayBinding, GatewayClient, GatewayCredentials, GatewayError, NativeGatewayClockSource,
 };
+use engram_inspector_api::swarm::mission::GatewayClockSource;
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -101,6 +102,43 @@ async fn hostile_socket_replies_cannot_create_an_authenticated_connection() {
 }
 
 #[tokio::test]
+async fn cancelling_an_inflight_request_prevents_writing_a_second_request() {
+    let Some((mut credentials, robot)) = fixture() else {
+        return;
+    };
+    let path = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE").unwrap();
+    let value: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    credentials.socket_path = PathBuf::from(value["cancellation_socket"].as_str().unwrap());
+    let (mut client, _) = GatewayClient::connect(&credentials).await.unwrap();
+    let observe = || {
+        Payload::Observe(demo::GatewayObserve {
+            robot_ids: vec![robot.as_bytes().to_vec()],
+        })
+    };
+    assert!(tokio::time::timeout(
+        std::time::Duration::from_millis(100),
+        client.request(observe())
+    )
+    .await
+    .is_err());
+    let requests = PathBuf::from(path).with_file_name("cancellation-requests.json");
+    let received: Value = serde_json::from_slice(&std::fs::read(&requests).unwrap()).unwrap();
+    assert_eq!(received["requests"], 1);
+    assert!(matches!(
+        tokio::time::timeout(
+            std::time::Duration::from_millis(30),
+            client.request(observe())
+        )
+        .await,
+        Ok(Err(GatewayError::Unavailable))
+    ));
+    drop(client);
+    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    let received: Value = serde_json::from_slice(&std::fs::read(requests).unwrap()).unwrap();
+    assert_eq!(received["requests"], 1);
+}
+
+#[tokio::test]
 async fn native_status_binds_session_to_the_current_initialized_world() {
     let Some((credentials, robot)) = fixture() else {
         return;
@@ -191,4 +229,13 @@ async fn native_status_binds_session_to_the_current_initialized_world() {
         empty.sample_session(&binding, robot).await,
         Err(GatewayError::Unavailable)
     ));
+
+    binding.boot_id = boot;
+    let source = NativeGatewayClockSource::new(credentials, binding, robot);
+    for _ in 0..2 {
+        let started = std::time::Instant::now();
+        let sample = source.sample().await.unwrap();
+        assert!(sample.sampled_at >= started);
+        assert!(sample.sampled_at <= std::time::Instant::now());
+    }
 }

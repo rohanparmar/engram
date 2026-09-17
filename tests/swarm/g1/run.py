@@ -11,6 +11,9 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
+if sys.argv[1:] not in ([], ["--http"]):
+    raise SystemExit("usage: run.py [--http]")
+HTTP = sys.argv[1:] == ["--http"]
 os.environ.setdefault(
     "ENGRAM_SWARM_EVIDENCE_DIR",
     str(ROOT / ".cache/swarm-evidence/g1-composition" / f"run-{time.time_ns()}"),
@@ -25,6 +28,17 @@ source_files = [
     ROOT / "tests/swarm/execution_owner/fixture.rs",
     ROOT / "tests/swarm/execution_owner/gateway.rs",
 ]
+if HTTP:
+    source_files.extend(
+        ROOT / path
+        for path in (
+            "tests/swarm/g1/http_native.rs",
+            "services/inspector-api/tests/swarm_native_http.rs",
+            "services/inspector-api/src/swarm/gateway.rs",
+            "services/inspector-api/src/swarm/mission.rs",
+            "services/inspector-api/src/swarm/mission_codec.rs",
+        )
+    )
 source_hashes = {}
 for path in source_files:
     relative = path.relative_to(ROOT)
@@ -40,7 +54,7 @@ run("source-diff", ["git", "diff", "--binary", "HEAD"])
 record = setup()
 try:
     run(
-        "native-owner",
+        "native-http" if HTTP else "native-owner",
         [
             str(ROOT / "scripts/mise.sh"),
             "exec",
@@ -50,9 +64,9 @@ try:
             "--offline",
             "--locked",
             "-p",
-            "engram-hub",
+            "engram-inspector-api" if HTTP else "engram-hub",
             "--test",
-            "swarm_g1",
+            "swarm_native_http" if HTTP else "swarm_g1",
             "--",
             "--ignored",
             "--nocapture",

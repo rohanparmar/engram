@@ -1,5 +1,6 @@
 """Owned real-socket hostile reply fixtures; never MuJoCo or physical evidence."""
 
+import json
 import socket
 import struct
 import threading
@@ -14,6 +15,7 @@ class ReplyAdversaries:
         self.sockets, self.threads, self.failures = [], [], []
         self.stopping = threading.Event()
         self.native_reply = native_reply
+        self.directory = directory
         self.paths = {}
         for case in (
             "tag",
@@ -26,6 +28,7 @@ class ReplyAdversaries:
             "oversize",
             "truncated",
             "missing_status",
+            "cancellation",
         ):
             path = directory / (case + ".sock")
             listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -103,6 +106,23 @@ class ReplyAdversaries:
                     response.reply.ClearField("status")
                     response.reply.gateway_monotonic_ns = 2
                     connection.sendall(authenticated_bytes(response, secret))
+                elif case == "cancellation":
+                    connection.settimeout(2)
+                    following = decode_authenticated(receive(connection), secret)
+                    assert following.WhichOneof("payload") == "observe"
+                    count = 1
+                    path = self.directory / "cancellation-requests.json"
+                    path.write_text(json.dumps({"requests": count}) + "\n")
+                    self.stopping.wait(0.3)  # Deliberately withhold the first reply.
+                    connection.settimeout(0.2)
+                    try:
+                        extra = connection.recv(1, socket.MSG_PEEK)
+                    except TimeoutError:
+                        extra = b""
+                    if extra:
+                        decode_authenticated(receive(connection), secret)
+                        count += 1
+                    path.write_text(json.dumps({"requests": count}) + "\n")
         except (OSError, ValueError, AssertionError) as error:
             if not self.stopping.is_set():
                 self.failures.append((case, type(error).__name__))

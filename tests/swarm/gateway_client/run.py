@@ -82,9 +82,10 @@ def main():
                     "adversaries": {
                         name: path
                         for name, path in adversaries.paths.items()
-                        if name != "missing_status"
+                        if name not in ("missing_status", "cancellation")
                     },
                     "missing_status_socket": adversaries.paths["missing_status"],
+                    "cancellation_socket": adversaries.paths["cancellation"],
                 },
                 stream,
             )
