@@ -47,3 +47,21 @@ from this collector commit. Their earlier compilation failures remain in evidenc
 Service schema export prerequisite is canonical commit 463dcec6. The exact logs
 and hashes are in `service-receipts.json`; this closes the earlier constructor
 regression blocker but does not claim native/database canonical service acceptance.
+
+## Atomic construction sampling
+
+`NativeOdometryCollector::poll_batch` accepts all provisioned modality collectors
+for one robot, takes one authenticated Observe cut, and retains/signs/admit Events
+in increasing modality sequence. Pending exact originals are drained in sequence
+before sampling. Windows retain caller order. This prevents separate polls from
+admitting manipulation at tick T before odometry at the same tick. Callers must
+consistently supply every provisioned modality for the robot. Legacy individual
+poll behavior and journal identities remain unchanged.
+
+Batch guards reject empty, duplicate, legacy, mismatched gateway and unknown robot
+inputs. Missing service readings before first native service command produce no
+Event; other missing sensors deny. No sample is relabeled or fabricated. Four
+focused tests and strict inspector library Clippy pass; exact compressed logs are
+in `batch-receipts.json`. These tests cover signed journals and batch validation,
+not a native/database invocation of the complete batch method. That integration
+evidence and full root gates remain pending with the coordinator.

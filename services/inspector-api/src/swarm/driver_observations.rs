@@ -344,8 +344,24 @@ impl NativeOdometryCollector {
             .sample_observations(&self.binding, robot_id)
             .await
             .map_err(invalid)?;
+        self.retain_samples(robot_id, samples)?;
+        self.drain(owner, artifact_root).await?;
+        Ok(OdometryWindow {
+            session,
+            observation_ids: self.window(robot_id, execution_id)?,
+        })
+    }
+
+    fn retain_samples(
+        &mut self,
+        robot_id: Uuid,
+        samples: Vec<demo::RobotObservation>,
+    ) -> Result<(), MissionError> {
         let now = chrono::Utc::now();
-        let source = &self.sources[&robot_id];
+        let source = self
+            .sources
+            .get(&robot_id)
+            .ok_or(MissionError::InvalidArgument)?;
         let mut selected = samples
             .into_iter()
             .filter(|s| s.sensor_name == source.sensor_name);
@@ -417,11 +433,7 @@ impl NativeOdometryCollector {
                 },
             );
         }
-        self.drain(owner, artifact_root).await?;
-        Ok(OdometryWindow {
-            session,
-            observation_ids: self.window(robot_id, execution_id)?,
-        })
+        Ok(())
     }
 
     fn window(&self, robot_id: Uuid, execution_id: Uuid) -> Result<Vec<Uuid>, MissionError> {
@@ -444,21 +456,159 @@ impl NativeOdometryCollector {
         owner: &mut MissionStore<'_>,
         root: &Path,
     ) -> Result<(), MissionError> {
+        let keys = self
+            .originals
+            .iter()
+            .filter_map(|(key, value)| (!value.admitted).then_some(*key))
+            .collect::<Vec<_>>();
+        for key in keys {
+            self.drain_one(owner, root, key).await?;
+        }
+        Ok(())
+    }
+
+    async fn drain_one(
+        &mut self,
+        owner: &mut MissionStore<'_>,
+        root: &Path,
+        key: (Uuid, u64),
+    ) -> Result<(), MissionError> {
         let mission = Uuid::from_slice(&self.binding.scope.mission_id).map_err(invalid)?;
-        for (&key, original) in &mut self.originals {
-            if original.admitted {
-                continue;
+        let original = self
+            .originals
+            .get_mut(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        if original.admitted {
+            return Ok(());
+        }
+        let name = file_name(key);
+        match self.files.read(&name)? {
+            Some(bytes) if bytes == original.wire => {}
+            None => self.files.write(&name, &original.wire)?,
+            _ => return Err(MissionError::InvalidStoredState),
+        }
+        owner
+            .admit_observation(&self.sources[&key.0].actor, mission, &original.wire, root)
+            .await?;
+        original.admitted = true;
+        Ok(())
+    }
+
+    /// Observe one authenticated native cut and fan it out in modality order.
+    /// The returned windows retain the caller's collector order. Pending journals
+    /// are merged by source sequence before and after this cut, including retries.
+    /// # Errors
+    /// Only distinct explicit construction/service modes with identical gateway
+    /// bindings and credentials can share a cut. No caller supplies sensor bytes.
+    pub async fn poll_batch(
+        collectors: &mut [&mut Self],
+        owner: &mut MissionStore<'_>,
+        robot_id: Uuid,
+        execution_id: Uuid,
+        artifact_root: &Path,
+    ) -> Result<Vec<OdometryWindow>, MissionError> {
+        Self::validate_batch(collectors, robot_id, execution_id)?;
+        Self::drain_batch(collectors, owner, artifact_root).await?;
+        let first = &collectors[0];
+        let (mut native, _) = GatewayClient::connect(&first.driver)
+            .await
+            .map_err(invalid)?;
+        let (session, samples) = native
+            .sample_observations(&first.binding, robot_id)
+            .await
+            .map_err(invalid)?;
+        let mut order = collectors
+            .iter()
+            .enumerate()
+            .map(|(index, collector)| Ok((collector.kind.sequence(0)?, index)))
+            .collect::<Result<Vec<_>, MissionError>>()?;
+        order.sort_unstable();
+        for (_, index) in order {
+            collectors[index].retain_batch_samples(robot_id, samples.clone())?;
+        }
+        Self::drain_batch(collectors, owner, artifact_root).await?;
+        collectors
+            .iter()
+            .map(|collector| {
+                Ok(OdometryWindow {
+                    session: session.clone(),
+                    observation_ids: collector.window(robot_id, execution_id)?,
+                })
+            })
+            .collect()
+    }
+
+    fn retain_batch_samples(
+        &mut self,
+        robot: Uuid,
+        samples: Vec<demo::RobotObservation>,
+    ) -> Result<(), MissionError> {
+        let source = self
+            .sources
+            .get(&robot)
+            .ok_or(MissionError::InvalidArgument)?;
+        // No service sample exists before its first native command. Keep the
+        // window empty; never fabricate an unavailable/correlated observation.
+        if matches!(self.kind, SensorKind::Service)
+            && !samples.iter().any(|s| s.sensor_name == source.sensor_name)
+        {
+            return Ok(());
+        }
+        self.retain_samples(robot, samples)
+    }
+
+    fn validate_batch(
+        collectors: &[&mut Self],
+        robot: Uuid,
+        execution: Uuid,
+    ) -> Result<(), MissionError> {
+        if collectors.is_empty() || collectors.len() > 4 || !valid_id(execution) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let first = &collectors[0];
+        let mut ordinals = BTreeSet::new();
+        for collector in collectors {
+            if !matches!(
+                collector.kind,
+                SensorKind::ConstructionOdometry
+                    | SensorKind::ConstructionJoints
+                    | SensorKind::ConstructionManipulation
+                    | SensorKind::Service
+            ) || !ordinals.insert(collector.kind.sequence(0)?)
+                || !collector.sources.contains_key(&robot)
+                || collector.binding.boot_id != first.binding.boot_id
+                || collector.binding.scope != first.binding.scope
+                || collector.binding.run_epoch != first.binding.run_epoch
+                || collector.binding.configuration_sha256 != first.binding.configuration_sha256
+                || collector.binding.dt_numerator != first.binding.dt_numerator
+                || collector.binding.dt_denominator != first.binding.dt_denominator
+                || collector.driver.socket_path != first.driver.socket_path
+                || collector.driver.peer_uid != first.driver.peer_uid
+                || collector.driver.credential_name != first.driver.credential_name
+                || collector.driver.secret != first.driver.secret
+            {
+                return Err(MissionError::InvalidArgument);
             }
-            let name = file_name(key);
-            match self.files.read(&name)? {
-                Some(bytes) if bytes == original.wire => {}
-                None => self.files.write(&name, &original.wire)?,
-                _ => return Err(MissionError::InvalidStoredState),
+        }
+        Ok(())
+    }
+
+    async fn drain_batch(
+        collectors: &mut [&mut Self],
+        owner: &mut MissionStore<'_>,
+        root: &Path,
+    ) -> Result<(), MissionError> {
+        let mut pending = Vec::new();
+        for (index, collector) in collectors.iter().enumerate() {
+            for (key, original) in &collector.originals {
+                if !original.admitted {
+                    pending.push((collector.kind.sequence(key.1)?, index, *key));
+                }
             }
-            owner
-                .admit_observation(&self.sources[&key.0].actor, mission, &original.wire, root)
-                .await?;
-            original.admitted = true;
+        }
+        pending.sort_unstable();
+        for (_, index, key) in pending {
+            collectors[index].drain_one(owner, root, key).await?;
         }
         Ok(())
     }
@@ -728,6 +878,27 @@ mod tests {
             )
         };
         let mut collector = open(kind).unwrap();
+        let execution = Uuid::now_v7();
+        assert_eq!(
+            collector.retain_batch_samples(robot, Vec::new()).is_ok(),
+            matches!(kind, SensorKind::Service)
+        );
+        assert!(collector.originals.is_empty());
+
+        assert!(
+            NativeOdometryCollector::validate_batch(&[&mut collector], robot, execution).is_ok()
+        );
+        assert!(NativeOdometryCollector::validate_batch(&[], robot, execution).is_err());
+        assert!(
+            NativeOdometryCollector::validate_batch(&[&mut collector], Uuid::nil(), execution)
+                .is_err()
+        );
+        collector.kind = SensorKind::Manipulation;
+        assert!(
+            NativeOdometryCollector::validate_batch(&[&mut collector], robot, execution).is_err()
+        );
+        collector.kind = kind;
+
         let mut sample = demo::RobotObservation {
             schema_version: payload_version.into(),
             available: false,
