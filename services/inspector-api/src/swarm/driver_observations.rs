@@ -43,6 +43,16 @@ struct Original {
 
 /// One private journal for up to seven declared robot sources. Source ticks
 /// deduplicate native observations even though each Observe returns new IDs.
+/// Explicit full-v6 source modality; these select storage, never execution authority.
+#[derive(Clone, Copy)]
+pub enum ObservationModality {
+    Odometry,
+    Joints,
+    Manipulation,
+    Service,
+    Inspection,
+}
+
 #[derive(Clone, Copy)]
 enum SensorKind {
     Odometry,
@@ -91,6 +101,7 @@ pub struct NativeOdometryCollector {
     files: EventJournal,
     originals: BTreeMap<(Uuid, u64), Original>,
     kind: SensorKind,
+    full_v6: bool,
 }
 
 impl NativeOdometryCollector {
@@ -219,12 +230,46 @@ impl NativeOdometryCollector {
         Self::open_kind(binding, driver, sources, directory, SensorKind::Inspection)
     }
 
+    /// Opt into the v6 journal domain with 131072 files / 512 MiB per stream.
+    /// Retains every original; legacy constructors keep their exact quotas.
+    /// The operator must use this only for an explicitly installed v6 profile.
+    /// # Errors
+    /// Incompatible existing domains, unsafe files, invalid sources or capacity
+    /// exhaustion fail closed. This grants no physical or canonical authority.
+    pub fn open_full_v6(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+        modality: ObservationModality,
+    ) -> Result<Self, MissionError> {
+        let kind = match modality {
+            ObservationModality::Odometry => SensorKind::ConstructionOdometry,
+            ObservationModality::Joints => SensorKind::ConstructionJoints,
+            ObservationModality::Manipulation => SensorKind::ConstructionManipulation,
+            ObservationModality::Service => SensorKind::Service,
+            ObservationModality::Inspection => SensorKind::Inspection,
+        };
+        Self::open_kind_bounded(binding, driver, sources, directory, kind, true)
+    }
+
     fn open_kind(
         binding: GatewayBinding,
         driver: GatewayCredentials,
         sources: Vec<OdometrySource>,
         directory: &Path,
         kind: SensorKind,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind_bounded(binding, driver, sources, directory, kind, false)
+    }
+
+    fn open_kind_bounded(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+        kind: SensorKind,
+        full_v6: bool,
     ) -> Result<Self, MissionError> {
         if sources.is_empty()
             || sources.len() > 7
@@ -291,7 +336,12 @@ impl NativeOdometryCollector {
             digest.update(source.sensor_name.as_bytes());
             digest.update([0]);
         }
-        let files = EventJournal::open(directory, driver.peer_uid, &digest.finalize())?;
+        let digest = digest.finalize();
+        let files = if full_v6 {
+            EventJournal::open_full_v6(directory, driver.peer_uid, &digest)?
+        } else {
+            EventJournal::open(directory, driver.peer_uid, &digest)?
+        };
         let mut result = Self {
             binding,
             driver,
@@ -299,18 +349,24 @@ impl NativeOdometryCollector {
             files,
             originals: BTreeMap::new(),
             kind,
+            full_v6,
         };
-        for name in result.files.names() {
+        result.load_originals()?;
+        Ok(result)
+    }
+
+    fn load_originals(&mut self) -> Result<(), MissionError> {
+        for name in self.files.names() {
             if name == "binding.bin" {
                 continue;
             }
-            let wire = result
+            let wire = self
                 .files
                 .read(name)?
                 .ok_or(MissionError::InvalidStoredState)?;
-            let (key, sample) = result.decode_original(&wire)?;
+            let (key, sample) = self.decode_original(&wire)?;
             if *name != file_name(key)
-                || result
+                || self
                     .originals
                     .insert(
                         key,
@@ -325,7 +381,7 @@ impl NativeOdometryCollector {
                 return Err(MissionError::InvalidStoredState);
             }
         }
-        Ok(result)
+        Ok(())
     }
 
     /// Drain pending original Events before taking one fresh authenticated
@@ -591,7 +647,8 @@ impl NativeOdometryCollector {
                     | SensorKind::ConstructionManipulation
                     | SensorKind::Service
                     | SensorKind::Inspection
-            ) || !ordinals.insert(collector.kind.sequence(0)?)
+            ) || collector.full_v6 != first.full_v6
+                || !ordinals.insert(collector.kind.sequence(0)?)
                 || !collector.sources.contains_key(&robot)
                 || collector.binding.boot_id != first.binding.boot_id
                 || collector.binding.scope != first.binding.scope
@@ -849,7 +906,14 @@ mod tests {
     fn floor_support_signed_journal_preserves_explicit_v5() {
         signed_journal_roundtrip(SensorKind::ConstructionManipulation, true);
     }
+    #[test]
+    fn full_v6_signed_originals_reopen_without_cross_domain_reuse() {
+        signed_journal_roundtrip_bounded(SensorKind::ConstructionManipulation, true, true);
+    }
     fn signed_journal_roundtrip(kind: SensorKind, floor: bool) {
+        signed_journal_roundtrip_bounded(kind, floor, false);
+    }
+    fn signed_journal_roundtrip_bounded(kind: SensorKind, floor: bool, full_v6: bool) {
         let (sensor, payload_version, schema) = if floor {
             (
                 "A1.arm.manipulation",
@@ -902,7 +966,7 @@ mod tests {
             dt_denominator: 500,
         };
         let open = |kind, journal_directory: &Path| {
-            NativeOdometryCollector::open_kind(
+            NativeOdometryCollector::open_kind_bounded(
                 GatewayBinding {
                     boot_id: binding.boot_id,
                     scope: binding.scope.clone(),
@@ -937,6 +1001,7 @@ mod tests {
                 }],
                 journal_directory,
                 kind,
+                full_v6,
             )
         };
         let mut collector = open(kind, &directory).unwrap();

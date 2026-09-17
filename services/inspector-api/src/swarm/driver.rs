@@ -6,7 +6,9 @@ mod journal;
 #[path = "driver_observations.rs"]
 mod observations;
 
-pub use observations::{NativeOdometryCollector, OdometrySource, OdometryWindow};
+pub use observations::{
+    NativeOdometryCollector, ObservationModality, OdometrySource, OdometryWindow,
+};
 
 use std::path::Path;
 
