@@ -16,7 +16,7 @@ connector and the frozen installed connector. Callers cannot supply a target
 pose, body pair, equality index, or weld toggle.
 
 `AssemblyController` validates compiled connector bindings. Its versioned
-`engram.swarm-demo/cad-latch.v1` prototype profile requires position <= 2 cm,
+`engram.swarm-demo/cad-latch.v2` prototype profile requires position <= 2 cm,
 orientation <= 3 degrees, relative linear/angular speed <= 0.02 in SI units,
 actual part-pair contact >= 0.05 N, and an observed support path to static support.
 A continuous 0.25 s observed dwell precedes activation; a gap in sampling resets
@@ -26,6 +26,13 @@ An installed latch loss or uncommanded activation is a retained fault, never
 silently repaired into a successful installation. Cancellation before latching
 returns toward the original support; cancellation after the irreversible local
 latch effect retains UNKNOWN for reconciliation and does not disable the latch.
+
+The resumed profile uses a 0.5 m rotational residual scale and constant 0.9999
+native weld impedance to retain the original released rack trays. Motor limits
+and acceptance thresholds are unchanged. The [resumed qualification](../../../docs/campaigns/swarm-demo/assembly-resume-20260917.md)
+records the sag/jitter diagnosis, full-structure diagnostic and remaining
+construction-trajectory work; historical geometry-v2 results below remain tied
+to their original source/profile.
 
 Single and paired manipulation share this destination/gate path. Paired high
 placement first raises above the installed support before translating, retaining

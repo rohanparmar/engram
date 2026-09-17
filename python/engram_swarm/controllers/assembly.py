@@ -13,6 +13,7 @@ import mujoco
 import numpy as np
 
 from engram_swarm.sim.profiles import PhysicsError
+from engram_swarm.sim.construction import LATCH_PROFILE
 from .manipulation import native_pose, matrix, compose_pose, pose_distance
 
 
@@ -40,7 +41,7 @@ class AssemblyController:
     SPEED_M_S = 0.02
     CONTACT_N = 0.05
     DWELL_S = 0.25
-    VERSION = "engram.swarm-demo/cad-latch.v1"
+    VERSION = LATCH_PROFILE["schema_version"]
 
     def __init__(self, model, data, parts, mates):
         self.model, self.data = model, data
@@ -59,9 +60,9 @@ class AssemblyController:
                 or eq.obj1id[0] != model.site(f"part.{mate.support_connector_name}").id
                 or eq.obj2id[0] != model.site(f"part.{mate.installed_connector_name}").id
                 or bool(eq.active0[0])
-                or not np.array_equal(eq.solref, (0.02, 1.0))
-                or not np.array_equal(eq.solimp, (0.9, 0.95, 0.001, 0.5, 2.0))
-                or eq.data[10] != 0.05
+                or not np.array_equal(eq.solref, LATCH_PROFILE["solref"])
+                or not np.array_equal(eq.solimp, LATCH_PROFILE["solimp"])
+                or eq.data[10] != LATCH_PROFILE["torquescale_m"]
             ):
                 raise PhysicsError("INVALID_ASSEMBLY", "LATCH_BINDING")
 
@@ -221,7 +222,7 @@ class AssemblyController:
     def checkpoint_state(self):
         observations = [asdict(self.observe(name)) for name in sorted(self.mates)]
         profile = {
-            "schema_version": self.VERSION,
+            **LATCH_PROFILE,
             "position_m": self.POSITION_M,
             "orientation_rad": self.ANGLE_RAD,
             "relative_speed_m_s": self.SPEED_M_S,
