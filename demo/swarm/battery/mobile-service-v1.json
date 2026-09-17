@@ -1,0 +1,49 @@
+{
+  "schema_version": "engram.swarm.mobile-service-geometry.v1",
+  "classification": "SYNTHETIC_NATIVE_COMPONENT_UNCALIBRATED",
+  "mechanism_profile_sha256": "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98",
+  "pack_dimensions_m": [
+    0.24,
+    0.16,
+    0.12
+  ],
+  "pack_mass_kg": 4.0,
+  "bay_offset_m": [
+    0.0,
+    -0.5,
+    0.3
+  ],
+  "bay_bracket_mass_kg": 0.4,
+  "recipient_target_xyz_m": [
+    1.55,
+    0.0,
+    0.222
+  ],
+  "service_worker_xy_m": [
+    1.55,
+    -1.5
+  ],
+  "stand_half_size_m": [
+    0.25,
+    0.18,
+    0.061
+  ],
+  "stand_position_m": [
+    1.55,
+    0.0,
+    0.061
+  ],
+  "pack_shelf_top_m": 0.462,
+  "approach_fork_height_m": 0.15,
+  "approach_speed_m_s": 0.1,
+  "stand_position_tolerance_m": 0.01,
+  "stand_angle_tolerance_rad": 0.03,
+  "stand_max_speed_m_s": 0.01,
+  "stand_min_support_n": 300.0,
+  "stand_dwell_ticks": 100,
+  "recipient_start_xy_m": [
+    -0.8,
+    0
+  ],
+  "service_worker_yaw_rad": 1.5707963267948966
+}
