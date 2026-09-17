@@ -51,6 +51,7 @@ class _Execution:
     linear: float = 0.0
     angular: float = 0.0
     stable_since: int | None = None
+    aligning: bool = False
 
     @property
     def terminal(self):
@@ -340,20 +341,28 @@ class LoadedTransport:
             zone = w._zones[e.command.zone_name]
             delta = np.array((zone.x_m, zone.y_m)) - center
             distance = float(np.linalg.norm(delta))
-            at_target = distance <= self.POSITION_TOLERANCE
+            # Once the center reaches the inner arrival band, keep the requested
+            # final heading even if traction causes small drift during rotation.
+            # The wider acceptance band is still checked on every settled sample.
+            e.aligning = e.aligning or distance <= 0.005
             heading = angle_delta(
                 zone.yaw_rad
-                if at_target
+                if e.aligning
                 else math.atan2(delta[1], delta[0]) + (math.pi if e.command.reverse else 0),
                 yaw,
             )
             linear = (
                 0.0
-                if at_target or abs(heading) > 0.2
+                if e.aligning or abs(heading) > 0.2
                 else min(e.command.max_speed_m_s, distance * 0.8) * (-1 if e.command.reverse else 1)
             )
+            if e.aligning and distance > 0.005:
+                projection = float(delta @ np.array((math.cos(yaw), math.sin(yaw))))
+                linear = max(-0.01, min(0.01, projection * 0.5))
             angular = max(-self.MAX_YAW_RATE, min(self.MAX_YAW_RATE, heading * 1.5))
-            if at_target and abs(heading) <= self.ANGLE_TOLERANCE:
+            at_target = distance <= self.POSITION_TOLERANCE
+            if e.aligning and at_target and abs(heading) <= self.ANGLE_TOLERANCE:
+                linear = 0.0
                 angular = 0.0
             at_target = at_target and abs(heading) <= self.ANGLE_TOLERANCE
             if e.phase == "STOP_REQUESTED":
