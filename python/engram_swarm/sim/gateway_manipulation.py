@@ -14,10 +14,12 @@ OBSERVATION = "engram.swarm-demo/observation.v3"
 
 def qualify(config, construction, mechanisms, binding, robot_name, require):
     q = binding.manipulation
+    require(not q.additional_mate_names, "MULTI_MATE_VERSION_REQUIRED")
     kind = binding.request.WhichOneof("operation")
     request = getattr(binding.request, kind)
     require(
-        config.execution_profile_version in {PROFILE, MIXED_PROFILE}
+        config.execution_profile_version
+        in {PROFILE, MIXED_PROFILE, "engram.swarm-demo/execution-profile.v5"}
         and binding.HasField("manipulation"),
         "MANIPULATION_VERSION_REQUIRED",
     )
@@ -25,20 +27,48 @@ def qualify(config, construction, mechanisms, binding, robot_name, require):
         not binding.HasField("lift") and not binding.HasField("target_pose"),
         "MANIPULATION_POSE_FORBIDDEN",
     )
+    destination = request.destination_name if kind == "place" else ""
+    qualify_reading(
+        config,
+        construction,
+        mechanisms,
+        q,
+        robot_name,
+        request.part_name,
+        request.grasp_name,
+        destination,
+        require,
+    )
+
+
+def qualify_reading(
+    config,
+    construction,
+    mechanisms,
+    q,
+    robot_name,
+    part_name,
+    grasp_name,
+    destination,
+    require,
+    *,
+    collective=False,
+):
+    require(not q.additional_mate_names, "MULTI_MATE_NOT_QUALIFIED")
     require(construction is not None and mechanisms is not None, "MANIPULATION_NATIVE_BINDING")
     parts = {part.part.part_name: part.part for part in construction.parts}
     robots = {robot["name"]: robot for robot in mechanisms.configuration["robots"]}
     require(q.robot_name == robot_name and robot_name in {"A1", "L1", "S1"}, "SINGLE_ARM_REQUIRED")
-    part = parts.get(request.part_name)
+    part = parts.get(part_name)
     require(
         part is not None
-        and part.minimum_manipulators == 1
-        and part.mass_kg <= robots[robot_name]["payload_kg"],
+        and part.minimum_manipulators == (2 if collective else 1)
+        and part.mass_kg <= robots[robot_name]["payload_kg"] * (2 if collective else 1),
         "SINGLE_ARM_PAYLOAD",
     )
     require(
-        q.part_name == request.part_name
-        and q.grasp_name == request.grasp_name
+        q.part_name == part_name
+        and q.grasp_name == grasp_name
         and q.grasp_index < len(part.grasp_frames)
         and q.grasp_name == f"{part.part_name}.grasp.{q.grasp_index}"
         and q.part_mass_kg == part.mass_kg
@@ -46,9 +76,8 @@ def qualify(config, construction, mechanisms, binding, robot_name, require):
         and q.sensor_profile_sha256 == config.mechanisms_profile_sha256,
         "MANIPULATION_QUALIFICATION_BINDING",
     )
-    destination = request.destination_name if kind == "place" else ""
     require(q.destination_name == destination, "MANIPULATION_DESTINATION_BINDING")
-    if kind == "place":
+    if destination:
         require(
             any(
                 m.mate_name == destination and m.installed_part_name == part.part_name
@@ -78,10 +107,10 @@ def qualify(config, construction, mechanisms, binding, robot_name, require):
 
 
 def observation(owner, robot_id, common):
+    from .gateway_construction import qualification, MANIPULATION
+
     bindings = [
-        r.binding
-        for r in owner.config.skills
-        if r.binding.robot_id == robot_id and r.binding.HasField("manipulation")
+        r.binding for r in owner.config.skills if qualification(r.binding, robot_id) is not None
     ]
     if not bindings:
         return None
@@ -89,18 +118,28 @@ def observation(owner, robot_id, common):
         r
         for r in owner.grants.values()
         if r.submitted
-        and r.command.robot_id == robot_id
-        and r.command.request.WhichOneof("operation") in {"pickup", "place"}
+        and qualification(owner.skills[r.command.binding_sha256].binding, robot_id) is not None
+        and r.command.request.WhichOneof("operation") in MANIPULATION
     ]
     execution = b""
     binding = bindings[0]
     if records:
         execution = records[-1].command.execution_id
         binding = owner.skills[records[-1].command.binding_sha256].binding
-    q = binding.manipulation
-    sample = owner.world.manipulation_observation(
-        q.robot_name, q.part_name, q.grasp_name, q.destination_name
-    )
+    q = qualification(binding, robot_id)
+    if binding.HasField("cooperative"):
+        pair = (binding.cooperative.primary, binding.cooperative.partner)
+        samples = owner.world.cooperative_manipulation_observation(
+            tuple(p.robot_name for p in pair),
+            q.part_name,
+            tuple(p.grasp_name for p in pair),
+            q.destination_name,
+        )
+        sample = samples[0 if robot_id == binding.robot_id else 1]
+    else:
+        sample = owner.world.manipulation_observation(
+            q.robot_name, q.part_name, q.grasp_name, q.destination_name
+        )
     values = asdict(sample)
     values.pop("physical_effect_verified")
     for name in ("tool_pose", "part_pose"):

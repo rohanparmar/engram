@@ -44,6 +44,7 @@ class SwarmWireContractTests(unittest.TestCase):
                 "assignment",
                 "skill",
                 "cancel",
+                "cooperative_consent",
             },
         )
         reachable = {"WorkerIntent"}
