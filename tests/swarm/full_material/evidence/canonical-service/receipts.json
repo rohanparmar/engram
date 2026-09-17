@@ -1,0 +1,26 @@
+[
+  {
+    "file": "attempt-1-commands.json.gz",
+    "raw_sha256": "1c0c7a568ffe1e46655157663ba0e83556d3f4782ac1ea58d6520fc3aa5c93fd"
+  },
+  {
+    "file": "attempt-1-canonical-service.stdout.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-1-canonical-service.stderr.gz",
+    "raw_sha256": "a0450c1f1c17c82facf614fe04d25b1250bc12376cae34b2e784c88c9232f0a1"
+  },
+  {
+    "file": "attempt-1-cleanup.stdout.gz",
+    "raw_sha256": "71f73bbe189279e66908788dae737d7e133423fed91ad5177596ebadc60c37d5"
+  },
+  {
+    "file": "attempt-1-cleanup.stderr.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-1-backend.stderr.gz",
+    "raw_sha256": "deccb7c14c19ebd7ffb4bfb15f1b7ad115b4802651541b7be11ebd829168ada8"
+  }
+]
