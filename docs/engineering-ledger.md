@@ -18397,3 +18397,16 @@ checks in0.379s. Command limits and policy authority are unchanged. The full
 startup now advances to candidate validation; material-shape fixes and full
 acceptance remain pending. See the installed launcher report above. Independent
 Standards review found no blocking issue; Spec review is recorded separately.
+
+
+## 2026-09-18 — SW-18 full scene startup qualification
+
+The real full-v5 native host, compiled candidate and owned canonical database now
+start together and expose all 89 tasks through bounded authenticated context
+pages. Three tests passed in41.302s; no policy activation or model call occurred.
+Missing stream directories and full-v6 C3 joint registration were corrected from
+actual failures. Public failed/successful evidence is retained; journal-mode
+assertions and final root gates require the frozen follow-up run. Full mission
+acceptance remains open, including the observed post-release arm contact on the
+second construction parent. See the installed launcher and native-first-parent
+reports for exact scope and remaining obligations.

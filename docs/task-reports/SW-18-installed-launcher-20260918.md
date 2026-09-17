@@ -75,3 +75,32 @@ in0.456s, including legacy refusal at that size, both profile overflow paths,
 large duplex exchange and cancellation cleanup. Standards review found no blocker.
 Actual candidate binding now succeeds; canonical backend provisioning is the next
 integration check, not an already-observed pass.
+
+
+## Full scene startup and scoped canonical context
+
+The corrected full-v5 material binds to an actual native boot and provisions the
+original 34 construction/inspection tasks plus 55 approach/service prerequisites.
+The owned PostgreSQL backend and supervisor HTTP adapter read all 89 tasks at one
+mission sequence, without duplicates and within the existing 8192-byte tool limit.
+All 735 bindings and seven robot declarations are retained. Policy activation
+remains false; no model or dispatch call is made by this startup qualification.
+
+The first real test exposed two collector integration defects after provisioning:
+stream directories had not been created, then C3's actual joint stream was absent
+from the explicit full-profile collector roster. The launcher now creates each
+0700 leaf directory and lets the journal validate ownership, canonical path and
+retained binding. Only the full-v6 constructor accepts C3 joint observations;
+legacy sensor rosters are unchanged. First green: three tests in 41.302 seconds,
+51.573 seconds including build/owned DB setup and verified cleanup. Exact red and
+green public logs are retained in `tests/swarm/full_material/evidence/startup`.
+A final frozen run also checks private journal modes/binding files; it is separate
+from this working-tree result. Temporary stage-diagnostic prints were removed.
+
+Native first-parent and browser evidence is recorded separately: all 24 first
+rack-base stages passed, while the second parent stopped on contact from an
+unstowed released tool. Full route/canonical construction acceptance remains
+open. The current route has at least approximately 97 simulated minutes of motion,
+excluding manipulation and dwell; current measured throughput puts full serial
+acceptance beyond the remaining demo deadline. This is a feasibility estimate,
+not an observed whole-mission runtime or permission to relax physical limits.
