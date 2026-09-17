@@ -623,6 +623,9 @@ message SimulationManipulationQualification {
   // Must equal destination_name and an immutable installed SupportTarget.
   string support_target_name = 17;
   Pose support_target_pose = 18;
+  // Explicit v6 finite wall deadline; zero preserves older tick-derived leases.
+  // Full-world manipulation permits at most180 seconds; simulation ticks remain bounded separately.
+  uint64 max_wall_duration_ns = 19;
 }
 
 // Stages refine work beneath the unchanged parent task catalogue. Completing
