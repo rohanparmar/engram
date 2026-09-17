@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "classification": "DOCUMENTATION_SUCCESSOR_FMT_LINT_PASS_IMPLEMENTATION_UNCHANGED",
+  "tested_implementation_commit": "c1216dfae6e0c668324187f52cfa46f19d92307f",
+  "archive": "main-documentation-checks-20260917.tar.gz",
+  "archive_sha256": "5caf46ff277d5d532ff4adb5b5548f83502845253d42ea92c831de06326cf674",
+  "entries": [
+    {
+      "path": "01-root-fmt.json",
+      "bytes": 3137,
+      "sha256": "0f569312da561a31de32e44ac97b9832949f9f0629a610d660b30745ac1b6b8a"
+    },
+    {
+      "path": "01-root-fmt.stderr",
+      "bytes": 46,
+      "sha256": "448204058734e53ce4a4c00779eb7c9f6535f5d28e2704d62f22f33abe5149c9"
+    },
+    {
+      "path": "01-root-fmt.stdout",
+      "bytes": 6392,
+      "sha256": "02f281b6f860ec7fcdea6ff55cb16781581e216a4c0151873eaaad96b9c0a16f"
+    },
+    {
+      "path": "02-root-lint.json",
+      "bytes": 3144,
+      "sha256": "8ee1d8963c2574a03f928b0b818304f1c5463811f4492cd7e484b9924fe7eabf"
+    },
+    {
+      "path": "02-root-lint.stderr",
+      "bytes": 30300,
+      "sha256": "474aea8903e49b40fdde1f57a01a5ff9442364ce8faa8fde573d5b611ff2ecf1"
+    },
+    {
+      "path": "02-root-lint.stdout",
+      "bytes": 2631,
+      "sha256": "b570a1f62cf788838401f984c5d9ec0bb2bb683ce8f873633d7af940c253f994"
+    }
+  ]
+}
