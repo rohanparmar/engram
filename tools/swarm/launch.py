@@ -555,6 +555,8 @@ class BrowserRun:
     def __init__(self, backend: BackendRun, cli: Path):
         self.backend, self.cli = backend, cli
         self.session = f"swarm-{uuid7()}"
+        self.recording_path = backend.native.workspace / f"{self.session}.webm"
+        self.recording = False
 
     async def command(self, *arguments):
         import shutil
@@ -605,15 +607,28 @@ class BrowserRun:
             await self.command(
                 "open", "--headed", "--browser", "chrome", "--idle-timeout", "300000"
             )
+            await self.command("resize", "1920", "1080")
             await self.command("state-load", str(self.backend.browser_state_path))
+            await self.command("video-start", str(self.recording_path), "--size", "1920x1080")
+            self.recording = True
             await self.command("goto", self.backend.ready["viewer_url"])
+            retain(
+                self.backend.native.workspace,
+                "browser-ready.json",
+                encoded({"recording_path": str(self.recording_path), "session": self.session}),
+            )
             return self
         except BaseException:
             await self.__aexit__(None, None, None)
             raise
 
     async def __aexit__(self, _kind, _value, _traceback):
-        await self.command("close")
+        try:
+            if self.recording:
+                await self.command("video-stop")
+                self.recording = False
+        finally:
+            await self.command("close")
 
 
 async def launch_config(config_path: Path, *, live: bool):
