@@ -1,0 +1,10 @@
+Original Engram authored Gaussian worksite v1
+Copyright 2026 Engram contributors. Licensed under Apache-2.0.
+All world geometry, surface colors, collider boxes, zone markings, navigation
+metadata and analytic ambient irradiance values were authored for this repository.
+No third-party scene assets, textures, captures, trained reconstruction, World
+Labs output or paid generation were used. This is an AUTHORED parametric Gaussian
+representation. Probes are authored analytic ambient coefficients, not a bake.
+RAD format follows Spark v2.1.0's documented source decoder; file format knowledge
+does not make this world a derivative of the upstream sci-fi scene.
+Navigation corridors are design metadata, not a verified planner or navmesh.
