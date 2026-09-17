@@ -160,12 +160,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "cooperative_pickup": {
@@ -316,12 +312,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "cooperative_place": {
@@ -472,12 +464,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "inspect": {
@@ -619,12 +607,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "lift": {
@@ -748,12 +732,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "loaded_transport": {
@@ -910,12 +890,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "navigate": {
@@ -1028,12 +1004,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "park": {
@@ -1146,12 +1118,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "pickup": {
@@ -1281,12 +1249,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "place": {
@@ -1416,12 +1380,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       }
     },
