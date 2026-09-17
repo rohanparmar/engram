@@ -1,0 +1,43 @@
+{
+  "schema": "engram.swarm-demo/terminal-transport-identity-qualification.v1",
+  "base": "4911d1df",
+  "source_sha256": {
+    "python/engram_swarm/sim/world.py": "89dd339fef871692cb84c656abdddc71606e556958fcbf6e728049ced1120e53",
+    "tests/swarm/mechanisms/test_loaded_transport.py": "a8899c5e9959691ac0fd53ac9b6b1c1d8f1ae1a646827da050fec905a7b07a96"
+  },
+  "red": {
+    "tests": 1,
+    "failures": 1,
+    "seconds": 58.492,
+    "reason": "completed real transport observed prior-A1 instead of retreat"
+  },
+  "green": {
+    "native_tests": 4,
+    "seconds": 201.479,
+    "legacy_world_tests": 15,
+    "legacy_seconds": 7.241
+  },
+  "logs": {
+    "red": {
+      "path": "red.log.gz",
+      "uncompressed_sha256": "a806bbef1085edfb83cb4502fa6b02907cff7d827a4df89f01ea82aa03125fac",
+      "sha256": "02c29051a80f961e0fde659779e9f237d55c85f8ef05698aeeda53328066e3ac"
+    },
+    "green": {
+      "path": "green.log.gz",
+      "uncompressed_sha256": "fb941fbf36fb364acf5813a772ad484921e0c0aa24cfb78e7c4ce2012edf48ed",
+      "sha256": "6e520663538c28c1ee21da2cd2005840f7207e6512ca259e051251c8c64881be"
+    },
+    "legacy": {
+      "path": "legacy.log.gz",
+      "uncompressed_sha256": "0fc27ad7a16978bbec4641bb4533def7e71ceacaf4fc8178a04a2eae306d670e",
+      "sha256": "ceaa6d6b52083902151b0cbaacb8abd6f1e24d06b5d9f1c4922d9dee108a206f"
+    },
+    "lint": {
+      "path": "lint.log.gz",
+      "uncompressed_sha256": "afa20b27dacc9bf0aba3c1d265964c21e04ab42f6e39e2dd4769718ceded003a",
+      "sha256": "5009305246f6e5623639bf3b5b44280dbf3a874664a3075abf9abbecad58aa84"
+    }
+  },
+  "limits": "Synthetic native qualification only. No canonical full-v11 parent result yet, no LIVE/provider or operative activation. Root fmt/lint/test are integration gates owned by coordinator."
+}

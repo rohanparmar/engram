@@ -1055,6 +1055,19 @@ class World:
         binding = self._mounted_pack(robot_name)
         return () if binding is None else (binding[1],)
 
+    def _motion_execution_id(self, robot_name: str) -> str | None:
+        # Terminal transport remains the source of its settling observations.
+        # Only a newer admission supersedes it; retries and later status changes
+        # do not change acceptance order or reclaim observation correlation.
+        motion = self._active.get(robot_name)
+        if self._transport is not None:
+            for transport in self._transport.commands.values():
+                if robot_name in transport.command.robot_names and (
+                    motion is None or transport.accepted_tick > motion.accepted_tick
+                ):
+                    motion = transport
+        return motion.command.execution_id if motion is not None else None
+
     def observe(self, robot_name: str) -> RobotSample:
         self._require_healthy()
         if robot_name not in self._robots:
@@ -1108,14 +1121,9 @@ class World:
             mujoco.mj_contactForce(self._model, self._data, index, force)
             normal_force += abs(float(force[0]))
         velocity = self._sensor(f"{robot_name}.velocity")
-        controller = self._active.get(robot_name)
         return RobotSample(
             robot_name,
-            self._transport.active[robot_name]
-            if self._transport is not None and robot_name in self._transport.active
-            else controller.command.execution_id
-            if controller
-            else None,
+            self._motion_execution_id(robot_name),
             self.run_id,
             self.epoch,
             self.tick,
