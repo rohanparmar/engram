@@ -23,3 +23,15 @@ The material owner is correcting the declaration; subsequent actual runs and
 negative/custody/identity checks will be recorded separately. Full mission,
 paired construction, final inspection and LIVE acceptance remain NOT_RUN by
 this fixture. Root fmt/lint/test and independent review are integration work.
+
+
+The second run used corrected installed courier joint sensor declarations and
+again reached native initialization/binding. Backend readiness then refused with
+`InvalidStoredState`; no tool proposal or service dispatch occurred. Integration
+diagnosis located missing per-stream observation journal directories; the native
+journal correctly requires an existing private directory. The coordinator owns
+that launcher repair and full-v6 C3 joint constructor registration. Attempt-two
+receipts are preserved separately, including successful owned database cleanup.
+The runner now additionally exports admitted public Event protobuf bytes from
+its exclusive owned database before cleanup, on success or failure. It exports
+no source credentials or private native checkpoints.
