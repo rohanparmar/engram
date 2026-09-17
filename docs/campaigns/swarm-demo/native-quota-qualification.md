@@ -47,8 +47,12 @@ journals are excluded. The file limit was fault-tested; the corresponding
 Python native bootstrap and the mission candidate/provisioning module are now
 integrated on this runtime branch. Exporting the latter required six
 `must_use` attributes, with no behavior change. The mission-bootstrap test-child
-lifecycle finding is separately being corrected. Independent quota closure
-and combined root checks remain pending. The merged `0d9013de` root format and
+lifecycle finding is corrected by `d2b60291`. Independent
+[quota Standards closure](evidence/runtime-reviewed-20260917/engram-native-driver-439e5ef6-standards-closure.md)
+and both
+[bootstrap Standards](evidence/runtime-reviewed-20260917/engram-mission-bootstrap-d2b60291-standards-closure.md)
+and [Spec closure](evidence/runtime-reviewed-20260917/engram-bootstrap-d2b60291-spec-closure.md)
+are retained. Combined root checks remain pending. The merged `0d9013de` root format and
 lint checks passed; its full test stopped after 763.228 seconds at an unrelated
 consent-fixture hash mismatch, whose reconciliation is separate. No operative
 policy, LIVE time, completed G1 or full campaign acceptance is claimed.
