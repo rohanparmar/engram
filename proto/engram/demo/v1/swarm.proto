@@ -208,7 +208,13 @@ message SkillRequest {
     CooperativePlace cooperative_place = 7;
     LoadedTransport loaded_transport = 8;
     BatteryExchange battery_exchange = 9;
+    Inspect inspect = 10;
   }
+}
+
+// Read-only sensor operation; no model-supplied completion assertions.
+message Inspect {
+  string assembly_name = 1;
 }
 
 message AssignmentIntent {
@@ -387,6 +393,7 @@ message RobotObservation {
     JointReadings joints = 15;
     ManipulationReadings manipulation = 16;
     BatteryServiceReadings battery_service = 17;
+    ConstructionInspectionReadings construction_inspection = 18;
   }
 }
 
@@ -612,6 +619,10 @@ message SimulationManipulationQualification {
   // Sorted unique exact additional installed mates; v5 place only.
   // The existing destination_name remains the primary mate.
   repeated string additional_mate_names = 16;
+  // Explicit installed floor support, absent for legacy CAD-mate placement.
+  // Must equal destination_name and an immutable installed SupportTarget.
+  string support_target_name = 17;
+  Pose support_target_pose = 18;
 }
 
 // Stages refine work beneath the unchanged parent task catalogue. Completing
@@ -677,7 +688,52 @@ message SimulationSkillBinding {
   SimulationCooperativeQualification cooperative = 16;
   // Explicit v6 service only; never widens v1-v5 operation/lease semantics.
   SimulationBatteryServiceQualification service = 17;
+  SimulationInspectionQualification inspection = 18;
 }
+// Frozen sensor-only inspection tuple. Public measurements do not replace the
+// separately scoped independent final evaluator.
+message SimulationInspectionQualification {
+  string assembly_name = 1;
+  string robot_name = 2;
+  string sensor_name = 3;
+  bytes sensor_profile_sha256 = 4;
+  bytes goal_sha256 = 5;
+  bytes design_sha256 = 6;
+  repeated InspectionPartTarget parts = 7;
+  repeated string mate_names = 8;
+  double position_tolerance_m = 9;
+  double orientation_tolerance_rad = 10;
+  double stopped_velocity_m_s = 11;
+  double stopped_angular_velocity_rad_s = 12;
+  double maximum_view_range_m = 13;
+  uint64 stable_duration_ticks = 14;
+  repeated string requirement_names = 15;
+}
+message InspectionPartTarget {
+  string part_name = 1;
+  Pose target_pose = 2;
+  // Only a floor-supported base requires direct floor force. Higher parts are
+  // supported by the independently observed exact declared CAD mate set.
+  double minimum_floor_support_force_n = 3;
+}
+message ConstructionInspectionReadings {
+  string assembly_name = 1;
+  Pose sensor_pose = 2;
+  repeated InspectionPartReadings parts = 3;
+  repeated AssemblyMateReadings mates = 4;
+}
+message InspectionPartReadings {
+  string part_name = 1;
+  Pose pose = 2;
+  double speed_m_s = 3;
+  double angular_speed_rad_s = 4;
+  double floor_support_force_n = 5;
+  bool grasp_released = 6;
+  // Direct named sensor ray/range observations, never evaluator verdicts.
+  bool visible = 7;
+  double view_range_m = 8;
+}
+
 // Trusted named mobile service tuple, separate from model intent and results.
 // v6 service uses <=100000 ticks (200 simulated seconds) and a separately
 // bounded <=600 second monotonic lease; neither extends any earlier profile.
@@ -1153,6 +1209,8 @@ message ConstructionPlanCatalogue {
   bytes design_sha256 = 3;
   repeated string requirement_names = 4;
   repeated ConstructionPlanTaskDefinition tasks = 5;
+  // Exact standalone service tasks; never contribute to CAD requirement credit.
+  repeated string ancillary_task_names = 6;
 }
 
 message ConstructionPlanTaskDefinition {
