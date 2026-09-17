@@ -50,7 +50,7 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
         || request.assembly_name != q.assembly_name
         || !engram_mission::valid_name(&q.assembly_name)
         || q.robot_name != "I1"
-        || q.sensor_name != "I1.construction-inspection"
+        || q.sensor_name != "I1.construction.inspection"
         || [&q.sensor_profile_sha256, &q.goal_sha256, &q.design_sha256]
             .iter()
             .any(|h| h.len() != 32 || h.iter().all(|b| *b == 0))
@@ -200,7 +200,7 @@ mod tests {
             inspection: Some(demo::SimulationInspectionQualification {
                 assembly_name: "solar-01".into(),
                 robot_name: "I1".into(),
-                sensor_name: "I1.construction-inspection".into(),
+                sensor_name: "I1.construction.inspection".into(),
                 sensor_profile_sha256: vec![2; 32],
                 goal_sha256: vec![3; 32],
                 design_sha256: vec![4; 32],
@@ -223,7 +223,7 @@ mod tests {
         let sample = demo::RobotObservation {
             schema_version: OBSERVATION.into(),
             robot_id: binding.robot_id.clone(),
-            sensor_name: "I1.construction-inspection".into(),
+            sensor_name: "I1.construction.inspection".into(),
             source_profile_sha256: vec![2; 32],
             available: true,
             reading: Some(demo::robot_observation::Reading::ConstructionInspection(
