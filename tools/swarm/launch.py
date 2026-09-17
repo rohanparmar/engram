@@ -442,11 +442,28 @@ class BackendRun:
         robot_id = UUID(robot["robot_id"]).bytes
         initialize = wire.GatewayInitialize.FromString(self.native.initialize)
         roster = sorted({bytes(skill.binding.robot_id) for skill in initialize.skills})
+        staged = initialize.execution_profile_version in {
+            "engram.swarm-demo/execution-profile.v5",
+            "engram.swarm-demo/execution-profile.v6",
+        }
+        primaries = sorted(
+            {
+                bytes(rule.binding.robot_id)
+                for rule in initialize.skills
+                if rule.binding.HasField("cooperative")
+                and rule.binding.cooperative.partner_robot_id == robot_id
+            }
+        )
         operations = sorted(
             {
                 skill.binding.request.WhichOneof("operation")
                 for skill in initialize.skills
                 if skill.binding.robot_id == robot_id
+                or (
+                    staged
+                    and skill.binding.HasField("cooperative")
+                    and skill.binding.cooperative.partner_robot_id == robot_id
+                )
             }
         )
         if role == "worker" and not operations:
@@ -470,6 +487,8 @@ class BackendRun:
                 else robot["worker_actor_id"]
             ).bytes,
             coordinator_generation=1,
+            staged=staged,
+            cooperative_primary_ids=primaries if role == "worker" else (),
             operation_directory=runtime_directory(self.native.workspace, directory_name),
             assignment_robot_ids=roster if role == "supervisor" and len(roster) > 1 else None,
             skill_operations=(
@@ -576,9 +595,18 @@ async def run_live_fleet(backend: BackendRun, *, goal: str, codex_binary: Path, 
     if backend.ready is None or not backend.ready.get("policy_activated") or not backend.live:
         raise LaunchError("OPERATOR_POLICY_APPROVAL_REQUIRED")
     initialized = wire.GatewayInitialize.FromString(backend.native.initialize)
-    if initialized.execution_profile_version != "engram.swarm-demo/execution-profile.v4":
+    if initialized.execution_profile_version not in {
+        "engram.swarm-demo/execution-profile.v4",
+        "engram.swarm-demo/execution-profile.v5",
+        "engram.swarm-demo/execution-profile.v6",
+    }:
         raise LaunchError("INSTALLED_FLEET_PROFILE_REQUIRED")
     installed = {bytes(skill.binding.robot_id) for skill in initialized.skills}
+    installed.update(
+        bytes(rule.binding.cooperative.partner_robot_id)
+        for rule in initialized.skills
+        if rule.binding.HasField("cooperative")
+    )
     workers = {
         UUID(robot["robot_id"]).bytes: backend.mission_tools("worker", robot_name=robot["name"])
         for robot in backend.native.identity["robots"]

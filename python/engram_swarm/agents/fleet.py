@@ -14,6 +14,36 @@ class FleetError(ValueError):
     """Stable scheduler failure; retained canonical work remains authoritative."""
 
 
+def _worker_actionable(task, robot):
+    if task["state"] not in {
+        "TASK_STATE_RESERVED",
+        "TASK_STATE_RUNNING",
+        "TASK_STATE_OUTCOME_UNKNOWN",
+    }:
+        return False
+    stages = task.get("stages", [])
+    if not stages:
+        return task["assignedRobotId"] == robot and task["state"] != "TASK_STATE_RUNNING"
+    verified = {s["definition"]["stageName"] for s in stages if s["status"] == "VERIFIED"}
+    for stage in stages:
+        if stage["status"] == "UNKNOWN" and robot in {
+            stage["primaryRobotId"],
+            stage.get("partnerRobotId", ""),
+        }:
+            return True
+        if stage["status"] != "READY" or not set(
+            stage["definition"].get("requiredPredecessors", [])
+        ).issubset(verified):
+            continue
+        partner = stage.get("partnerRobotId", "")
+        if partner and not stage.get("partnerConsentCurrent", False):
+            if robot == partner:
+                return True
+        elif robot == stage["primaryRobotId"]:
+            return True
+    return False
+
+
 async def _context(supervisor, sequence):
     tool = next(tool for tool in supervisor.tools() if tool.name == "get_mission_context")
     tasks, after, expected = [], "", "0"
@@ -162,8 +192,7 @@ async def run_fleet(
                     assigned = [
                         task
                         for task in tasks
-                        if task["assignedRobotId"] == base64.b64encode(robot).decode()
-                        and task["state"] in {"TASK_STATE_RESERVED", "TASK_STATE_OUTCOME_UNKNOWN"}
+                        if _worker_actionable(task, base64.b64encode(robot).decode())
                     ]
                     if assigned:
                         wake(robot, "worker_" + robot.hex(), adapter, assigned)
