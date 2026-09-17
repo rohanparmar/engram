@@ -104,3 +104,9 @@ open. The current route has at least approximately 97 simulated minutes of motio
 excluding manipulation and dwell; current measured throughput puts full serial
 acceptance beyond the remaining demo deadline. This is a feasibility estimate,
 not an observed whole-mission runtime or permission to relax physical limits.
+
+## Frozen startup and immutable asset formatting
+
+The clean `a1b3ab9a` startup qualification passed all three actual native/backend tests in52.913 seconds including owned database setup and cleanup. Journal directories were checked at0700. Policy activation and model calls remained zero. Full mission acceptance is still open.
+
+The final formatting rehearsal at that same source passed the formatter but rewrote15 hash-linked JSON files in the new full-worksite v3/v4/v5 assets. Those rehearsal-only changes were restored in the isolated gate checkout. The formatter exclusion list now names those exact files, following its existing authored-scene rule; asset bytes and content identities are unchanged. The final format rerun must prove a clean tree. Broad root gates remain pending until their receipts are recorded.

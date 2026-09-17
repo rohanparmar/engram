@@ -18410,3 +18410,7 @@ assertions and final root gates require the frozen follow-up run. Full mission
 acceptance remains open, including the observed post-release arm contact on the
 second construction parent. See the installed launcher and native-first-parent
 reports for exact scope and remaining obligations.
+
+## 2026-09-18 — SW-18 immutable full scene formatter correction
+
+A frozen formatter rehearsal would rewrite15 content-addressed full-worksite JSON assets. Restore of those rehearsal edits preserved their qualified bytes; exact v3/v4/v5 paths now follow the existing authored-scene exclusion policy. No broad directory exclusion or asset modification is introduced. Clean-source actual full startup passed three tests in52.913 seconds at a1b3ab9a; final fmt/lint/test receipts remain pending.
