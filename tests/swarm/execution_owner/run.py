@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mission"))
-from harness import ROOT, run, setup
+from harness import ROOT, cleanup, run, setup
 
 record = setup()
 environment = {
@@ -49,16 +49,4 @@ try:
         env=environment,
     )
 finally:
-    owned = run(
-        "owner-check",
-        [
-            "docker",
-            "inspect",
-            "--format",
-            '{{index .Config.Labels "org.engram.swarm-mission"}}',
-            record["container"],
-        ],
-    )
-    if owned.stdout.decode().strip() != record["owner"]:
-        raise RuntimeError("owned execution database identity changed")
-    run("cleanup", ["docker", "rm", "--force", "--volumes", record["container"]])
+    cleanup(record)

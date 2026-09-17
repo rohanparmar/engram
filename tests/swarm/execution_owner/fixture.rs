@@ -213,6 +213,14 @@ impl Fixture {
         url: &str,
         registry: &'a [EventSchemaRegistration<'a>],
     ) -> MissionStore<'a> {
+        self.open_with_policy(url, registry, self.policy()).await
+    }
+    pub async fn open_with_policy<'a>(
+        &self,
+        url: &str,
+        registry: &'a [EventSchemaRegistration<'a>],
+        candidate: SourceAdmissionPolicySnapshot,
+    ) -> MissionStore<'a> {
         let s = &self.definition.scope;
         MissionStore::open_local_candidate(
             url,
@@ -224,7 +232,7 @@ impl Fixture {
                 operator_actor_id: self.definition.operator_actor_id,
             },
             registry,
-            self.policy(),
+            candidate,
             SigningKey::from_bytes(&[1; 32]),
             KeyValidity::new(1_700_000_000, 0, 2_100_000_000, 0).unwrap(),
         )
