@@ -12,7 +12,7 @@ use engram_core::{
 use engram_hub::mission::{
     construction_execution_schema_registrations, execution_schema_registrations,
     manipulation_execution_schema_registrations, mission_schema_registration,
-    mixed_execution_schema_registrations,
+    mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
 use engram_hub::mission::{CustodyStatus, GatewaySession};
 use engram_inspector_api::swarm::{
@@ -110,6 +110,12 @@ async fn stages_keep_parent_running_until_verified_placement() {
     Box::pin(qualify(5)).await;
 }
 
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native full-contract world"]
+async fn full_contract_preserves_original_staged_custody_and_v6_replay() {
+    Box::pin(qualify(6)).await;
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one public owner to native grasp evidence and canonical custody scenario"
@@ -121,6 +127,7 @@ async fn qualify(version: u32) {
         .unwrap();
     let evidence =
         Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join(match version {
+            6 => "full-contract",
             5 => "staged",
             4 => "mixed",
             _ => "native",
@@ -141,7 +148,7 @@ async fn qualify(version: u32) {
             ],
         },
     ];
-    if version == 5 {
+    if version >= 5 {
         f.definition.tasks = vec![TaskDefinition {
             task_name: "install-mast".into(),
             resources: vec![
@@ -176,7 +183,13 @@ async fn qualify(version: u32) {
     if version >= 4 {
         profile.schema_version = format!("engram.swarm-demo/execution-profile.v{version}");
     }
-    if version == 5 {
+    if version == 6 {
+        profile.max_lease_duration_ns = 180_000_000_000;
+        for binding in &mut profile.skills {
+            binding.manipulation.as_mut().unwrap().max_wall_duration_ns = 180_000_000_000;
+        }
+    }
+    if version >= 5 {
         for (index, binding) in profile.skills.iter_mut().enumerate() {
             binding.stage = Some(demo::SimulationTaskStage {
                 stage_name: binding.task_name.clone(),
@@ -265,9 +278,12 @@ async fn qualify(version: u32) {
     registry.extend(manipulation_execution_schema_registrations());
     if version >= 4 {
         registry.extend(mixed_execution_schema_registrations());
-        if version == 5 {
+        if version >= 5 {
             registry.extend(construction_execution_schema_registrations());
         }
+    }
+    if version == 6 {
+        registry.extend(service_execution_schema_registrations());
     }
     let mut store = f.open(&url, &registry).await;
     let operator = f.actor(ProcessRole::Operator);
@@ -330,7 +346,7 @@ async fn qualify(version: u32) {
     };
     let mut collector = open_collector().unwrap();
     let initial = store.read(&operator, mission).await.unwrap();
-    if version != 5 {
+    if version < 5 {
         assert_eq!(
             store
                 .assign(
@@ -355,7 +371,7 @@ async fn qualify(version: u32) {
             .as_ref()
             .map_or(b.task_name.as_str(), |s| s.stage_name.as_str());
         let before = store.read(&operator, mission).await.unwrap();
-        if version != 5 || index == 0 {
+        if version < 5 || index == 0 {
             store
                 .assign(
                     &f.actor(ProcessRole::Supervisor),
@@ -573,7 +589,7 @@ async fn qualify(version: u32) {
             if label == "pickup" { Some(robot) } else { None }
         );
         let snapshot = store.read(&operator, mission).await.unwrap();
-        if version == 5 && index == 0 {
+        if version >= 5 && index == 0 {
             assert_eq!(
                 snapshot.tasks[&b.task_name].status,
                 engram_mission::TaskStatus::Running
