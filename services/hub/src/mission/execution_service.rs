@@ -224,6 +224,7 @@ pub(super) fn passes(
         || r.postcheck_peak_tick >= r.postcheck_return_tick
         || r.postcheck_return_tick > time.tick
         || r.postcheck_peak_position_m < q.postcheck_min_peak_position_m
+        || r.postcheck_peak_position_m > 0.05 + q.postcheck_position_tolerance_m
         || (r.postcheck_return_position_m - q.postcheck_return_position_m).abs()
             > q.postcheck_position_tolerance_m
         || r.postcheck_joint_speed_m_s > q.stopped_velocity_m_s
@@ -388,6 +389,7 @@ mod tests {
             |r: &mut demo::BatteryServiceReadings| r.stand_latch_active = true,
             |r: &mut demo::BatteryServiceReadings| r.recipient_isolated = true,
             |r: &mut demo::BatteryServiceReadings| r.postcheck_peak_position_m = 0.0,
+            |r: &mut demo::BatteryServiceReadings| r.postcheck_peak_position_m = 0.15,
             |r: &mut demo::BatteryServiceReadings| r.postcheck_return_tick = r.postcheck_peak_tick,
             |r: &mut demo::BatteryServiceReadings| r.postcheck_return_tick = 1001,
             |r: &mut demo::BatteryServiceReadings| {
