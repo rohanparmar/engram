@@ -20,6 +20,18 @@ enum Mode {
     Inspection,
 }
 
+impl Mode {
+    const fn observation_modality(self) -> ObservationModality {
+        match self {
+            Self::Odometry => ObservationModality::Odometry,
+            Self::Joints => ObservationModality::Joints,
+            Self::Manipulation => ObservationModality::Manipulation,
+            Self::Service => ObservationModality::Service,
+            Self::Inspection => ObservationModality::Inspection,
+        }
+    }
+}
+
 pub(super) struct Collectors {
     robots: BTreeMap<Uuid, Vec<(Mode, NativeOdometryCollector)>>,
     construction: bool,
@@ -98,19 +110,12 @@ impl Collectors {
                 let collector = if prepared.native.execution_profile_version
                     == "engram.swarm-demo/execution-profile.v6"
                 {
-                    let modality = match mode {
-                        Mode::Odometry => ObservationModality::Odometry,
-                        Mode::Joints => ObservationModality::Joints,
-                        Mode::Manipulation => ObservationModality::Manipulation,
-                        Mode::Service => ObservationModality::Service,
-                        Mode::Inspection => ObservationModality::Inspection,
-                    };
                     NativeOdometryCollector::open_full_v6(
                         prepared.binding(candidate)?,
                         driver.credentials(),
                         vec![source],
                         &journal,
-                        modality,
+                        mode.observation_modality(),
                     )?
                 } else {
                     open(
