@@ -103,6 +103,7 @@ fn qualified_profile() -> demo::SimulationExecutionProfile {
         })),
     });
     b.manipulation = Some(demo::SimulationManipulationQualification {
+        additional_mate_names: vec![],
         robot_name: "A1".into(),
         part_name: "solar-01.mast".into(),
         grasp_name: "solar-01.mast.grasp.0".into(),
@@ -218,4 +219,37 @@ fn construction_stages_require_explicit_v5_and_exact_bound_effects() {
     premature.skills[0].stage.as_mut().unwrap().completes_task = true;
     seal(&mut premature);
     assert!(engram_hub::mission::validate_simulation_execution_profile(&premature).is_err());
+}
+
+#[test]
+fn multiple_mates_require_explicit_staged_placement_and_unique_exact_names() {
+    let mut profile = staged_profile();
+    profile.skills[1]
+        .manipulation
+        .as_mut()
+        .unwrap()
+        .additional_mate_names = vec!["solar-01.other-mate".into()];
+    seal(&mut profile);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&profile).is_ok());
+    let mut legacy = profile.clone();
+    legacy.schema_version = "engram.swarm-demo/execution-profile.v4".into();
+    for b in &mut legacy.skills {
+        b.stage = None;
+    }
+    legacy.skills[1].task_name = "place-other".into();
+    seal(&mut legacy);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&legacy).is_err());
+    for names in [
+        vec!["solar-01.other-mate", "solar-01.other-mate"],
+        vec!["solar-01.base-to-mast"],
+    ] {
+        let mut invalid = profile.clone();
+        invalid.skills[1]
+            .manipulation
+            .as_mut()
+            .unwrap()
+            .additional_mate_names = names.into_iter().map(str::to_string).collect();
+        seal(&mut invalid);
+        assert!(engram_hub::mission::validate_simulation_execution_profile(&invalid).is_err());
+    }
 }

@@ -435,6 +435,11 @@ fn validate_scope(
             ];
             if !q.destination_name.is_empty() {
                 required.push(format!("mate.{}", q.destination_name));
+                required.extend(
+                    q.additional_mate_names
+                        .iter()
+                        .map(|name| format!("mate.{name}")),
+                );
             }
             if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
                 return Err(MissionError::ScopeDenied);
@@ -789,6 +794,15 @@ impl MissionStore<'_> {
             || task.robot_id != Some(robot)
             || Some(task.revision) != input.task_revision.checked_add(1)
             || Some(state.robots[&robot]) != input.robot_revision.checked_add(1)
+            || input.participants.iter().any(|p| {
+                let Ok(id) = wire::id(&p.robot_id) else {
+                    return true;
+                };
+                state.robots.get(&id).copied() != p.robot_revision.checked_add(1)
+                    || state.resources.get(&format!("robot.{id}")).is_none_or(|r| {
+                        r.owner.as_deref() != Some(&input.task_name) || r.fence != p.resource_fence
+                    })
+            })
             || task.assignment_fence != lease.assignment_fence
             || input.execution_profile_sha256 != execution_wire::digest(&profile)
             || command.binding_sha256 != binding.binding_sha256

@@ -88,7 +88,7 @@ pub(super) fn prepare(
             .stage
             .as_ref()
             .map_or_else(String::new, |s| s.stage_name.clone()),
-        participants: vec![],
+        participants: super::execution_construction::participants(state, profile, binding)?,
         execution_profile_sha256: profile_hash.to_vec(),
         authenticated_actor_id: actor.actor_id.as_bytes().to_vec(),
         task_name: request.task_name.clone(),
@@ -234,7 +234,7 @@ pub(super) fn prepare(
                 .stage
                 .as_ref()
                 .map_or_else(String::new, |s| s.stage_name.clone()),
-            participants: vec![],
+            participants: snapshot.participants.clone(),
             schema_version: if binding.stage.is_some() {
                 super::execution_construction::COMMAND
             } else if binding.manipulation.is_some() {

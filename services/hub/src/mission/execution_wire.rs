@@ -85,23 +85,49 @@ pub fn mixed_execution_schema_registrations() -> [EventSchemaRegistration<'stati
 }
 /// Draft staged construction registry; no implicit capability activation.
 #[must_use]
-pub fn construction_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 1] {
-    [EventSchemaRegistration {
-        event_type: EVENT_TYPE,
-        payload_type_url: TYPE_URL,
-        schema_version: super::execution_construction::VERSION,
-        descriptor_sha256: Sha256::digest(include_bytes!(
-            "../../../../proto/compatibility/draft-baselines/0037-swarm-construction-stages.binpb"
-        ))
-        .into(),
-        validator_manifest_sha256: Sha256::digest(include_bytes!(
-            "execution-construction-validator-manifest.json"
-        ))
-        .into(),
-        validator: |bytes, limits| {
-            validate_history(bytes, limits, super::execution_construction::VERSION)
+pub fn construction_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 2] {
+    [
+        (
+            EVENT_TYPE,
+            TYPE_URL,
+            super::execution_construction::VERSION,
+            (|bytes, limits| {
+                validate_history(bytes, limits, super::execution_construction::VERSION)
+            }) as engram_core::event::PayloadValidator,
+        ),
+        (
+            OBSERVATION_EVENT_TYPE,
+            OBSERVATION_TYPE_URL,
+            "swarm-robot-observation-v4",
+            validate_multi_observation_payload as engram_core::event::PayloadValidator,
+        ),
+    ]
+    .map(
+        |(event_type, payload_type_url, schema_version, validator)| EventSchemaRegistration {
+            event_type,
+            payload_type_url,
+            schema_version,
+            validator,
+            descriptor_sha256: Sha256::digest(include_bytes!(
+                "../../../../proto/compatibility/draft-baselines/0038-swarm-multiple-mates.binpb"
+            ))
+            .into(),
+            validator_manifest_sha256: Sha256::digest(include_bytes!(
+                "execution-construction-validator-manifest.json"
+            ))
+            .into(),
         },
-    }]
+    )
+}
+fn validate_multi_observation_payload(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    validate_manipulation_observation_version(
+        bytes,
+        limits,
+        super::execution_manipulation::MULTI_OBSERVATION,
+    )
 }
 /// Explicit opt-in single-arm registry; v1 and v2 retain their descriptor pins.
 #[must_use]
@@ -122,6 +148,17 @@ fn validate_manipulation_observation_payload(
     bytes: &[u8],
     limits: PayloadResourceLimits,
 ) -> Result<(), PayloadValidationError> {
+    validate_manipulation_observation_version(
+        bytes,
+        limits,
+        super::execution_manipulation::OBSERVATION,
+    )
+}
+fn validate_manipulation_observation_version(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+    version: &str,
+) -> Result<(), PayloadValidationError> {
     let invalid =
         || PayloadValidationError::SchemaViolation("invalid_swarm_manipulation_observation");
     if bytes.len() > 1_048_576 || limits.max_nesting_depth < 4 {
@@ -130,7 +167,7 @@ fn validate_manipulation_observation_payload(
     let observed =
         demo::RobotObservation::decode(bytes).map_err(|_| PayloadValidationError::Malformed)?;
     if observed.encode_to_vec() != bytes
-        || observed.schema_version != super::execution_manipulation::OBSERVATION
+        || observed.schema_version != version
         || observed
             .reading
             .as_ref()
@@ -215,7 +252,9 @@ fn validate_history(
         return Err(invalid());
     }
     match event.operation.as_ref().ok_or_else(invalid)? {
-        Operation::CooperativeConsent(_) => return Err(invalid()),
+        Operation::CooperativeConsent(record) => {
+            super::execution_cooperative::validate(&event, record).map_err(|_| invalid())?;
+        }
         Operation::PolicyConfigured(bundle) => {
             super::execution_policy::validate(bundle).map_err(|_| invalid())?;
             if event.request_sha256
@@ -493,7 +532,8 @@ pub(super) fn validate_profile(
 pub(super) struct ExecutionReplay {
     pub custody: super::custody::CustodyReplay,
     pub stages: Option<engram_mission::stages::StageState>,
-    profile: Option<demo::SimulationExecutionProfile>,
+    pub(super) profile: Option<demo::SimulationExecutionProfile>,
+    pub consents: super::execution_cooperative::Consents,
     policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
     reports: std::collections::BTreeMap<uuid::Uuid, demo::AdapterReport>,
@@ -520,6 +560,7 @@ pub(super) fn replay(
     state: &mut Option<MissionSnapshot>,
     replay: &mut ExecutionReplay,
     event: &demo::MissionExecutionEvent,
+    event_id: uuid::Uuid,
 ) -> Result<(), MissionError> {
     let profile = &mut replay.profile;
     let current = state.as_mut().ok_or(MissionError::InvalidStoredState)?;
@@ -534,7 +575,25 @@ pub(super) fn replay(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?
     {
-        Operation::CooperativeConsent(_) => return Err(MissionError::InvalidStoredState),
+        Operation::CooperativeConsent(record) => {
+            super::execution_cooperative::replay(
+                current,
+                profile.as_ref().ok_or(MissionError::InvalidStoredState)?,
+                replay
+                    .stages
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?,
+                replay
+                    .policy
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?,
+                event,
+                record,
+            )?;
+            replay
+                .consents
+                .insert(record.binding_sha256.clone(), (event_id, record.clone()));
+        }
         Operation::PolicyConfigured(bundle) => {
             let profile = profile.as_ref().ok_or(MissionError::InvalidStoredState)?;
             if event.actor_id != current.definition.operator_actor_id.as_bytes()
@@ -616,6 +675,8 @@ pub(super) fn replay(
                 .iter()
                 .any(|w| w.actor_id == event.actor_id && w.robot_id == skill.robot_id)
                 || snapshot.execution_profile_sha256 != digest(profile)
+                || snapshot.participants
+                    != super::execution_construction::participants(current, profile, binding)?
                 || snapshot.task_revision != task.revision
                 || snapshot.robot_revision != current.robots[&assignment.robot_id]
                 || snapshot.assignment_fence != task.assignment_fence
@@ -872,6 +933,7 @@ fn validate_requested(
     let proposal = requested.proposal.as_ref().ok_or(invalid)?;
     let decision = requested.decision.as_ref().ok_or(invalid)?;
     let input = requested.input.as_ref().ok_or(invalid)?;
+    super::execution_construction::valid_participants(input, skill)?;
     let policy = input.policy_evaluation.as_ref().ok_or(invalid)?;
     super::execution_policy::validate_receipt(policy)?;
     if decision.policy_result != policy.result
@@ -907,7 +969,6 @@ fn validate_requested(
         || input.stage_name != skill.stage_name
         || (!input.stage_name.is_empty()
             && event.schema_version != super::execution_construction::VERSION)
-        || !input.participants.is_empty()
         || input.task_revision == 0
         || input.robot_revision == 0
         || input.execution_profile_sha256.len() != 32
@@ -1071,6 +1132,10 @@ fn validate_observation_version(
     }
     Ok(())
 }
+#[allow(
+    clippy::too_many_lines,
+    reason = "each public sensor variant keeps explicit finite admission checks"
+)]
 fn validate_observation(observed: &demo::RobotObservation) -> Result<(), MissionError> {
     let invalid = MissionError::InvalidArgument;
     let scope = wire::scope_from_proto(observed.scope.as_ref().ok_or(invalid)?)?;
@@ -1084,6 +1149,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
         "engram.swarm-demo/observation.v1",
         "engram.swarm-demo/observation.v2",
         super::execution_manipulation::OBSERVATION,
+        super::execution_manipulation::MULTI_OBSERVATION,
     ]
     .contains(&observed.schema_version.as_str())
         || !valid_name(&observed.sensor_name)
@@ -1159,7 +1225,12 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
             }
         }
         Some(demo::robot_observation::Reading::Manipulation(m)) => {
-            if observed.schema_version != super::execution_manipulation::OBSERVATION
+            if observed.schema_version
+                != if m.additional_mates.is_empty() {
+                    super::execution_manipulation::OBSERVATION
+                } else {
+                    super::execution_manipulation::MULTI_OBSERVATION
+                }
                 || !observed.sensor_name.ends_with(".arm.manipulation")
                 || !super::execution_manipulation::valid_reading(m)
             {
