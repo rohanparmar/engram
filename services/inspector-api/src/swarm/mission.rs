@@ -2,6 +2,8 @@
 
 #[path = "mission_codec.rs"]
 mod codec;
+#[path = "mission_planning.rs"]
+mod planning;
 
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -92,6 +94,7 @@ struct Binding {
     owner: Arc<Mutex<MissionStore<'static>>>,
     gateway: Arc<dyn GatewayClockSource>,
     slots: Semaphore,
+    planning: Option<demo::ConstructionPlanNominalInputs>,
 }
 
 /// Bounded local-driver sessions, without raw tokens or browser authority.
@@ -201,6 +204,28 @@ impl MissionApiState {
         owner: Arc<Mutex<MissionStore<'static>>>,
         gateway: Arc<dyn GatewayClockSource>,
     ) -> Result<(Self, Vec<MissionSessionRevoker>), MissionApiError> {
+        Self::open_configured(config, owner, gateway, None)
+    }
+
+    /// Install launcher-authenticated nominal qualification, never model JSON.
+    /// Owner admission rechecks its digest and current active manifests.
+    /// # Errors
+    /// Invalid session configuration fails closed as for `open`.
+    pub fn open_with_planning(
+        config: MissionApiConfig,
+        owner: Arc<Mutex<MissionStore<'static>>>,
+        gateway: Arc<dyn GatewayClockSource>,
+        nominal: demo::ConstructionPlanNominalInputs,
+    ) -> Result<(Self, Vec<MissionSessionRevoker>), MissionApiError> {
+        Self::open_configured(config, owner, gateway, Some(nominal))
+    }
+
+    fn open_configured(
+        config: MissionApiConfig,
+        owner: Arc<Mutex<MissionStore<'static>>>,
+        gateway: Arc<dyn GatewayClockSource>,
+        planning: Option<demo::ConstructionPlanNominalInputs>,
+    ) -> Result<(Self, Vec<MissionSessionRevoker>), MissionApiError> {
         codec::check_descriptor()?;
         let host = config
             .origin
@@ -265,6 +290,7 @@ impl MissionApiState {
                 sessions,
                 owner,
                 gateway,
+                planning,
                 slots: Semaphore::new(8),
             })),
             revokers,
@@ -333,6 +359,18 @@ pub fn router(state: MissionApiState) -> Router {
     Router::new()
         .route("/v0/swarm/missions/{id}/context", get(projection))
         .route("/v0/swarm/missions/{id}/results", get(projection))
+        .route(
+            "/v0/swarm/missions/{id}/plans/context",
+            get(planning::context),
+        )
+        .route(
+            "/v0/swarm/missions/{id}/plans:propose",
+            post(planning::mutation),
+        )
+        .route(
+            "/v0/swarm/missions/{id}/plans/{plan}",
+            post(planning::mutation),
+        )
         .route(
             "/v0/swarm/missions/{id}/assignments:request",
             post(mutation),
@@ -412,6 +450,8 @@ async fn guard(State(state): State<MissionApiState>, mut request: Request, next:
         Some("results") => "results",
         Some("assignments:request") => "assignment",
         Some("skills:request") => "skill",
+        Some("plans:propose") => "plan-propose",
+        Some(value) if value.ends_with(":accept") => "plan-accept",
         _ => "unknown",
     };
     let mut role = None;
@@ -433,7 +473,11 @@ async fn guard(State(state): State<MissionApiState>, mut request: Request, next:
         };
         if !matches!(
             (method, route),
-            ("GET", "context" | "results") | ("POST", "assignment" | "skill")
+            ("GET", "context" | "results")
+                | (
+                    "POST",
+                    "assignment" | "skill" | "plan-propose" | "plan-accept"
+                )
         ) || request.uri().scheme().is_some()
             || request.uri().authority().is_some()
             || request.uri().to_string().len() > 4096
