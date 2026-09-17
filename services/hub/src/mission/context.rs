@@ -15,6 +15,9 @@ use prost::Message;
 use tokio_postgres::{IsolationLevel, Transaction};
 use uuid::Uuid;
 
+#[path = "context_stages.rs"]
+mod stages;
+
 pub(super) struct PublicScope {
     pub state: MissionSnapshot,
     pub profile: Option<demo::SimulationExecutionProfile>,
@@ -69,6 +72,8 @@ impl MissionStore<'_> {
 
     /// Read bounded current task responsibility and frozen public skill choices.
     /// Workers see assigned tasks and their exact partner consent contexts; reads grant no authority.
+    /// V6 staged tasks expose current actions and exact verified direct
+    /// predecessors; historical execution results remain independently paginated.
     /// The complete canonical protobuf response obeys the requested byte cap.
     /// The HTTP adapter must separately bound its serialized JSON response.
     ///
@@ -140,29 +145,15 @@ impl MissionStore<'_> {
             evidence_class: "SIMULATED".into(),
             ..Default::default()
         };
-        let mut visible = view
-            .state
-            .tasks
-            .iter()
-            .filter(|(name, task)| {
-                name.as_str() > query.after_task_name.as_str()
-                    && view.worker_robot.is_none_or(|robot| {
-                        task.robot_id == Some(robot)
-                            || (task.robot_id.is_some()
-                                && view.profile.as_ref().is_some_and(|p| {
-                                    p.skills.iter().any(|b| {
-                                        b.task_name == **name
-                                            && super::execution_cooperative::partner_robot(b)
-                                                == Some(robot.as_bytes().as_slice())
-                                    })
-                                }))
-                    })
-            })
-            // Finish the filter before awaiting history queries: keeping its
-            // borrowed closure across await prevents a Send service future.
-            .collect::<Vec<_>>()
-            .into_iter()
-            .peekable();
+        let mut visible = Vec::new();
+        for (name, task) in &view.state.tasks {
+            if name.as_str() > query.after_task_name.as_str()
+                && worker_task_visible(&view, name, task)?
+            {
+                visible.push((name, task));
+            }
+        }
+        let mut visible = visible.into_iter().peekable();
         while let Some((name, task)) = visible.next() {
             if response.tasks.len() == count {
                 response.has_more = true;
@@ -452,6 +443,31 @@ async fn load_scope(
     })
 }
 
+fn worker_task_visible(view: &PublicScope, name: &str, task: &Task) -> Result<bool, MissionError> {
+    let Some(robot) = view.worker_robot else {
+        return Ok(true);
+    };
+    if task.robot_id == Some(robot) {
+        return Ok(true);
+    }
+    if task.robot_id.is_none() {
+        return Ok(false);
+    }
+    let Some(profile) = &view.profile else {
+        return Ok(false);
+    };
+    let selection = stages::selection(view, name, profile)?;
+    Ok(profile.skills.iter().any(|binding| {
+        binding.task_name == name
+            && super::execution_cooperative::partner_robot(binding)
+                == Some(robot.as_bytes().as_slice())
+            && match (&selection, &binding.stage) {
+                (Some(selected), Some(stage)) => selected.contexts.contains(&stage.stage_name),
+                _ => true,
+            }
+    }))
+}
+
 fn task_context(
     view: &PublicScope,
     name: &str,
@@ -474,53 +490,7 @@ fn task_context(
             .unwrap_or_default(),
         ..Default::default()
     };
-    if let Some(profile) = &view.profile {
-        for binding in &profile.skills {
-            let robot = wire::id(&binding.robot_id)?;
-            if binding.task_name == name
-                && view.worker_robot.is_none_or(|own| {
-                    own == robot
-                        || super::execution_cooperative::partner_robot(binding)
-                            == Some(own.as_bytes().as_slice())
-                })
-            {
-                if let Some(definition) = &binding.stage {
-                    response
-                        .stages
-                        .push(stage_context(view, profile, binding, definition)?);
-                }
-                response.skills.push(demo::MissionTaskSkill {
-                    robot_id: binding.robot_id.clone(),
-                    robot_revision: *view
-                        .state
-                        .robots
-                        .get(&robot)
-                        .ok_or(MissionError::InvalidStoredState)?,
-                    partner_robot_id: super::execution_cooperative::partner_robot(binding)
-                        .unwrap_or_default()
-                        .to_vec(),
-                    partner_robot_revision: super::execution_cooperative::partner_robot(binding)
-                        .map(super::wire::id)
-                        .transpose()?
-                        .map_or(0, |id| view.state.robots[&id]),
-                    partner_consent_current: consent_current(view, profile, binding),
-                    request: binding.request.clone(),
-                    stage_name: binding
-                        .stage
-                        .as_ref()
-                        .map_or_else(String::new, |stage| stage.stage_name.clone()),
-                    robot_available: view
-                        .state
-                        .resources
-                        .get(&format!("robot.{robot}"))
-                        .ok_or(MissionError::InvalidStoredState)?
-                        .owner
-                        .is_none(),
-                });
-            }
-        }
-        response.skills.sort_by(|a, b| a.robot_id.cmp(&b.robot_id));
-    }
+    append_skills(view, name, &mut response)?;
     let mut resources = view
         .state
         .definition
@@ -554,6 +524,70 @@ fn task_context(
         });
     }
     Ok(response)
+}
+
+fn append_skills(
+    view: &PublicScope,
+    name: &str,
+    response: &mut demo::MissionTaskContext,
+) -> Result<(), MissionError> {
+    if let Some(profile) = &view.profile {
+        let selection = stages::selection(view, name, profile)?;
+        for binding in profile.skills.iter().filter(|b| b.task_name == name) {
+            let robot = wire::id(&binding.robot_id)?;
+            let own = view.worker_robot.is_none_or(|own| {
+                own == robot
+                    || super::execution_cooperative::partner_robot(binding)
+                        == Some(own.as_bytes().as_slice())
+            });
+            let (include_stage, include_skill) = match (&selection, &binding.stage) {
+                (Some(selected), Some(stage)) => (
+                    selected.contexts.contains(&stage.stage_name),
+                    selected.current.contains(&stage.stage_name),
+                ),
+                _ => (own, own),
+            };
+            if include_stage {
+                if let Some(definition) = &binding.stage {
+                    response
+                        .stages
+                        .push(stage_context(view, profile, binding, definition)?);
+                }
+            }
+            if include_skill {
+                response.skills.push(demo::MissionTaskSkill {
+                    robot_id: binding.robot_id.clone(),
+                    robot_revision: *view
+                        .state
+                        .robots
+                        .get(&robot)
+                        .ok_or(MissionError::InvalidStoredState)?,
+                    partner_robot_id: super::execution_cooperative::partner_robot(binding)
+                        .unwrap_or_default()
+                        .to_vec(),
+                    partner_robot_revision: super::execution_cooperative::partner_robot(binding)
+                        .map(super::wire::id)
+                        .transpose()?
+                        .map_or(0, |id| view.state.robots[&id]),
+                    partner_consent_current: consent_current(view, profile, binding),
+                    request: binding.request.clone(),
+                    stage_name: binding
+                        .stage
+                        .as_ref()
+                        .map_or_else(String::new, |step| step.stage_name.clone()),
+                    robot_available: view
+                        .state
+                        .resources
+                        .get(&format!("robot.{robot}"))
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .owner
+                        .is_none(),
+                });
+            }
+        }
+        response.skills.sort_by(|a, b| a.robot_id.cmp(&b.robot_id));
+    }
+    Ok(())
 }
 
 fn stage_context(
@@ -623,3 +657,7 @@ fn consent_current(
             .is_ok()
         })
 }
+
+#[cfg(test)]
+#[path = "context_tests.rs"]
+mod tests;
