@@ -55,8 +55,15 @@ def qualify_reading(
     collective=False,
 ):
     require(
+        0 < q.max_wall_duration_ns <= 180_000_000_000
+        if config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        else q.max_wall_duration_ns == 0,
+        "MANIPULATION_WALL_BOUND",
+    )
+    require(
         not q.additional_mate_names
-        or config.execution_profile_version == "engram.swarm-demo/execution-profile.v5",
+        or config.execution_profile_version
+        in {"engram.swarm-demo/execution-profile.v5", "engram.swarm-demo/execution-profile.v6"},
         "MULTI_MATE_VERSION_REQUIRED",
     )
     require(
@@ -88,7 +95,29 @@ def qualify_reading(
         "MANIPULATION_QUALIFICATION_BINDING",
     )
     require(q.destination_name == destination, "MANIPULATION_DESTINATION_BINDING")
-    if destination:
+    if q.support_target_name:
+        from .composition import construction_service_components, FULL_PROFILE_SHA256
+
+        require(
+            config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+            and config.source_profile_sha256.hex() == FULL_PROFILE_SHA256
+            and q.support_target_name == destination == part_name + ".floor-goal"
+            and part_name.endswith(".base")
+            and not q.additional_mate_names,
+            "FLOOR_SUPPORT_PROFILE_REQUIRED",
+        )
+        targets = construction_service_components(config.source_profile_sha256)["support_targets"]
+        target = next((t for t in targets if t.name == q.support_target_name), None)
+        require(target is not None, "FLOOR_SUPPORT_TARGET_REQUIRED")
+        p = q.support_target_pose
+        require(
+            q.HasField("support_target_pose")
+            and (p.x_m, p.y_m, p.z_m) == target.pose.xyz_m
+            and (p.qx, p.qy, p.qz, p.qw) == target.pose.quaternion_xyzw
+            and q.min_support_force_n >= part.mass_kg * 9.81 / 2,
+            "FLOOR_SUPPORT_TARGET_BINDING",
+        )
+    elif destination:
         require(
             any(
                 m.mate_name == destination and m.installed_part_name == part.part_name
@@ -104,6 +133,9 @@ def qualify_reading(
                 ),
                 "APPROVED_MATE_REQUIRED",
             )
+    require(
+        bool(q.support_target_name) == q.HasField("support_target_pose"), "FLOOR_SUPPORT_POSE_SCOPE"
+    )
     require(
         all(
             math.isfinite(v) and 0 < v <= cap
@@ -173,7 +205,9 @@ def observation(owner, robot_id, common):
         values[name] = wire.Pose(x_m=x, y_m=y, z_m=z, qx=qx, qy=qy, qz=qz, qw=qw)
     fields = {
         **common,
-        "schema_version": "engram.swarm-demo/observation.v4"
+        "schema_version": "engram.swarm-demo/observation.v5"
+        if q.support_target_name
+        else "engram.swarm-demo/observation.v4"
         if q.additional_mate_names
         else OBSERVATION,
         "execution_id": execution,

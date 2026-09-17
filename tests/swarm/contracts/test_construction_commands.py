@@ -81,6 +81,44 @@ def cooperative_command():
 
 
 class ConstructionCommandTests(unittest.TestCase):
+    def test_v6_service_requires_exact_recipient_consent_and_no_stage(self):
+        value = cooperative_command()
+        recipient = value.participants[1].robot_id
+        value.schema_version = "engram.swarm-demo/command.v6"
+        value.stage_name = ""
+        value.request.CopyFrom(
+            wire.SkillRequest(
+                battery_exchange=wire.BatteryExchange(
+                    recipient_robot_id=recipient,
+                    replacement_pack_name="pack-spare-1",
+                    depleted_cradle_name="depleted-1",
+                )
+            )
+        )
+        self.assertEqual(decode_command_wire(canonical(value)), value)
+        for field, invalid in (("consent_event_id", b""), ("robot_id", uuid7().bytes)):
+            changed = wire.SkillCommand()
+            changed.CopyFrom(value)
+            setattr(changed.participants[1], field, invalid)
+            with self.assertRaises(ContractError):
+                decode_command_wire(canonical(changed))
+        value.stage_name = "service"
+        with self.assertRaises(ContractError):
+            decode_command_wire(canonical(value))
+
+    def test_v6_standalone_navigation_and_staged_construction_keep_authority(self):
+        value = command()
+        value.schema_version = "engram.swarm-demo/command.v6"
+        self.assertEqual(decode_command_wire(canonical(value)), value)
+        value.request.CopyFrom(
+            wire.SkillRequest(navigate=wire.Navigate(destination_zone="approach"))
+        )
+        value.stage_name = ""
+        self.assertEqual(decode_command_wire(canonical(value)), value)
+        value.ClearField("participants")
+        with self.assertRaises(ContractError):
+            decode_command_wire(canonical(value))
+
     def test_v5_single_and_shared_commands_have_distinct_authority_shapes(self):
         for value in (command(), cooperative_command()):
             self.assertEqual(decode_command_wire(canonical(value)), value)

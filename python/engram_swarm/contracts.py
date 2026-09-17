@@ -119,11 +119,26 @@ def _decode_wire(payload, cls):
     return message
 
 
-def _skill(request, *, construction=False) -> None:
+def _skill(request, *, construction=False, full=False) -> None:
     skill = request.WhichOneof("operation")
     legacy = {"navigate", "park", "lift", "pickup", "place"}
     shared = {"cooperative_pickup", "cooperative_place", "loaded_transport"}
-    _require(skill in legacy or construction and skill in shared)
+    _require(
+        skill in legacy
+        or construction
+        and skill in shared
+        or full
+        and skill in {"battery_exchange", "inspect"}
+    )
+    if skill == "battery_exchange":
+        value = request.battery_exchange
+        _uuid(value.recipient_robot_id)
+        _name(value.replacement_pack_name)
+        _name(value.depleted_cradle_name)
+        return
+    if skill == "inspect":
+        _name(request.inspect.assembly_name)
+        return
     if skill in shared:
         value = getattr(request, skill)
         _name(value.part_name)
@@ -178,14 +193,22 @@ def _validate_intent(intent: wire.WorkerIntent) -> wire.WorkerIntent:
                 _name(request.stage_name)
             else:
                 _require(not request.stage_name)
-            _skill(request.request, construction=construction)
+            kind = request.request.WhichOneof("operation")
+            _require(kind != "battery_exchange" or not construction)
+            _require(kind != "inspect" or construction)
+            _skill(
+                request.request,
+                construction=construction,
+                full=kind in {"battery_exchange", "inspect"},
+            )
         else:
             _require(not construction)
     elif operation == "cooperative_consent":
         _require(construction)
         consent = intent.cooperative_consent
         _name(consent.task_name)
-        _name(consent.stage_name)
+        if consent.stage_name:
+            _name(consent.stage_name)
         primary = _uuid(consent.primary_robot_id)
         partner = _uuid(consent.partner_robot_id)
         _require(primary != partner)
@@ -210,9 +233,14 @@ def _scope(scope) -> None:
 def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     """Validate structure only; the gateway must authenticate/recheck every grant."""
     command = _decode_wire(payload, wire.SkillCommand)
-    construction = command.schema_version == "engram.swarm-demo/command.v5"
+    full = command.schema_version == "engram.swarm-demo/command.v6"
+    construction = full or command.schema_version == "engram.swarm-demo/command.v5"
     if construction:
-        _name(command.stage_name)
+        kind = command.request.WhichOneof("operation")
+        if full and kind == "battery_exchange":
+            _require(not command.stage_name)
+        elif not (full and kind == "navigate" and not command.stage_name):
+            _name(command.stage_name)
         _participants(command)
     else:
         _require(not command.stage_name and not command.participants)
@@ -232,7 +260,7 @@ def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     _require(command.run_epoch > 0 and command.max_duration_ticks > 0)
     _require(math.isfinite(command.max_speed_m_s) and command.max_speed_m_s > 0)
     _require(command.evidence_class == "SIMULATED")
-    _skill(command.request, construction=construction)
+    _skill(command.request, construction=construction, full=full)
     lease = command.lease
     _uuid(lease.lease_id)
     _uuid(lease.gateway_boot_id)
@@ -253,7 +281,10 @@ def _participants(command):
         kind == "loaded_transport" and bool(command.request.loaded_transport.partner_robot_id)
     )
     expected = [command.robot_id]
-    if shared:
+    if kind == "battery_exchange":
+        _require(command.robot_id != command.request.battery_exchange.recipient_robot_id)
+        expected.append(command.request.battery_exchange.recipient_robot_id)
+    elif shared:
         request = getattr(command.request, kind)
         _require(command.robot_id != request.partner_robot_id)
         expected.append(request.partner_robot_id)

@@ -10,6 +10,9 @@ from . import gateway_manipulation
 
 PROFILE = "engram.swarm-demo/execution-profile.v5"
 COMMAND = "engram.swarm-demo/command.v5"
+FULL_PROFILE = "engram.swarm-demo/execution-profile.v6"
+FULL_COMMAND = "engram.swarm-demo/command.v6"
+PROFILES = {PROFILE, FULL_PROFILE}
 MANIPULATION = {"pickup", "place", "cooperative_pickup", "cooperative_place", "loaded_transport"}
 
 
@@ -30,8 +33,15 @@ def qualification(binding, robot_id):
 
 
 def qualify(config, construction, mechanisms, binding, robots, require):
-    require(binding.HasField("stage") and bool(binding.stage.stage_name), "STAGE_REQUIRED")
     kind = binding.request.WhichOneof("operation")
+    if (
+        config.execution_profile_version == FULL_PROFILE
+        and kind == "navigate"
+        and not binding.HasField("stage")
+    ):
+        require(not shared(binding), "COOPERATIVE_QUALIFICATION_ON_LEGACY")
+        return set()
+    require(binding.HasField("stage") and bool(binding.stage.stage_name), "STAGE_REQUIRED")
     if kind not in MANIPULATION:
         require(not shared(binding), "COOPERATIVE_QUALIFICATION_ON_LEGACY")
         return set()
@@ -94,8 +104,16 @@ def qualify(config, construction, mechanisms, binding, robots, require):
             == binding.cooperative.partner.additional_mate_names,
             "COOPERATIVE_MATE_BINDING",
         )
+        require(
+            binding.cooperative.primary.max_wall_duration_ns
+            == binding.cooperative.partner.max_wall_duration_ns,
+            "COOPERATIVE_WALL_BOUND",
+        )
     if destination:
-        required.add(f"mate.{destination}")
+        q = qualification(binding, binding.robot_id)
+        required.add(
+            f"support.{q.support_target_name}" if q.support_target_name else f"mate.{destination}"
+        )
     if kind == "loaded_transport":
         require(binding.max_speed_m_s <= 0.12, "LOADED_SPEED_BOUND")
         required.add(f"zone.{request.destination_zone}")
@@ -105,18 +123,38 @@ def qualify(config, construction, mechanisms, binding, robots, require):
 def check_authority(owner, command, rule, require, *, advancement):
     require(command.stage_name == rule.binding.stage.stage_name, "STAGE_BINDING_SCOPE")
     binding = rule.binding
+    service = binding.HasField("service")
     require(
-        len(command.participants) == (2 if shared(binding) else 1), "PARTICIPANT_AUTHORITY_REQUIRED"
+        len(command.participants) == (2 if shared(binding) or service else 1),
+        "PARTICIPANT_AUTHORITY_REQUIRED",
     )
     for index, participant in enumerate(command.participants):
-        expected_id = binding.robot_id if index == 0 else binding.cooperative.partner_robot_id
+        expected_id = (
+            binding.robot_id
+            if index == 0
+            else (
+                binding.service.recipient_robot_id
+                if service
+                else binding.cooperative.partner_robot_id
+            )
+        )
         expected_generation = (
             binding.manifest_activation_generation
             if index == 0
-            else binding.cooperative.partner_manifest_activation_generation
+            else (
+                binding.service.recipient_manifest_activation_generation
+                if service
+                else binding.cooperative.partner_manifest_activation_generation
+            )
         )
         expected_manifest = (
-            binding.manifest_sha256 if index == 0 else binding.cooperative.partner_manifest_sha256
+            binding.manifest_sha256
+            if index == 0
+            else (
+                binding.service.recipient_manifest_sha256
+                if service
+                else binding.cooperative.partner_manifest_sha256
+            )
         )
         require(
             participant.robot_id == expected_id
@@ -126,7 +164,11 @@ def check_authority(owner, command, rule, require, *, advancement):
         )
     # Grants are the durable monotonic fence journal. They are written only by
     # the authenticated operator; driver retries cannot advance this history.
-    previous = [r.command for r in owner.grants.values() if r.command.schema_version == COMMAND]
+    previous = [
+        r.command
+        for r in owner.grants.values()
+        if r.command.schema_version in {COMMAND, FULL_COMMAND}
+    ]
     latest = max(
         [1]
         + [
