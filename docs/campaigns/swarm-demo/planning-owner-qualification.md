@@ -116,7 +116,7 @@ execution), including concurrent idempotency, changed-key payload conflict and
 supervisor generation replacement. Native Outcome integration was unchanged and
 not rerun for this lookup-order correction. No policy activation or dispatch.
 
-Evidence is in `evidence/plan-retry-20260917/`: red/green test outputs, command
+Evidence is in `evidence/plan-retry-20260917.tar.gz`: red/green test outputs, command
 receipts, database ownership and verified cleanup, and source SHA-256 values.
 The command receipt lists all migration outputs; those ancillary outputs remain
 in the isolated worktree `.cache/retry-red` and `.cache/retry-green`. Focused

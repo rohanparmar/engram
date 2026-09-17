@@ -1,9 +1,0 @@
-
-running 4 tests
-test owner::catalogue_freeze_is_operator_only_immutable_atomic_and_replayable ... ok
-test owner::unverified_dependency_blocks_assignment_and_skill_admission_without_history_mutation ... ok
-test owner::source_denial_rolls_back_freeze_and_manifest_rotation_preserves_authorized_receipt ... ok
-test owner::accepted_plan_revisions_retry_manifest_identity_freeze_and_fresh_supervisor_replay ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.50s
-
