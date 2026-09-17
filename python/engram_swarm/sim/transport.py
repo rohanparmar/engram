@@ -30,7 +30,7 @@ from .gateway_wire import (
     uuid7,
 )
 
-__all__ = ["GatewayClient", "GatewayError", "uuid7"]
+__all__ = ["GatewayClient", "GatewayError", "serve_gateway", "uuid7"]
 
 
 def _bootstrap(fd: int) -> tuple[Path, dict]:
@@ -198,7 +198,7 @@ class _Server:
             await asyncio.sleep(0.02)
         self.stopping.set()
 
-    async def run(self):
+    async def run(self, on_ready=None):
         path = self.directory / "gateway.sock"
         # Never unlink an unknown socket: the launcher owns stale-path cleanup.
         if path.exists() or path.is_symlink():
@@ -213,6 +213,8 @@ class _Server:
         monitor = asyncio.create_task(self.monitor())
         try:
             async with server:
+                if on_ready is not None:
+                    on_ready()
                 await self.stopping.wait()
         finally:
             server.close()
@@ -222,14 +224,46 @@ class _Server:
             path.unlink()
 
 
+async def serve_gateway(bootstrap_fd: int, *, initialize=None, on_ready=None):
+    """Serve the existing host using private inherited setup, optionally initialized.
+
+    The synchronous callback receives actual boot bytes and the original native
+    initialization reply only after socket bind. It grants no command authority.
+    """
+    directory, credentials = _bootstrap(bootstrap_fd)
+    path = directory / "gateway.sock"
+    if path.exists() or path.is_symlink():
+        raise GatewayError("SOCKET_PATH_EXISTS")
+    if initialize is not None:
+        initialize = _decode_wire(
+            initialize.SerializeToString(deterministic=True), wire.GatewayInitialize
+        )
+        operators = [actor for role, actor, _ in credentials.values() if role == "OPERATOR"]
+        if len(operators) != 1:
+            raise GatewayError("ONE_BOOTSTRAP_OPERATOR_REQUIRED")
+    host = _Server(directory, credentials)
+    try:
+        reply = None
+        if initialize is not None:
+            request = wire.GatewayFrame(request_id=uuid7().bytes, initialize=initialize)
+            async with asyncio.timeout(3):
+                reply = await asyncio.wrap_future(
+                    host.owner.submit("OPERATOR", operators[0], request)
+                )
+            if reply.WhichOneof("result") != "ready":
+                raise GatewayError(reply.error.reason or "INITIALIZATION_FAILED")
+        await host.run(None if on_ready is None else lambda: on_ready(host.boot_id, reply))
+    finally:
+        host.owner.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap-fd", required=True, type=int)
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        directory, credentials = _bootstrap(args.bootstrap_fd)
-        asyncio.run(_Server(directory, credentials).run())
+        asyncio.run(serve_gateway(args.bootstrap_fd))
     except Exception:
         # Bootstrap/native/private diagnostics must not leak into caller/model logs.
         return 1
