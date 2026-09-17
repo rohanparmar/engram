@@ -1,9 +1,16 @@
 {
   "accounting": "measured-pack-energy-history-and-physical-postcheck",
-  "descriptor": "0039-swarm-battery-service",
-  "execution": "not-registered-in-this-observation-checkpoint",
+  "descriptor": "0043-swarm-manipulation-wall-budget",
+  "execution": "swarm-mission-execution-v6",
   "maximum_bytes": 1048576,
-  "observation_schema_version": "swarm-robot-observation-v6",
-  "profile": "engram.swarm-mobile-service/v6",
+  "maximum_bindings": 1024,
+  "maximum_parent_stages": 32,
+  "navigation_lift_wall_ns": 10000000000,
+  "manipulation_wall_ns": 180000000000,
+  "service_wall_ns": 600000000000,
+  "manipulation_ticks": 30000,
+  "service_ticks": 100000,
+  "observation_schema_versions": ["swarm-robot-observation-v5", "swarm-robot-observation-v6"],
+  "profile": "engram.swarm-demo/execution-profile.v6",
   "status": "draft-local-simulated-only"
 }

@@ -75,10 +75,7 @@ pub(super) fn prepare(
     let millis = policy::UnixMillis::new(
         u64::try_from(now.timestamp_millis()).map_err(|_| MissionError::InvalidArgument)?,
     );
-    let duration = binding
-        .max_duration_ticks
-        .checked_mul(2_000_000)
-        .ok_or(MissionError::InvalidArgument)?;
+    let duration = super::execution_service::duration(binding)?;
     let expires = gateway
         .monotonic_ns
         .checked_add(duration)
@@ -109,7 +106,11 @@ pub(super) fn prepare(
         authority_epoch: profile.authority_epoch,
         gateway_monotonic_ns: gateway.monotonic_ns,
         expires_monotonic_ns: expires,
-        policy_logic_version: if binding.stage.is_some() {
+        policy_logic_version: if binding.service.is_some() {
+            swarm::SERVICE_LOGIC_VERSION
+        } else if profile.schema_version == super::execution_service::PROFILE {
+            swarm::COMPOSED_LOGIC_VERSION
+        } else if binding.stage.is_some() {
             swarm::CONSTRUCTION_LOGIC_VERSION
         } else if binding.manipulation.is_some() {
             swarm::MANIPULATION_LOGIC_VERSION
@@ -189,7 +190,11 @@ pub(super) fn prepare(
     };
     let proposal_id = Uuid::now_v7();
     let decision_id = Uuid::now_v7();
-    let evaluate = if binding.stage.is_some() {
+    let evaluate = if binding.service.is_some() {
+        swarm::evaluate_service
+    } else if profile.schema_version == super::execution_service::PROFILE {
+        swarm::evaluate_composed
+    } else if binding.stage.is_some() {
         swarm::evaluate_construction
     } else if binding.manipulation.is_some() {
         swarm::evaluate_manipulation
@@ -236,7 +241,9 @@ pub(super) fn prepare(
                 .as_ref()
                 .map_or_else(String::new, |s| s.stage_name.clone()),
             participants: snapshot.participants.clone(),
-            schema_version: if binding.stage.is_some() {
+            schema_version: if profile.schema_version == super::execution_service::PROFILE {
+                super::execution_service::COMMAND
+            } else if binding.stage.is_some() {
                 super::execution_construction::COMMAND
             } else if binding.manipulation.is_some() {
                 super::execution_manipulation::COMMAND

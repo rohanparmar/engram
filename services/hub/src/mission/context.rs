@@ -68,7 +68,7 @@ impl MissionStore<'_> {
     }
 
     /// Read bounded current task responsibility and frozen public skill choices.
-    /// Workers see only currently assigned tasks; a read grants no authority.
+    /// Workers see assigned tasks and their exact partner consent contexts; reads grant no authority.
     /// The complete canonical protobuf response obeys the requested byte cap.
     /// The HTTP adapter must separately bound its serialized JSON response.
     ///
@@ -146,9 +146,17 @@ impl MissionStore<'_> {
             .iter()
             .filter(|(name, task)| {
                 name.as_str() > query.after_task_name.as_str()
-                    && view
-                        .worker_robot
-                        .is_none_or(|robot| task.robot_id == Some(robot))
+                    && view.worker_robot.is_none_or(|robot| {
+                        task.robot_id == Some(robot)
+                            || (task.robot_id.is_some()
+                                && view.profile.as_ref().is_some_and(|p| {
+                                    p.skills.iter().any(|b| {
+                                        b.task_name == **name
+                                            && super::execution_cooperative::partner_robot(b)
+                                                == Some(robot.as_bytes().as_slice())
+                                    })
+                                }))
+                    })
             })
             // Finish the filter before awaiting history queries: keeping its
             // borrowed closure across await prevents a Send service future.
@@ -162,8 +170,9 @@ impl MissionStore<'_> {
             }
             let mut item = task_context(&view, name, task)?;
             if let Some(request) = history.request(RequestSelector::Task(name)).await? {
-                history.authorize_request(actor, &request)?;
-                item.latest_execution = Some(history.summary(&request).await?);
+                if history.authorize_request(actor, &request).is_ok() {
+                    item.latest_execution = Some(history.summary(&request).await?);
+                }
             }
             response.tasks.push(item);
             // Measure the actual continuation fields, including an exact-fit
@@ -420,13 +429,11 @@ async fn load_scope(
         for binding in &profile.skills {
             if worker_robot.is_none_or(|robot| {
                 binding.robot_id == robot.as_bytes()
-                    || binding
-                        .cooperative
-                        .as_ref()
-                        .is_some_and(|q| q.partner_robot_id == robot.as_bytes())
+                    || super::execution_cooperative::partner_robot(binding)
+                        == Some(robot.as_bytes().as_slice())
             }) {
                 execution::check_manifest(tx, config, binding).await?;
-                if binding.cooperative.is_some() {
+                if super::execution_cooperative::partner_robot(binding).is_some() {
                     execution::check_manifest(
                         tx,
                         config,
@@ -473,10 +480,8 @@ fn task_context(
             if binding.task_name == name
                 && view.worker_robot.is_none_or(|own| {
                     own == robot
-                        || binding
-                            .cooperative
-                            .as_ref()
-                            .is_some_and(|q| q.partner_robot_id == own.as_bytes())
+                        || super::execution_cooperative::partner_robot(binding)
+                            == Some(own.as_bytes().as_slice())
                 })
             {
                 if let Some(definition) = &binding.stage {
@@ -491,6 +496,14 @@ fn task_context(
                         .robots
                         .get(&robot)
                         .ok_or(MissionError::InvalidStoredState)?,
+                    partner_robot_id: super::execution_cooperative::partner_robot(binding)
+                        .unwrap_or_default()
+                        .to_vec(),
+                    partner_robot_revision: super::execution_cooperative::partner_robot(binding)
+                        .map(super::wire::id)
+                        .transpose()?
+                        .map_or(0, |id| view.state.robots[&id]),
+                    partner_consent_current: consent_current(view, profile, binding),
                     request: binding.request.clone(),
                     stage_name: binding
                         .stage
@@ -591,4 +604,22 @@ fn stage_context(
                 .is_ok()
             }),
     })
+}
+
+fn consent_current(
+    view: &PublicScope,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+) -> bool {
+    super::execution_cooperative::partner_robot(binding).is_some()
+        && view.execution.policy.as_ref().is_some_and(|p| {
+            super::execution_construction::participants(
+                &view.state,
+                profile,
+                binding,
+                &view.execution.consents,
+                p.policy_epoch,
+            )
+            .is_ok()
+        })
 }

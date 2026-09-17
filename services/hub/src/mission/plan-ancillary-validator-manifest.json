@@ -1,0 +1,9 @@
+{
+  "profile": "engram.swarm-plan-ancillary/v2",
+  "status": "draft-local-simulated-only",
+  "descriptor": "0042-swarm-peer-context",
+  "goal_credit": "original-requirements-only",
+  "maximum_tasks": 128,
+  "maximum_ancillary_tasks": 64,
+  "prerequisites": "frozen-exact-roster-acyclic-required-ancestors"
+}

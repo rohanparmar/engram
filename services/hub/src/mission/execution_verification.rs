@@ -122,7 +122,7 @@ impl MissionStore<'_> {
         }
         let binding = super::execution_construction::command_binding(&profile, command)?;
         let active = execution::check_manifest(&tx, &self.configuration, binding).await?;
-        let partner_manifest = if binding.cooperative.is_some() {
+        let partner_manifest = if super::execution_cooperative::partner(binding)?.is_some() {
             Some(
                 execution::check_manifest(
                     &tx,
@@ -815,6 +815,10 @@ fn stopped_interval(
             Some(demo::robot_observation::Reading::Manipulation(_)) => {
                 super::execution_manipulation::passes(binding, sample)
             }
+            Some(demo::robot_observation::Reading::BatteryService(service)) => {
+                service.postcheck_start_tick >= started
+                    && super::execution_service::passes(binding, sample)
+            }
             Some(demo::robot_observation::Reading::Joints(_)) => {
                 super::execution_lift::passes(binding, sample)
             }
@@ -830,17 +834,23 @@ fn stopped_interval(
     beginning.is_some_and(|start| {
         last_time.tick - start
             >= binding
-                .manipulation
+                .service
                 .as_ref()
-                .or_else(|| {
+                .map_or(0, |q| q.stable_duration_ticks)
+                .max(
                     binding
-                        .cooperative
+                        .manipulation
                         .as_ref()
-                        .and_then(|p| p.primary.as_ref())
-                })
-                .map_or(rule.stopped_duration_ticks, |q| {
-                    q.stable_duration_ticks.max(rule.stopped_duration_ticks)
-                })
+                        .or_else(|| {
+                            binding
+                                .cooperative
+                                .as_ref()
+                                .and_then(|p| p.primary.as_ref())
+                        })
+                        .map_or(rule.stopped_duration_ticks, |q| {
+                            q.stable_duration_ticks.max(rule.stopped_duration_ticks)
+                        }),
+                )
     })
 }
 fn angular_distance(actual: &demo::Pose, target: &demo::Pose) -> f64 {

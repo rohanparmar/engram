@@ -66,6 +66,7 @@ impl MissionStore<'_> {
         if bundle.execution_profile_sha256 != execution_wire::digest(&profile)
             || bundle.context_mapping_version
                 != match profile.schema_version.as_str() {
+                    super::execution_service::PROFILE => execution_policy::SERVICE_MAPPING,
                     super::execution_construction::PROFILE => {
                         execution_policy::CONSTRUCTION_MAPPING
                     }
