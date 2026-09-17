@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PROTECTION = "docs/campaigns/swarm-demo/protected-paths.json"
 PROTECTION_SHA256 = "0b85de7dc9ff49904915954274be1053c9e1e4ea7ad3c1fbf30a6c9777a1f246"
 CATALOG = "specs/homewalk-demo/v1/manifest.json"
-CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-68c1dd0d.json"
-CATALOG_REFRESH_SHA256 = "d44c37f4a3a0747086140f6af0b672c4b4b688d41b1d2fc6d53492b027acaaab"
+CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-schema47-test.json"
+CATALOG_REFRESH_SHA256 = "9cdcf16954dde36d77f4c2577d1065cbd73dcb1d63ebe2967b24a2647dea43af"
 RUNTIME_PATHS = (
     "tools/swarm",
     "python/engram_swarm",
