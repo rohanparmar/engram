@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import platform
 import secrets
 import stat
 import struct
+import zlib
 
 import mujoco
 import numpy
@@ -138,7 +140,7 @@ def implementation_identity() -> dict:
     }
 
 
-def encode_cut(native, gateway: dict, implementation: dict) -> bytes:
+def encode_cut(native, gateway: dict, implementation: dict, *, compressed=False) -> bytes:
     state, model = native.integration_state_le_f64, native.model_mjb
     if len(state) != native.state_count * 8:
         raise ValueError("STATE_SIZE")
@@ -161,4 +163,44 @@ def encode_cut(native, gateway: dict, implementation: dict) -> bytes:
     result += manifest + model + state
     if len(result) > MAX_CUT_BYTES:
         raise ValueError("CUT_SIZE")
+    if compressed:
+        # Versioned storage envelope; the decoded legacy cut remains byte exact.
+        result = (
+            b"EGSWGZ02"
+            + struct.pack("!Q", len(result))
+            + hashlib.sha256(result).digest()
+            + gzip.compress(result, compresslevel=6, mtime=0)
+        )
+        if len(result) > MAX_CUT_BYTES:
+            raise ValueError("CUT_SIZE")
     return result
+
+
+def read_cut(directory: Path, digest: bytes) -> bytes:
+    """Verify stored identity and recover one bounded, complete native-cut.v1."""
+    stored = read_cas(directory, digest, ".bin", MAX_CUT_BYTES)
+    raw = stored
+    if stored[:8] == b"EGSWGZ02":
+        if len(stored) <= 48:
+            raise OSError("INVALID_CUT_ENCODING")
+        expected = struct.unpack("!Q", stored[8:16])[0]
+        if not 32 <= expected <= MAX_CUT_BYTES:
+            raise OSError("CUT_SIZE")
+        decoder = zlib.decompressobj(wbits=31)
+        try:
+            raw = decoder.decompress(stored[48:], expected + 1)
+        except zlib.error:
+            raise OSError("INVALID_CUT_ENCODING") from None
+        if (
+            len(raw) != expected
+            or not decoder.eof
+            or decoder.unused_data
+            or decoder.unconsumed_tail
+            or hashlib.sha256(raw).digest() != stored[16:48]
+        ):
+            raise OSError("INVALID_CUT_ENCODING")
+    if len(raw) < 32 or raw[:8] != b"EGSWCUT1":
+        raise OSError("INVALID_CUT_ENCODING")
+    if 32 + sum(struct.unpack("!QQQ", raw[8:32])) != len(raw):
+        raise OSError("INVALID_CUT_ENCODING")
+    return raw

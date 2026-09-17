@@ -28,7 +28,7 @@ from .gateway_checkpoint import (
     encode_cut,
     implementation_identity,
     private_directory,
-    read_cas,
+    read_cut,
 )
 from .gateway_wire import canonical, uuid7
 from .gateway_generation import GenerationAuthority
@@ -961,9 +961,7 @@ class NativeOwner:
     def check_retained_cut(self, record):
         if record.report.phase in TERMINAL:
             try:
-                read_cas(
-                    self.checkpoints, record.report.effect_checkpoint_sha256, ".bin", MAX_CUT_BYTES
-                )
+                read_cut(self.checkpoints, record.report.effect_checkpoint_sha256)
             except OSError:
                 self.dispatch_fault = True
                 self.publish(record, "UNKNOWN", record.report.time.tick, "CHECKPOINT_UNAVAILABLE")
@@ -1031,7 +1029,12 @@ class NativeOwner:
             "restore_support": "EXPORT_ONLY_NO_RUNTIME_RESTORE",
             "wire_descriptor_sha256": hashlib.sha256(wire.DESCRIPTOR.serialized_pb).hexdigest(),
         }
-        cut = encode_cut(self.world.checkpoint_state(), gateway, self.implementation)
+        cut = encode_cut(
+            self.world.checkpoint_state(),
+            gateway,
+            self.implementation,
+            compressed=self.config.execution_profile_version == gateway_construction.FULL_PROFILE,
+        )
         if self.checkpoint_bytes + len(cut) > 512 * 1024 * 1024:
             raise OSError("CHECKPOINT_CAPACITY")
         digest = atomic_cas(self.checkpoints, cut, ".bin", MAX_CUT_BYTES)
