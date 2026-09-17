@@ -63,3 +63,58 @@ Module-repair regressions also join the regular native component suite so future
 root runs cover their measured-motion guard. Full root and native suites on this
 final integration remain pending; canonical/held-out LIVE counts remain 0/3 and
 0/5.
+
+## Scoped v9 release checkpoint
+
+The fresh original-start v8 route completed 49 stages and placed both rack bases
+at their original targets. Rack-02 placement reached PLACED at tick 322082,
+observed at 322100; both bases retained measured support with grasps released.
+The next solar-base departure failed on actual A1 arm contact with parked C3 at
+tick 323540. This is two completed physical parents and a retained third-parent
+failure, not canonical construction progress or full-route acceptance.
+
+The exact v7 battery failure was separately reproduced at admission tick 5780.
+Global construction stow changed the battery release trajectory and led to a
+one-tick loss of stand contact. Immutable v9 scopes construction stow to all 28
+exact CAD part identities and records that scope in checkpoint profile v3.
+Old tuples retain their behavior. An independent actual installed-v9 test,
+without overrides, completed at tick 43315 in 168.343 seconds; construction stow
+and its support-loss negative also passed. Physical guards, stage limits and
+original target poses remain unchanged. Both review axes found no blocker.
+
+At clean source `6a635c70`, root formatting passed in 6.694 seconds and root
+lint passed in 83.613 seconds. At `cdc6d475`, installed startup passed in
+70.290 wrapper seconds and headed production-browser startup passed in 37.478
+seconds: 81 real native poses, 98,684 Gaussian primitives, five active/two parked
+robots, exact model geometry and zero console errors. The screenshot was
+visually inspected. These fixtures perform no operative activation or provider
+call and close their owned services. They do not leave a running demo session.
+
+The initial v9 narrow command named two nonexistent test modules and failed;
+the corrected material, scene, scope and gateway command passed in 67.249
+wrapper seconds. The first formatting invocation rejected trailing blank lines
+in original policy-test logs. Their exact bytes now live in gzip archives with
+both compressed and raw hashes; no evidence was trimmed. Earlier fresh native
+environment attempts were stopped before tests during a sampled dyld import
+stall. The qualified interpreter uses the same lock digest and native package
+versions with this checkout's source; its v8 focused run passed all 13 tests.
+These failed/aborted attempts and successful results are retained in
+`tests/swarm/full_material/evidence/release-v9-checkpoint/`.
+
+Full root testing at preceding `0d97a87a` ended after 3096.448 seconds with the
+same pre-existing Homewalk bounded-manifest ReceiptMismatch seen on unchanged
+main. The `6390b26e` and `cdc6d475` full root runs and broader native runs remain
+in progress at this checkpoint. No full root PASS is claimed; downstream checks
+after an early root failure are not implied to have run.
+
+Exact successful Cedar compilation reuse and optimized unchanged SHA-256 in
+local debug builds removed measured bottlenecks without caching authority or
+verdicts. One original construction stage has actual canonical VERIFIED and
+SUCCEEDED evidence. Its next stage still times out while replaying history;
+the complete 24-stage parent remains unverified. Bounded read retries preserve
+the original operation arguments, effect identity and every failed transcript.
+Both independent review axes found no blocker in the cache and hashing slices.
+
+Full canonical LIVE acceptance remains 0/3, held-out acceptance 0/5, and useful
+six-worker participation remains open. The existing cumulative LIVE budget and
+exact G1c approval have not been expanded or transferred to this candidate.

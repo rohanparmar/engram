@@ -18460,3 +18460,18 @@ recheck and admitted history replay remains. Public validator RED to GREEN:
 scoped Clippy passes. This is seam evidence, not actual HTTP latency acceptance.
 Root gates and independent review remain integration work. Report and receipts:
 [policy compilation cache](task-reports/SW-21-policy-compile-cache-20260918.md).
+
+## 2026-09-18 — SW-16 scoped release and original-start prefix
+
+PR #265 now includes immutable v9 construction-only stow, the unchanged SHA-256
+debug optimization and exact policy compilation reuse. Independent installed
+battery exchange at original admission tick 5780 completes at 43315; native
+construction stow and support-loss checks pass. The fresh preceding v8 route
+places both original rack bases through 49 stages, then truthfully stops at C3
+contact on the third parent. v9 root fmt/lint and actual launcher/browser startup
+pass; full root/native runs remain pending, with the preceding root test again
+failing the known Homewalk ReceiptMismatch. One canonical construction stage is
+verified; full parent, six-worker and LIVE acceptance remain open. No operative
+policy activation or budget change. Exact result boundaries, original failures,
+review and visual evidence are in the updated
+[integration report](task-reports/SW-16-release-service-integration-20260918.md).
