@@ -739,6 +739,17 @@ class World:
             self._mechanisms_required(), robot_name, part_name, grasp_name, destination_name
         )
 
+    def cooperative_manipulation_observation(
+        self, robot_names, part_name, grasp_names, destination_name=""
+    ):
+        """Measured paired grasp/load state; one lost peer invalidates both bindings."""
+        from .manipulation_observations import observe_cooperative
+
+        self._require_healthy()
+        return observe_cooperative(
+            self._mechanisms_required(), robot_names, part_name, grasp_names, destination_name
+        )
+
     def mate_observation(self, mate_name: str):
         """Ideal local connector measurements; visibility/authority belongs to the owner."""
         self._require_healthy()
