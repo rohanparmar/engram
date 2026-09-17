@@ -1,0 +1,74 @@
+{
+  "schema": "engram.swarm-demo/own-subtree-ray-regression.v1",
+  "base_commit": "308c0426",
+  "failed_original_run_commit": "41470495",
+  "public_seam": "World.observe",
+  "fixture_boundary": "Tests disclose direct pose injection only to reproduce sensed geometry; no positive actuation or full-route claim.",
+  "profile_sha256": "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f",
+  "tuple_sha256": "4e14df22ef981ca13dd7e4e1608a751cc4beb4d01844eba4dc9296fefc824907",
+  "scene_sha256": "eca0d9c8d169dd577ab1f83ac60037d94f65d883b6188f04d54158df2e9a5753",
+  "final_command": "PYTHONPATH=.:python:gen/python PYTHONDONTWRITEBYTECODE=1 /Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python -m unittest tests.swarm.physics.test_articulated_proximity tests.swarm.full_material.test_scene tests.swarm.full_material.test_material tests.swarm.full_material.test_routes -v",
+  "final_result": "19 PASS / 17.443 seconds",
+  "compatibility_result": "15 test_world tests passed in green.log; that 26-test invocation separately failed stale new-scene pin, fixed before final-green.",
+  "canonical_outcomes": "NOT_RUN",
+  "fresh_full_route": "NOT_RUN",
+  "full_goal_acceptance": "NOT_RUN",
+  "live": false,
+  "files": [
+    {
+      "file": "red.log.gz",
+      "uncompressed_sha256": "36b4bf95863634c0608ec0d384663fef56f4b89e58cf052fecf160bfaf1a2f19",
+      "archive_sha256": "75346eb42e9464a0d9803b8921a3561de8277f57bb2736051bb42c509efc2d80"
+    },
+    {
+      "file": "green-initial.log.gz",
+      "uncompressed_sha256": "4e1a8e1b2a02769f764cb709c765e944afd3750120bd10fa4c49a61125190d96",
+      "archive_sha256": "c8cd7fb05942fde49979749085d92273dcef805f0c21c8f101c0aa3a4daf64eb"
+    },
+    {
+      "file": "legacy-red.log.gz",
+      "uncompressed_sha256": "474768e6e75019e39cf70386845729949384161535557bd42249f5a9d22af229",
+      "archive_sha256": "2b542ad07a475cf1451a77ad96286c29022040d127e73aa2edfac8226e7fd218"
+    },
+    {
+      "file": "legacy-green.log.gz",
+      "uncompressed_sha256": "465bb33e52253148d017dc028f5604474f0471d68ebcbd2c050124a728aa0b05",
+      "archive_sha256": "5e33ed45fe438c26284a792e38220dc3c116e2f94d4694e10fbb5e2304f75941"
+    },
+    {
+      "file": "regressions.log.gz",
+      "uncompressed_sha256": "60bcec8d7e785d5603960e684a5bebc4af69f480ff9a29d347fa5e94fa186fff",
+      "archive_sha256": "1213b4d6cafa9bd9a4500f4767d2d97b6ea5c446bb4c087fe92d4618ec3f1433"
+    },
+    {
+      "file": "asset.log.gz",
+      "uncompressed_sha256": "6e6df9841b5eb3d8137841bf22c8d7c71bde074937dc4de75bd969a0da5affae",
+      "archive_sha256": "ff26e87d46ff434ef4bfbae6a33ed1f2b29418720d1a1eb67a9df8059a731655"
+    },
+    {
+      "file": "asset-retry.log.gz",
+      "uncompressed_sha256": "d77066a9e525279852200da9de9d13346a87d7468ab89e18f150e177f7be1f83",
+      "archive_sha256": "0f2e087db74dbd921549704a1633291a9195cee128cdae643e4902ec2a2c1117"
+    },
+    {
+      "file": "qualified.log.gz",
+      "uncompressed_sha256": "bf55b0d5abc561be7bed239bfd3e7ef1a07dfa7f7c5e338de904d56d23f53fdf",
+      "archive_sha256": "3d3976e2984651c4501327d5a6ff0ee0d35cd410d6636dcf49cd182fbe854717"
+    },
+    {
+      "file": "green.log.gz",
+      "uncompressed_sha256": "de32e049aecb4e54fadac0a037a89914c9fd222a3a752c0f2f18c0c1975cc6f1",
+      "archive_sha256": "ddb0059664d1fd0dc40f14f469d545c20698869fbfb38f0a1f3433e8db62ad76"
+    },
+    {
+      "file": "final-green.log.gz",
+      "uncompressed_sha256": "84cad045ba58f315ce9a91336a25f9647c829a330a941b853cfe919fd0eb1b51",
+      "archive_sha256": "d542eb4f19d07a99314fdc79e6f00515d26b2541286a3e1a118c3b8b072a06db"
+    },
+    {
+      "file": "timing.log.gz",
+      "uncompressed_sha256": "833c6284f27c86e9d94911d41fd23d8926563db242d8a0ae22f6858112608332",
+      "archive_sha256": "1353214a461ca2bd272316df6c87451f41feecea53482b63e0fd07996d085046"
+    }
+  ]
+}

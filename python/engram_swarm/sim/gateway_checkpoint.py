@@ -102,6 +102,7 @@ def implementation_identity() -> dict:
         directory / name
         for name in (
             "world.py",
+            "proximity.py",
             "controllers.py",
             "profiles.py",
             "native_material.py",
