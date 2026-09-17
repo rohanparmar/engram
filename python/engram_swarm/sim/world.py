@@ -23,6 +23,13 @@ from .profiles import PhysicsError, WorldProfile, load_profile
 if TYPE_CHECKING:
     from .construction import Construction
     from .energy import EnergyObservation, EnergyProfile, EnergySnapshot
+    from .mechanisms import Mechanisms
+    from engram_swarm.controllers.manipulation import (
+        LiftCommand,
+        ManipulationCommand,
+        MechanismObservation,
+        SupportTarget,
+    )
 
 
 @dataclass(frozen=True)
@@ -387,6 +394,8 @@ class World:
         static_scene_sha256: str | None = None,
         construction: Construction | None = None,
         energy_profile: EnergyProfile | None = None,
+        mechanisms: Mechanisms | None = None,
+        support_targets: tuple[SupportTarget, ...] = (),
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -420,6 +429,18 @@ class World:
             construction.compose(root, self.profile.sha256, self.static_scene_sha256)
             self.mjcf = ET.tostring(root, encoding="unicode")
             self.construction_sha256 = construction.sha256
+        self._manipulation = None
+        mechanism_bindings = None
+        if mechanisms is not None:
+            from .mechanisms import Mechanisms
+
+            if not isinstance(mechanisms, Mechanisms):
+                raise PhysicsError("INVALID_MECHANISM", "TRUSTED_MECHANISMS_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            mechanism_bindings = mechanisms.compose(root, construction)
+            self.mjcf = ET.tostring(root, encoding="unicode")
+        elif support_targets:
+            raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
         self.model_sha256 = hashlib.sha256(self.mjcf.encode()).hexdigest()
         self._model = mujoco.MjModel.from_xml_string(self.mjcf)
         self._data = mujoco.MjData(self._model)
@@ -441,8 +462,15 @@ class World:
             )
             for name in self._robots
         }
+        self._wheel_actuator_ids = np.array([i for ids in self._actuators.values() for i in ids])
         self._fault_reason: str | None = None
         mujoco.mj_forward(self._model, self._data)
+        if mechanism_bindings is not None:
+            from engram_swarm.controllers.manipulation import ManipulationController
+
+            self._manipulation = ManipulationController(
+                self._model, self._data, mechanism_bindings, destinations=support_targets
+            )
         self._check_native_state()
         self._forward_controls: bytes | None = None
         if construction is not None:
@@ -489,6 +517,47 @@ class World:
         """Private accounting copy, including after fault; never an agent input."""
         return None if self._energy is None else self._energy.snapshot()
 
+    def submit_mechanism(self, command: LiftCommand | ManipulationCommand) -> CommandStatus:
+        """Trusted native dispatch only; never grants canonical execution authority."""
+        from engram_swarm.controllers.manipulation import LiftCommand, ManipulationCommand
+
+        controller = self._mechanisms_required()
+        if not isinstance(command, (LiftCommand, ManipulationCommand)):
+            raise PhysicsError("INVALID_COMMAND", "MECHANISM_COMMAND_REQUIRED")
+        if not isinstance(command.execution_id, str):
+            raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
+        if command.execution_id in self._commands:
+            raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+        if command.execution_id not in controller.executions:
+            self._require_healthy()
+            drive = self._active.get(command.robot_name)
+            if drive and not drive.terminal:
+                raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+            if command.robot_name in self._robots:
+                sample = self.observe(command.robot_name)
+                if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
+                    raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
+        return controller.submit(command, self.tick)
+
+    def mechanism_status(self, execution_id: str) -> CommandStatus:
+        return self._mechanisms_required().status(execution_id)
+
+    def cancel_mechanism(self, execution_id: str) -> CommandStatus:
+        self._require_healthy()
+        return self._mechanisms_required().cancel(execution_id, self.tick)
+
+    def mechanism_observation(self, robot_name: str) -> MechanismObservation:
+        """Copy declared joint/tool measurements, including retained fault custody."""
+        controller = self._mechanisms_required()
+        if robot_name not in controller.robots:
+            raise PhysicsError("UNKNOWN_ROBOT", "MECHANISM_MAPPING_REQUIRED")
+        return controller.observe(robot_name)
+
+    def _mechanisms_required(self):
+        if self._manipulation is None:
+            raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
+        return self._manipulation
+
     def submit(self, command: MotionCommand) -> CommandStatus:
         if (
             not isinstance(command, MotionCommand)
@@ -496,6 +565,8 @@ class World:
             or not 1 <= len(command.execution_id) <= 128
         ):
             raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
+        if self._manipulation is not None and command.execution_id in self._manipulation.executions:
+            raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
         previous = self._commands.get(command.execution_id)
         if previous is not None:
             if previous.command != command:
@@ -524,6 +595,11 @@ class World:
             or (command.kind != "hold" and command.max_speed_m_s == 0)
         ):
             raise PhysicsError("INVALID_COMMAND", "SPEED_OUT_OF_BOUNDS")
+        if self._manipulation is not None and (
+            command.robot_name in self._manipulation.active
+            or command.robot_name in self._manipulation.attachments
+        ):
+            raise PhysicsError("ROBOT_BUSY", "MECHANISM_EXECUTION_OR_CUSTODY_ACTIVE")
         active = self._active.get(command.robot_name)
         if active and not active.terminal:
             raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
@@ -669,6 +745,13 @@ class World:
                 )
             )
             try:
+                if self._manipulation is not None:
+                    try:
+                        changed = self._manipulation.update(self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"MECHANISM_{error.reason}")
+                    if changed:
+                        self._forward_controls = None
                 if reuse_forward and self._forward_controls is not None:
                     mujoco.mj_checkPos(self._model, self._data)
                     mujoco.mj_checkVel(self._model, self._data)
@@ -715,6 +798,8 @@ class World:
         for controller in self._active.values():
             if not controller.terminal:
                 controller.transition("UNKNOWN", self.tick, reason)
+        if self._manipulation is not None:
+            self._manipulation.fail_closed(self.tick, reason)
         raise PhysicsError("PHYSICS_FAULT", reason)
 
     def _check_native_state(self) -> None:
@@ -732,10 +817,21 @@ class World:
             self._fail_closed("NATIVE_WARNING")
         if not math.isclose(self.sim_time_s, self.tick * self.profile.dt, rel_tol=0, abs_tol=1e-7):
             self._fail_closed("SIM_CLOCK_DIVERGED")
-        if np.any(np.abs(self._data.ctrl) > self.profile.max_wheel_speed_rad_s + 1e-8) or np.any(
-            np.abs(self._data.actuator_force) > self.profile.max_motor_torque_nm + 1e-8
+        if np.any(
+            np.abs(self._data.ctrl[self._wheel_actuator_ids])
+            > self.profile.max_wheel_speed_rad_s + 1e-8
+        ) or np.any(
+            np.abs(self._data.actuator_force[self._wheel_actuator_ids])
+            > self.profile.max_motor_torque_nm + 1e-8
         ):
             self._fail_closed("ACTUATOR_BOUND_EXCEEDED")
+        if self._manipulation is not None:
+            for robot, ids in self._manipulation.actuators.items():
+                limits = self._manipulation.axis_limits[robot][4]
+                if np.any(np.abs(self._data.ctrl[ids]) > limits + 1e-8) or np.any(
+                    np.abs(self._data.actuator_force[ids]) > limits + 1e-8
+                ):
+                    self._fail_closed("MECHANISM_ACTUATOR_BOUND_EXCEEDED")
         for qpos, dof in zip(self._free_qpos, self._free_dof):
             velocity = self._data.qvel[dof : dof + 6]
             if (
@@ -805,8 +901,8 @@ class World:
             tuple(map(float, self._data.qpos)),
             tuple(map(float, self._data.qvel)),
             tuple(map(float, self._data.qacc)),
-            tuple(map(float, self._data.ctrl)),
-            tuple(map(float, self._data.actuator_force)),
+            tuple(map(float, self._data.ctrl[self._wheel_actuator_ids])),
+            tuple(map(float, self._data.actuator_force[self._wheel_actuator_ids])),
             bodies,
             tuple(contacts),
             self._fault_reason,
@@ -850,6 +946,8 @@ class World:
             metadata["construction_sha256"] = self._construction.sha256
             metadata["construction_stock_sha256"] = self._construction.stock_sha256
             metadata["construction_source_sha256"] = self._construction.source_sha256
+        if self._manipulation is not None:
+            metadata["mechanisms"] = self._manipulation.checkpoint_state()
         if self._energy is not None:
             metadata["energy"] = {
                 "profile": asdict(self._energy_profile),

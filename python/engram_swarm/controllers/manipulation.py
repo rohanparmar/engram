@@ -4,8 +4,10 @@ The trusted World owner calls update exactly once per native tick and invalidate
 its dynamics cache when this method returns True. No qpos/qvel/model-pose writes.
 """
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import hashlib
 import math
+from pathlib import Path
 
 import mujoco
 import numpy as np
@@ -83,6 +85,7 @@ class ManipulationController:
 
     def __init__(self, model, data, bindings: MechanismBindings, *, destinations=()):
         self.model, self.data, self.bindings = model, data, bindings
+        self.source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         if model.opt.timestep != bindings.dt_s:
             raise PhysicsError("INVALID_MECHANISM", "CLOCK_MISMATCH")
         self.robots = {robot.name: robot for robot in bindings.robots}
@@ -258,6 +261,37 @@ class ManipulationController:
         if not (0.42 <= point[0] <= 1.5 and abs(point[1]) <= 0.65 and -0.22 <= point[2] <= 1.8):
             raise PhysicsError("INVALID_COMMAND", "UNREACHABLE_WORKSPACE")
 
+    def fail_closed(self, tick, reason):
+        """Retain uncertain custody when the containing native World faults."""
+        keys = set(self.active.values()) | {
+            e.command.execution_id for e in self.attachments.values()
+        }
+        for key in keys:
+            execution = self.executions[key]
+            execution.transition("UNKNOWN", tick, reason)
+            self.active[execution.command.robot_name] = key
+        for ids in self.actuators.values():
+            self.data.ctrl[ids] = 0
+
+    def checkpoint_state(self):
+        """Private controller export; no automatic restoration or custody claim."""
+        return {
+            "profile_sha256": self.bindings.profile_sha256,
+            "bindings": asdict(self.bindings),
+            "source_sha256": self.source_sha256,
+            "executions": {key: asdict(value) for key, value in sorted(self.executions.items())},
+            "active": dict(sorted(self.active.items())),
+            "attachments": {
+                name: value.command.execution_id for name, value in sorted(self.attachments.items())
+            },
+            "targets": {name: value.tolist() for name, value in sorted(self.targets.items())},
+            "velocities": {name: value.tolist() for name, value in sorted(self.velocities.items())},
+            "destinations": {
+                name: asdict(value) for name, value in sorted(self.destinations.items())
+            },
+            "last_tick": self.last_tick,
+        }
+
     def status(self, key):
         if key not in self.executions:
             raise PhysicsError("UNKNOWN_EXECUTION", "EXECUTION_NOT_ACCEPTED")
@@ -310,7 +344,7 @@ class ManipulationController:
         held = self.attachments.get(robot_name)
         return MechanismObservation(
             robot_name,
-            max(0, self.last_tick),
+            round(float(self.data.time) / self.bindings.dt_s),
             tuple(map(float, self.data.qpos[self.qadr[robot_name]])),
             tuple(map(float, self.data.qvel[self.dadr[robot_name]])),
             tuple(map(float, self.data.actuator_force[self.actuators[robot_name]])),
