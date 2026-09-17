@@ -88,3 +88,20 @@ RED/GREEN compressed logs and hashes are under
 independent review remain with integration. Actual v6 cooperative/service/
 inspection canonical native acceptance remains NOT_RUN; earlier actual v5
 single-arm staged acceptance is retained separately and is not upgraded.
+
+### Atomic verification index follow-up — 2026-09-18
+
+Standards review identified that directly creating the final CAS name before a
+complete write could leave a permanently truncated index after interruption.
+The writer now creates a private exclusive temporary file, writes and syncs it,
+then atomically publishes with `renameat_with(NOREPLACE)` and syncs the directory.
+Existing digest names are never replaced; the ordinary hash, owner, link-count
+and no-symlink gates still reopen the final bytes. Retained verification retries
+also reopen the typed index and refuse a missing or altered object.
+
+An injected partial write reproduced the old failure (the final address existed).
+The corrected interruption, retry, no-replace, full 512-entry roundtrip, tamper
+and link tests pass: 2 tests, 0 failures. Strict hub test-target Clippy passes.
+Exact RED/GREEN/lint receipts are under
+`tests/swarm/inspection_verifier/evidence/atomic-index/`. These file-system checks
+do not qualify native operation or the full construction campaign.
