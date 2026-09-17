@@ -70,3 +70,11 @@ restore, wear/module repair, LIVE concurrency or operational deployment.
 Existing construction zones are retained; later transport-zone qualification
 must be explicit. The loader is available for exact opt-in gateway integration;
 this change does not modify the existing native registry or launcher defaults.
+
+The final tuple additionally declares seven named original-stock transport
+waypoints supplied by the assembly lane: stock-panel-A1, stock-panel-L1,
+stock-retreat, stock-face-east, worksite-south, worksite-face-north and
+solar-01-approach. They are frozen candidate destinations, not an assertion of
+collision-free paths, loaded turns, full route qualification or dispatch
+approval. At receipt only pickup and straight retreat had native evidence;
+the loaded turn was still under diagnosis. Stock part poses remain identical.

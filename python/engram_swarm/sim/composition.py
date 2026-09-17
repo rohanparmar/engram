@@ -11,8 +11,8 @@ from .mechanisms import Mechanisms
 from .profiles import PhysicsError, load_profile_bytes
 
 ROOT = Path(__file__).resolve().parents[3]
-PROFILE_SHA256 = "46059196f699808782c51aaa6269cdf450e8357ef45d38c44f1d07d9cca673d0"
-MANIFEST_SHA256 = "fbcd10ec4c67ab2a4f61bc7ef56083eb3ca2fe8d19f0d5e6f4c1944ac4a2fb30"
+PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
+MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
 DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
 
 
