@@ -99,7 +99,7 @@ fn directory_flags() -> OFlags {
     OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK
 }
 
-fn root_directory(path: &Path) -> Result<OwnedFd, Error> {
+pub(super) fn root_directory(path: &Path) -> Result<OwnedFd, Error> {
     let path = path
         .to_str()
         .and_then(|path| path.strip_prefix('/'))
@@ -116,7 +116,7 @@ fn root_directory(path: &Path) -> Result<OwnedFd, Error> {
     Ok(directory)
 }
 
-fn read_file(root: &OwnedFd, path: &str, limit: u64) -> Result<Bytes, Error> {
+pub(super) fn read_file(root: &OwnedFd, path: &str, limit: u64) -> Result<Bytes, Error> {
     if !safe_relative_path(path) {
         return Err(Error::InvalidArgument);
     }

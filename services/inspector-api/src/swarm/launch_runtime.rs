@@ -1,0 +1,577 @@
+//! One owned backend process: canonical provisioning, HTTP sessions and delivery.
+use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use base64::Engine as _;
+use engram_core::event::EventSchemaRegistration;
+use engram_core::signature::KeyValidity;
+use engram_hub::mission::{
+    execution_schema_registrations, mission_schema_registration, AuthenticatedActor,
+};
+use tokio::sync::Mutex;
+use tokio_postgres::{config::Host, NoTls};
+
+use super::{
+    demo, hex, invalid, json, BootstrapError, Deserialize, Digest, G1BootstrapCandidate,
+    GatewayBinding, Message, PreparedRun, PrivateGateway, PrivateIdentity, Sha256, SigningKey,
+    Uuid,
+};
+use crate::swarm::driver::{
+    DriverReportSource, NativeMissionDriver, NativeOdometryCollector, OdometrySource,
+};
+use crate::swarm::gateway::NativeGatewayClockSource;
+use crate::swarm::mission::{self, MissionApiConfig, MissionApiState, MissionSessionConfig};
+use crate::swarm::{launch_viewer, PresentationConfig, PresentationPublisher};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RuntimeInput {
+    identity: PrivateIdentity,
+    driver: PrivateGateway,
+    operator: PrivateGateway,
+    database_url: String,
+    setup_url: String,
+    candidate_sha256: String,
+    approved_policy_sha256: Option<String>,
+    supervisor_token: String,
+    worker_tokens: Vec<String>,
+    run_directory: PathBuf,
+    presentation: Option<RuntimePresentation>,
+    #[serde(default)]
+    live: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RuntimePresentation {
+    gateway: PrivateGateway,
+    scene_root: PathBuf,
+    ui_root: PathBuf,
+    token: String,
+}
+
+async fn presentation_frame(
+    prepared: &PreparedRun,
+    candidate: &G1BootstrapCandidate,
+    credentials: &PrivateGateway,
+) -> Result<demo::GatewayPresentationFrame, BootstrapError> {
+    let binding = prepared.binding(candidate)?;
+    let (mut client, hello) =
+        crate::swarm::gateway::GatewayClient::connect(&credentials.credentials())
+            .await
+            .map_err(|_| invalid("presentation authentication"))?;
+    if client.boot_id() != binding.boot_id.as_bytes()
+        || !hello.initialized
+        || hello.configuration_sha256 != binding.configuration_sha256
+    {
+        return Err(invalid("presentation native binding"));
+    }
+    let reply = client
+        .request(demo::gateway_frame::Payload::Presentation(
+            demo::GatewayPresentation {},
+        ))
+        .await
+        .map_err(|_| invalid("native presentation"))?;
+    let status = reply.status.ok_or(invalid("presentation status"))?;
+    let time = status.time.ok_or(invalid("presentation time"))?;
+    let Some(demo::gateway_reply::Result::Presentation(frame)) = reply.result else {
+        return Err(invalid("presentation frame"));
+    };
+    if status.configuration_sha256 != binding.configuration_sha256
+        || time.run_id != binding.scope.run_id
+        || time.epoch != 1
+        || time.dt_numerator != 1
+        || time.dt_denominator != 500
+        || frame.time.as_ref() != Some(&time)
+        || frame.scene_sha256 != prepared.native.scene_sha256
+    {
+        return Err(invalid("presentation snapshot binding"));
+    }
+    Ok(frame)
+}
+
+fn publish(
+    publisher: &PresentationPublisher,
+    prepared: &PreparedRun,
+    frame: demo::GatewayPresentationFrame,
+    state: &engram_mission::MissionSnapshot,
+    live: bool,
+    active_calls: u32,
+    configuration_sha256: [u8; 32],
+) -> Result<(), BootstrapError> {
+    let status = state
+        .tasks
+        .values()
+        .next()
+        .ok_or(invalid("missing authored task"))?
+        .status;
+    let phase = match status {
+        engram_mission::TaskStatus::Ready => demo::MissionPhase::Ready,
+        engram_mission::TaskStatus::Reserved => demo::MissionPhase::Planning,
+        engram_mission::TaskStatus::Running => demo::MissionPhase::Running,
+        engram_mission::TaskStatus::OutcomeUnknown => demo::MissionPhase::Blocked,
+        engram_mission::TaskStatus::Verified => demo::MissionPhase::Complete,
+    };
+    publisher
+        .publish(demo::PresentationSnapshot {
+            schema_version: "engram.swarm-demo/presentation.v1".into(),
+            scope: Some(prepared.identity.scope()),
+            time: frame.time,
+            mode: if live {
+                demo::RunMode::Live
+            } else {
+                demo::RunMode::Deterministic
+            } as i32,
+            scene_sha256: frame.scene_sha256,
+            cursor: state.mission_sequence,
+            simulated_body_count: u32::try_from(frame.bodies.len())
+                .map_err(|_| invalid("body count"))?,
+            bodies: frame.bodies,
+            mission_phase: phase as i32,
+            active_robot_count: 1,
+            parked_robot_count: 6,
+            logical_agent_count: if live { 2 } else { 0 },
+            active_model_calls: active_calls,
+            source_kind: demo::SourceKind::Authored as i32,
+            energy_multiplier: 1.0,
+            wear_multiplier: 1.0,
+            events: vec![],
+            configuration_sha256: configuration_sha256.to_vec(),
+            presentation_sequence: 0,
+        })
+        .map_err(|_| invalid("presentation publish"))
+}
+
+fn database_config(url: &str) -> Result<tokio_postgres::Config, BootstrapError> {
+    let config: tokio_postgres::Config =
+        url.parse().map_err(|_| invalid("database configuration"))?;
+    if config.get_hosts().len() != 1
+        || !config.get_hostaddrs().is_empty()
+        || config.get_options().is_some()
+        || config.get_dbname().is_none()
+        || !matches!(&config.get_hosts()[0], Host::Tcp(host) if host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()))
+    {
+        return Err(invalid("literal loopback database required"));
+    }
+    Ok(config)
+}
+
+fn registry() -> &'static [EventSchemaRegistration<'static>] {
+    static REGISTRY: OnceLock<Vec<EventSchemaRegistration<'static>>> = OnceLock::new();
+    REGISTRY.get_or_init(|| {
+        let mut registrations = vec![
+            mission_schema_registration(),
+            engram_core::event::action_outcome_schema_registration(),
+        ];
+        registrations.extend(execution_schema_registrations());
+        registrations
+    })
+}
+
+impl PreparedRun {
+    fn binding(&self, candidate: &G1BootstrapCandidate) -> Result<GatewayBinding, BootstrapError> {
+        Ok(GatewayBinding {
+            boot_id: Uuid::from_slice(&candidate.execution_profile().gateway_boot_id)
+                .map_err(|_| invalid("native boot"))?,
+            scope: self.identity.scope(),
+            run_epoch: 1,
+            configuration_sha256: Sha256::digest(self.native.encode_to_vec()).into(),
+            dt_numerator: 1,
+            dt_denominator: 500,
+        })
+    }
+
+    fn actor(
+        &self,
+        id: Uuid,
+        role: demo::ProcessRole,
+    ) -> Result<AuthenticatedActor, BootstrapError> {
+        Ok(AuthenticatedActor::from_authenticated_session(
+            self.identity.tenant_id,
+            self.identity.site_id,
+            self.identity.purpose.clone(),
+            id,
+            role,
+            1,
+        )?)
+    }
+}
+
+/// Serve one retained candidate on a newly bound numeric-loopback listener.
+/// Private credentials arrive only on stdin. The optional exact policy hash
+/// represents an external human approval; this function never creates approval.
+/// The caller must retain that approval before supplying it here.
+///
+/// # Errors
+/// Refuses changed identity, unapproved policy hashes, nonlocal databases,
+/// unavailable native/owner state or failed delivery. No fabricated completion.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one owned process composes existing owners without another runtime framework"
+)]
+pub async fn serve_json(
+    bytes: &[u8],
+    ready: impl FnOnce(&[u8]) -> std::io::Result<()>,
+) -> Result<(), BootstrapError> {
+    if bytes.is_empty() || bytes.len() > 65_536 {
+        return Err(invalid("private runtime input size"));
+    }
+    let input: RuntimeInput =
+        serde_json::from_slice(bytes).map_err(|_| invalid("private runtime input"))?;
+    let setup_config = database_config(&input.setup_url)?;
+    database_config(&input.database_url)?;
+    let prepared = PreparedRun::prepare(input.identity)?;
+    if input.worker_tokens.len() != prepared.identity.robots.len() {
+        return Err(invalid("worker sessions"));
+    }
+    let candidate = prepared.bind(&input.driver.credentials()).await?;
+    if input.candidate_sha256 != hex(&candidate.candidate_sha256()) {
+        return Err(invalid("retained candidate mismatch"));
+    }
+    let policy_digest = hex(&Sha256::digest(
+        candidate.policy_candidate().encode_to_vec(),
+    ));
+    if input
+        .approved_policy_sha256
+        .as_ref()
+        .is_some_and(|hash| hash != &policy_digest)
+    {
+        return Err(invalid("approved policy mismatch"));
+    }
+    let lifetime = prepared.identity.not_after - chrono::Utc::now().timestamp();
+    if lifetime <= 0 {
+        return Err(invalid("expired runtime identity"));
+    }
+    let expires = Instant::now()
+        + Duration::from_secs(
+            u64::try_from(lifetime.min(1800)).map_err(|_| invalid("runtime lifetime"))?,
+        );
+    let listener = tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
+        .await
+        .map_err(|_| invalid("runtime listener"))?;
+    let origin = format!(
+        "http://{}",
+        listener
+            .local_addr()
+            .map_err(|_| invalid("runtime listener"))?
+    );
+    let (mut setup, connection) = setup_config.connect(NoTls).await?;
+    // JoinSet aborts the owned connection on every return path.
+    let mut connections = tokio::task::JoinSet::new();
+    connections.spawn(connection);
+    let mut provisioned = candidate
+        .provision(&mut setup, &input.database_url, registry())
+        .await?;
+    if input.approved_policy_sha256.is_some() {
+        provisioned
+            .store
+            .configure_execution_policy(
+                &prepared.actor(
+                    prepared.identity.operator_actor_id,
+                    demo::ProcessRole::Operator,
+                )?,
+                prepared.identity.mission_id,
+                candidate.policy_candidate(),
+                0,
+                &format!("g1-policy.{policy_digest}"),
+            )
+            .await?;
+    }
+    let source = DriverReportSource {
+        actor_id: prepared.identity.driver.actor_id,
+        signing_key: SigningKey::from_bytes(&prepared.identity.driver.seed),
+        key_validity: KeyValidity::new(
+            prepared.identity.not_before,
+            0,
+            prepared.identity.not_after,
+            0,
+        )
+        .map_err(|_| invalid("driver validity"))?,
+    };
+    let mut driver = NativeMissionDriver::open(
+        prepared.binding(&candidate)?,
+        input.operator.credentials(),
+        input.driver.credentials(),
+        prepared.actor(prepared.identity.driver.actor_id, demo::ProcessRole::Driver)?,
+        source,
+        &input.run_directory.join("reports"),
+    )?;
+    let sources = prepared
+        .identity
+        .robots
+        .iter()
+        .map(|robot| {
+            Ok(OdometrySource {
+                robot_id: robot.robot_id,
+                sensor_name: format!("{}.odometry", robot.name),
+                actor: prepared.actor(robot.sensor.actor_id, demo::ProcessRole::Driver)?,
+                source: DriverReportSource {
+                    actor_id: robot.sensor.actor_id,
+                    signing_key: SigningKey::from_bytes(&robot.sensor.seed),
+                    key_validity: KeyValidity::new(
+                        prepared.identity.not_before,
+                        0,
+                        prepared.identity.not_after,
+                        0,
+                    )
+                    .map_err(|_| invalid("sensor validity"))?,
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, BootstrapError>>()?;
+    let mut collector = NativeOdometryCollector::open(
+        prepared.binding(&candidate)?,
+        input.driver.credentials(),
+        sources,
+        &input.run_directory.join("observations"),
+    )?;
+    let supervisor = prepared.actor(
+        prepared.identity.supervisor_actor_id,
+        demo::ProcessRole::Supervisor,
+    )?;
+    let verifier = prepared.actor(
+        prepared.identity.verifier.actor_id,
+        demo::ProcessRole::Verifier,
+    )?;
+    let driver_actor =
+        prepared.actor(prepared.identity.driver.actor_id, demo::ProcessRole::Driver)?;
+    let owner = Arc::new(Mutex::new(provisioned.store));
+    let mut sessions = vec![MissionSessionConfig {
+        actor_id: prepared.identity.supervisor_actor_id,
+        role: demo::ProcessRole::Supervisor,
+        generation: 1,
+        bearer_token: input.supervisor_token,
+        expires_at: expires,
+    }];
+    sessions.extend(
+        prepared
+            .identity
+            .robots
+            .iter()
+            .zip(input.worker_tokens)
+            .map(|(robot, token)| MissionSessionConfig {
+                actor_id: robot.worker_actor_id,
+                role: demo::ProcessRole::Worker,
+                generation: 1,
+                bearer_token: token,
+                expires_at: expires,
+            }),
+    );
+    let (api, revokers) = MissionApiState::open(
+        MissionApiConfig {
+            origin: origin.clone(),
+            scope: prepared.identity.scope(),
+            sessions,
+        },
+        owner.clone(),
+        Arc::new(NativeGatewayClockSource::new(
+            input.driver.credentials(),
+            prepared.binding(&candidate)?,
+            prepared.identity.robots[0].robot_id,
+        )),
+    )
+    .map_err(|_| invalid("runtime API"))?;
+    let mut router = mission::router(api);
+    let mut runtime_preimage = None;
+    let presentation = if let Some(config) = &input.presentation {
+        let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
+        let body_names = frame
+            .bodies
+            .iter()
+            .map(|body| body.body_name.clone())
+            .collect::<std::collections::BTreeSet<_>>();
+        let complete = serde_json::to_vec(&json!({
+            "schema_version":"engram.swarm-demo/runtime-configuration.v1",
+            "native_configuration_sha256":hex(&Sha256::digest(prepared.native.encode_to_vec())),
+            "candidate_sha256":hex(&candidate.candidate_sha256()),
+            "mode":if input.live {"LIVE"}else{"DETERMINISTIC"},
+            "configured_model":if input.live {Some("gpt-6-astra")}else{None},
+            "logical_roles":if input.live {vec!["supervisor","C1-worker"]}else{vec![]},
+            "body_names":body_names,
+            "active_robots":["C1"], "parked_robots":["C2","C3","A1","L1","I1","S1"],
+            "source_kind":"AUTHORED", "energy_multiplier":1.0, "wear_multiplier":1.0,
+            "energy_model":"NOT_IMPLEMENTED", "wear_model":"NOT_IMPLEMENTED"
+        }))
+        .map_err(|_| invalid("runtime configuration"))?;
+        let configuration_sha256: [u8; 32] = Sha256::digest(&complete).into();
+        runtime_preimage = Some(complete);
+        let (viewer, publisher, revoker) = launch_viewer::open(
+            PresentationConfig {
+                origin: origin.clone(),
+                scope: prepared.identity.scope(),
+                scene_sha256: prepared
+                    .native
+                    .scene_sha256
+                    .as_slice()
+                    .try_into()
+                    .map_err(|_| invalid("scene hash"))?,
+                configuration_sha256,
+                body_names: frame
+                    .bodies
+                    .iter()
+                    .map(|body| body.body_name.clone())
+                    .collect(),
+                session_token: config.token.clone(),
+                session_expires_at: expires,
+            },
+            &config.scene_root,
+            &config.ui_root,
+        )
+        .map_err(|_| invalid("viewer startup"))?;
+        router = router.reset_fallback().merge(viewer);
+        let state = owner
+            .lock()
+            .await
+            .read(&supervisor, prepared.identity.mission_id)
+            .await?;
+        publish(
+            &publisher,
+            &prepared,
+            frame,
+            &state,
+            input.live,
+            0,
+            configuration_sha256,
+        )?;
+        Some((publisher, revoker, configuration_sha256))
+    } else {
+        None
+    };
+    let public = serde_json::to_vec(&json!({
+        "schema_version":"engram.swarm-demo/backend-ready.v1",
+        "origin":origin, "mission_id":prepared.identity.mission_id,
+        "run_id":prepared.identity.run_id, "candidate_sha256":input.candidate_sha256,
+        "policy_activated":input.approved_policy_sha256.is_some(),
+        "runtime_configuration":runtime_preimage.as_ref().map(|bytes|super::STANDARD.encode(bytes)),
+        "viewer_url":input.presentation.as_ref().map(|_|format!("{origin}/?mission={}", prepared.identity.mission_id)),
+    }))
+    .map_err(|_| invalid("runtime readiness"))?;
+    ready(&public).map_err(|_| invalid("runtime readiness pipe"))?;
+    let delivery = async {
+        let mut interval = tokio::time::interval(Duration::from_millis(20));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            interval.tick().await;
+            let mut store = owner.lock().await;
+            let delivered = driver.poll(&mut store).await?;
+            if let Some((_, refusal)) = delivered.dispatch_refusals.into_iter().next() {
+                return Err(BootstrapError::Mission(refusal));
+            }
+            let work = store
+                .read_driver_work(&driver_actor, prepared.identity.mission_id, 0, 16)
+                .await?;
+            for execution in work.items {
+                if execution.last_report_cursor == 0 {
+                    continue;
+                }
+                let result = store
+                    .read_result(
+                        &supervisor,
+                        &demo::MissionResultRequest {
+                            mission_id: prepared.identity.mission_id.as_bytes().to_vec(),
+                            selector: Some(demo::mission_result_request::Selector::ExecutionId(
+                                execution.execution_id.as_bytes().to_vec(),
+                            )),
+                            after_mission_sequence: 0,
+                            max_items: 1,
+                            max_response_bytes: 65536,
+                        },
+                    )
+                    .await?;
+                let summary = result.summary.ok_or(invalid("execution summary"))?;
+                if summary.latest_outcome.is_some() {
+                    continue;
+                }
+                let mut window = collector
+                    .poll(
+                        &mut store,
+                        execution.robot_id,
+                        execution.execution_id,
+                        &input.run_directory.join("native"),
+                    )
+                    .await?;
+                let terminal = summary.latest_report.is_some_and(|r| {
+                    matches!(
+                        demo::AdapterPhase::try_from(r.phase),
+                        Ok(demo::AdapterPhase::Completed
+                            | demo::AdapterPhase::Stopped
+                            | demo::AdapterPhase::Failed
+                            | demo::AdapterPhase::Unknown)
+                    )
+                });
+                if terminal {
+                    // Collect the stopped tail without interleaving expensive
+                    // command/history/presentation sweeps between samples.
+                    for _ in 0..16 {
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                        window = collector
+                            .poll(
+                                &mut store,
+                                execution.robot_id,
+                                execution.execution_id,
+                                &input.run_directory.join("native"),
+                            )
+                            .await?;
+                    }
+                    // Scheduling only: the canonical verifier judges actual
+                    // ticks, pose, stopped interval and original evidence.
+                    store
+                        .verify_execution(
+                            &verifier,
+                            prepared.identity.mission_id,
+                            execution.execution_id,
+                            &window.observation_ids,
+                            &window.session,
+                            &input.run_directory.join("native"),
+                            &format!("g1-verify.{}", execution.execution_id),
+                        )
+                        .await?;
+                }
+            }
+            if let (Some(config), Some((publisher, _, configuration_sha256))) =
+                (&input.presentation, &presentation)
+            {
+                let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
+                let state = store
+                    .read(&supervisor, prepared.identity.mission_id)
+                    .await?;
+                let active_calls = if input.live {
+                    let root = crate::swarm::assets::root_directory(&input.run_directory)
+                        .map_err(|_| invalid("activity directory"))?;
+                    let bytes = crate::swarm::assets::read_file(&root, "model-activity.json", 1024)
+                        .map_err(|_| invalid("model activity"))?;
+                    let active: u32 =
+                        serde_json::from_slice(&bytes).map_err(|_| invalid("model activity"))?;
+                    if active > 1 {
+                        return Err(invalid("model activity count"));
+                    }
+                    active
+                } else {
+                    0
+                };
+                publish(
+                    publisher,
+                    &prepared,
+                    frame,
+                    &state,
+                    input.live,
+                    active_calls,
+                    *configuration_sha256,
+                )?;
+            }
+        }
+        #[allow(unreachable_code)]
+        Ok::<(), BootstrapError>(())
+    };
+    let result = tokio::select! {
+        result = axum::serve(listener, router) => result.map_err(|_| invalid("runtime HTTP server")),
+        result = delivery => result,
+        () = tokio::time::sleep_until(expires.into()) => Ok(()),
+    };
+    for revoker in revokers {
+        revoker.revoke();
+    }
+    result
+}

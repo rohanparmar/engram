@@ -1,0 +1,34 @@
+{
+  "schema_version": "engram.swarm-demo/authored-g1-c1.v1",
+  "goal": "Navigate C1 to work-c1 and verify the stopped public observation interval",
+  "task_name": "g1-c1-navigate",
+  "robot_name": "C1",
+  "destination_zone": "work-c1",
+  "resources": ["zone.work-c1"],
+  "imported_scene_sha256": "9ea05ab8312c2a79331cda81829a39f7ca24b828c60160b47c0ed3c319476bc3",
+  "physics_profile_file_sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee",
+  "max_duration_ticks": 5000,
+  "sensor_profile_id": "engram.swarm.ideal-own-odometry-rays-contact.v1",
+  "stop_conditions": {
+    "controlled_braking": ["CONTACT_DETECTED", "OBSTACLE_DETECTED"],
+    "native_fault_pause": ["NONFINITE_NATIVE_STATE", "ACTUATOR_BOUND_EXCEEDED"]
+  },
+  "verification": {
+    "position_tolerance_m": 0.06,
+    "heading_tolerance_rad": 0.06,
+    "stopped_speed_m_s": 0.025,
+    "stopped_yaw_rate_rad_s": 0.06,
+    "stopped_duration_ticks": 100,
+    "max_observation_age_ticks": 50,
+    "max_position_uncertainty_m": 0.02
+  },
+  "limitations": [
+    "SIMULATED base motion only; this goal does not complete the authored construction design",
+    "Own-base xbody pose and velocity are ideal, noiseless and zero-latency; no calibrated estimator or wheel-odometry drift claim",
+    "The 0.02 m uncertainty ceiling is an explicit modeled acceptance limit, not a measured confidence interval",
+    "Proximity consists of three 3 m geometric rays; no complete footprint or hidden-state detection claim",
+    "Target position is planar XY; target Z is unused by this navigate verifier",
+    "Current native command reconciliation, public interval and available authenticated durable cut remain required for success",
+    "No operative Cedar policy approval or dispatch is conferred by this artifact"
+  ]
+}

@@ -18261,7 +18261,58 @@ The merged 0d9013de root run passed formatting and lint, then exposed a syntheti
 
 Independent Standards and Spec reports cover native bootstrap and mission provisioning; the original native-driver Spec review is retained. The driver quota P2 is closed after actual preserved-Event red/green recovery, and both review axes close the bootstrap test-child P3 after real deadline/spawn failure checks. Eight reports and exact digests are retained in runtime-reviewed-20260917. Merged consent reconciliation e5b7f93b is integrated with both additive ledger histories preserved. The reviewed components remain a partial G1 path: production input authoring, sensor collection, canonical verification orchestration, launcher/model/browser composition and exact combined root acceptance remain outstanding. No operative policy or LIVE invocation was added.
 
+### 2026-09-17 — Prepare original authored C1 mission inputs before native boot
+
+Added a pure production constructor over existing canonical types for the exact
+authored worksite, seven declared bases/sensors and one C1 Navigate task.
+Manifest declarations retain local preimages separately from storage digests;
+no protocol-integrity, calibration, unimplemented mechanism or policy-approval
+claim is made. The native preparation seam now works before host startup and
+final candidate construction repeats identical bytes after its actual boot.
+All fifteen bootstrap cases plus cold child passed, including actual native
+initialization/authenticated read and PostgreSQL provisioning/retry with zero
+operative policies/executions/integrity-verified manifests. Scoped Clippy,
+formatting, Ruff, Prettier and diff checks passed.
+`tests/swarm/bootstrap/evidence/authored-input-review.manifest.json` retains
+commands, failed attempts and source hashes. This remains a startup-only partial
+SW-13 slice; coordinator launcher wiring, operative human approval, model/effect
+and root acceptance remain separate.
+
+### 2026-09-17 — Journal original public native odometry before canonical admission
+
+Added the trusted `NativeOdometryCollector` with up to seven distinct declared sources, exact robot/boot/tick deduplication, original signed Event recovery and a bounded execution observation window. It reuses the existing private journal's lock, no-follow I/O and reserve-before-sync quota accounting. Actual native/PostgreSQL qualification passed six outer cases plus cold-process recovery: database rollback retained identical signed bytes, missing CAS refused recovery, and public stopped odometry passed the canonical verifier after an immutable UNKNOWN result. A separate labeled authenticated replay fixture reproduced and closed a duplicate-CAS recheck gap; it does not claim native timing or effect. Four existing report-journal privacy/FIFO/ownership/sync-quota cases and scoped static checks pass. The [qualification](campaigns/swarm-demo/odometry-collector-qualification.md) binds 483 receipts, 959 artifacts and 24 source hashes while excluding private native credentials. This remains partial SW-10/G1 work; operative policy approval, LIVE model/browser composition, independent reviews and integrated root gates remain open.
+
+### 2026-09-17 — Compose the G1 launcher into one backend session
+
+The coordinator added a retained-input launcher and compiled backend command that
+connect authored native startup to canonical provisioning, scoped model tools,
+command/report delivery, observation collection, effect verification and the
+built viewer. Actual startup plus PostgreSQL and HTTP context passed in the
+initial integration check (7.203 seconds overall; 1.817 seconds test time).
+The complete deterministic action/stream check then passed in 18.430 seconds,
+after correcting candidate dispatch revisions, registering canonical outcomes,
+and collecting a sufficiently dense stopped tail. LIVE and operative policy
+activation have not run; viewer bootstrap authentication has a pending review
+correction. The explicit LIVE entry point reuses
+the existing cumulative budget and waits for an exact human-approved candidate.
+See `docs/campaigns/swarm-demo/g1-launcher.md` for invocation and remaining limits.
+
 
 ### 2026-09-17 — Reconcile locked formatting of native test helpers
 
 Exact root formatting on merged 2e3603fc returned zero in 4.827 seconds but changed two C test helpers, so lint/test were not started. The bounded correction retains only clang-format 23.1.0 output and preserves all earlier immutable packets and source hashes. Three actual Apple arm64 preflight tests (eight native cases) pass in 2.684 seconds; all owned temporary directories are removed. Subsequent exact just fmt is idempotent in 4.683 seconds. The 81-entry packet a654768b retains the original stop, formatter preimages, native outputs, cleanup and source/tool identities. Both existing consent review axes are retained verbatim. No catalog, lockfile, production logic, operative policy or LIVE change occurs. Independent review and merged root qualification remain pending; this does not complete SW-35 or G1. See the [qualification](campaigns/swarm-demo/native-sync-format-qualification.md).
+
+### 2026-09-17 — Reconcile synthetic withdrawal hash preimages
+
+Merged 1706b822 passed exact root fmt/lint, then failed a historical withdrawal
+case after 715.186 seconds. The public decoder reproduced HashMismatch outside
+owner policy. Canonicalizing both synthetic withdrawal preimages restores the
+unchanged native contract; event-only canonicalization remained red and is
+retained. Two decoder/order regressions and three actual PostgreSQL/operator
+callers pass, with scoped Clippy and formatting. The 50-entry packet 0d2d2e4d
+preserves the original root failure and exact source stages. Production consent,
+expected denial, original material, dependencies and catalog/guard are unchanged.
+The coordinator owns the exact metadata refresh and independent review; a new
+full root run is deferred to the integrated G1 checkpoint by operator direction.
+No operative policy or LIVE work occurred. See the
+[qualification](campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md).

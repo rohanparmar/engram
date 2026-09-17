@@ -1,0 +1,304 @@
+{
+  "schema_version": "engram.swarm-owner-review-evidence.v1",
+  "base_commit": "9e89f933b49bf222f6a139388f3045d1008c7b04",
+  "archive": "authored-input-review.json.gz",
+  "sha256": "16fd1d4f624e2581de2fa5c3e7d2d1c32d5010441d89a2630b6ddb6c6e9fd36d",
+  "uncompressed_sha256": "49121400b6ed3df9685ab0826e2521ec12207e8451dc1bfd18488d3000847d31",
+  "records": 189,
+  "artifact_count": 110,
+  "runs": [
+    {
+      "run": "20-authored-api-red",
+      "records": 1,
+      "checks": [
+        {
+          "name": "candidate",
+          "exit_code": 101,
+          "elapsed_seconds": 4.324
+        }
+      ]
+    },
+    {
+      "run": "21-authored-api-green",
+      "records": 1,
+      "checks": [
+        {
+          "name": "candidate",
+          "exit_code": 0,
+          "elapsed_seconds": 5.298
+        }
+      ]
+    },
+    {
+      "run": "22-authored-native",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-status",
+          "exit_code": 0,
+          "elapsed_seconds": 0.025
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 1.893
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.067
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.056
+        },
+        {
+          "name": "bootstrap",
+          "exit_code": 101,
+          "elapsed_seconds": 6.026
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.016
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.231
+        }
+      ]
+    },
+    {
+      "run": "23-authored-native-green",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-status",
+          "exit_code": 0,
+          "elapsed_seconds": 0.025
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.031
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.102
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.06
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.064
+        },
+        {
+          "name": "bootstrap",
+          "exit_code": 0,
+          "elapsed_seconds": 6.114
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.222
+        }
+      ]
+    },
+    {
+      "run": "24-authored-checks",
+      "records": 1,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 4.661
+        }
+      ]
+    },
+    {
+      "run": "25-authored-checks-green",
+      "records": 6,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 0,
+          "elapsed_seconds": 4.271
+        },
+        {
+          "name": "rustfmt",
+          "exit_code": 0,
+          "elapsed_seconds": 0.081
+        },
+        {
+          "name": "ruff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.016
+        },
+        {
+          "name": "ruff-format",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "prettier",
+          "exit_code": 0,
+          "elapsed_seconds": 0.105
+        },
+        {
+          "name": "diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        }
+      ]
+    },
+    {
+      "run": "26-authored-fixed-source",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "source-status",
+          "exit_code": 0,
+          "elapsed_seconds": 0.023
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.029
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.111
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.066
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.063
+        },
+        {
+          "name": "bootstrap",
+          "exit_code": 0,
+          "elapsed_seconds": 6.542
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.261
+        }
+      ]
+    },
+    {
+      "run": "27-authored-final-checks",
+      "records": 6,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 0,
+          "elapsed_seconds": 4.171
+        },
+        {
+          "name": "rustfmt",
+          "exit_code": 0,
+          "elapsed_seconds": 0.078
+        },
+        {
+          "name": "ruff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "ruff-format",
+          "exit_code": 0,
+          "elapsed_seconds": 0.009
+        },
+        {
+          "name": "prettier",
+          "exit_code": 0,
+          "elapsed_seconds": 0.106
+        },
+        {
+          "name": "diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "services/inspector-api/src/swarm/authored_g1.rs": "d3d69be27e647d3bf31aa461c3b867bb9b985553eac478bb5e4e244e0f44f19f",
+    "services/inspector-api/src/swarm/bootstrap.rs": "259c7e230ea953f8c3374f34feb246fba89c22b022ae15aae35449bc32acd966",
+    "services/inspector-api/src/swarm/bootstrap_postgres.rs": "d548fccf189d650308c954f87d0165e72bd2135d909aed4cd7819ca44386a254",
+    "services/inspector-api/tests/swarm_bootstrap.rs": "4dbd06706854c14901b1db7fc105491e83970d02906c8806e2eb5ba78285c94f",
+    "tests/swarm/bootstrap/authored.rs": "f8d45a7269ca57c2d6b07f6e3e6f474ad1efb8d8da3f333952d2e2f851dae5a1",
+    "tests/swarm/bootstrap/native_probe.py": "7cf502087d6a488a9418682fb884c47e72bb522dc9851b648b4b6d50cbcdb6c1",
+    "tests/swarm/bootstrap/candidate.rs": "19fdce73922e24860e58b7004f5bd264539a8dd25bb81643b3acf784411a318f",
+    "tests/swarm/bootstrap/provision.rs": "4b3ead716aeae7bbfcff01e4bed03a67c6f89a3a29f617df3bd8c6660e734d24",
+    "tests/swarm/bootstrap/cold_process.rs": "d004736a035520736caa7bc8df72ddf16232aebe4ae9735df40b1c6de784b2b2",
+    "tests/swarm/bootstrap/run.py": "2ff174ba0ed6ac81a9d3fb304c1174c24a3f2d28d47faf5ec1290733f762e1bb",
+    "tests/swarm/mission/harness.py": "9127623af290125c2b89c7c692257bd5ec9313837a09694a693a2e0de39975ce",
+    "demo/swarm/missions/g1-c1-navigate-v1.json": "82f6a60085927eeb8601029d657d57c690b895d9da5cfaefa729ef2b4cc5dd94",
+    "demo/swarm/physics/g1-profile.json": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee",
+    "demo/swarm/robots/g1-visuals.json": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd",
+    "demo/swarm/cad/design-v1/export/manifest.json": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7",
+    "docs/campaigns/swarm-demo/authored-g1-input-qualification.md": "5c7b9c5760e532bc125ed2fd957fa8b7f96606cba8a48ae1df691556586e3789",
+    "python/engram_swarm/sim/bootstrap.py": "52521990e18cbf78d8deccb5e4ece6fcb775fd7cef2515949d45bee9497b40fa",
+    "python/engram_swarm/sim/transport.py": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72",
+    "python/engram_swarm/sim/gateway_state.py": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf",
+    "python/engram_swarm/sim/gateway_wire.py": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6",
+    "python/engram_swarm/sim/world.py": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc",
+    "python/engram_swarm/sim/profiles.py": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8",
+    "python/engram_swarm/sim/controllers.py": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71",
+    "tools/swarm/import_assets.py": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e",
+    "demo/swarm/assets/authored-worksite-v1/RIGHTS.txt": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+    "demo/swarm/assets/authored-worksite-v1/collider.glb": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+    "demo/swarm/assets/authored-worksite-v1/light-probes.json": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+    "demo/swarm/assets/authored-worksite-v1/navigation.json": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+    "demo/swarm/assets/authored-worksite-v1/robot-visuals.glb": "d0cea70a1d1dc9fcbe3c4f3adcfc2777c47401f275ef277eb28bdd17ebb8590d",
+    "demo/swarm/assets/authored-worksite-v1/scene-package.json": "e42db6a1c2b8364777116a8a5678423f992e5f8233587cdaed141195dcb9fdeb",
+    "demo/swarm/assets/authored-worksite-v1/scene.xml": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+    "demo/swarm/assets/authored-worksite-v1/world.rad": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740"
+  },
+  "scope": "Original authored assets/manifests/Procedure and verifier material through production constructors with explicitly synthetic retained fixture identities. Actual native initialization plus authenticated public read, then final candidate byte equality and real PostgreSQL setup/retry; native ends after read. API missing-module red, evidence-path failure and Clippy corrections retained. Source preimages captured before candidate/database runs; final run26 source equals frozen code. No command, LIVE model, canonical effect, operative approval or root-gate claim. Private material excluded."
+}

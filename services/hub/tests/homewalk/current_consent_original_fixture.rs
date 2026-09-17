@@ -240,20 +240,21 @@ pub fn rehash_grant(grant: &mut Value) {
     grant["operation_receipt_sha256"] = sha(receipt.as_bytes()).into();
 }
 
+#[cfg(test)]
+fn reverse_objects(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            let reversed = std::mem::take(fields).into_iter().rev();
+            *fields = reversed.collect();
+            fields.values_mut().for_each(reverse_objects);
+        }
+        Value::Array(values) => values.iter_mut().for_each(reverse_objects),
+        _ => {}
+    }
+}
+
 #[test]
 fn synthetic_current_grant_hashes_ignore_object_insertion_order() {
-    fn reverse_objects(value: &mut Value) {
-        match value {
-            Value::Object(fields) => {
-                let reversed = std::mem::take(fields).into_iter().rev();
-                *fields = reversed.collect();
-                fields.values_mut().for_each(reverse_objects);
-            }
-            Value::Array(values) => values.iter_mut().for_each(reverse_objects),
-            _ => {}
-        }
-    }
-
     let (_, vectors) = fixture();
     let body: Value = serde_json::from_str(vectors["enrollment_utf8"].as_str().unwrap()).unwrap();
     let mut corpus: Value = serde_json::from_slice(&bytes(&body["corpus"])).unwrap();
@@ -384,6 +385,36 @@ pub fn withdrawal(grant: &Value, vectors: &Value) -> Value {
     record
 }
 
+#[test]
+fn synthetic_withdrawal_hashes_are_accepted_by_native_decoder() {
+    let (_, vectors) = fixture();
+    let mut historical: Value = serde_json::from_str(ORIGINAL).unwrap();
+    let record = withdrawal(&historical["consents"][0], &vectors);
+    historical["revocations"]
+        .as_array_mut()
+        .unwrap()
+        .push(record);
+    engram_core::homewalk_native_consent::decode_consent_corpus(
+        &serde_json::to_vec(&historical).unwrap(),
+        1_048_576,
+    )
+    .unwrap();
+    let expected = historical["revocations"][0].clone();
+    let record = &mut historical["revocations"][0];
+    reverse_objects(record);
+    rehash_withdrawal(record);
+    assert_eq!(*record, expected);
+    engram_core::homewalk_native_consent::decode_consent_corpus(
+        &serde_json::to_vec(&historical).unwrap(),
+        1_048_576,
+    )
+    .unwrap();
+    assert_eq!(
+        sha(ORIGINAL.as_bytes()),
+        "ba4358b15651c09f8b96f74b36c508b98dd3eb8f7f15e964120e68db1aaf80a9"
+    );
+}
+
 pub fn rehash_withdrawal(record: &mut Value) {
     // Pinned native domain/preimage oracle, restricted to these ASCII fixtures.
     let mut event = record.clone();
@@ -399,6 +430,8 @@ pub fn rehash_withdrawal(record: &mut Value) {
             .unwrap()
             .remove(key);
     }
+    // Both native hash preimages use sorted keys even with preserve_order.
+    event.sort_all_objects();
     let bytes = serde_json::to_vec(&event).unwrap();
     assert!(bytes.is_ascii());
     let mut input = b"homewalk-consent-revocation-event\0v1\0".to_vec();
@@ -426,6 +459,7 @@ pub fn rehash_withdrawal(record: &mut Value) {
     for key in ["revocation_record_sha256", "operation_receipt_sha256"] {
         material.as_object_mut().unwrap().remove(key);
     }
+    material.sort_all_objects();
     let hash = sha(&serde_json::to_vec(&material).unwrap());
     record["revocation_record_sha256"] = hash.clone().into();
     record["operation_receipt_sha256"] =

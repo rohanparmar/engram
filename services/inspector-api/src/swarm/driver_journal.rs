@@ -24,28 +24,26 @@ const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_FILES: u32 = 4096;
 
 pub(super) struct ReportJournal {
-    root: File,
+    files: EventJournal,
     binding: demo::Scope,
     boot_id: Uuid,
     time: demo::SimulationTime,
     source: DriverReportSource,
+}
+
+/// Shared private-file ownership, durability and quota checks for delivery only.
+pub(super) struct EventJournal {
+    root: File,
     uid: u32,
     count: u32,
     bytes: u64,
+    names: Vec<String>,
 }
 
-impl ReportJournal {
-    pub(super) fn open(
-        directory: &Path,
-        binding: &GatewayBinding,
-        source: DriverReportSource,
-        uid: u32,
-    ) -> Result<Self, MissionError> {
+impl EventJournal {
+    pub(super) fn open(directory: &Path, uid: u32, expected: &[u8]) -> Result<Self, MissionError> {
         if !directory.is_absolute()
             || std::fs::canonicalize(directory).map_err(io_error)? != directory
-            || !valid_id(source.actor_id)
-            || !valid_id(binding.boot_id)
-            || !super::super::valid_scope(&binding.scope)
         {
             return Err(MissionError::InvalidArgument);
         }
@@ -68,22 +66,12 @@ impl ReportJournal {
         root.try_lock().map_err(io_error)?;
         let mut result = Self {
             root,
-            binding: binding.scope.clone(),
-            boot_id: binding.boot_id,
-            time: demo::SimulationTime {
-                run_id: binding.scope.run_id.clone(),
-                epoch: binding.run_epoch,
-                dt_numerator: binding.dt_numerator,
-                dt_denominator: binding.dt_denominator,
-                tick: 0,
-            },
-            source,
             uid,
             count: 0,
             bytes: 0,
+            names: Vec::new(),
         };
-        // ponytail: one bounded scan on open; this exclusive journal has one
-        // writer and stores at most 4096 delivery files / 64 MiB.
+        // One bounded scan, under the same exclusive lock as every write.
         for entry in std::fs::read_dir(directory).map_err(io_error)? {
             let entry = entry.map_err(io_error)?;
             let name = entry.file_name();
@@ -94,27 +82,21 @@ impl ReportJournal {
             if result.count > MAX_FILES || result.bytes > MAX_TOTAL_BYTES {
                 return Err(MissionError::ResponseBudgetExceeded);
             }
+            result.names.push(name.to_owned());
         }
-        let mut digest = Sha256::new();
-        digest.update(b"engram.swarm-demo/report-delivery.v1\0");
-        digest.update(binding.scope.encode_to_vec());
-        digest.update(binding.boot_id.as_bytes());
-        digest.update(binding.configuration_sha256);
-        digest.update(binding.run_epoch.to_le_bytes());
-        digest.update(binding.dt_numerator.to_le_bytes());
-        digest.update(binding.dt_denominator.to_le_bytes());
-        digest.update(result.source.actor_id.as_bytes());
-        digest.update(result.source.signing_key.verifying_key().as_bytes());
-        let expected = digest.finalize();
         match result.read("binding.bin")? {
-            Some(retained) if retained.as_slice() == expected.as_slice() => {}
-            None if result.count == 0 => result.write("binding.bin", &expected)?,
+            Some(retained) if retained == expected => {}
+            None if result.count == 0 => result.write("binding.bin", expected)?,
             _ => return Err(MissionError::ScopeDenied),
         }
         Ok(result)
     }
 
-    fn read(&self, name: &str) -> Result<Option<Vec<u8>>, MissionError> {
+    pub(super) fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    pub(super) fn read(&self, name: &str) -> Result<Option<Vec<u8>>, MissionError> {
         if !super::super::assets::safe_relative_path(name) || name.contains('/') {
             return Err(MissionError::InvalidStoredState);
         }
@@ -153,7 +135,7 @@ impl ReportJournal {
         Ok(Some(bytes))
     }
 
-    fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), MissionError> {
+    pub(super) fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), MissionError> {
         if bytes.len() as u64 > MAX_EVENT_BYTES
             || self.count >= MAX_FILES
             || self.bytes + bytes.len() as u64 > MAX_TOTAL_BYTES
@@ -178,10 +160,51 @@ impl ReportJournal {
         // budget now; reopening recounts any partial file conservatively.
         self.count += 1;
         self.bytes += bytes.len() as u64;
+        self.names.push(name.to_owned());
         file.write_all(bytes).map_err(io_error)?;
         file.sync_all().map_err(io_error)?;
         self.root.sync_all().map_err(io_error)?;
         Ok(())
+    }
+}
+
+impl ReportJournal {
+    pub(super) fn open(
+        directory: &Path,
+        binding: &GatewayBinding,
+        source: DriverReportSource,
+        uid: u32,
+    ) -> Result<Self, MissionError> {
+        if !valid_id(source.actor_id)
+            || !valid_id(binding.boot_id)
+            || !super::super::valid_scope(&binding.scope)
+        {
+            return Err(MissionError::InvalidArgument);
+        }
+        let mut digest = Sha256::new();
+        digest.update(b"engram.swarm-demo/report-delivery.v1\0");
+        digest.update(binding.scope.encode_to_vec());
+        digest.update(binding.boot_id.as_bytes());
+        digest.update(binding.configuration_sha256);
+        digest.update(binding.run_epoch.to_le_bytes());
+        digest.update(binding.dt_numerator.to_le_bytes());
+        digest.update(binding.dt_denominator.to_le_bytes());
+        digest.update(source.actor_id.as_bytes());
+        digest.update(source.signing_key.verifying_key().as_bytes());
+        let files = EventJournal::open(directory, uid, &digest.finalize())?;
+        Ok(Self {
+            files,
+            binding: binding.scope.clone(),
+            boot_id: binding.boot_id,
+            time: demo::SimulationTime {
+                run_id: binding.scope.run_id.clone(),
+                epoch: binding.run_epoch,
+                dt_numerator: binding.dt_numerator,
+                dt_denominator: binding.dt_denominator,
+                tick: 0,
+            },
+            source,
+        })
     }
 
     pub(super) fn retain(&mut self, report: &demo::AdapterReport) -> Result<Vec<u8>, MissionError> {
@@ -202,7 +225,7 @@ impl ReportJournal {
         }
         let name = format!("{execution}-{}.pb", report.report_cursor);
         let payload = report.encode_to_vec();
-        if let Some(bytes) = self.read(&name)? {
+        if let Some(bytes) = self.files.read(&name)? {
             let event = EventEnvelope::decode(bytes.as_slice())
                 .map_err(|_| MissionError::InvalidStoredState)?;
             if event.source_actor_id != self.source.actor_id.as_bytes()
@@ -244,19 +267,27 @@ impl ReportJournal {
             retention_class: RetentionClass::AuditRequired as i32,
             ..Default::default()
         };
-        let registry = execution_schema_registrations();
-        let admission = SchemaAdmission::new(&registry).map_err(io_error)?;
-        let validated = admission.validate(envelope).map_err(io_error)?;
-        let signed = signature::sign(
-            &validated,
-            &SigningKeyRecord::new(&self.source.signing_key, self.source.key_validity),
-        )
-        .map_err(io_error)?
-        .wire()
-        .to_vec();
-        self.write(&name, &signed)?;
+        let signed = sign(envelope, &self.source)?;
+        self.files.write(&name, &signed)?;
         Ok(signed)
     }
+}
+
+pub(super) fn sign(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+) -> Result<Vec<u8>, MissionError> {
+    let registry = execution_schema_registrations();
+    let admission = SchemaAdmission::new(&registry).map_err(io_error)?;
+    let validated = admission.validate(envelope).map_err(io_error)?;
+    let signed = signature::sign(
+        &validated,
+        &SigningKeyRecord::new(&source.signing_key, source.key_validity),
+    )
+    .map_err(io_error)?
+    .wire()
+    .to_vec();
+    Ok(signed)
 }
 
 fn io_error<T>(_: T) -> MissionError {

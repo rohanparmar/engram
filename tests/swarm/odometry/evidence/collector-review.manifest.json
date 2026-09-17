@@ -1,0 +1,589 @@
+{
+  "schema_version": "engram.swarm-owner-review-evidence.v1",
+  "base_commit": "449134bb79d7e6cbc173222946b08755d92b3857",
+  "archive": "collector-review.json.gz",
+  "sha256": "0201e82a37808d585d57f80803303843e2a6b7517e51896209ba498ddf9ae0ff",
+  "uncompressed_sha256": "19d008542ecb4bbf878bbe71e72fa5d51cae4596dcec535c4cb73b1ac23f5dd4",
+  "records": 483,
+  "artifact_count": 959,
+  "source_count": 24,
+  "runs": [
+    {
+      "run": "01-private-red",
+      "records": 3,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 5.636
+        }
+      ]
+    },
+    {
+      "run": "02-private-green",
+      "records": 3,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 2.857
+        }
+      ]
+    },
+    {
+      "run": "03-private",
+      "records": 3,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 0,
+          "elapsed_seconds": 5.971
+        }
+      ]
+    },
+    {
+      "run": "04-native-first",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.017
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.023
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.137
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.055
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.067
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 8.055
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.017
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.228
+        }
+      ]
+    },
+    {
+      "run": "05-native",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.016
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.028
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.111
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.054
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.057
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 16.559
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.223
+        }
+      ]
+    },
+    {
+      "run": "06-native",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.012
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.024
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.112
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.061
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.062
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 0,
+          "elapsed_seconds": 27.621
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.213
+        }
+      ]
+    },
+    {
+      "run": "07-replay-red",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.032
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.096
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.059
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.06
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 30.443
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.225
+        }
+      ]
+    },
+    {
+      "run": "08-replay-green",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.031
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.117
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.074
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.07
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 0,
+          "elapsed_seconds": 29.428
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.216
+        }
+      ]
+    },
+    {
+      "run": "09-cold",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.01
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.03
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.1
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.065
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.057
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 101,
+          "elapsed_seconds": 28.326
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.211
+        }
+      ]
+    },
+    {
+      "run": "10-clippy",
+      "records": 1,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 5.394
+        }
+      ]
+    },
+    {
+      "run": "11-clippy",
+      "records": 1,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 4.314
+        }
+      ]
+    },
+    {
+      "run": "12-clippy",
+      "records": 1,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 5.109
+        }
+      ]
+    },
+    {
+      "run": "13-clippy",
+      "records": 1,
+      "checks": [
+        {
+          "name": "clippy",
+          "exit_code": 0,
+          "elapsed_seconds": 4.695
+        }
+      ]
+    },
+    {
+      "run": "14-final",
+      "records": 58,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.029
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.103
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.057
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.063
+        },
+        {
+          "name": "native-odometry",
+          "exit_code": 0,
+          "elapsed_seconds": 32.388
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.015
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.213
+        }
+      ]
+    },
+    {
+      "run": "15-report-quota",
+      "records": 59,
+      "checks": [
+        {
+          "name": "source-head",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "source-diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "build-sync-fault",
+          "exit_code": 0,
+          "elapsed_seconds": 0.085
+        },
+        {
+          "name": "image",
+          "exit_code": 0,
+          "elapsed_seconds": 0.027
+        },
+        {
+          "name": "start",
+          "exit_code": 0,
+          "elapsed_seconds": 0.093
+        },
+        {
+          "name": "meta",
+          "exit_code": 0,
+          "elapsed_seconds": 0.065
+        },
+        {
+          "name": "login",
+          "exit_code": 0,
+          "elapsed_seconds": 0.061
+        },
+        {
+          "name": "native-http",
+          "exit_code": 0,
+          "elapsed_seconds": 11.574
+        },
+        {
+          "name": "cleanup-owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.018
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.22
+        }
+      ]
+    },
+    {
+      "run": "16-scoped",
+      "records": 5,
+      "checks": [
+        {
+          "name": "rustfmt",
+          "exit_code": 0,
+          "elapsed_seconds": 0.084
+        },
+        {
+          "name": "ruff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.036
+        },
+        {
+          "name": "ruff-format",
+          "exit_code": 0,
+          "elapsed_seconds": 0.011
+        },
+        {
+          "name": "diff-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.014
+        },
+        {
+          "name": "source-status",
+          "exit_code": 0,
+          "elapsed_seconds": 0.024
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "tests/swarm/odometry/cold.rs": "0e9d2524216c9498bf5b0726a9ea4b25627230c2652aaf3dfe77f4faba161614",
+    "tests/swarm/odometry/native.rs": "849e25ba41a66444a0bd68fde2a6bc2e86cac312768c24b6acd7899a9300d827",
+    "tests/swarm/odometry/private.rs": "bba17f1df475ebf5a16911afe05a1c40fdabb72a092f57bcca316a1774d0a7ba",
+    "tests/swarm/odometry/replay.rs": "6b62bd4bb97c96e5d8fa97784add332fddff07bb4b320395b0fb3a8ab5e83c9d",
+    "tests/swarm/odometry/run.py": "1a6bf2df9af58d186dfaea5f25f46763020bfac797cfa6579581a4d7194903b6",
+    "services/inspector-api/tests/swarm_native_odometry.rs": "df09a655d9f27a035bd3ccd0072537d82a0d0bab2d1cd3beb46153ce0664b200",
+    "services/inspector-api/src/swarm/driver.rs": "f92c863be88e1009b7d1a01765492b852a88ac7668f6f6ce1b4475eeb9221c94",
+    "services/inspector-api/src/swarm/driver_journal.rs": "ff13220bddf92dc7f24754e9b464ef3f018bb61a55b468839fe9b2df36ea5b2d",
+    "services/inspector-api/src/swarm/gateway.rs": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373",
+    "services/hub/src/mission/execution_observations.rs": "ed4437056e1dfdcf5fe6c4369b85f0406dab70e54227e5843615ac4cffde7239",
+    "tests/swarm/g1/gateway_bridge.py": "f19828c5310bfee8e5b5c54759971968da941501086b9526a8d387c286b97300",
+    "tests/swarm/execution_owner/fixture.rs": "5c164ab0e21efe689823620da404e37c4ffcdb39b3f1f1d4289e686af98a95e8",
+    "tests/swarm/execution_owner/gateway.rs": "f5b61fca01293c18e70bdec83a4e7aa38228df3fdae61f2ce8e6d95bf6e3ae8d",
+    "tests/swarm/bootstrap/cold_process.rs": "d004736a035520736caa7bc8df72ddf16232aebe4ae9735df40b1c6de784b2b2",
+    "crates/engram-core/src/signature.rs": "ec2f0b9639771a379b8aa0766960b7aaa3f8d1db6ebfbb54be5e7de500aeae32",
+    "services/hub/src/mission/execution_verification.rs": "9cdcb0d9b30f3e6cd0f649438aa4d2b65a4fcffb1906922b82516cd4192b0560",
+    "services/hub/src/mission/execution_artifacts.rs": "54238ad732fbd0467ec018f2a34fa275f1d8ebe42f98c9d5d76d13a6fd486dbd",
+    "python/engram_swarm/sim/world.py": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc",
+    "python/engram_swarm/sim/gateway_state.py": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e",
+    "python/engram_swarm/sim/transport.py": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72",
+    "python/engram_swarm/sim/profiles.py": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8",
+    "demo/swarm/physics/g1-profile.json": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee",
+    "services/inspector-api/src/swarm/driver_observations.rs": "583cb60f30b17158f0a4c5081edab167752c15a6437362aef9162f1bce7d61e0"
+  }
+}

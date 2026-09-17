@@ -11,19 +11,19 @@ use engram_hub::{
 use tokio_postgres::{Client, NoTls};
 use uuid::Uuid;
 
-async fn connect(url: &str) -> Client {
+pub(super) async fn connect(url: &str) -> Client {
     let (client, connection) = tokio_postgres::connect(url, NoTls).await.unwrap();
     tokio::spawn(async move {
         connection.await.unwrap();
     });
     client
 }
-fn registry() -> Vec<EventSchemaRegistration<'static>> {
+pub(super) fn registry() -> Vec<EventSchemaRegistration<'static>> {
     let mut registry = vec![mission_schema_registration()];
     registry.extend(execution_schema_registrations());
     registry
 }
-fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
+pub(super) fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
     let d = candidate.definition();
     let s = &d.scope;
     AuthenticatedActor::from_authenticated_session(
