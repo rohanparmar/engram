@@ -14,15 +14,22 @@ ROOT = Path(__file__).resolve().parents[3]
 PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
 MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
 DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
+FULL_PROFILE_SHA256 = "213399c9e3b6c824ba0035d5825d5f01fa16cfe670d79513f4def8877f6284d2"
+FULL_MANIFEST_SHA256 = "350c4b8b1162ccfc046c1aa1d50e820846479149fd71e146ab24d57c70c846a2"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v1"
+INSTALLED_TUPLES = {
+    PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
+    FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
+}
 
 
-def _read(directory, name, digest):
+def _read(directory, name, digest, limit=65536):
     try:
         with assets.directory(directory) as parent, assets.local_file(parent, name) as source:
-            raw = source.read(65537)
+            raw = source.read(limit + 1)
     except (OSError, assets.ImportFailure):
         raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_MATERIAL_UNAVAILABLE") from None
-    if len(raw) > 65536 or hashlib.sha256(raw).hexdigest() != digest:
+    if len(raw) > limit or hashlib.sha256(raw).hexdigest() != digest:
         raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_MATERIAL_MISMATCH")
     return raw
 
@@ -33,15 +40,16 @@ def construction_service_components(profile_digest: bytes):
     Original CAD stock poses/shapes remain unchanged. These inputs contain no
     command, execution grant, verified effect or hidden preassembled result.
     """
-    if not isinstance(profile_digest, bytes) or profile_digest.hex() != PROFILE_SHA256:
+    if not isinstance(profile_digest, bytes) or profile_digest.hex() not in INSTALLED_TUPLES:
         raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
-    manifest = assets.strict_json(_read(DIRECTORY, "manifest.json", MANIFEST_SHA256))
+    directory, manifest_digest = INSTALLED_TUPLES[profile_digest.hex()]
+    manifest = assets.strict_json(_read(directory, "manifest.json", manifest_digest))
     raw = {
-        name: _read(DIRECTORY, name, manifest["files"][name])
+        name: _read(directory, name, manifest["files"][name])
         for name in ("profile.json", "stock.json", "battery.json", "energy.json", "charging.json")
     }
     profile = load_profile_bytes(raw["profile.json"])
-    if profile.sha256 != PROFILE_SHA256:
+    if profile.sha256 != profile_digest.hex():
         raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
     scene = _read(
         ROOT / "demo/swarm/assets/authored-worksite-v1", "scene.xml", manifest["scene_sha256"]
@@ -57,7 +65,7 @@ def construction_service_components(profile_digest: bytes):
         stock=raw["stock.json"],
         stock_sha256=manifest["files"]["stock.json"],
     )
-    return dict(
+    components = dict(
         profile=profile,
         static_scene_mjcf=scene.decode(),
         static_scene_sha256=manifest["scene_sha256"],
@@ -68,4 +76,31 @@ def construction_service_components(profile_digest: bytes):
         ),
         energy_profile=load_energy_profile(raw["energy.json"]),
         charging_layout=load_charging_layout(raw["charging.json"]),
+    )
+
+    if profile.sha256 == FULL_PROFILE_SHA256:
+        from engram_swarm.cad.types import Pose
+        from engram_swarm.controllers.manipulation import SupportTarget
+
+        routes = installed_full_routes()
+        components["support_targets"] = tuple(
+            SupportTarget(
+                parent["destination_name"],
+                parent["part_name"],
+                Pose(
+                    tuple(parent["target_pose"]["xyz_m"]),
+                    tuple(parent["target_pose"]["quaternion_xyzw"]),
+                ),
+                "floor",
+            )
+            for parent in routes["parents"]
+            if parent.get("part_name", "").endswith(".base")
+        )
+    return components
+
+
+def installed_full_routes():
+    manifest = assets.strict_json(_read(FULL_DIRECTORY, "manifest.json", FULL_MANIFEST_SHA256))
+    return assets.strict_json(
+        _read(FULL_DIRECTORY, "routes.json", manifest["files"]["routes.json"], 1048576)
     )
