@@ -106,6 +106,10 @@ impl MissionStore<'_> {
                         .worker_robot
                         .is_none_or(|robot| task.robot_id == Some(robot))
             })
+            // Finish the filter before awaiting history queries: keeping its
+            // borrowed closure across await prevents a Send service future.
+            .collect::<Vec<_>>()
+            .into_iter()
             .peekable();
         while let Some((name, task)) = visible.next() {
             if response.tasks.len() == count {
