@@ -80,6 +80,7 @@ def qualify(config, construction, mechanisms, binding, robots, require):
             collective=joint,
         )
         required.update({f"robot.{UUID(bytes=robot_id)}", f"mechanism.{robot}.arm"})
+        required.update(f"mate.{name}" for name in q.additional_mate_names)
     if joint:
         require(
             {robots[r].robot_name for r, _ in members} == {"A1", "L1"}, "COOPERATIVE_PAIR_REQUIRED"
@@ -87,6 +88,11 @@ def qualify(config, construction, mechanisms, binding, robots, require):
         require(
             binding.cooperative.primary.grasp_index != binding.cooperative.partner.grasp_index,
             "DISTINCT_GRASPS_REQUIRED",
+        )
+        require(
+            binding.cooperative.primary.additional_mate_names
+            == binding.cooperative.partner.additional_mate_names,
+            "COOPERATIVE_MATE_BINDING",
         )
     if destination:
         required.add(f"mate.{destination}")
@@ -177,5 +183,6 @@ def submit(owner, command):
             (binding.cooperative.primary.grasp_index, binding.cooperative.partner.grasp_index),
             request.destination_name if kind == "cooperative_place" else None,
             command.max_duration_ticks,
+            tuple(binding.cooperative.primary.additional_mate_names),
         )
     )

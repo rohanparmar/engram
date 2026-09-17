@@ -806,6 +806,13 @@ class World:
         self._require_healthy()
         return self._mechanisms_required().assembly.observe(mate_name)
 
+    def assembly_mate_readings(self, mate_name: str):
+        """Public measured CAD connector values; never a canonical Outcome."""
+        from .manipulation_observations import observe_mate
+
+        self._require_healthy()
+        return observe_mate(self._mechanisms_required(), mate_name)
+
     def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         return self._mechanisms_required().status(execution_id)
 

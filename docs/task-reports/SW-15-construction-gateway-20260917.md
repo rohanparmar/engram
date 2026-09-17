@@ -55,3 +55,12 @@ Fresh v5 initialization now requires the explicit sentinel 1; subsequent
 assignment fences remain per parent task and participant fences remain per robot.
 The actual native refusal/regression passed in 6.695 seconds. This does not
 restore prior authority into a newly created World.
+
+The explicit v5 gateway now carries every declared additional CAD mate into the
+native controller and emits observation.v4 with fresh per-mate binding, latch,
+contact, alignment and support readings. The native qualification/observation
+tests passed 2 cases in 7.590 seconds, including foreign-part mate refusal and
+compiled connector reassignment. Earlier development attempts exposed fixture
+connector naming and idle test-client timeouts, corrected without runtime changes.
+Legacy profiles still reject additional mates. Full canonical placement remains
+a separate acceptance obligation.

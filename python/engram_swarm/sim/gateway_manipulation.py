@@ -54,7 +54,18 @@ def qualify_reading(
     *,
     collective=False,
 ):
-    require(not q.additional_mate_names, "MULTI_MATE_NOT_QUALIFIED")
+    require(
+        not q.additional_mate_names
+        or config.execution_profile_version == "engram.swarm-demo/execution-profile.v5",
+        "MULTI_MATE_VERSION_REQUIRED",
+    )
+    require(
+        list(q.additional_mate_names) == sorted(set(q.additional_mate_names))
+        and len(q.additional_mate_names) <= 3
+        and destination not in q.additional_mate_names
+        and (destination or not q.additional_mate_names),
+        "MULTI_MATE_NAMES",
+    )
     require(construction is not None and mechanisms is not None, "MANIPULATION_NATIVE_BINDING")
     parts = {part.part.part_name: part.part for part in construction.parts}
     robots = {robot["name"]: robot for robot in mechanisms.configuration["robots"]}
@@ -85,6 +96,14 @@ def qualify_reading(
             ),
             "APPROVED_MATE_REQUIRED",
         )
+        for additional in q.additional_mate_names:
+            require(
+                any(
+                    m.mate_name == additional and m.installed_part_name == part.part_name
+                    for m in construction.mates
+                ),
+                "APPROVED_MATE_REQUIRED",
+            )
     require(
         all(
             math.isfinite(v) and 0 < v <= cap
@@ -142,6 +161,11 @@ def observation(owner, robot_id, common):
         )
     values = asdict(sample)
     values.pop("physical_effect_verified")
+    if q.additional_mate_names:
+        values["additional_mates"] = [
+            wire.AssemblyMateReadings(**owner.world.assembly_mate_readings(name))
+            for name in q.additional_mate_names
+        ]
     for name in ("tool_pose", "part_pose"):
         pose = getattr(sample, name)
         x, y, z = pose.xyz_m
@@ -149,7 +173,9 @@ def observation(owner, robot_id, common):
         values[name] = wire.Pose(x_m=x, y_m=y, z_m=z, qx=qx, qy=qy, qz=qz, qw=qw)
     fields = {
         **common,
-        "schema_version": OBSERVATION,
+        "schema_version": "engram.swarm-demo/observation.v4"
+        if q.additional_mate_names
+        else OBSERVATION,
         "execution_id": execution,
         "source_profile_sha256": q.sensor_profile_sha256,
     }

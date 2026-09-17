@@ -76,6 +76,35 @@ def observe_cooperative(controller, robot_names, part_name, grasp_names, destina
     )
 
 
+def observe_mate(controller, mate_name):
+    """Fresh named connector measurements with independently checked binding."""
+    sample = controller.assembly.observe(mate_name)
+    mate = controller.assembly.mates[mate_name]
+    model = controller.model
+    eq = model.equality(f"assembly.{mate_name}")
+    values = dict(
+        mate_name=mate_name,
+        connector_active=sample.latch_active,
+        connector_binding_valid=bool(
+            eq.type[0] == mujoco.mjtEq.mjEQ_WELD
+            and model.eq_objtype[eq.id] == mujoco.mjtObj.mjOBJ_SITE
+            and eq.obj1id[0] == model.site(f"part.{mate.support_connector_name}").id
+            and eq.obj2id[0] == model.site(f"part.{mate.installed_connector_name}").id
+            and not eq.active0[0]
+        ),
+        position_error_m=sample.position_error_m,
+        orientation_error_rad=sample.orientation_error_rad,
+        contact_force_n=sample.contact_force_n,
+        relative_speed_m_s=sample.relative_speed_m_s,
+        relative_angular_speed_rad_s=sample.relative_angular_speed_rad_s,
+        observed=sample.support_observed,
+        latch_fault=sample.latch_fault,
+    )
+    if any(isinstance(value, float) and not math.isfinite(value) for value in values.values()):
+        raise PhysicsError("NATIVE_FAULT", "NONFINITE_MATE_OBSERVATION")
+    return values
+
+
 def observe(controller, robot_name, part_name, grasp_name, destination_name="", *, peer=None):
     """Read actual compiled sites, constraints, contacts and solver load at one tick.
 

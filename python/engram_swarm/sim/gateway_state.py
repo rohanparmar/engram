@@ -807,6 +807,7 @@ class NativeOwner:
                             q.grasp_index,
                             q.destination_name or None,
                             command.max_duration_ticks,
+                            tuple(q.additional_mate_names),
                         )
                     )
                 elif kind == "lift":
