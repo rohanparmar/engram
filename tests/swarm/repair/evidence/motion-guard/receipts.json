@@ -1,0 +1,72 @@
+{
+  "base_commit": "4728df249aed11d78ca9a9c33023990d7aaae873",
+  "classification": "SYNTHETIC_NATIVE_COMPONENT_GUARD_CORRECTION_NOT_CANONICAL_OR_LIVE",
+  "source_sha256": {
+    "python/engram_swarm/controllers/manipulation.py": "3a6f69e6cda6a51fef589f2e962626404dd037ae19190ca4a4aefa0cbf0162a8",
+    "python/engram_swarm/controllers/module_service.py": "9c0740369d70f8b3fb22da74270119d31e8c7412ac0106ecab0c26bc0dbf57ed",
+    "tests/swarm/repair/test_module_service.py": "7bf071564a64b39ed65e4e0914c306f88e06d8ebde9a59f996a5c094f087b52c"
+  },
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": ".:python:gen/python"
+  },
+  "python": "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+  "commands": {
+    "red_then_green": "-m unittest tests.swarm.repair.test_module_service.ModuleServiceTests.test_service_detent_measured_overspeed_and_tilt_stay_unknown",
+    "full_component": "-m unittest tests.swarm.repair.test_module_service",
+    "compatibility": "-m unittest tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_runtime_velocity_fault_retains_unknown_and_stops_target_motion tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_nonfinite_state_zeros_controls_and_marks_execution_unknown tests.swarm.physics.test_world",
+    "final_after_format": "-m unittest tests.swarm.repair.test_module_service.ModuleServiceTests.test_service_detent_measured_overspeed_and_tilt_stay_unknown tests.swarm.repair.test_module_service.ModuleServiceTests.test_service_motion_fault_preserves_held_module_and_stops_repair",
+    "format": "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/ruff format --check python/engram_swarm/controllers/manipulation.py python/engram_swarm/controllers/module_service.py tests/swarm/repair/test_module_service.py",
+    "lint": "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/ruff check python/engram_swarm/controllers/manipulation.py python/engram_swarm/controllers/module_service.py tests/swarm/repair/test_module_service.py"
+  },
+  "logs": [
+    {
+      "file": "guard-red.log.gz",
+      "raw_sha256": "5bcdae802c2eb7be5eeefec8f59e75246ee9d5189f750dec5ebdc2fae1ef438b",
+      "raw_bytes": 2450,
+      "result": "FAILED_2_SUBTESTS"
+    },
+    {
+      "file": "guard-green.log.gz",
+      "raw_sha256": "f5a48c60df3bce2a998d37adb19429e7fc4c315111ede08364eecd0daaf80d27",
+      "raw_bytes": 1154,
+      "result": "PASS"
+    },
+    {
+      "file": "suite-green.log.gz",
+      "raw_sha256": "5b782bc289f36ff1f6a290b3816f101ae0028f85464085027485304ebe4d495c",
+      "raw_bytes": 4137,
+      "result": "PASS"
+    },
+    {
+      "file": "compatibility.log.gz",
+      "raw_sha256": "67afc197a594144506bd5b5d97ed8bc51c2955bfb3499f534431b49d3f476683",
+      "raw_bytes": 116,
+      "result": "PASS"
+    },
+    {
+      "file": "final-regression.log.gz",
+      "raw_sha256": "caadd4752568779a67d67f5a47f1ef4a2669ce040087987af5626a133a08bb3e",
+      "raw_bytes": 1156,
+      "result": "PASS"
+    },
+    {
+      "file": "format.log.gz",
+      "raw_sha256": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd",
+      "raw_bytes": 26,
+      "result": "PASS"
+    },
+    {
+      "file": "lint.log.gz",
+      "raw_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "raw_bytes": 19,
+      "result": "PASS"
+    }
+  ],
+  "limits": [
+    "RED used base runtime with new regression test before correction.",
+    "Full suite preceded only test-file formatting; final new regressions reran after formatting.",
+    "Full root fmt/lint/test and independent review delegated to coordinator.",
+    "No full-scene module integration, capability rebinding, policy activation or LIVE test."
+  ]
+}

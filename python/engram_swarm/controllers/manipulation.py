@@ -838,6 +838,16 @@ class ManipulationController:
         ):
             raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
 
+    def motion_fault(self, robot_name):
+        """Measured motion envelope shared by skills and isolated service detents."""
+        velocity = np.abs(self.data.qvel[self.dadr[robot_name]])
+        speeds = self.axis_limits[robot_name][2]
+        if np.any(velocity > speeds * 1.5 + 0.02):
+            return "MECHANISM_OVERSPEED"
+        if self.data.body(f"{robot_name}.base").xmat.reshape(3, 3)[2, 2] < math.cos(0.15):
+            return "MECHANISM_BASE_TILT"
+        return None
+
     def _runtime_guard(self, e, robot, tick):
         if e.phase == "UNKNOWN":
             return
@@ -846,21 +856,15 @@ class ManipulationController:
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             self.velocities[robot.name].fill(0)
             return
-        velocity = np.abs(self.data.qvel[self.dadr[robot.name]])
-        speeds = self.axis_limits[robot.name][2]
-        base = self.data.body(f"{robot.name}.base")
-        reason = None
-        if np.any(velocity > speeds * 1.5 + 0.02):
-            reason = "MECHANISM_OVERSPEED"
-        elif base.xmat.reshape(3, 3)[2, 2] < math.cos(0.15):
-            reason = "MECHANISM_BASE_TILT"
-        elif (
-            robot.kind == "fork_lift"
+        reason = self.motion_fault(robot.name)
+        if (
+            reason is None
+            and robot.kind == "fork_lift"
             and self._lift_load(robot)
             > robot.payload_kg * 9.81 * (1.0 if e.cooperative_id else 1.3) + 10
         ):
             reason = "MECHANISM_OVERLOAD"
-        elif robot.name in self.attachments:
+        elif reason is None and robot.name in self.attachments:
             held = self.attachments[robot.name].command
             eq = self.model.equality(
                 connector_name(robot.name, held.part_name, held.grasp_index)

@@ -18379,3 +18379,16 @@ Explicit construction variant connects 28 CAD parts and 49 native bodies through
 - **Change:** Scoped six-worker scheduling, exact installed v4 bootstrap, bounded LIVE entry point and aggregate presentation. Candidate provisioning and replay are inert until exact policy activation. Existing G1 constraints and the cumulative LIVE allowance are preserved.
 - **Evidence:** [Resumed SW-18 report](task-reports/SW-18-fleet-integration-20260917.md) records red/green checks, 3 owned bootstrap tests, 14 client/scheduler/provider-fixture tests, focused presentation regression, targeted Clippy and formatting. Full integrated gates and new fixed-point review remain pending; no new LIVE execution is claimed.
 - **Safety and operations:** UNKNOWN remains blocked; provider children are cancelled and awaited before budget closure; operational verification is not CAD acceptance. Private journals remain scoped to worker identities. Roll back this code increment without deleting retained ledgers, budgets or evidence.
+
+## 2026-09-18 — SW-23 measured service-motion correction
+
+Review reproduced missing measured overspeed/tilt guards for isolated module
+service detents at `4728df24`. Shared existing predicates now fail the component
+UNKNOWN before the next service control step; targets freeze without moving
+native state or releasing uncertain custody. Actual overspeed and tilt RED to
+GREEN, all nine module tests PASS 50.577 s, seventeen mechanism/World checks PASS
+6.525 s, and final formatted regressions PASS 3.950 s. Positive repair remains
+tick 23367; no canonical requalification or LIVE claimed. Full root gates and
+independent correction review remain integration work. Report and exact receipts:
+`docs/task-reports/SW-23-module-repair-component-20260918.md` and
+`tests/swarm/repair/evidence/motion-guard/receipts.json`.
