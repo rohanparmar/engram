@@ -343,8 +343,18 @@ class LoadedTransport(_message.Message):
     reverse: bool
     def __init__(self, part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., partner_robot_id: _Optional[bytes] = ..., partner_grasp_name: _Optional[str] = ..., destination_zone: _Optional[str] = ..., reverse: _Optional[bool] = ...) -> None: ...
 
+class BatteryExchange(_message.Message):
+    __slots__ = ("recipient_robot_id", "replacement_pack_name", "depleted_cradle_name")
+    RECIPIENT_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    DEPLETED_CRADLE_NAME_FIELD_NUMBER: _ClassVar[int]
+    recipient_robot_id: bytes
+    replacement_pack_name: str
+    depleted_cradle_name: str
+    def __init__(self, recipient_robot_id: _Optional[bytes] = ..., replacement_pack_name: _Optional[str] = ..., depleted_cradle_name: _Optional[str] = ...) -> None: ...
+
 class SkillRequest(_message.Message):
-    __slots__ = ("navigate", "park", "lift", "pickup", "place", "cooperative_pickup", "cooperative_place", "loaded_transport")
+    __slots__ = ("navigate", "park", "lift", "pickup", "place", "cooperative_pickup", "cooperative_place", "loaded_transport", "battery_exchange")
     NAVIGATE_FIELD_NUMBER: _ClassVar[int]
     PARK_FIELD_NUMBER: _ClassVar[int]
     LIFT_FIELD_NUMBER: _ClassVar[int]
@@ -353,6 +363,7 @@ class SkillRequest(_message.Message):
     COOPERATIVE_PICKUP_FIELD_NUMBER: _ClassVar[int]
     COOPERATIVE_PLACE_FIELD_NUMBER: _ClassVar[int]
     LOADED_TRANSPORT_FIELD_NUMBER: _ClassVar[int]
+    BATTERY_EXCHANGE_FIELD_NUMBER: _ClassVar[int]
     navigate: Navigate
     park: Park
     lift: Lift
@@ -361,7 +372,8 @@ class SkillRequest(_message.Message):
     cooperative_pickup: CooperativePickup
     cooperative_place: CooperativePlace
     loaded_transport: LoadedTransport
-    def __init__(self, navigate: _Optional[_Union[Navigate, _Mapping]] = ..., park: _Optional[_Union[Park, _Mapping]] = ..., lift: _Optional[_Union[Lift, _Mapping]] = ..., pickup: _Optional[_Union[Pickup, _Mapping]] = ..., place: _Optional[_Union[Place, _Mapping]] = ..., cooperative_pickup: _Optional[_Union[CooperativePickup, _Mapping]] = ..., cooperative_place: _Optional[_Union[CooperativePlace, _Mapping]] = ..., loaded_transport: _Optional[_Union[LoadedTransport, _Mapping]] = ...) -> None: ...
+    battery_exchange: BatteryExchange
+    def __init__(self, navigate: _Optional[_Union[Navigate, _Mapping]] = ..., park: _Optional[_Union[Park, _Mapping]] = ..., lift: _Optional[_Union[Lift, _Mapping]] = ..., pickup: _Optional[_Union[Pickup, _Mapping]] = ..., place: _Optional[_Union[Place, _Mapping]] = ..., cooperative_pickup: _Optional[_Union[CooperativePickup, _Mapping]] = ..., cooperative_place: _Optional[_Union[CooperativePlace, _Mapping]] = ..., loaded_transport: _Optional[_Union[LoadedTransport, _Mapping]] = ..., battery_exchange: _Optional[_Union[BatteryExchange, _Mapping]] = ...) -> None: ...
 
 class AssignmentIntent(_message.Message):
     __slots__ = ("task_name", "robot_id")
@@ -610,7 +622,7 @@ class AssemblyMateReadings(_message.Message):
     def __init__(self, mate_name: _Optional[str] = ..., connector_active: _Optional[bool] = ..., connector_binding_valid: _Optional[bool] = ..., position_error_m: _Optional[float] = ..., orientation_error_rad: _Optional[float] = ..., contact_force_n: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., observed: _Optional[bool] = ..., latch_fault: _Optional[bool] = ...) -> None: ...
 
 class RobotObservation(_message.Message):
-    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints", "manipulation")
+    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints", "manipulation", "battery_service")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     OBSERVATION_ID_FIELD_NUMBER: _ClassVar[int]
@@ -627,6 +639,7 @@ class RobotObservation(_message.Message):
     PROXIMITY_FIELD_NUMBER: _ClassVar[int]
     JOINTS_FIELD_NUMBER: _ClassVar[int]
     MANIPULATION_FIELD_NUMBER: _ClassVar[int]
+    BATTERY_SERVICE_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     scope: Scope
     observation_id: bytes
@@ -643,7 +656,8 @@ class RobotObservation(_message.Message):
     proximity: Proximity
     joints: JointReadings
     manipulation: ManipulationReadings
-    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ..., joints: _Optional[_Union[JointReadings, _Mapping]] = ..., manipulation: _Optional[_Union[ManipulationReadings, _Mapping]] = ...) -> None: ...
+    battery_service: BatteryServiceReadings
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ..., joints: _Optional[_Union[JointReadings, _Mapping]] = ..., manipulation: _Optional[_Union[ManipulationReadings, _Mapping]] = ..., battery_service: _Optional[_Union[BatteryServiceReadings, _Mapping]] = ...) -> None: ...
 
 class AdapterReport(_message.Message):
     __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error", "produced_at", "produced_monotonic_ns")
@@ -1008,7 +1022,7 @@ class SimulationCooperativeConsent(_message.Message):
     def __init__(self, intent: _Optional[_Union[WorkerIntent, _Mapping]] = ..., binding_sha256: _Optional[bytes] = ..., assignment_fence: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., partner_robot_revision: _Optional[int] = ..., partner_resource_fence: _Optional[int] = ...) -> None: ...
 
 class SimulationSkillBinding(_message.Message):
-    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose", "lift", "manipulation", "stage", "cooperative")
+    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose", "lift", "manipulation", "stage", "cooperative", "service")
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
     ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     REQUEST_FIELD_NUMBER: _ClassVar[int]
@@ -1025,6 +1039,7 @@ class SimulationSkillBinding(_message.Message):
     MANIPULATION_FIELD_NUMBER: _ClassVar[int]
     STAGE_FIELD_NUMBER: _ClassVar[int]
     COOPERATIVE_FIELD_NUMBER: _ClassVar[int]
+    SERVICE_FIELD_NUMBER: _ClassVar[int]
     task_name: str
     robot_id: bytes
     request: SkillRequest
@@ -1041,7 +1056,162 @@ class SimulationSkillBinding(_message.Message):
     manipulation: SimulationManipulationQualification
     stage: SimulationTaskStage
     cooperative: SimulationCooperativeQualification
-    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ..., lift: _Optional[_Union[SimulationLiftQualification, _Mapping]] = ..., manipulation: _Optional[_Union[SimulationManipulationQualification, _Mapping]] = ..., stage: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., cooperative: _Optional[_Union[SimulationCooperativeQualification, _Mapping]] = ...) -> None: ...
+    service: SimulationBatteryServiceQualification
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ..., lift: _Optional[_Union[SimulationLiftQualification, _Mapping]] = ..., manipulation: _Optional[_Union[SimulationManipulationQualification, _Mapping]] = ..., stage: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., cooperative: _Optional[_Union[SimulationCooperativeQualification, _Mapping]] = ..., service: _Optional[_Union[SimulationBatteryServiceQualification, _Mapping]] = ...) -> None: ...
+
+class SimulationBatteryServiceQualification(_message.Message):
+    __slots__ = ("recipient_robot_id", "recipient_robot_name", "service_worker_name", "old_pack_name", "replacement_pack_name", "depleted_cradle_name", "service_bay_name", "layout_sha256", "sensor_name", "sensor_profile_sha256", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "stopped_angular_velocity_rad_s", "min_old_pack_support_force_n", "min_connector_contact_force_n", "postcheck_joint_name", "postcheck_min_peak_position_m", "postcheck_return_position_m", "postcheck_position_tolerance_m", "min_departure_distance_m", "stable_duration_ticks", "recipient_manifest_version", "recipient_manifest_activation_generation", "recipient_manifest_sha256", "max_wall_duration_ns")
+    RECIPIENT_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_ROBOT_NAME_FIELD_NUMBER: _ClassVar[int]
+    SERVICE_WORKER_NAME_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    DEPLETED_CRADLE_NAME_FIELD_NUMBER: _ClassVar[int]
+    SERVICE_BAY_NAME_FIELD_NUMBER: _ClassVar[int]
+    LAYOUT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    SENSOR_NAME_FIELD_NUMBER: _ClassVar[int]
+    SENSOR_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    POSITION_TOLERANCE_M_FIELD_NUMBER: _ClassVar[int]
+    ORIENTATION_TOLERANCE_RAD_FIELD_NUMBER: _ClassVar[int]
+    STOPPED_VELOCITY_M_S_FIELD_NUMBER: _ClassVar[int]
+    STOPPED_ANGULAR_VELOCITY_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    MIN_OLD_PACK_SUPPORT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    MIN_CONNECTOR_CONTACT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_JOINT_NAME_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_MIN_PEAK_POSITION_M_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_RETURN_POSITION_M_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_POSITION_TOLERANCE_M_FIELD_NUMBER: _ClassVar[int]
+    MIN_DEPARTURE_DISTANCE_M_FIELD_NUMBER: _ClassVar[int]
+    STABLE_DURATION_TICKS_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_MANIFEST_VERSION_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_MANIFEST_ACTIVATION_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_MANIFEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    MAX_WALL_DURATION_NS_FIELD_NUMBER: _ClassVar[int]
+    recipient_robot_id: bytes
+    recipient_robot_name: str
+    service_worker_name: str
+    old_pack_name: str
+    replacement_pack_name: str
+    depleted_cradle_name: str
+    service_bay_name: str
+    layout_sha256: bytes
+    sensor_name: str
+    sensor_profile_sha256: bytes
+    position_tolerance_m: float
+    orientation_tolerance_rad: float
+    stopped_velocity_m_s: float
+    stopped_angular_velocity_rad_s: float
+    min_old_pack_support_force_n: float
+    min_connector_contact_force_n: float
+    postcheck_joint_name: str
+    postcheck_min_peak_position_m: float
+    postcheck_return_position_m: float
+    postcheck_position_tolerance_m: float
+    min_departure_distance_m: float
+    stable_duration_ticks: int
+    recipient_manifest_version: str
+    recipient_manifest_activation_generation: int
+    recipient_manifest_sha256: bytes
+    max_wall_duration_ns: int
+    def __init__(self, recipient_robot_id: _Optional[bytes] = ..., recipient_robot_name: _Optional[str] = ..., service_worker_name: _Optional[str] = ..., old_pack_name: _Optional[str] = ..., replacement_pack_name: _Optional[str] = ..., depleted_cradle_name: _Optional[str] = ..., service_bay_name: _Optional[str] = ..., layout_sha256: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ..., position_tolerance_m: _Optional[float] = ..., orientation_tolerance_rad: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., stopped_angular_velocity_rad_s: _Optional[float] = ..., min_old_pack_support_force_n: _Optional[float] = ..., min_connector_contact_force_n: _Optional[float] = ..., postcheck_joint_name: _Optional[str] = ..., postcheck_min_peak_position_m: _Optional[float] = ..., postcheck_return_position_m: _Optional[float] = ..., postcheck_position_tolerance_m: _Optional[float] = ..., min_departure_distance_m: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ..., recipient_manifest_version: _Optional[str] = ..., recipient_manifest_activation_generation: _Optional[int] = ..., recipient_manifest_sha256: _Optional[bytes] = ..., max_wall_duration_ns: _Optional[int] = ...) -> None: ...
+
+class ServicePackAccounting(_message.Message):
+    __slots__ = ("pack_name", "energy_wh", "draw_wh", "charge_input_wh", "charge_loss_wh", "spill_wh", "unserved_wh")
+    PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    ENERGY_WH_FIELD_NUMBER: _ClassVar[int]
+    DRAW_WH_FIELD_NUMBER: _ClassVar[int]
+    CHARGE_INPUT_WH_FIELD_NUMBER: _ClassVar[int]
+    CHARGE_LOSS_WH_FIELD_NUMBER: _ClassVar[int]
+    SPILL_WH_FIELD_NUMBER: _ClassVar[int]
+    UNSERVED_WH_FIELD_NUMBER: _ClassVar[int]
+    pack_name: str
+    energy_wh: float
+    draw_wh: float
+    charge_input_wh: float
+    charge_loss_wh: float
+    spill_wh: float
+    unserved_wh: float
+    def __init__(self, pack_name: _Optional[str] = ..., energy_wh: _Optional[float] = ..., draw_wh: _Optional[float] = ..., charge_input_wh: _Optional[float] = ..., charge_loss_wh: _Optional[float] = ..., spill_wh: _Optional[float] = ..., unserved_wh: _Optional[float] = ...) -> None: ...
+
+class BatteryServiceReadings(_message.Message):
+    __slots__ = ("recipient_robot_id", "old_pack_name", "replacement_pack_name", "depleted_cradle_name", "service_bay_name", "old_pack_cradle_binding_valid", "old_pack_support_force_n", "old_pack_position_error_m", "old_pack_orientation_error_rad", "old_pack_speed_m_s", "old_pack_angular_speed_rad_s", "old_pack_grasp_connector_active", "old_pack_bay_connector_active", "replacement_bay_binding_valid", "replacement_bay_latch_active", "replacement_contact_force_n", "replacement_position_error_m", "replacement_orientation_error_rad", "replacement_relative_speed_m_s", "replacement_relative_angular_speed_rad_s", "replacement_grasp_connector_active", "stand_latch_active", "recipient_departure_distance_m", "recipient_speed_m_s", "recipient_angular_speed_rad_s", "postcheck_joint_name", "postcheck_start_tick", "postcheck_peak_tick", "postcheck_return_tick", "postcheck_peak_position_m", "postcheck_return_position_m", "postcheck_joint_speed_m_s", "old_pack_at_isolation", "old_pack_current", "replacement_before", "replacement_current", "installed_pack_name", "recipient_isolated")
+    RECIPIENT_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    DEPLETED_CRADLE_NAME_FIELD_NUMBER: _ClassVar[int]
+    SERVICE_BAY_NAME_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_CRADLE_BINDING_VALID_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_SUPPORT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_POSITION_ERROR_M_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_ORIENTATION_ERROR_RAD_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_GRASP_CONNECTOR_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_BAY_CONNECTOR_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_BAY_BINDING_VALID_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_BAY_LATCH_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_CONTACT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_POSITION_ERROR_M_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_ORIENTATION_ERROR_RAD_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_RELATIVE_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_RELATIVE_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_GRASP_CONNECTOR_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    STAND_LATCH_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_DEPARTURE_DISTANCE_M_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_JOINT_NAME_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_START_TICK_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_PEAK_TICK_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_RETURN_TICK_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_PEAK_POSITION_M_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_RETURN_POSITION_M_FIELD_NUMBER: _ClassVar[int]
+    POSTCHECK_JOINT_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_AT_ISOLATION_FIELD_NUMBER: _ClassVar[int]
+    OLD_PACK_CURRENT_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_BEFORE_FIELD_NUMBER: _ClassVar[int]
+    REPLACEMENT_CURRENT_FIELD_NUMBER: _ClassVar[int]
+    INSTALLED_PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    RECIPIENT_ISOLATED_FIELD_NUMBER: _ClassVar[int]
+    recipient_robot_id: bytes
+    old_pack_name: str
+    replacement_pack_name: str
+    depleted_cradle_name: str
+    service_bay_name: str
+    old_pack_cradle_binding_valid: bool
+    old_pack_support_force_n: float
+    old_pack_position_error_m: float
+    old_pack_orientation_error_rad: float
+    old_pack_speed_m_s: float
+    old_pack_angular_speed_rad_s: float
+    old_pack_grasp_connector_active: bool
+    old_pack_bay_connector_active: bool
+    replacement_bay_binding_valid: bool
+    replacement_bay_latch_active: bool
+    replacement_contact_force_n: float
+    replacement_position_error_m: float
+    replacement_orientation_error_rad: float
+    replacement_relative_speed_m_s: float
+    replacement_relative_angular_speed_rad_s: float
+    replacement_grasp_connector_active: bool
+    stand_latch_active: bool
+    recipient_departure_distance_m: float
+    recipient_speed_m_s: float
+    recipient_angular_speed_rad_s: float
+    postcheck_joint_name: str
+    postcheck_start_tick: int
+    postcheck_peak_tick: int
+    postcheck_return_tick: int
+    postcheck_peak_position_m: float
+    postcheck_return_position_m: float
+    postcheck_joint_speed_m_s: float
+    old_pack_at_isolation: ServicePackAccounting
+    old_pack_current: ServicePackAccounting
+    replacement_before: ServicePackAccounting
+    replacement_current: ServicePackAccounting
+    installed_pack_name: str
+    recipient_isolated: bool
+    def __init__(self, recipient_robot_id: _Optional[bytes] = ..., old_pack_name: _Optional[str] = ..., replacement_pack_name: _Optional[str] = ..., depleted_cradle_name: _Optional[str] = ..., service_bay_name: _Optional[str] = ..., old_pack_cradle_binding_valid: _Optional[bool] = ..., old_pack_support_force_n: _Optional[float] = ..., old_pack_position_error_m: _Optional[float] = ..., old_pack_orientation_error_rad: _Optional[float] = ..., old_pack_speed_m_s: _Optional[float] = ..., old_pack_angular_speed_rad_s: _Optional[float] = ..., old_pack_grasp_connector_active: _Optional[bool] = ..., old_pack_bay_connector_active: _Optional[bool] = ..., replacement_bay_binding_valid: _Optional[bool] = ..., replacement_bay_latch_active: _Optional[bool] = ..., replacement_contact_force_n: _Optional[float] = ..., replacement_position_error_m: _Optional[float] = ..., replacement_orientation_error_rad: _Optional[float] = ..., replacement_relative_speed_m_s: _Optional[float] = ..., replacement_relative_angular_speed_rad_s: _Optional[float] = ..., replacement_grasp_connector_active: _Optional[bool] = ..., stand_latch_active: _Optional[bool] = ..., recipient_departure_distance_m: _Optional[float] = ..., recipient_speed_m_s: _Optional[float] = ..., recipient_angular_speed_rad_s: _Optional[float] = ..., postcheck_joint_name: _Optional[str] = ..., postcheck_start_tick: _Optional[int] = ..., postcheck_peak_tick: _Optional[int] = ..., postcheck_return_tick: _Optional[int] = ..., postcheck_peak_position_m: _Optional[float] = ..., postcheck_return_position_m: _Optional[float] = ..., postcheck_joint_speed_m_s: _Optional[float] = ..., old_pack_at_isolation: _Optional[_Union[ServicePackAccounting, _Mapping]] = ..., old_pack_current: _Optional[_Union[ServicePackAccounting, _Mapping]] = ..., replacement_before: _Optional[_Union[ServicePackAccounting, _Mapping]] = ..., replacement_current: _Optional[_Union[ServicePackAccounting, _Mapping]] = ..., installed_pack_name: _Optional[str] = ..., recipient_isolated: _Optional[bool] = ...) -> None: ...
 
 class SimulationVerificationProfile(_message.Message):
     __slots__ = ("verifier_profile_sha256", "position_tolerance_m", "heading_tolerance_rad", "stopped_speed_m_s", "stopped_yaw_rate_rad_s", "stopped_duration_ticks", "max_observation_age_ticks", "max_position_uncertainty_m")
@@ -1476,7 +1646,7 @@ class MissionContext(_message.Message):
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., scene_sha256: _Optional[bytes] = ..., profile_sha256: _Optional[bytes] = ..., mission_sequence: _Optional[int] = ..., coordinator_generation: _Optional[int] = ..., tasks: _Optional[_Iterable[_Union[MissionTaskContext, _Mapping]]] = ..., next_task_name: _Optional[str] = ..., has_more: _Optional[bool] = ..., evidence_class: _Optional[str] = ...) -> None: ...
 
 class MissionTaskContext(_message.Message):
-    __slots__ = ("task_name", "state", "task_revision", "assigned_robot_id", "skills", "resources", "latest_execution")
+    __slots__ = ("task_name", "state", "task_revision", "assigned_robot_id", "skills", "resources", "latest_execution", "stages")
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
     STATE_FIELD_NUMBER: _ClassVar[int]
     TASK_REVISION_FIELD_NUMBER: _ClassVar[int]
@@ -1484,6 +1654,7 @@ class MissionTaskContext(_message.Message):
     SKILLS_FIELD_NUMBER: _ClassVar[int]
     RESOURCES_FIELD_NUMBER: _ClassVar[int]
     LATEST_EXECUTION_FIELD_NUMBER: _ClassVar[int]
+    STAGES_FIELD_NUMBER: _ClassVar[int]
     task_name: str
     state: TaskState
     task_revision: int
@@ -1491,7 +1662,26 @@ class MissionTaskContext(_message.Message):
     skills: _containers.RepeatedCompositeFieldContainer[MissionTaskSkill]
     resources: _containers.RepeatedCompositeFieldContainer[MissionTaskResource]
     latest_execution: MissionExecutionSummary
-    def __init__(self, task_name: _Optional[str] = ..., state: _Optional[_Union[TaskState, str]] = ..., task_revision: _Optional[int] = ..., assigned_robot_id: _Optional[bytes] = ..., skills: _Optional[_Iterable[_Union[MissionTaskSkill, _Mapping]]] = ..., resources: _Optional[_Iterable[_Union[MissionTaskResource, _Mapping]]] = ..., latest_execution: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ...) -> None: ...
+    stages: _containers.RepeatedCompositeFieldContainer[MissionTaskStageContext]
+    def __init__(self, task_name: _Optional[str] = ..., state: _Optional[_Union[TaskState, str]] = ..., task_revision: _Optional[int] = ..., assigned_robot_id: _Optional[bytes] = ..., skills: _Optional[_Iterable[_Union[MissionTaskSkill, _Mapping]]] = ..., resources: _Optional[_Iterable[_Union[MissionTaskResource, _Mapping]]] = ..., latest_execution: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ..., stages: _Optional[_Iterable[_Union[MissionTaskStageContext, _Mapping]]] = ...) -> None: ...
+
+class MissionTaskStageContext(_message.Message):
+    __slots__ = ("definition", "status", "execution_id", "revision", "primary_robot_id", "partner_robot_id", "partner_consent_current")
+    DEFINITION_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    PRIMARY_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_CONSENT_CURRENT_FIELD_NUMBER: _ClassVar[int]
+    definition: SimulationTaskStage
+    status: str
+    execution_id: bytes
+    revision: int
+    primary_robot_id: bytes
+    partner_robot_id: bytes
+    partner_consent_current: bool
+    def __init__(self, definition: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., status: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., revision: _Optional[int] = ..., primary_robot_id: _Optional[bytes] = ..., partner_robot_id: _Optional[bytes] = ..., partner_consent_current: _Optional[bool] = ...) -> None: ...
 
 class MissionTaskSkill(_message.Message):
     __slots__ = ("robot_id", "robot_revision", "request", "robot_available")

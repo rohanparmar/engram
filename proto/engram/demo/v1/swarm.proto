@@ -189,6 +189,14 @@ message LoadedTransport {
   bool reverse = 6;
 }
 
+// Named finite exchange intent. Authority, old installed pack and bay are
+// supplied separately by the trusted v6 service qualification.
+message BatteryExchange {
+  bytes recipient_robot_id = 1;
+  string replacement_pack_name = 2;
+  string depleted_cradle_name = 3;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
@@ -199,6 +207,7 @@ message SkillRequest {
     CooperativePickup cooperative_pickup = 6;
     CooperativePlace cooperative_place = 7;
     LoadedTransport loaded_transport = 8;
+    BatteryExchange battery_exchange = 9;
   }
 }
 
@@ -282,8 +291,8 @@ message SkillCommand {
   double max_speed_m_s = 13;
   // Must equal SIMULATED. No physical endpoint or executable path is accepted.
   string evidence_class = 14;
-  // v5 only: exact two current participant authority bindings. The shared
-  // command has one execution identity and retains both reservations on UNKNOWN.
+  // v5+: exactly one primary, or ordered primary + partner authority bindings.
+  // Empty remains legacy v1-v4. One execution retains all reservations on UNKNOWN.
   repeated SimulationParticipantAuthority participants = 15;
   string stage_name = 16;
 }
@@ -377,6 +386,7 @@ message RobotObservation {
     Proximity proximity = 14;
     JointReadings joints = 15;
     ManipulationReadings manipulation = 16;
+    BatteryServiceReadings battery_service = 17;
   }
 }
 
@@ -665,7 +675,98 @@ message SimulationSkillBinding {
   // Both fields are admitted only by the separate draft construction v5 profile.
   SimulationTaskStage stage = 15;
   SimulationCooperativeQualification cooperative = 16;
+  // Explicit v6 service only; never widens v1-v5 operation/lease semantics.
+  SimulationBatteryServiceQualification service = 17;
 }
+// Trusted named mobile service tuple, separate from model intent and results.
+// v6 service uses <=100000 ticks (200 simulated seconds) and a separately
+// bounded <=600 second monotonic lease; neither extends any earlier profile.
+message SimulationBatteryServiceQualification {
+  bytes recipient_robot_id = 1;
+  string recipient_robot_name = 2;
+  string service_worker_name = 3;
+  string old_pack_name = 4;
+  string replacement_pack_name = 5;
+  string depleted_cradle_name = 6;
+  string service_bay_name = 7;
+  bytes layout_sha256 = 8;
+  string sensor_name = 9;
+  bytes sensor_profile_sha256 = 10;
+  double position_tolerance_m = 11;
+  double orientation_tolerance_rad = 12;
+  double stopped_velocity_m_s = 13;
+  double stopped_angular_velocity_rad_s = 14;
+  double min_old_pack_support_force_n = 15;
+  double min_connector_contact_force_n = 16;
+  string postcheck_joint_name = 17;
+  double postcheck_min_peak_position_m = 18;
+  double postcheck_return_position_m = 19;
+  double postcheck_position_tolerance_m = 20;
+  double min_departure_distance_m = 21;
+  uint64 stable_duration_ticks = 22;
+  string recipient_manifest_version = 23;
+  uint64 recipient_manifest_activation_generation = 24;
+  bytes recipient_manifest_sha256 = 25;
+  // Explicit server-monotonic limit, independent of max_duration_ticks.
+  uint64 max_wall_duration_ns = 26;
+}
+
+// Monotonic physical pack accounting from the declared simulator source. Values
+// retain the same physical pack identity through removal and installation.
+message ServicePackAccounting {
+  string pack_name = 1;
+  double energy_wh = 2;
+  double draw_wh = 3;
+  double charge_input_wh = 4;
+  double charge_loss_wh = 5;
+  double spill_wh = 6;
+  double unserved_wh = 7;
+}
+
+// Fresh contact/pose/load plus retained measured postcheck history, never an
+// adapter success flag. Generic RobotObservation supplies execution/run/time.
+message BatteryServiceReadings {
+  bytes recipient_robot_id = 1;
+  string old_pack_name = 2;
+  string replacement_pack_name = 3;
+  string depleted_cradle_name = 4;
+  string service_bay_name = 5;
+  bool old_pack_cradle_binding_valid = 6;
+  double old_pack_support_force_n = 7;
+  double old_pack_position_error_m = 8;
+  double old_pack_orientation_error_rad = 9;
+  double old_pack_speed_m_s = 10;
+  double old_pack_angular_speed_rad_s = 11;
+  bool old_pack_grasp_connector_active = 12;
+  bool old_pack_bay_connector_active = 13;
+  bool replacement_bay_binding_valid = 14;
+  bool replacement_bay_latch_active = 15;
+  double replacement_contact_force_n = 16;
+  double replacement_position_error_m = 17;
+  double replacement_orientation_error_rad = 18;
+  double replacement_relative_speed_m_s = 19;
+  double replacement_relative_angular_speed_rad_s = 20;
+  bool replacement_grasp_connector_active = 21;
+  bool stand_latch_active = 22;
+  double recipient_departure_distance_m = 23;
+  double recipient_speed_m_s = 24;
+  double recipient_angular_speed_rad_s = 25;
+  string postcheck_joint_name = 26;
+  uint64 postcheck_start_tick = 27;
+  uint64 postcheck_peak_tick = 28;
+  uint64 postcheck_return_tick = 29;
+  double postcheck_peak_position_m = 30;
+  double postcheck_return_position_m = 31;
+  double postcheck_joint_speed_m_s = 32;
+  ServicePackAccounting old_pack_at_isolation = 33;
+  ServicePackAccounting old_pack_current = 34;
+  ServicePackAccounting replacement_before = 35;
+  ServicePackAccounting replacement_current = 36;
+  // Current measured installed association, distinct from controller completion.
+  string installed_pack_name = 37;
+  bool recipient_isolated = 38;
+}
+
 message SimulationVerificationProfile {
   bytes verifier_profile_sha256 = 1;
   double position_tolerance_m = 2;
@@ -924,6 +1025,17 @@ message MissionTaskContext {
   // Latest request with a nonempty original execution ID. A later denied
   // attempt cannot hide a running or uncertain original execution.
   MissionExecutionSummary latest_execution = 7;
+  repeated MissionTaskStageContext stages = 8;
+}
+// Read-only projection of one immutable canonical cut; grants no authority.
+message MissionTaskStageContext {
+  SimulationTaskStage definition = 1;
+  string status = 2; // exactly READY, RUNNING, UNKNOWN or VERIFIED
+  bytes execution_id = 3;
+  uint64 revision = 4;
+  bytes primary_robot_id = 5;
+  bytes partner_robot_id = 6;
+  bool partner_consent_current = 7;
 }
 message MissionTaskSkill {
   bytes robot_id = 1;
