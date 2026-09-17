@@ -59,5 +59,20 @@
     "uncompressed_sha256": "3b151e4f2422622a62af72cf0b6ebf3821c6ec2cdcc74be6f4beaca1d31aa5c1",
     "archive_sha256": "bd365a89e4436b944ecaf99bce60a7ec3b37c4ab233de29e985493075aca0691",
     "classification": "EXACT_PREFIX_BEFORE_DECLARED_NONCANONICAL_DIAGNOSTIC"
+  },
+  {
+    "file": "retained-world-post-crossing-and-C3-block.log.gz",
+    "uncompressed_sha256": "0ce57863b78c1dad87a013d1d92b60975d5153f5057cab8a9c04ab845a6307dc",
+    "archive_sha256": "6d4ae08ccf7b919bf4a16f947ac046253e8b427fcb480806666ca9493f1746e3"
+  },
+  {
+    "file": "south-obstacle-probe.py.gz",
+    "uncompressed_sha256": "db966ec1394b16697c576fef19348f331317ef2dd14e35a2de03a21549d4a128",
+    "archive_sha256": "01d1ac11f1bbb9eddfbdd3edfe36e6e3edf62fdac3322523617e0e3280cfbd97"
+  },
+  {
+    "file": "refused-courier-clearance-probe.py.gz",
+    "uncompressed_sha256": "05bf3f4c5aaaf4e21d7580b6ddb9882bcb78cb46c43b77b808e19c0213d0e2ff",
+    "archive_sha256": "47aac6e82b57156c332c578cfab949f2a5e3aacb0bc53090fd9808c6c2a07cff"
   }
 ]
