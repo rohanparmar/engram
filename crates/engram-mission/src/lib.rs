@@ -4,6 +4,7 @@
 //! Authentication, source admission and atomic persistence belong to the Hub.
 
 pub mod plans;
+pub mod stages;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Formatter};

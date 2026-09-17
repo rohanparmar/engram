@@ -1,0 +1,13 @@
+   Compiling libc v0.2.189
+   Compiling getrandom v0.4.3
+   Compiling cfg-if v1.0.4
+   Compiling uuid v1.26.0
+   Compiling engram-mission v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-stages-resume/crates/engram-mission)
+error[E0432]: unresolved import `engram_mission::stages`
+ --> crates/engram-mission/tests/stages.rs:1:21
+  |
+1 | use engram_mission::stages::{StageDefinition, StageState, StageStatus};
+  |                     ^^^^^^ could not find `stages` in `engram_mission`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `engram-mission` (test "stages") due to 1 previous error
