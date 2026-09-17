@@ -1780,18 +1780,24 @@ class MissionTaskStageContext(_message.Message):
     def __init__(self, definition: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., status: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., revision: _Optional[int] = ..., primary_robot_id: _Optional[bytes] = ..., partner_robot_id: _Optional[bytes] = ..., partner_consent_current: _Optional[bool] = ..., primary_robot_revision: _Optional[int] = ..., partner_robot_revision: _Optional[int] = ...) -> None: ...
 
 class MissionTaskSkill(_message.Message):
-    __slots__ = ("robot_id", "robot_revision", "request", "robot_available", "stage_name")
+    __slots__ = ("robot_id", "robot_revision", "request", "robot_available", "stage_name", "partner_robot_id", "partner_robot_revision", "partner_consent_current")
     ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
     REQUEST_FIELD_NUMBER: _ClassVar[int]
     ROBOT_AVAILABLE_FIELD_NUMBER: _ClassVar[int]
     STAGE_NAME_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_CONSENT_CURRENT_FIELD_NUMBER: _ClassVar[int]
     robot_id: bytes
     robot_revision: int
     request: SkillRequest
     robot_available: bool
     stage_name: str
-    def __init__(self, robot_id: _Optional[bytes] = ..., robot_revision: _Optional[int] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., robot_available: _Optional[bool] = ..., stage_name: _Optional[str] = ...) -> None: ...
+    partner_robot_id: bytes
+    partner_robot_revision: int
+    partner_consent_current: bool
+    def __init__(self, robot_id: _Optional[bytes] = ..., robot_revision: _Optional[int] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., robot_available: _Optional[bool] = ..., stage_name: _Optional[str] = ..., partner_robot_id: _Optional[bytes] = ..., partner_robot_revision: _Optional[int] = ..., partner_consent_current: _Optional[bool] = ...) -> None: ...
 
 class MissionTaskResource(_message.Message):
     __slots__ = ("resource_name", "available", "held_by_task")
@@ -1918,20 +1924,30 @@ class MissionResult(_message.Message):
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., original_receipt: _Optional[_Union[IntentReceipt, _Mapping]] = ..., summary: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ..., history: _Optional[_Iterable[_Union[MissionExecutionEntry, _Mapping]]] = ..., next_after_mission_sequence: _Optional[int] = ..., has_more: _Optional[bool] = ..., found: _Optional[bool] = ..., original_intent: _Optional[_Union[WorkerIntent, _Mapping]] = ...) -> None: ...
 
 class ConstructionPlanCatalogue(_message.Message):
-    __slots__ = ("catalogue_sha256", "goal_sha256", "design_sha256", "requirement_names", "tasks", "ancillary_task_names")
+    __slots__ = ("catalogue_sha256", "goal_sha256", "design_sha256", "requirement_names", "tasks", "ancillary_task_names", "ancillary_tasks")
     CATALOGUE_SHA256_FIELD_NUMBER: _ClassVar[int]
     GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
     DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
     REQUIREMENT_NAMES_FIELD_NUMBER: _ClassVar[int]
     TASKS_FIELD_NUMBER: _ClassVar[int]
     ANCILLARY_TASK_NAMES_FIELD_NUMBER: _ClassVar[int]
+    ANCILLARY_TASKS_FIELD_NUMBER: _ClassVar[int]
     catalogue_sha256: bytes
     goal_sha256: bytes
     design_sha256: bytes
     requirement_names: _containers.RepeatedScalarFieldContainer[str]
     tasks: _containers.RepeatedCompositeFieldContainer[ConstructionPlanTaskDefinition]
     ancillary_task_names: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, catalogue_sha256: _Optional[bytes] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., requirement_names: _Optional[_Iterable[str]] = ..., tasks: _Optional[_Iterable[_Union[ConstructionPlanTaskDefinition, _Mapping]]] = ..., ancillary_task_names: _Optional[_Iterable[str]] = ...) -> None: ...
+    ancillary_tasks: _containers.RepeatedCompositeFieldContainer[ConstructionPlanAncillaryTaskDefinition]
+    def __init__(self, catalogue_sha256: _Optional[bytes] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., requirement_names: _Optional[_Iterable[str]] = ..., tasks: _Optional[_Iterable[_Union[ConstructionPlanTaskDefinition, _Mapping]]] = ..., ancillary_task_names: _Optional[_Iterable[str]] = ..., ancillary_tasks: _Optional[_Iterable[_Union[ConstructionPlanAncillaryTaskDefinition, _Mapping]]] = ...) -> None: ...
+
+class ConstructionPlanAncillaryTaskDefinition(_message.Message):
+    __slots__ = ("task_name", "required_predecessors")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    REQUIRED_PREDECESSORS_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    required_predecessors: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, task_name: _Optional[str] = ..., required_predecessors: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class ConstructionPlanTaskDefinition(_message.Message):
     __slots__ = ("task_name", "requirement_names", "required_predecessors", "stock_part_name")
