@@ -150,3 +150,31 @@ Receipts and the original public report are under
 `tests/swarm/full_material/evidence/canonical-service/` with
 `v7-service-fault-reason-receipt.json`. Root integration owns full fmt/lint/test;
 this isolated slice runs focused native tests, signing and strict library Clippy.
+
+
+## First construction parent: actual HTTP failure before effects
+
+The isolated full-v7 harness keeps all 89 installed plan nodes and the original
+34 goal parents/96 requirements. `rack-01.base` has no parent prerequisites and
+24 frozen A1 stages: 15 navigation, pickup, seven loaded transports, and named
+floor placement. The original 1800-second identity/session and fixture deadline
+remain bounded; no provider or LIVE call occurs. Only its two original part
+requirements can receive credit, after all actual canonical stages.
+
+Three native+owned-PostgreSQL attempts have not admitted a skill. Attempt 1
+accepted the plan then timed out assignment. Attempts 2 and 3 assigned A1 but
+timed out the first skill request; eight existing `retry_operation` calls using
+the exact saved original operation key also timed out. No new request identity
+was generated. Backend stayed alive until owned fixture cleanup. Exported
+public Event bytes contain no stage Outcome. These are real production-path
+failures, not successful acceptance or transient errors hidden by the fixture.
+
+The live 3-second macOS sample of attempt 3 PID 9546 shows repeated
+`read_driver_work -> history_with_execution -> SchemaAdmission -> validate_profile
+-> execution_policy::compile`, also reached by HTTP `request_skill`. The separate
+performance lane is testing bounded exact-bundle compilation reuse; current
+authority, replay, verdicts and transport deadlines remain uncached/unchanged.
+Exact public transcripts, Event bytes, failure logs and profiler output are in
+`tests/swarm/full_material/evidence/first-parent/first-parent-http-negative-20260918.tar.gz`;
+its receipt records all payload hashes and measured timings. Private identities,
+credentials, databases and native state arrays are excluded.
