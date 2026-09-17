@@ -52,8 +52,8 @@ capture, LingBot and general physical-world qualification remain separate work.
 ## Primary sources
 
 - [Original scope and gates](../campaigns/swarm-demo/source-v1/BUILD_PLAN.md),
-  [40-task swarm plan](../campaigns/swarm-demo/source-v1/TASKS.jsonl) and
-  [core task graph](../../Engram_Agent_Task_Graph_v1.0.yaml).
+  [40-task swarm plan](../campaigns/swarm-demo/source-v1/TASKS.jsonl) and the
+  core task graph at `Engram_Agent_Task_Graph_v1.0.yaml`.
 - [Integrated v9 checkpoint](SW-16-release-service-integration-20260918.md),
   [fixed integration review](SW-18-checkpoint-review-20260918.md) and
   [fleet integration](SW-18-fleet-integration-20260917.md).
