@@ -52,6 +52,19 @@ class FullRouteTests(unittest.TestCase):
             32,
         )
 
+    def test_rack_second_base_approaches_unchanged_goal_around_parked_replacement(self):
+        plan, _ = expand_routes()
+        second = next(p for p in plan["parents"] if p["task_name"] == "rack-02.base")
+        self.assertEqual(second["target_pose"]["xyz_m"], [-2.0, 3.0, 0.0])
+        self.assertEqual(
+            second["final_robot_poses"], [dict(robot_name="A1", x_m=-2.95, y_m=3.0, yaw_rad=0.0)]
+        )
+        last = [s for s in second["stages"] if s["operation"] == "loaded_transport"][-1]
+        self.assertEqual(last["target_xy_yaw"], [-2.95, 3.0, 0.0])
+        self.assertEqual(last["max_speed_m_s"], 0.05)
+        self.assertEqual(last["max_duration_ticks"], 30000)
+        self.assertFalse(any(s["robot_name"] == "C3" for p in plan["parents"] for s in p["stages"]))
+
     def test_final_corner_has_separate_translation_and_rotation(self):
         plan, _ = expand_routes()
         corner = [
@@ -76,6 +89,12 @@ class FullRouteTests(unittest.TestCase):
                 expected = (
                     0.10 if len(parent["worker_names"]) == 2 else 0.05 if stage["reverse"] else 0.12
                 )
+                if parent["task_name"] == "rack-02.base" and stage["target_xy_yaw"] == [
+                    -2.95,
+                    3.0,
+                    0.0,
+                ]:
+                    expected = 0.05
                 self.assertEqual(stage["max_speed_m_s"], expected)
 
     def test_intermediate_westbound_waypoints_do_not_turn_to_next_corridor(self):
