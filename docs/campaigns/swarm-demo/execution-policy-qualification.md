@@ -143,7 +143,7 @@ fix or a claim that the original tests already proved these cases.
 
 The first focused run passed; scoped Clippy then required `clone_from` in the
 test fixture. The correction, final focused run and checks are retained in
-[replay evidence](../../../tests/swarm/execution_owner/evidence/cedar-replay-review.json.gz)
-and its [manifest](../../../tests/swarm/execution_owner/evidence/cedar-replay-review.manifest.json).
+[replay evidence](https://github.com/rohanparmar/engram/blob/79637113a258f69ea708f4a2f58125eab55274e0/tests/swarm/execution_owner/evidence/cedar-replay-review.json.gz)
+and its [manifest](https://github.com/rohanparmar/engram/blob/79637113a258f69ea708f4a2f58125eab55274e0/tests/swarm/execution_owner/evidence/cedar-replay-review.manifest.json).
 No operative activation, policy approval, migration change or combined root
 qualification is included. Independent closure review remains separate.

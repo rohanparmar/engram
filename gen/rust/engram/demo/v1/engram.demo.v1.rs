@@ -891,6 +891,10 @@ pub struct GatewayShutdown {
 pub struct GatewayReply {
     #[prost(uint64, tag="1")]
     pub gateway_monotonic_ns: u64,
+    /// Present only after an initialized owner-thread operation. Hello and
+    /// unavailable/pre-restore state omit it. Absence never means safe to dispatch.
+    #[prost(message, optional, tag="10")]
+    pub status: ::core::option::Option<GatewayStatus>,
     #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9")]
     pub result: ::core::option::Option<gateway_reply::Result>,
 }
@@ -915,6 +919,18 @@ pub mod gateway_reply {
         #[prost(message, tag="9")]
         Ack(super::GatewayAck),
     }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayStatus {
+    /// Captured on the single world-owner thread immediately before reply clock;
+    /// no simulation step occurs between this cut and gateway_monotonic_ns.
+    #[prost(message, optional, tag="1")]
+    pub time: ::core::option::Option<SimulationTime>,
+    /// Conservative fault: dispatch durability fault, owner failure or stopping.
+    #[prost(bool, tag="2")]
+    pub dispatch_fault: bool,
+    #[prost(bytes="vec", tag="3")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GatewayHelloReply {

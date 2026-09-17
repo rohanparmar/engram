@@ -18161,3 +18161,7 @@ Inspector now pins prost-reflect0.16.5 with only serde and declares the existing
 ### SW-09 typed Cedar history replay qualification
 
 Independent Spec review found that the Cedar correction lacked an actual typed tampering test through rebuild. Added four source-admitted, independently signed synthetic-history cases: a matching control rebuilds, while changed request, forged result and stale bundle receipt each fail closed and preserve projection row versions and immutable Event bytes. The focused PostgreSQL test passes in 1.33 seconds; scoped formatting and Clippy evidence retain the original test-only lint correction. Production owner code, immutable rows, source policies and migrations are unchanged. This closes an evidence gap subject to independent review; it does not activate a policy or claim full campaign/root acceptance.
+
+### 2026-09-17 — Bind runtime safety state to an authenticated gateway cut
+
+Draft 31 adds private owner-thread run/time/configuration/dispatch-fault status so the runtime cannot assume clear safety from a successful observation. Missing status fails closed. Canonical generation, protocol and32 four-language vectors pass, with all31 historical bytes preserved. Status publication and the Rust client remain separate implementation work; gateway-status-contract retains red/green receipts. Cedar replay evidence links now use immutable source URLs. No operative bundle or model call is activated.

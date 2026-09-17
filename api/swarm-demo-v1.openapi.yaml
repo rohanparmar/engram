@@ -8,7 +8,7 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "0dbcc40f98f6bac69a26d1d5e3193c236813e2899470c41c300b094113e25ccb",
+  "x-descriptor-sha256": "32d6abcc9c52cb98249d7033f002351df7d423d2b85f6423eb63940a5435c7dd",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {

@@ -1024,7 +1024,7 @@ class GatewayShutdown(_message.Message):
     def __init__(self) -> None: ...
 
 class GatewayReply(_message.Message):
-    __slots__ = ("gateway_monotonic_ns", "hello", "ready", "grant", "reports", "observations", "presentation", "error", "ack")
+    __slots__ = ("gateway_monotonic_ns", "hello", "ready", "grant", "reports", "observations", "presentation", "error", "ack", "status")
     GATEWAY_MONOTONIC_NS_FIELD_NUMBER: _ClassVar[int]
     HELLO_FIELD_NUMBER: _ClassVar[int]
     READY_FIELD_NUMBER: _ClassVar[int]
@@ -1034,6 +1034,7 @@ class GatewayReply(_message.Message):
     PRESENTATION_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
     ACK_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
     gateway_monotonic_ns: int
     hello: GatewayHelloReply
     ready: GatewayReady
@@ -1043,7 +1044,18 @@ class GatewayReply(_message.Message):
     presentation: GatewayPresentationFrame
     error: Error
     ack: GatewayAck
-    def __init__(self, gateway_monotonic_ns: _Optional[int] = ..., hello: _Optional[_Union[GatewayHelloReply, _Mapping]] = ..., ready: _Optional[_Union[GatewayReady, _Mapping]] = ..., grant: _Optional[_Union[SkillCommand, _Mapping]] = ..., reports: _Optional[_Union[GatewayReports, _Mapping]] = ..., observations: _Optional[_Union[GatewayObservations, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentationFrame, _Mapping]] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., ack: _Optional[_Union[GatewayAck, _Mapping]] = ...) -> None: ...
+    status: GatewayStatus
+    def __init__(self, gateway_monotonic_ns: _Optional[int] = ..., hello: _Optional[_Union[GatewayHelloReply, _Mapping]] = ..., ready: _Optional[_Union[GatewayReady, _Mapping]] = ..., grant: _Optional[_Union[SkillCommand, _Mapping]] = ..., reports: _Optional[_Union[GatewayReports, _Mapping]] = ..., observations: _Optional[_Union[GatewayObservations, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentationFrame, _Mapping]] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., ack: _Optional[_Union[GatewayAck, _Mapping]] = ..., status: _Optional[_Union[GatewayStatus, _Mapping]] = ...) -> None: ...
+
+class GatewayStatus(_message.Message):
+    __slots__ = ("time", "dispatch_fault", "configuration_sha256")
+    TIME_FIELD_NUMBER: _ClassVar[int]
+    DISPATCH_FAULT_FIELD_NUMBER: _ClassVar[int]
+    CONFIGURATION_SHA256_FIELD_NUMBER: _ClassVar[int]
+    time: SimulationTime
+    dispatch_fault: bool
+    configuration_sha256: bytes
+    def __init__(self, time: _Optional[_Union[SimulationTime, _Mapping]] = ..., dispatch_fault: _Optional[bool] = ..., configuration_sha256: _Optional[bytes] = ...) -> None: ...
 
 class GatewayHelloReply(_message.Message):
     __slots__ = ("client_nonce", "adapter_id", "initialized", "configuration_sha256")

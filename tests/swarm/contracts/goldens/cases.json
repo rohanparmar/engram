@@ -1057,6 +1057,35 @@
       "sha256": "481f581af7a55371a0579c1c775b3bf6db0c63c85bf6a2fc8859560bc137977d"
     },
     {
+      "name": "gateway-current-status-fault",
+      "kind": "gateway",
+      "json": {
+        "schemaVersion": "engram.swarm-demo/gateway.v1",
+        "credentialName": "driver",
+        "sequence": "9007199254740993",
+        "requestId": "AZAAAAAAcACAAAAAAAAAPQ==",
+        "gatewayBootId": "AZAAAAAAcACAAAAAAAAAGA==",
+        "sessionNonce": "Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8=",
+        "reply": {
+          "gatewayMonotonicNs": "9007199254740995",
+          "ack": {},
+          "status": {
+            "time": {
+              "runId": "AZAAAAAAcACAAAAAAAAADA==",
+              "epoch": "1",
+              "tick": "14999",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "dispatchFault": true,
+            "configurationSha256": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA="
+          }
+        },
+        "authenticationTag": "RHVhkuyRld4F5MTuGJHpu20q+dcJuOZbTCEvDFaIL00="
+      },
+      "sha256": "bf5ebd9707a4c35af4a255bc782bec0594255aa9d7a2e0bebb7683f211105e75"
+    },
+    {
       "name": "mission-context-query",
       "kind": "context-query",
       "json": {
