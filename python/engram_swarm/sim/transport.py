@@ -179,7 +179,10 @@ class _Server:
                 ):
                     raise GatewayError("SESSION_SCOPE")
                 sequence = request.sequence
-                async with asyncio.timeout(3):
+                # Cold CAD validation and native model compilation are bounded
+                # startup work, separate from dispatch/observation deadlines.
+                timeout = 30 if request.WhichOneof("payload") == "initialize" else 3
+                async with asyncio.timeout(timeout):
                     reply = await asyncio.wrap_future(self.owner.submit(role, actor, request))
                 await self.send(writer, request, session, secret, reply)
         except (ValueError, OSError, asyncio.IncompleteReadError, TimeoutError):
@@ -246,7 +249,7 @@ async def serve_gateway(bootstrap_fd: int, *, initialize=None, on_ready=None):
         reply = None
         if initialize is not None:
             request = wire.GatewayFrame(request_id=uuid7().bytes, initialize=initialize)
-            async with asyncio.timeout(3):
+            async with asyncio.timeout(30):
                 reply = await asyncio.wrap_future(
                     host.owner.submit("OPERATOR", operators[0], request)
                 )

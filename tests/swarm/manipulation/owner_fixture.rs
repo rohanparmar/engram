@@ -149,7 +149,7 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                     },
                     sensor_name: "A1.arm.manipulation".into(),
                     sensor_profile_sha256: Sha256::digest(include_bytes!(
-                        "../../../demo/swarm/robots/mechanisms-v1.json"
+                        "../../../demo/swarm/robots/mechanisms-v2.json"
                     ))
                     .to_vec(),
                     part_mass_kg: 3.076_963_2,

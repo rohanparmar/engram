@@ -364,12 +364,14 @@ class NativeOwner:
             // profile.dt_denominator
         )
         require(
-            config.execution_profile_version in {"", gateway_manipulation.PROFILE},
+            config.execution_profile_version
+            in {"", gateway_manipulation.PROFILE, gateway_manipulation.MIXED_PROFILE},
             "EXECUTION_PROFILE_VERSION",
         )
         if profile.sha256 == MANIPULATION_PROFILE:
             require(
-                config.execution_profile_version == gateway_manipulation.PROFILE,
+                config.execution_profile_version
+                in {gateway_manipulation.PROFILE, gateway_manipulation.MIXED_PROFILE},
                 "COMMISSIONING_V3_REQUIRED",
             )
         if config.execution_profile_version == gateway_manipulation.PROFILE:
@@ -427,6 +429,13 @@ class NativeOwner:
                 and 0 < binding.max_speed_m_s <= profile.max_speed_m_s
             )
             kind = binding.request.WhichOneof("operation")
+            if config.execution_profile_version == gateway_manipulation.MIXED_PROFILE:
+                require(
+                    binding.max_duration_ticks <= (30000 if kind in {"pickup", "place"} else 5000),
+                    "MIXED_OPERATION_LEASE_BOUND",
+                )
+                if kind == "lift":
+                    require(binding.HasField("lift"), "QUALIFIED_LIFT_REQUIRED")
             require(
                 kind in {"pickup", "place"} or not binding.HasField("manipulation"),
                 "MANIPULATION_QUALIFICATION_ON_LEGACY",
@@ -597,10 +606,26 @@ class NativeOwner:
         )
         require(
             (command.schema_version == gateway_manipulation.COMMAND)
-            == (self.config.execution_profile_version == gateway_manipulation.PROFILE),
+            == (
+                self.config.execution_profile_version == gateway_manipulation.PROFILE
+                or (
+                    self.config.execution_profile_version == gateway_manipulation.MIXED_PROFILE
+                    and command.request.WhichOneof("operation") in {"pickup", "place"}
+                )
+            ),
             "COMMAND_PROFILE_VERSION",
         )
         lease = command.lease
+        if self.config.execution_profile_version == gateway_manipulation.MIXED_PROFILE:
+            require(
+                lease.duration_ns
+                <= (
+                    60_000_000_000
+                    if command.request.WhichOneof("operation") in {"pickup", "place"}
+                    else 10_000_000_000
+                ),
+                "MIXED_OPERATION_LEASE_BOUND",
+            )
         require(
             lease.gateway_boot_id == self.boot_id
             and lease.coordinator_generation == self.config.coordinator_generation

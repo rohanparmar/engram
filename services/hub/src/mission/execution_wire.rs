@@ -68,6 +68,21 @@ pub fn lift_execution_schema_registrations() -> [EventSchemaRegistration<'static
 }
 
 pub(super) const MANIPULATION_VERSION: &str = "swarm-mission-execution-v3";
+pub(super) const MIXED_PROFILE: &str = "engram.swarm-demo/execution-profile.v4";
+const MIXED_VERSION: &str = "swarm-mission-execution-v4";
+
+/// Opt-in composition of existing qualified effects; adds no new physical skill.
+#[must_use]
+pub fn mixed_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 1] {
+    [EventSchemaRegistration {
+        event_type: EVENT_TYPE,
+        payload_type_url: TYPE_URL,
+        schema_version: MIXED_VERSION,
+        descriptor_sha256: Sha256::digest(include_bytes!("../../../../proto/compatibility/draft-baselines/0036-swarm-manipulation-qualification.binpb")).into(),
+        validator_manifest_sha256: Sha256::digest(include_bytes!("execution-mixed-validator-manifest.json")).into(),
+        validator: |bytes, limits| validate_history(bytes, limits, MIXED_VERSION),
+    }]
+}
 /// Explicit opt-in single-arm registry; v1 and v2 retain their descriptor pins.
 #[must_use]
 pub fn manipulation_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 2] {
@@ -108,6 +123,11 @@ fn validate_manipulation_observation_payload(
 }
 
 pub(super) fn history_version(operation: &Operation) -> &'static str {
+    if matches!(operation, Operation::Configured(p) if p.schema_version == MIXED_PROFILE)
+        || matches!(operation, Operation::PolicyConfigured(p) if p.context_mapping_version == super::execution_policy::MIXED_MAPPING)
+    {
+        return MIXED_VERSION;
+    }
     let manipulation = match operation {
         Operation::Configured(p)=>p.schema_version==super::execution_manipulation::PROFILE,
         Operation::PolicyConfigured(p)=>p.context_mapping_version==super::execution_policy::MANIPULATION_MAPPING,
@@ -205,7 +225,9 @@ pub(super) fn payload(event: &demo::MissionExecutionEvent) -> EventPayload {
     EventPayload {
         event_type: EVENT_TYPE,
         type_url: TYPE_URL,
-        schema_version: if event.schema_version == MANIPULATION_VERSION {
+        schema_version: if event.schema_version == MIXED_VERSION {
+            MIXED_VERSION
+        } else if event.schema_version == MANIPULATION_VERSION {
             MANIPULATION_VERSION
         } else if event.schema_version == LIFT_VERSION {
             LIFT_VERSION
@@ -254,6 +276,7 @@ pub(super) fn validate_profile(
         "engram.swarm-demo/execution-profile.v1",
         super::execution_lift::PROFILE,
         super::execution_manipulation::PROFILE,
+        MIXED_PROFILE,
     ]
     .contains(&profile.schema_version.as_str())
         || profile.scene_sha256.len() != 32
@@ -262,7 +285,9 @@ pub(super) fn validate_profile(
         || profile.authority_epoch == 0
         || profile.max_lease_duration_ns == 0
         || profile.max_lease_duration_ns
-            > if profile.schema_version == super::execution_manipulation::PROFILE {
+            > if [super::execution_manipulation::PROFILE, MIXED_PROFILE]
+                .contains(&profile.schema_version.as_str())
+            {
                 60_000_000_000
             } else {
                 10_000_000_000
@@ -313,6 +338,9 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         let (name, _) = skill(binding.request.as_ref().ok_or(invalid)?)?;
+        if !["pickup", "place"].contains(&name) && binding.max_duration_ticks > 5000 {
+            return Err(invalid);
+        }
         let procedure = binding.procedure.as_ref().ok_or(invalid)?;
         wire::id(&procedure.procedure_id)?;
         // This initial policy admits one concrete parameterless effector slot;
@@ -353,7 +381,9 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         if ["pickup", "place"].contains(&name) {
-            if profile.schema_version != super::execution_manipulation::PROFILE {
+            if ![super::execution_manipulation::PROFILE, MIXED_PROFILE]
+                .contains(&profile.schema_version.as_str())
+            {
                 return Err(invalid);
             }
             super::execution_manipulation::validate(binding)?;
@@ -363,7 +393,9 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         if name == "lift" {
-            if profile.schema_version != super::execution_lift::PROFILE {
+            if ![super::execution_lift::PROFILE, MIXED_PROFILE]
+                .contains(&profile.schema_version.as_str())
+            {
                 return Err(invalid);
             }
             super::execution_lift::validate(binding)?;

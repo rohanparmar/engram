@@ -36,6 +36,7 @@ try:
             "--",
             "--ignored",
             "--nocapture",
+            "--test-threads=1",
             *sys.argv[1:],
         ],
         env=environment,

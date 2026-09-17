@@ -30,7 +30,7 @@ pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
 pub use execution_wire::{
     execution_schema_registrations, lift_execution_schema_registrations,
-    manipulation_execution_schema_registrations,
+    manipulation_execution_schema_registrations, mixed_execution_schema_registrations,
 };
 pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
@@ -40,6 +40,8 @@ pub use wire::mission_schema_registration;
 pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
 /// Separately selected construction context; does not broaden the v1 schema.
 pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;
+/// Explicit mixed-profile schema; existing action contexts are composed unchanged.
+pub const SIMULATION_CEDAR_MIXED_SCHEMA: &str = execution_policy::MIXED_SCHEMA;
 
 /// Validate a candidate using the execution owner's unchanged wire checks.
 ///

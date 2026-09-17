@@ -7,6 +7,7 @@ from engram.demo.v1 import swarm_pb2 as wire
 from .gateway_wire import uuid7
 
 PROFILE = "engram.swarm-demo/execution-profile.v3"
+MIXED_PROFILE = "engram.swarm-demo/execution-profile.v4"
 COMMAND = "engram.swarm-demo/command.v3"
 OBSERVATION = "engram.swarm-demo/observation.v3"
 
@@ -16,7 +17,8 @@ def qualify(config, construction, mechanisms, binding, robot_name, require):
     kind = binding.request.WhichOneof("operation")
     request = getattr(binding.request, kind)
     require(
-        config.execution_profile_version == PROFILE and binding.HasField("manipulation"),
+        config.execution_profile_version in {PROFILE, MIXED_PROFILE}
+        and binding.HasField("manipulation"),
         "MANIPULATION_VERSION_REQUIRED",
     )
     require(

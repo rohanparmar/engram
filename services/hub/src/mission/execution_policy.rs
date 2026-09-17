@@ -13,6 +13,8 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const MIXED_MAPPING: &str = "engram-simulation-cedar-context-v4";
+pub(super) const MIXED_SCHEMA: &str = include_str!("execution_policy_mixed_schema.json");
 pub(super) const MANIPULATION_MAPPING: &str = "engram-simulation-cedar-context-v3";
 pub(super) const MANIPULATION_SCHEMA: &str =
     include_str!("execution_policy_manipulation_schema.json");
@@ -38,7 +40,7 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     let invalid = |_| MissionError::InvalidArgument;
     if bundle.schema_version != VERSION
         || bundle.engine_version != ENGINE
-        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING]
+        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING, MIXED_MAPPING]
             .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
         || bundle.execution_profile_sha256.len() != 32
@@ -51,7 +53,9 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
     let expected: Value =
-        serde_json::from_str(if bundle.context_mapping_version == MANIPULATION_MAPPING {
+        serde_json::from_str(if bundle.context_mapping_version == MIXED_MAPPING {
+            MIXED_SCHEMA
+        } else if bundle.context_mapping_version == MANIPULATION_MAPPING {
             MANIPULATION_SCHEMA
         } else if bundle.context_mapping_version == LIFT_MAPPING {
             LIFT_SCHEMA

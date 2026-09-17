@@ -55,3 +55,40 @@ Development evidence is retained in evidence/canonical-manipulation-resume-20260
 and its adjacent SHA-256 manifest. Source checkpoint: 72afe192. Earlier working-tree
 attempts are explicitly labeled; the archive does not claim they ran the final
 source verbatim. Private socket credentials and hidden native checkpoints are excluded.
+
+Continuation: mixed profile and startup deadline
+
+The additive execution-profile.v4 composes qualified navigation, parking, lift,
+and single-arm pickup/place in one frozen World. Registration requires existing
+v1/v2/v3 schema registrations plus mixed_execution_schema_registrations(); its
+Cedar schema is SIMULATION_CEDAR_MIXED_SCHEMA with context mapping
+engram-simulation-cedar-context-v4. Only configured/policy events use v4. Physical
+commands, effect history, observations and decision domains retain their
+operation-specific existing versions. Legacy navigation/lift leases remain
+bounded at 10 s; manipulation remains bounded at 60 s. Old v1/v2/v3 admission
+rules are preserved; mixed operations never follow from duration alone.
+
+Cold commissioned CAD construction exposed the existing 3 s server and 5 s
+client startup deadlines. Initialize alone now has a 30 s operation/reply bound
+on native server, Python client and Rust client. Other server operations stay at
+3 s and ordinary client I/O stays at 5 s, including connection/Hello. Frame/idle
+bounds and all execution/grant/lease deadlines are unchanged. A real socket,
+authenticated-frame regression observes a delayed 5.2 s Initialize reply while
+concurrent Observe expires at 5 s and cannot reuse its poisoned connection.
+This controlled transport test does not qualify native physical behavior.
+
+Observed native mixed-profile tests: 2 PASS in 13.392 s. They reject v3 mixed
+configuration, overlong v4 lift, missing lift qualification and an 11 s lift
+grant, then demonstrate actual overlapping A1 pickup/C1 lift under one clock
+and original execution identities. Ambient observations correctly remain
+execution-unbound. This native result alone is not canonical Outcome acceptance.
+
+The canonical v3/v4 attempt now selects explicit mechanisms-v2, SHA-256
+6f758edd54b6ee45dbdb45033a34c3bea4acdb0d3866a7133ce1ec408358137f.
+The separate physics commits preserve the original v1 bytes and routing. Actual
+signed held-part evidence now settles angular motion, but exposes another
+independent failure: tool contact 0.049951688 N is below the frozen 0.05 N
+predicate despite a 30.185 N connector load. The verifier retains UNKNOWN;
+the physics lane is resolving this contact margin. Full canonical pickup/place
+and complete construction remain unqualified here. The earlier assertion that
+no timeout was relaxed applies to the retained pre-continuation attempts only.

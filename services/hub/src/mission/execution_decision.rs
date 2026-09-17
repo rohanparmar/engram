@@ -95,7 +95,7 @@ pub(super) fn prepare(
         authority_epoch: profile.authority_epoch,
         gateway_monotonic_ns: gateway.monotonic_ns,
         expires_monotonic_ns: expires,
-        policy_logic_version: if profile.schema_version == super::execution_manipulation::PROFILE {
+        policy_logic_version: if binding.manipulation.is_some() {
             swarm::MANIPULATION_LOGIC_VERSION
         } else {
             swarm::LOGIC_VERSION
@@ -172,7 +172,7 @@ pub(super) fn prepare(
     };
     let proposal_id = Uuid::now_v7();
     let decision_id = Uuid::now_v7();
-    let evaluate = if profile.schema_version == super::execution_manipulation::PROFILE {
+    let evaluate = if binding.manipulation.is_some() {
         swarm::evaluate_manipulation
     } else {
         swarm::evaluate
@@ -212,7 +212,7 @@ pub(super) fn prepare(
             return Err(MissionError::InvalidStoredState);
         }
         Some(demo::SkillCommand {
-            schema_version: if profile.schema_version == super::execution_manipulation::PROFILE {
+            schema_version: if binding.manipulation.is_some() {
                 super::execution_manipulation::COMMAND
             } else {
                 "engram.swarm-demo/command.v1"

@@ -11,7 +11,7 @@ use engram_core::{
 };
 use engram_hub::mission::{
     execution_schema_registrations, manipulation_execution_schema_registrations,
-    mission_schema_registration,
+    mission_schema_registration, mixed_execution_schema_registrations,
 };
 use engram_hub::mission::{CustodyStatus, GatewaySession};
 use engram_inspector_api::swarm::{
@@ -84,16 +84,27 @@ fn intent(
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native single-arm world"]
+async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
+    Box::pin(qualify(false)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native mixed-profile world"]
+async fn mixed_profile_preserves_canonical_pickup_place_custody_and_replay() {
+    Box::pin(qualify(true)).await;
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one public owner to native grasp evidence and canonical custody scenario"
 )]
-async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
+async fn qualify(mixed_profile: bool) {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
-    let evidence = Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join("native");
+    let evidence = Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap())
+        .join(if mixed_profile { "mixed" } else { "native" });
     std::fs::create_dir_all(&evidence).unwrap();
     let mut f = fixture::Fixture::new();
     f.definition.tasks = vec![
@@ -131,7 +142,10 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
     let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
     f.setup(&admin).await;
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
-    let profile = owner_fixture::profile(&f, &url).await;
+    let mut profile = owner_fixture::profile(&f, &url).await;
+    if mixed_profile {
+        profile.schema_version = "engram.swarm-demo/execution-profile.v4".into();
+    }
     let robot = f.definition.robot_ids[0];
     let s = &f.definition.scope;
     let mission = s.mission_id;
@@ -197,6 +211,9 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
     ];
     registry.extend(execution_schema_registrations());
     registry.extend(manipulation_execution_schema_registrations());
+    if mixed_profile {
+        registry.extend(mixed_execution_schema_registrations());
+    }
     let mut store = f.open(&url, &registry).await;
     let operator = f.actor(ProcessRole::Operator);
     store

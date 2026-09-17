@@ -148,3 +148,21 @@ fn named_manipulation_requires_explicit_v3_and_bounded_qualification() {
     overlong.max_lease_duration_ns = 60_000_000_001;
     assert!(engram_hub::mission::validate_simulation_execution_profile(&overlong).is_err());
 }
+
+#[test]
+fn mixed_profile_composes_explicit_qualifications_without_extending_legacy_leases() {
+    let mut p = qualified_profile();
+    p.schema_version = "engram.swarm-demo/execution-profile.v4".into();
+    p.skills[0].task_name = "pickup-part".into();
+    let lift = lift_fixture();
+    p.workers.extend(lift.workers);
+    p.skills.extend(lift.skills);
+    seal(&mut p);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_ok());
+    let mut overlong_lift = p.clone();
+    overlong_lift.skills[1].max_duration_ticks = 5001;
+    seal(&mut overlong_lift);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&overlong_lift).is_err());
+    p.schema_version = "engram.swarm-demo/execution-profile.v3".into();
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_err());
+}
