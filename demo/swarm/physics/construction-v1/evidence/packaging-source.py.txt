@@ -1,0 +1,73 @@
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+import sys
+import time
+
+ROOT = Path('/Users/rohanparmar/Desktop/engram-swarm-physics')
+DIRECTORY = ROOT / 'demo/swarm/physics/construction-v1/evidence'
+ARCHIVE = DIRECTORY / 'construction-review.tar.gz'
+EXPECTED = 'ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1'
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def main():
+    started = time.monotonic()
+    command = [sys.executable, 'scripts/check_secrets.py', str(ARCHIVE.relative_to(ROOT))]
+    red = subprocess.run(command, cwd=ROOT, capture_output=True)
+    if red.returncode != 1 or b'byte scan limit' not in red.stderr:
+        raise ValueError('expected original archive scan-limit refusal')
+    raw = ARCHIVE.read_bytes()
+    if digest(raw) != EXPECTED:
+        raise ValueError('original archive mismatch')
+    original_manifest = (DIRECTORY / 'manifest.json').read_bytes()
+    with (DIRECTORY / 'manifest.unsplit.json').open('xb') as output:
+        output.write(original_manifest)
+    manifest = json.loads(original_manifest)
+    parts = []
+    for index, offset in enumerate(range(0, len(raw), 3 * 1024 * 1024), 1):
+        name = f'{ARCHIVE.name}.part-{index:03d}'
+        data = raw[offset:offset + 3 * 1024 * 1024]
+        with (DIRECTORY / name).open('xb') as output:
+            output.write(data)
+        parts.append({'path': name, 'offset': offset, 'bytes': len(data), 'sha256': digest(data)})
+    reconstructed = hashlib.sha256()
+    for part in parts:
+        data = (DIRECTORY / part['path']).read_bytes()
+        if len(data) != part['bytes'] or digest(data) != part['sha256']:
+            raise ValueError('part mismatch')
+        reconstructed.update(data)
+    if reconstructed.hexdigest() != EXPECTED:
+        raise ValueError('reconstruction mismatch')
+    manifest['archive'].pop('path')
+    manifest['archive'].update(reconstructed_name=ARCHIVE.name, part_size_limit_bytes=3 * 1024 * 1024, parts=parts)
+    manifest['packaging'] = {
+        'previous_commit': '9cb914f62ec55905583eb59dea145758a2a390ed',
+        'original_manifest': 'manifest.unsplit.json',
+        'original_manifest_sha256': digest(original_manifest),
+        'note': 'Storage split only. Original archive, native evidence, receipts and qualification source identities are unchanged; the report documents new storage.'
+    }
+    (DIRECTORY / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
+    ARCHIVE.unlink()
+    receipt = {
+        'schema_version': 'engram.swarm-demo/construction-evidence-split.v1',
+        'command': [sys.executable, str(Path(__file__))],
+        'source_sha256': digest(Path(__file__).read_bytes()),
+        'original_archive_sha256': EXPECTED, 'original_archive_bytes': len(raw),
+        'parts': len(parts), 'maximum_part_bytes': max(p['bytes'] for p in parts),
+        'reconstructed_sha256': reconstructed.hexdigest(),
+        'original_scan': {'command': command, 'exit_code': red.returncode,
+                          'stdout': red.stdout.decode(), 'stderr': red.stderr.decode()},
+        'duration_seconds': time.monotonic() - started,
+        'physics_rerun': False,
+    }
+    (DIRECTORY / 'packaging-receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+    print(json.dumps({key: receipt[key] for key in ('parts', 'maximum_part_bytes', 'reconstructed_sha256', 'duration_seconds')}))
+
+
+if __name__ == '__main__':
+    main()

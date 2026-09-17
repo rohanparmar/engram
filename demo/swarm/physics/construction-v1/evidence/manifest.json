@@ -8,7 +8,130 @@
   "archive": {
     "bytes": 62678680,
     "files": 684,
-    "path": "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz",
+    "part_size_limit_bytes": 3145728,
+    "parts": [
+      {
+        "bytes": 3145728,
+        "offset": 0,
+        "path": "construction-review.tar.gz.part-001",
+        "sha256": "48351ea74047e75934b21401f3225a9be0780a4de81d6cc5c06a74b796632154"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 3145728,
+        "path": "construction-review.tar.gz.part-002",
+        "sha256": "d9297dc5f2815e124a6a669e068507f909c949e1f4fea32894720052e3b106eb"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 6291456,
+        "path": "construction-review.tar.gz.part-003",
+        "sha256": "8732aa673b5df8ff566363eb1d78b00562203f0b4ae2d6299962e70ae1973de5"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 9437184,
+        "path": "construction-review.tar.gz.part-004",
+        "sha256": "63f6df7d45f4e835fc1d5eb077932ab625f0efc95e7151853c621f50aaa15626"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 12582912,
+        "path": "construction-review.tar.gz.part-005",
+        "sha256": "3d5ec9ded5ba24b8e311f7932bbba3e421853183d3be5b3cba838c9f621b84f0"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 15728640,
+        "path": "construction-review.tar.gz.part-006",
+        "sha256": "8d9b266986495fba66e6cf7b25d589ed0b142a44e155aaacfe02697a8d037bdf"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 18874368,
+        "path": "construction-review.tar.gz.part-007",
+        "sha256": "cce45c6a7ad600088b7c28008275f25c7f862c5c5c4a7c3b5be4a1e0956e6b22"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 22020096,
+        "path": "construction-review.tar.gz.part-008",
+        "sha256": "3bf8d82dd3cedb5d0c7b6b58d43e96709f6225712fd1db4723aa37b83c2ed7df"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 25165824,
+        "path": "construction-review.tar.gz.part-009",
+        "sha256": "59923802b3ec9cdf5f62050503e05cf90872a48c5c67f946e4b69c754ed50a28"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 28311552,
+        "path": "construction-review.tar.gz.part-010",
+        "sha256": "b29b0229928173012634a6b0fb5dc082b1224149cb180c850444f006ad831fa7"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 31457280,
+        "path": "construction-review.tar.gz.part-011",
+        "sha256": "bfb7c0b0c0f53b37b0f3cb33a158564a8d79400302d4c0a355842c560a000698"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 34603008,
+        "path": "construction-review.tar.gz.part-012",
+        "sha256": "aceed805ad5c7c25f77056b8e2deab6803f401e235f193165bf643e2679f8d0f"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 37748736,
+        "path": "construction-review.tar.gz.part-013",
+        "sha256": "31868137d844f4164848ce4ad95367183d620e71ec904d275684549b3fe1ec4e"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 40894464,
+        "path": "construction-review.tar.gz.part-014",
+        "sha256": "ce8d9c713fde6c42d2a7181e5324e61dd0156714307d69f176653f53535b6f04"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 44040192,
+        "path": "construction-review.tar.gz.part-015",
+        "sha256": "7bd7bffb6f4b32e41c29771c9167b79f3656437fc70647594c16b844178c7a58"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 47185920,
+        "path": "construction-review.tar.gz.part-016",
+        "sha256": "b05571d0d00cfcc66446b79359a4d198eac0611705bf5bd9582f84cae9e85f03"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 50331648,
+        "path": "construction-review.tar.gz.part-017",
+        "sha256": "34376b0e8a158083f8cae2dd75276e31115cf856c64b96105be29d46467b2eab"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 53477376,
+        "path": "construction-review.tar.gz.part-018",
+        "sha256": "2175a6ef4e52ac2f58a67da9da6cc27a26c42121f2385217385f9c55b7ebe056"
+      },
+      {
+        "bytes": 3145728,
+        "offset": 56623104,
+        "path": "construction-review.tar.gz.part-019",
+        "sha256": "067a2245b102753e4d9dfa0441076eb2a73267196242d761f89eafbfb16b2e8e"
+      },
+      {
+        "bytes": 2909848,
+        "offset": 59768832,
+        "path": "construction-review.tar.gz.part-020",
+        "sha256": "105fb480b1cbb64850ce2cc2f747258f5d17445ff7091730475ac21896ee6b13"
+      }
+    ],
+    "reconstructed_name": "construction-review.tar.gz",
     "sha256": "ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1"
   },
   "archive_manifest_sha256": "4506dd0dac0780deab9d3e18897a05728e5e7393f0f6c46e11f6dfd21969c5ec",
@@ -31,6 +154,12 @@
     "Private synthetic native arrays and CAD fixtures are evidence, never worker context.",
     "Root gates and independent review belong to coordinator integration."
   ],
+  "packaging": {
+    "note": "Storage split only. Original archive, native evidence, receipts and qualification source identities are unchanged; the report documents new storage.",
+    "original_manifest": "manifest.unsplit.json",
+    "original_manifest_sha256": "87171347cec6bc0dd7c91203f3c5d5150c4d3ab658f3fe71a8da50f7be2edf74",
+    "previous_commit": "9cb914f62ec55905583eb59dea145758a2a390ed"
+  },
   "receipts": [
     {
       "duration_seconds": 0.272,
