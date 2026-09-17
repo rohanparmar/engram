@@ -7,6 +7,18 @@ from tools.swarm.construction_routes import expand_routes
 
 
 class FullRouteTests(unittest.TestCase):
+    def test_departure_from_second_base_turns_south_before_west_and_north(self):
+        plan, _ = expand_routes()
+        parent = next(p for p in plan["parents"] if p["task_name"] == "solar-01.base")
+        points = [s["target_xy_yaw"] for s in parent["stages"][:8]]
+        self.assertEqual(points[0], [-2.95, 3.0, -math.pi / 2])
+        self.assertEqual(points[1], [-2.95, 2.0, -math.pi / 2])
+        self.assertEqual(points[2], [-2.95, 2.0, -math.pi])
+        self.assertEqual(points[3], [-4.725, 2.0, -math.pi])
+        self.assertEqual(points[4], [-4.725, 2.0, math.pi / 2])
+        self.assertEqual(points[7], [-4.725, 5.4, math.pi])
+        self.assertTrue(all(s["max_duration_ticks"] == 5000 for s in parent["stages"][:8]))
+
     def test_stow_is_enabled_only_by_the_new_installed_tuple(self):
         from engram_swarm.sim.composition import (
             FULL_PROFILE_SHA256,

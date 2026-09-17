@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v2.json"
+PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v3.json"
 
 
 def expand_routes():
@@ -113,7 +113,9 @@ def expand_routes():
                 robot = approach["robot_name"]
                 x, y, yaw = approach["x_m"], approach["y_m"], approach["yaw_rad"]
                 previous = positions[robot]
-                if name.endswith(".base") or ".tray-" in name:
+                if "pickup_waypoints" in parent:
+                    points = [tuple(point) for point in parent["pickup_waypoints"][robot]]
+                elif name.endswith(".base") or ".tray-" in name:
                     points = (
                         [(previous[0], 9.8, 0), (x, 9.8, -math.pi / 2), (x, y, yaw)]
                         if previous[1] > 7.5
