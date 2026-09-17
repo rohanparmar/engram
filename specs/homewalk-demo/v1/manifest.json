@@ -1210,7 +1210,7 @@
     },
     {
       "path": "services/hub/src/homewalk/app_source_material.rs",
-      "sha256": "05146c1e05ddc7a705a18bae85c318bee3626e9bb90a09be9b4b80a3e4d4acd0"
+      "sha256": "821e60211de245f3514173fc1ca9d436991d0777e74f227c14bea961885f598b"
     },
     {
       "path": "services/hub/src/homewalk/app_source_material/archive.rs",

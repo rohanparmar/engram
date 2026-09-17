@@ -44,3 +44,21 @@ remained afterward. No external Homewalk application, LIVE calls or dependency
 downloads were involved. Root gates were not repeated under the bounded
 coordinator instruction; the prior root test remains recorded as FAIL. Shared
 catalog reconciliation and independent review remain integration work.
+
+
+Coordinator closure: the current derived catalog now records the exact helper
+change (`995a6b3b…`), retaining all 740 paths, the original protection manifest,
+and every earlier receipt. The cumulative transition has 17 entries; its
+immediate predecessor catalog is retained byte-for-byte. The scope guard permits
+only the two exact reviewed foundation corrections and the exact reviewed
+standalone migration-0042 login module. Historical SQL table/lock names in that
+module do not import or invoke an external runtime. Any changed module byte is
+rejected; the new tamper case passed. Nine foundation checks passed in 2.120s
+following the observed SQL-name guard refusal.
+
+Independent [Standards](reviews/image-teaching-standards.md),
+[Spec](reviews/image-teaching-spec.md), and
+[metadata](reviews/image-teaching-metadata.md) reviews found no remaining material
+issue in these changes. [Closure evidence](evidence/image-teaching-metadata-closure-20260917.tar.gz)
+retains the failed and passing guard checks and final metadata review. This does
+not relabel the historical whole-suite failure as a whole-suite pass.
