@@ -17,11 +17,13 @@ mod execution_reports;
 mod execution_verification;
 mod execution_wire;
 pub mod local_database;
+mod plan_wire;
 mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
 pub use execution_wire::execution_schema_registrations;
+pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
