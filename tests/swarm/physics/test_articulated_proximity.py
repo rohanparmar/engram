@@ -103,6 +103,39 @@ class ArticulatedProximityTests(unittest.TestCase):
         with self.assertRaises(PhysicsError):
             world.step(1)
 
+    def test_nonfinite_foreign_rotation_without_self_hit_also_stops(self):
+        world = self.fixture(proximity_self_filter=True)
+        for axis in ("x", "y", "z", "roll", "pitch", "yaw"):
+            world._data.qpos[int(world._model.joint("A1.arm." + axis).qposadr[0])] = 0
+        mujoco.mj_forward(world._model, world._data)
+        world._data.ctrl[:] = 0.1
+        world._data.geom_xmat[world._model.geom("L1.chassis").id].fill(math.nan)
+        with self.assertRaises(PhysicsError) as error:
+            world.observe("A1")
+        self.assertEqual(error.exception.reason, "NONFINITE_RAY_GEOMETRY")
+        self.assertFalse(world._data.ctrl.any())
+        with self.assertRaises(PhysicsError):
+            world.step(1)
+
+    def test_nonfinite_own_geometry_rotation_stops_before_native_ray(self):
+        world = self.fixture(proximity_self_filter=True)
+        world._data.geom_xmat[world._model.geom("A1.arm.pitch").id].fill(math.nan)
+        with self.assertRaises(PhysicsError) as error:
+            world.observe("A1")
+        self.assertEqual(error.exception.reason, "NONFINITE_RAY_GEOMETRY")
+
+    def test_nonfinite_own_pose_sensor_stops_before_native_ray(self):
+        for value in (math.nan, math.inf):
+            with self.subTest(value=value):
+                world = self.fixture(proximity_self_filter=True)
+                sensor = world._model.sensor("A1.quaternion")
+                address = int(sensor.adr[0])
+                # Nonzero yaw avoids relying on an unrelated inf*0 NaN.
+                world._data.sensordata[address : address + 4] = (value, 0, 0, 0.7)
+                with self.assertRaises(PhysicsError) as error:
+                    world.observe("A1")
+                self.assertEqual(error.exception.reason, "NONFINITE_RAY_GEOMETRY")
+
     def test_sensor_version_is_retained_in_public_sample_and_checkpoint(self):
         world = self.fixture(proximity_self_filter=True)
         sample = world.observe("A1")
