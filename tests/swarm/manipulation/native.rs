@@ -84,8 +84,12 @@ fn intent(
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native single-arm world"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one public owner to native grasp evidence and canonical custody scenario"
+)]
 async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
@@ -106,12 +110,12 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
             ],
         },
     ];
-    let directory = root.join(".cache/gw").join(format!(
+    let directory = workspace.join(".cache/gw").join(format!(
         "manip-{}",
         &Uuid::now_v7().simple().to_string()[16..]
     ));
     let mut native = gateway::Capture::start_script(
-        &root,
+        &workspace,
         &directory,
         &json!({"operator":f.definition.operator_actor_id.to_string(),"driver":f.driver.to_string(),"export_client_credentials":true}),
         "tests/swarm/manipulation/gateway_capture.py",

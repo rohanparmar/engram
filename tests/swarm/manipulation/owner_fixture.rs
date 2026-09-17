@@ -4,6 +4,10 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one real immutable manifest and exact manipulation qualification fixture"
+)]
 pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecutionProfile {
     use engram_core::proto::{
         self, CapabilityStatus, CoordinateFrameDefinition, NetworkCapability, PrivacyClass,
@@ -148,7 +152,7 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                         "../../../demo/swarm/robots/mechanisms-v1.json"
                     ))
                     .to_vec(),
-                    part_mass_kg: 3.0769632,
+                    part_mass_kg: 3.076_963_2,
                     position_tolerance_m: 0.02,
                     orientation_tolerance_rad: std::f64::consts::PI / 60.,
                     stopped_velocity_m_s: 0.02,
