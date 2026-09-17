@@ -88,3 +88,36 @@ rerun. Raw red/green logs and final frozen source hashes are retained under
 revision. Payload/orientation qualification, cooperative lifting, assembly,
 canonical custody and World integration remain outstanding. This section does
 not supersede or upgrade the interrupted checkpoint's acceptance classification.
+
+## Oriented grasp and rated arm calibration slice (2026-09-17)
+
+The controller approaches, contacts and retreats along each CAD grasp's local
+normal. Vertical lifting and lowering still follow gravity, with native pose,
+contact and support checks. The authored tool radius is now 0.025 m and the z
+slide lower travel is -0.8 m; the other axis, force, speed and acceptance limits
+are unchanged. Profile travel must remain within the authored geometry envelope
+and include the zero configuration. These model changes produce a new model and
+mechanism-profile identity; prior artifact tuples do not qualify this revision.
+
+Observed native evidence:
+
+- Three separate explicit calibration bodies are lifted simultaneously: A1 and
+  L1 each 10 kg, S1 5 kg. Their bases are constrained by disclosed calibration
+  stand welds; the measured tool loads exceed 90 N, 90 N and 45 N respectively,
+  and every body rises more than 0.18 m. These are calibration payloads, not
+  additions to campaign inventory or mobile stability qualification.
+- In the unchanged 28-part CAD inventory, wheeled A1 physically lifts original
+  `solar-01.mast` using its rotated side-facing grasp, returns it to observed
+  floor support on cancellation under the same execution ID, releases and
+  observes the required stable interval before local `STOPPED`.
+- An attempted approach to original `solar-01.rail` correctly stopped on actual
+  contact with neighboring `solar-04.mast`. That rail requires prior stock
+  clearance or a different collision-free path; the failed attempt was retained.
+  The test does not imply all stock is directly accessible in arbitrary order.
+
+Raw development failures, successes and the final frozen full mechanism
+regression are in `evidence/oriented-payloads/`. Development logs were copied
+after execution; the final receipt separately contains argv, exit status and
+matching before/after source hashes. Standards/Spec independent review and
+combined root gates are still delegated to the coordinator. World wiring,
+canonical execution/custody, cooperative lifting and assembly are not yet present.

@@ -43,6 +43,7 @@ class MechanismNativeTests(unittest.TestCase):
         for mutate in (
             lambda v: v.update(agent_weld_toggle=True),
             lambda v: v["arm"].update(velocity_m_s=100),
+            lambda v: v["arm"].update(z_range_m=[-2, 2]),
         ):
             value = json.loads(json.dumps(original))
             mutate(value)
@@ -96,6 +97,65 @@ class MechanismNativeTests(unittest.TestCase):
         self.assertEqual(controller.cancel("velocity-fault", 0).phase, "UNKNOWN")
         with self.assertRaisesRegex(ValueError, "ROBOT_BUSY"):
             controller.submit(LiftCommand("later", "C1", 0.1, 4000), 0)
+
+    def test_three_arms_physically_lift_their_rated_calibration_payloads(self):
+        from dataclasses import replace
+        from types import SimpleNamespace
+        from engram_swarm.cad.types import Pose
+        from engram_swarm.controllers.manipulation import (
+            ManipulationCommand,
+            ManipulationController,
+        )
+        from tests.swarm.physics.test_construction import load_stock
+
+        root = calibration_root()
+        template = load_stock().parts[0].part
+        anchors = ET.SubElement(root, "equality")
+        for robot in ("A1", "L1", "S1"):
+            # Preserve dynamic-parent collision filtering while an explicit
+            # calibration stand constrains each base to the world.
+            ET.SubElement(root.find(f"worldbody/body[@name='{robot}.base']"), "freejoint")
+            ET.SubElement(anchors, "weld", body1=f"{robot}.base")
+        parts = []
+        for robot, x, mass in (("A1", 9.9, 10), ("L1", 12.9, 10), ("S1", 15.9, 5)):
+            name = f"calibration-{robot}-{mass}kg"
+            part = replace(
+                template, part_name=name, mass_kg=mass, grasp_frames=(Pose((0, 0, 0.05)),)
+            )
+            parts.append(SimpleNamespace(part=part))
+            body = ET.SubElement(
+                root.find("worldbody"), "body", name=f"part.{name}", pos=f"{x} 0 .05"
+            )
+            ET.SubElement(body, "freejoint")
+            ET.SubElement(body, "geom", type="box", size=".15 .15 .05", mass=str(mass))
+            ET.SubElement(body, "site", name=f"part.{name}.grasp.0", pos="0 0 .05", size=".001")
+        bindings = mechanism_profile().compose(root, SimpleNamespace(parts=parts))
+        model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        controller = ManipulationController(model, data, bindings)
+        for tick in range(7000):
+            if tick == 500:
+                for robot, part in zip(("A1", "L1", "S1"), parts):
+                    controller.submit(
+                        ManipulationCommand(
+                            robot, robot, "pickup", part.part.part_name, 0, None, 6500
+                        ),
+                        tick,
+                    )
+            controller.update(tick)
+            mujoco.mj_step(model, data)
+            mujoco.mj_forward(model, data)
+            if tick >= 500 and all(
+                controller.status(robot).phase == "HELD" for robot in ("A1", "L1", "S1")
+            ):
+                break
+        for robot, part in zip(("A1", "L1", "S1"), parts):
+            sample = controller.observe(robot)
+            print("rated payload", robot, controller.status(robot), sample)
+            self.assertEqual(controller.status(robot).phase, "HELD")
+            self.assertGreater(float(data.body(f"part.{part.part.part_name}").xpos[2]), 0.23)
+            self.assertGreater(np.linalg.norm(sample.tool_force_n), part.part.mass_kg * 9)
 
     def test_rated_carrier_load_is_really_lifted(self):
         from engram_swarm.controllers.manipulation import LiftCommand, ManipulationController
@@ -163,6 +223,49 @@ class CadPickupTests(unittest.TestCase):
 
         cls.construction = load_stock()
         cls.original_xml = make_world(cls.construction).mjcf
+
+    def test_original_side_facing_mast_is_physically_picked_up(self):
+        from engram_swarm.controllers.manipulation import (
+            ManipulationCommand,
+            ManipulationController,
+        )
+
+        root = ET.fromstring(self.original_xml)
+        root.find("worldbody/body[@name='A1.base']").set("pos", "-10.6 2.6 .22")
+        bindings = mechanism_profile().compose(root, self.construction)
+        model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        controller = ManipulationController(model, data, bindings)
+        for tick in range(8000):
+            if tick == 500:
+                original_pose = data.body("part.solar-01.mast").xpos.copy()
+                original = float(original_pose[2])
+                controller.submit(
+                    ManipulationCommand("side", "A1", "pickup", "solar-01.mast", 0, None, 7000),
+                    tick,
+                )
+            controller.update(tick)
+            mujoco.mj_step(model, data)
+            mujoco.mj_forward(model, data)
+            if tick >= 500 and controller.status("side").phase in {"HELD", "FAILED", "UNKNOWN"}:
+                break
+        print("side-facing pickup", controller.status("side"), controller.observe("A1"))
+        self.assertEqual(controller.status("side").phase, "HELD")
+        self.assertGreater(float(data.body("part.solar-01.mast").xpos[2]) - original, 0.18)
+        self.assertEqual(int(data.eq_active.sum()), 1)
+        tick += 1
+        controller.cancel("side", tick)
+        for tick in range(tick, tick + 6000):
+            controller.update(tick)
+            mujoco.mj_step(model, data)
+            mujoco.mj_forward(model, data)
+            if controller.status("side").phase in {"STOPPED", "FAILED", "UNKNOWN"}:
+                break
+        print("side-facing return", controller.status("side"))
+        self.assertEqual(controller.status("side").phase, "STOPPED")
+        np.testing.assert_allclose(data.body("part.solar-01.mast").xpos, original_pose, atol=0.02)
+        self.assertEqual(int(data.eq_active.sum()), 0)
 
     def test_blocked_approach_never_latches_or_lifts_the_part(self):
         from engram_swarm.controllers.manipulation import (

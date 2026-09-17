@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_three_arms_physically_lift_their_rated_calibration_payloads (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_three_arms_physically_lift_their_rated_calibration_payloads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 136, in test_three_arms_physically_lift_their_rated_calibration_payloads
+    self.assertEqual(controller.status(robot).phase, "HELD")
+AssertionError: 'FAILED' != 'HELD'
+- FAILED
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 2.883s
+
+FAILED (failures=1)
+rated payload A1 CommandStatus(execution_id='A1', robot_name='A1', phase='FAILED', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=500, updated_tick=600) MechanismObservation(robot_name='A1', tick=6999, joint_positions=(0.049999528309419415, 0.0, -2.2789065954915252e-17, 0.0, -9.275666258235211e-08, 0.0), joint_velocities=(-1.239024307643273e-11, 0.0, 3.342281692475843e-19, 0.0, -2.551316553365065e-12, 0.0), actuator_efforts=(-0.6503611778763881, 0.0, 20.601, 0.0, -6.910062415295874e-08, 0.0), tool_pose=Pose(xyz_m=(9.699999540831568, 0.0, 0.5850000000000007), quaternion_xyzw=(0.0, -4.6378331291176036e-08, 0.0, 0.9999999999999989)), tool_force_n=(6.365247146447597e-07, 0.0, 6.866999999999972), tool_torque_nm=(0.0, 1.682295369676012e-08, 0.0), attached_part_name=None, physical_effect_verified=False)

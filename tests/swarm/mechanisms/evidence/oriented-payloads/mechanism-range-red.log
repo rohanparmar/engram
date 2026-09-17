@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_profile_rejects_undeclared_fields_and_unsafe_velocity (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_profile_rejects_undeclared_fields_and_unsafe_velocity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 51, in test_profile_rejects_undeclared_fields_and_unsafe_velocity
+    with self.assertRaisesRegex(ValueError, "INVALID_MECHANISM"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

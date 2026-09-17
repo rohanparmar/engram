@@ -494,14 +494,16 @@ class ManipulationController:
                 e.transition("STOPPED" if e.reason == "CANCELLED" else "FAILED", tick, e.reason)
             return None
         if e.phase in {"APPROACH", "PLACE_APPROACH"}:
-            goal = offset_pose(
-                e.goal, 0.08 if e.phase == "APPROACH" else self.bindings.lift_clearance_m
+            goal = (
+                normal_offset(e.goal, 0.08)
+                if e.phase == "APPROACH"
+                else offset_pose(e.goal, self.bindings.lift_clearance_m)
             )
             if self._stable(e, tick, self._tool_at(robot, goal, 0.005), 25):
                 e.transition("CONTACT" if e.phase == "APPROACH" else "LOWER", tick)
             return goal
         if e.phase == "CONTACT":
-            goal = offset_pose(e.goal, -0.001)
+            goal = normal_offset(e.goal, -0.001)
             at_grasp = self._tool_at(robot, e.goal, self.bindings.position_tolerance_m)
             touching = (
                 self._tool_contact(robot, e.command.part_name) >= self.bindings.contact_force_min_n
@@ -571,7 +573,7 @@ class ManipulationController:
                 e.transition("RELEASE_VERIFY", tick, e.reason)
             return goal
         if e.phase == "RELEASE_VERIFY":
-            goal = offset_pose(e.goal, 0.08)
+            goal = normal_offset(e.goal, 0.08)
             part = self.data.body(f"part.{e.command.part_name}")
             position, angle = pose_distance(
                 native_pose(part.xpos, part.xquat), e.original_support.pose
@@ -793,3 +795,9 @@ def compose_pose(parent, child):
 
 def offset_pose(pose, height):
     return Pose((pose.xyz_m[0], pose.xyz_m[1], pose.xyz_m[2] + height), pose.quaternion_xyzw)
+
+
+def normal_offset(pose, distance):
+    """Approach the grasp along its own outward normal, including side frames."""
+    xyz = np.array(pose.xyz_m) + matrix(pose)[:, 2] * distance
+    return Pose(tuple(map(float, xyz)), pose.quaternion_xyzw)

@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_original_side_facing_rail_is_physically_picked_up (tests.swarm.mechanisms.test_mechanisms.CadPickupTests.test_original_side_facing_rail_is_physically_picked_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 188, in test_original_side_facing_rail_is_physically_picked_up
+    self.assertEqual(controller.status("side").phase, "HELD")
+AssertionError: 'STOP_REQUESTED' != 'HELD'
+- STOP_REQUESTED
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 35.112s
+
+FAILED (failures=1)
+side-facing pickup CommandStatus(execution_id='side', robot_name='A1', phase='STOP_REQUESTED', reason='DURATION_EXCEEDED', accepted_tick=500, updated_tick=7500) MechanismObservation(robot_name='A1', tick=7999, joint_positions=(0.23731050066630802, -0.09966552524125041, -0.6000101585865398, 1.5723172314269875, -0.012939556680359522, 0.08462945356278595), joint_velocities=(0.0019354189994521774, -4.402859241629184e-05, -0.0007890900457761169, -0.0017730688333348617, -0.00029201209383101427, -2.151139022373109e-07), actuator_efforts=(-4.630626421668415, -0.009931347566340792, 20.82968239938512, 1.473694220049533, 0.06404101262654426, 2.4883361374265455e-05), tool_pose=Pose(xyz_m=(-9.646704153502906, 4.560063144330525, 0.1490013853767392), quaternion_xyzw=(0.7071151459986855, 2.0584722489516132e-05, -7.00342239239056e-06, 0.707098415941147)), tool_force_n=(-0.011154130555067487, 6.989816501355647, 0.0010880543169686679), tool_torque_nm=(-0.18455797925032869, -0.0003335954093836806, 1.3268560075770046e-05), attached_part_name=None, physical_effect_verified=False)

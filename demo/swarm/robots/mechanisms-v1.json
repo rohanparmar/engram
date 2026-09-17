@@ -17,7 +17,7 @@
     {"name": "S1", "kind": "cartesian_arm", "payload_kg": 5.0, "parked": false}
   ],
   "lift": {"range_m": [0.0, 1.0], "velocity_m_s": 0.15, "acceleration_m_s2": 0.4, "force_n": 600.0, "kp": 6000.0, "kd": 180.0},
-  "arm": {"x_range_m": [0.0, 0.65], "y_range_m": [-0.4, 0.4], "z_range_m": [-0.6, 0.9], "angle_range_rad": [-3.141592653589793, 3.141592653589793], "velocity_m_s": 0.15, "velocity_rad_s": 0.5, "acceleration_m_s2": 0.4, "acceleration_rad_s2": 1.0, "xy_force_n": 150.0, "z_force_n": 300.0, "wrist_torque_nm": 40.0, "linear_kp": 6000.0, "linear_kd": 160.0, "angular_kp": 150.0, "angular_kd": 12.0},
+  "arm": {"x_range_m": [0.0, 0.65], "y_range_m": [-0.4, 0.4], "z_range_m": [-0.8, 0.9], "angle_range_rad": [-3.141592653589793, 3.141592653589793], "velocity_m_s": 0.15, "velocity_rad_s": 0.5, "acceleration_m_s2": 0.4, "acceleration_rad_s2": 1.0, "xy_force_n": 150.0, "z_force_n": 300.0, "wrist_torque_nm": 40.0, "linear_kp": 6000.0, "linear_kd": 160.0, "angular_kp": 150.0, "angular_kd": 12.0},
   "sensor_model": "ideal_local_tool_pose_joint_effort_contact_and_parent_tool_wrench; no hidden world arrays exposed",
   "mechanical_abstraction": "Cartesian telescoping gantry with three slides and three bounded wrist hinges. Rigid lifting connectors predeclared for single-arm-compatible frozen CAD grasp frames; activate only after measured pose, speed and tool contact. Carrier forks are load-bearing supports, not grasp arms. No assembly latch or cooperative panel execution in this profile."
 }
