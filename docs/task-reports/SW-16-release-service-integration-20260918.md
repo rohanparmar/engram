@@ -147,3 +147,16 @@ The `6390b26e` full root run also finished: exit 101 after 3211.175 seconds on
 the same Homewalk bounded-manifest ReceiptMismatch (six cases pass, one fails,
 one is ignored in that binary). Its exact full output is now retained. The v9
 full root run at `cdc6d475` and newer broad native run remain in progress.
+
+The actual canonical full-v9 service subsequently passed with the exact release
+binary `45653ab2...674e5`: native completion at tick 40520, canonical VERIFIED /
+SUCCEEDED with 125 original observation references, service task VERIFIED, and
+identical execution/Outcome on original-key retry. All 70 public calls completed
+without HTTP_UNAVAILABLE; 516 admitted Events are retained. Fixture time was
+177.104 seconds and unittest time 178.739 seconds. Exact current v9 Python and
+identical integrated production Rust/Cargo/contracts were checked before using
+the separately built immutable artifact. The evidence-only cherry-pick ledger
+conflict retained both append-only entries. Full details, selected public
+artifacts and both prior debug attempts are in
+`SW-21-full-v9-canonical-service-20260918.md`. This closes the bounded v9 service
+path; it does not close construction, full-goal, v10 or LIVE acceptance.
