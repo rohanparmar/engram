@@ -641,6 +641,10 @@ class World:
                         raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
         return controller.submit(command, self.tick)
 
+    def mate_observation(self, mate_name: str):
+        """Ideal local connector measurements; visibility/authority belongs to the owner."""
+        return self._mechanisms_required().assembly.observe(mate_name)
+
     def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         return self._mechanisms_required().status(execution_id)
 
