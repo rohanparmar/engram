@@ -538,5 +538,32 @@
     "raw_sha256": "6bf30898454b1038673dbe32c879bc9ed74530318499e860f17a3cb5c59ad68f",
     "gzip_sha256": "9c79e17e7d48c25998c0861ec26f546e65a1eadb1672ecbc6b32b66d6d21a3ce",
     "gzip_path": "pr265-final-lint.log.gz"
+  },
+  {
+    "label": "next-frozen-root-test",
+    "receipt": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/next-gate-venv",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:02:00.822366+00:00",
+      "status": "FINISHED",
+      "pid": 27260,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-frozen-root-test.log",
+      "exit_code": 101,
+      "elapsed_seconds": 3211.1746226660034,
+      "finished_at": "2026-09-17T21:55:31.997457+00:00"
+    },
+    "raw_sha256": "57c76cdedc36f2e389183f5c716760cd01721e5a7300fd8829539ff1b23a4d79",
+    "gzip_sha256": "7f72fab34792798b54836035ea0059191c3760de1e85d1fed4c40ada50369a38",
+    "gzip_path": "next-frozen-root-test.log.gz"
   }
 ]

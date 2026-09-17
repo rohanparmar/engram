@@ -142,3 +142,8 @@ passed in 156.953 seconds with only the subsequently committed JSON formatting
 and report whitespace changes present. Final scoped Ruff lint and format checks
 pass for both changed harness files; root testing remains running on
 the previously frozen implementation and is not reported as a full PASS.
+
+The `6390b26e` full root run also finished: exit 101 after 3211.175 seconds on
+the same Homewalk bounded-manifest ReceiptMismatch (six cases pass, one fails,
+one is ignored in that binary). Its exact full output is now retained. The v9
+full root run at `cdc6d475` and newer broad native run remain in progress.
