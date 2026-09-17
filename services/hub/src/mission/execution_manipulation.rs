@@ -5,6 +5,7 @@ use engram_mission::{valid_name, MissionError};
 pub(super) const PROFILE: &str = "engram.swarm-demo/execution-profile.v3";
 pub(super) const COMMAND: &str = "engram.swarm-demo/command.v3";
 pub(super) const OBSERVATION: &str = "engram.swarm-demo/observation.v3";
+pub(super) const FLOOR_OBSERVATION: &str = "engram.swarm-demo/observation.v5";
 pub(super) const MULTI_OBSERVATION: &str = "engram.swarm-demo/observation.v4";
 pub(super) const PICKUP_EFFECT: &str = "simulation.part-held-stopped";
 pub(super) const PLACE_EFFECT: &str = "simulation.part-supported-released";
@@ -39,6 +40,35 @@ fn validate_single(
     let (part, grasp, destination) =
         names(binding.request.as_ref().ok_or(invalid)?).ok_or(invalid)?;
     let q = binding.manipulation.as_ref().ok_or(invalid)?;
+    if !q.support_target_name.is_empty() {
+        let pose = q.support_target_pose.as_ref().ok_or(invalid)?;
+        if binding.stage.is_none()
+            || destination != q.support_target_name
+            || ![
+                "solar-01.base",
+                "solar-02.base",
+                "solar-03.base",
+                "solar-04.base",
+                "rack-01.base",
+                "rack-02.base",
+            ]
+            .contains(&part)
+            || q.support_target_name != format!("{part}.floor-goal")
+            || !q.additional_mate_names.is_empty()
+            || ![
+                pose.x_m, pose.y_m, pose.z_m, pose.qx, pose.qy, pose.qz, pose.qw,
+            ]
+            .iter()
+            .all(|v| v.is_finite())
+            || (pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw - 1.0)
+                .abs()
+                > 0.000_001
+        {
+            return Err(invalid);
+        }
+    } else if q.support_target_pose.is_some() {
+        return Err(invalid);
+    }
     if binding.target_pose.is_some()
         || binding.lift.is_some()
         || !["A1", "L1", "S1"].contains(&q.robot_name.as_str())
@@ -121,7 +151,9 @@ fn passes_qualification(
     };
     if !sample.available
         || sample.schema_version
-            != if q.additional_mate_names.is_empty() {
+            != if !q.support_target_name.is_empty() {
+                FLOOR_OBSERVATION
+            } else if q.additional_mate_names.is_empty() {
                 OBSERVATION
             } else {
                 MULTI_OBSERVATION
@@ -147,6 +179,9 @@ fn passes_qualification(
         || m.grasp_connector_force_n > q.max_tool_force_n
     {
         return false;
+    }
+    if !q.support_target_name.is_empty() {
+        return floor_passes(q, m);
     }
     if q.destination_name.is_empty() {
         m.grasp_connector_active
@@ -324,6 +359,7 @@ pub(super) fn validate_construction(
             || a.additional_mate_names != b.additional_mate_names
             || a.sensor_profile_sha256 != b.sensor_profile_sha256
             || a.stable_duration_ticks != b.stable_duration_ticks
+            || a.max_wall_duration_ns != b.max_wall_duration_ns
         {
             return Err(invalid);
         }
@@ -356,4 +392,33 @@ pub(super) fn validate_construction(
         return Err(invalid);
     }
     Ok(())
+}
+
+fn floor_passes(
+    q: &demo::SimulationManipulationQualification,
+    m: &demo::ManipulationReadings,
+) -> bool {
+    let (Some(actual), Some(target)) = (&m.part_pose, &q.support_target_pose) else {
+        return false;
+    };
+    !m.grasp_connector_active
+        && m.grasp_connector_force_n == 0.0
+        && m.tool_contact_force_n < 0.05
+        && !m.support_connector_active
+        && m.support_name == "floor"
+        && m.support_observed
+        && m.support_force_n >= q.part_mass_kg * 9.81 * 0.5
+        && (actual.x_m - target.x_m)
+            .hypot(actual.y_m - target.y_m)
+            .hypot(actual.z_m - target.z_m)
+            <= q.position_tolerance_m
+        && 2.0
+            * (actual.qx * target.qx
+                + actual.qy * target.qy
+                + actual.qz * target.qz
+                + actual.qw * target.qw)
+                .abs()
+                .clamp(0.0, 1.0)
+                .acos()
+            <= q.orientation_tolerance_rad
 }

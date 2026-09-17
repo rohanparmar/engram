@@ -13,7 +13,10 @@ mod execution_artifacts;
 mod execution_construction;
 mod execution_cooperative;
 mod execution_decision;
-#[allow(dead_code, reason = "inspection execution routing is a separate owner checkpoint")]
+#[allow(
+    dead_code,
+    reason = "inspection execution routing is a separate owner checkpoint"
+)]
 mod execution_inspection;
 mod execution_inspection_wire;
 pub use execution_inspection_wire::inspection_execution_schema_registrations;
@@ -24,10 +27,6 @@ mod execution_policy;
 mod execution_policy_owner;
 mod execution_postgres;
 mod execution_reports;
-#[allow(
-    dead_code,
-    reason = "service owner routing follows the separately registered observation boundary"
-)]
 mod execution_service;
 mod execution_verification;
 mod execution_wire;
@@ -44,11 +43,12 @@ pub use execution_wire::{
     lift_execution_schema_registrations, manipulation_execution_schema_registrations,
     mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
-pub use plan_wire::plan_schema_registration;
+pub use plan_wire::{ancillary_plan_schema_registration, plan_schema_registration};
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
 /// Exposing these bytes grants no policy admission or activation authority.
+pub const SIMULATION_CEDAR_SERVICE_SCHEMA: &str = execution_policy::SERVICE_SCHEMA;
 pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
 /// Separately selected construction context; does not broaden the v1 schema.
 pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;

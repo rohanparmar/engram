@@ -107,7 +107,7 @@ impl MissionStore<'_> {
         }
         let binding = super::execution_construction::binding(&profile, skill)?;
         check_manifest(&tx, &self.configuration, binding).await?;
-        if binding.cooperative.is_some() {
+        if super::execution_cooperative::partner(binding)?.is_some() {
             check_manifest(
                 &tx,
                 &self.configuration,
@@ -185,7 +185,11 @@ impl MissionStore<'_> {
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if let Some(stages) = &executions.stages {
+        if let Some(stages) = executions
+            .stages
+            .as_ref()
+            .filter(|_| binding.stage.is_some())
+        {
             super::execution_construction::ready(stages, &profile, binding)?;
         }
         let resources = state.assignment_resources(&request)?;
@@ -208,7 +212,11 @@ impl MissionStore<'_> {
             )?,
         )?;
         if prepared.executable {
-            if let Some(stages) = &mut executions.stages {
+            if let Some(stages) = executions
+                .stages
+                .as_mut()
+                .filter(|_| binding.stage.is_some())
+            {
                 let step = binding
                     .stage
                     .as_ref()
@@ -357,7 +365,7 @@ impl MissionStore<'_> {
         check_actors(&tx, &state, profile).await?;
         for binding in &profile.skills {
             check_manifest(&tx, &self.configuration, binding).await?;
-            if binding.cooperative.is_some() {
+            if super::execution_cooperative::partner(binding)?.is_some() {
                 check_manifest(
                     &tx,
                     &self.configuration,
@@ -410,7 +418,12 @@ fn validate_scope(
     if profile.scene_sha256 != state.definition.scene_sha256
         || profile.physics_profile_sha256 != state.definition.profile_sha256
         || profile.workers.len() != state.robots.len()
-        || if profile.schema_version == super::execution_construction::PROFILE {
+        || if [
+            super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
+        {
             profile
                 .skills
                 .iter()
@@ -458,6 +471,20 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
+        if let Some(q) = &binding.service {
+            let required = [
+                format!("mechanism.{}.arm", q.service_worker_name),
+                format!("mechanism.{}.lift", q.recipient_robot_name),
+                format!("asset.{}", q.old_pack_name),
+                format!("asset.{}", q.replacement_pack_name),
+                format!("service.{}", q.service_bay_name),
+                format!("cradle.{}", q.depleted_cradle_name),
+            ];
+            if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
+                return Err(MissionError::ScopeDenied);
+            }
+            continue;
+        }
         if binding.cooperative.is_some() || binding.manipulation.is_some() {
             let required = manipulation_resources(binding, zone)?;
             if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
@@ -505,7 +532,11 @@ fn manipulation_resources(
         required.push(format!("mechanism.{}.arm", peer.robot_name));
     }
     if !q.destination_name.is_empty() {
-        required.push(format!("mate.{}", q.destination_name));
+        required.push(if q.support_target_name.is_empty() {
+            format!("mate.{}", q.destination_name)
+        } else {
+            format!("support.{}", q.support_target_name)
+        });
         required.extend(
             q.additional_mate_names
                 .iter()
@@ -610,6 +641,26 @@ pub(super) async fn check_manifest(
         })
     {
         return Err(MissionError::ScopeDenied);
+    }
+    if let Some(q) = &binding.service {
+        let (sensor_name, modality) = if binding.robot_id == q.recipient_robot_id {
+            ("C1.lift.joints", "joints")
+        } else {
+            (q.sensor_name.as_str(), "battery-service")
+        };
+        if !active
+            .manifest
+            .as_proto()
+            .sensor_capabilities
+            .iter()
+            .any(|s| {
+                s.capability_id == sensor_name
+                    && s.modality == modality
+                    && s.status == engram_core::proto::CapabilityStatus::Available as i32
+            })
+        {
+            return Err(MissionError::ScopeDenied);
+        }
     }
     if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
         return Err(MissionError::ScopeDenied);
@@ -819,7 +870,7 @@ impl MissionStore<'_> {
         let robot = wire::id(&command.robot_id)?;
         let binding = super::execution_construction::command_binding(&profile, command)?;
         check_manifest(&tx, &self.configuration, binding).await?;
-        if binding.cooperative.is_some() {
+        if super::execution_cooperative::partner(binding)?.is_some() {
             check_manifest(
                 &tx,
                 &self.configuration,

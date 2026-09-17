@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 
 pub(super) const EVENT_TYPE: &str = "engram.swarm.plan.changed";
 pub(super) const TYPE_URL: &str = "type.googleapis.com/engram.demo.v1.MissionPlanHistoryEvent";
+pub(super) const ANCILLARY_VERSION: &str = "swarm-plan-history-v2";
 pub(super) const VERSION: &str = "swarm-plan-history-v1";
 
 /// Bounded structural admission. Owner validation additionally binds the frozen
@@ -26,6 +27,25 @@ pub fn plan_schema_registration() -> EventSchemaRegistration<'static> {
         validator_manifest_sha256: Sha256::digest(include_bytes!("plan-validator-manifest.json"))
             .into(),
         validator: validate_payload,
+    }
+}
+
+/// Explicit ancillary-task catalogue registration; frozen v1 stays exact.
+#[must_use]
+pub fn ancillary_plan_schema_registration() -> EventSchemaRegistration<'static> {
+    EventSchemaRegistration {
+        event_type: EVENT_TYPE,
+        payload_type_url: TYPE_URL,
+        schema_version: ANCILLARY_VERSION,
+        descriptor_sha256: Sha256::digest(include_bytes!(
+            "../../../../proto/compatibility/draft-baselines/0042-swarm-peer-context.binpb"
+        ))
+        .into(),
+        validator_manifest_sha256: Sha256::digest(include_bytes!(
+            "plan-ancillary-validator-manifest.json"
+        ))
+        .into(),
+        validator: |bytes, limits| validate_version(bytes, limits, ANCILLARY_VERSION),
     }
 }
 
@@ -54,7 +74,8 @@ fn catalogue_valid(value: &demo::ConstructionPlanCatalogue) -> bool {
         || !hash(&value.goal_sha256)
         || !hash(&value.design_sha256)
         || value.tasks.is_empty()
-        || value.tasks.len() > 128
+        || value.tasks.len() + value.ancillary_task_names.len() > 128
+        || !names(&value.ancillary_task_names, 64, false)
         || value.requirement_names.is_empty()
         || !names(&value.requirement_names, 1024, true)
     {
@@ -65,9 +86,39 @@ fn catalogue_valid(value: &demo::ConstructionPlanCatalogue) -> bool {
         .iter()
         .map(|task| task.task_name.as_str())
         .collect();
+    let all_tasks: BTreeSet<_> = tasks
+        .iter()
+        .copied()
+        .chain(value.ancillary_task_names.iter().map(String::as_str))
+        .collect();
+    if value.ancillary_tasks.len() != value.ancillary_task_names.len()
+        || value
+            .ancillary_tasks
+            .iter()
+            .map(|t| t.task_name.as_str())
+            .collect::<BTreeSet<_>>()
+            != value
+                .ancillary_task_names
+                .iter()
+                .map(String::as_str)
+                .collect()
+        || value.ancillary_tasks.iter().any(|t| {
+            !names(&t.required_predecessors, 127, false)
+                || t.required_predecessors
+                    .iter()
+                    .any(|n| n == &t.task_name || !all_tasks.contains(n.as_str()))
+        })
+    {
+        return false;
+    }
     let mut requirements = BTreeSet::new();
     let mut stock = BTreeSet::new();
-    if tasks.len() != value.tasks.len() {
+    if tasks.len() != value.tasks.len()
+        || value
+            .ancillary_task_names
+            .iter()
+            .any(|name| tasks.contains(name.as_str()))
+    {
         return false;
     }
     for task in &value.tasks {
@@ -78,7 +129,7 @@ fn catalogue_valid(value: &demo::ConstructionPlanCatalogue) -> bool {
             || task
                 .required_predecessors
                 .iter()
-                .any(|name| name == &task.task_name || !tasks.contains(name.as_str()))
+                .any(|name| name == &task.task_name || !all_tasks.contains(name.as_str()))
             || task
                 .requirement_names
                 .iter()
@@ -91,12 +142,23 @@ fn catalogue_valid(value: &demo::ConstructionPlanCatalogue) -> bool {
         }
     }
     requirements == value.requirement_names.iter().map(String::as_str).collect()
-        && acyclic(value.tasks.iter().map(|task| {
-            (
-                task.task_name.as_str(),
-                task.required_predecessors.as_slice(),
-            )
-        }))
+        && acyclic(
+            value
+                .tasks
+                .iter()
+                .map(|task| {
+                    (
+                        task.task_name.as_str(),
+                        task.required_predecessors.as_slice(),
+                    )
+                })
+                .chain(value.ancillary_tasks.iter().map(|task| {
+                    (
+                        task.task_name.as_str(),
+                        task.required_predecessors.as_slice(),
+                    )
+                })),
+        )
 }
 
 fn nodes_valid(nodes: &[demo::ConstructionPlanNode]) -> bool {
@@ -245,6 +307,13 @@ fn validate_payload(
     bytes: &[u8],
     limits: PayloadResourceLimits,
 ) -> Result<(), PayloadValidationError> {
+    validate_version(bytes, limits, VERSION)
+}
+fn validate_version(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+    version: &str,
+) -> Result<(), PayloadValidationError> {
     let invalid = || PayloadValidationError::SchemaViolation("invalid_swarm_plan_history");
     if bytes.len() > 1_048_576 || limits.max_nesting_depth < 5 {
         return Err(invalid());
@@ -252,7 +321,11 @@ fn validate_payload(
     let event = demo::MissionPlanHistoryEvent::decode(bytes)
         .map_err(|_| PayloadValidationError::Malformed)?;
     if event.encode_to_vec() != bytes
-        || event.schema_version != VERSION
+        || event.schema_version != version
+        || (version == VERSION
+            && matches!(&event.operation,Some(Operation::CatalogueFrozen(c)) if !c.ancillary_task_names.is_empty() || !c.ancillary_tasks.is_empty()))
+        || (version == ANCILLARY_VERSION
+            && !matches!(&event.operation,Some(Operation::CatalogueFrozen(c)) if !c.ancillary_task_names.is_empty()))
         || event.mission_sequence < 2
         || event.coordinator_generation == 0
         || !hash(&event.request_sha256)
@@ -267,7 +340,14 @@ fn validate_payload(
     }
     let count = match event.operation.as_ref().ok_or_else(invalid)? {
         Operation::CatalogueFrozen(value) if catalogue_valid(value) => {
-            2 + value.requirement_names.len()
+            2 + value.ancillary_task_names.len()
+                + value.ancillary_tasks.len()
+                + value
+                    .ancillary_tasks
+                    .iter()
+                    .map(|t| t.required_predecessors.len())
+                    .sum::<usize>()
+                + value.requirement_names.len()
                 + value.tasks.len()
                 + value
                     .tasks

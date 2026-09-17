@@ -217,3 +217,43 @@ fn explicit_manipulation_decision_is_bounded_and_has_a_distinct_receipt() {
         Decision::Deny
     );
 }
+
+#[test]
+fn service_wall_budget_has_separate_identity_and_does_not_upgrade_prior_profiles() {
+    let mut request = input();
+    request.requested_expires_monotonic_ns = 600_000_000_100;
+    request.state.grant.as_mut().unwrap().expires_monotonic_ns = 600_000_000_100;
+    let service = swarm::evaluate_service(request.clone()).unwrap();
+    assert_eq!(service.expires_monotonic_ns(), 600_000_000_100);
+    let construction = swarm::evaluate_composed(request.clone()).unwrap();
+    assert_eq!(construction.expires_monotonic_ns(), 180_000_000_100);
+    assert_eq!(
+        swarm::evaluate_construction(request.clone())
+            .unwrap()
+            .expires_monotonic_ns(),
+        60_000_000_100
+    );
+    assert_eq!(
+        swarm::evaluate(request.clone())
+            .unwrap()
+            .expires_monotonic_ns(),
+        10_000_000_100
+    );
+    request.requested_expires_monotonic_ns = 900_000_000;
+    assert_ne!(
+        swarm::evaluate_service(request.clone())
+            .unwrap()
+            .input_snapshot_hash(),
+        swarm::evaluate_composed(request.clone())
+            .unwrap()
+            .input_snapshot_hash()
+    );
+    assert_ne!(
+        swarm::evaluate_composed(request.clone())
+            .unwrap()
+            .input_snapshot_hash(),
+        swarm::evaluate_construction(request)
+            .unwrap()
+            .input_snapshot_hash()
+    );
+}

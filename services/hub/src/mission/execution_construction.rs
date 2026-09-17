@@ -14,12 +14,13 @@ pub(super) const INTENT: &str = "engram.swarm-demo/intent.v2";
 pub(super) fn stages(
     profile: &demo::SimulationExecutionProfile,
 ) -> Result<Option<StageState>, MissionError> {
-    if profile.schema_version != PROFILE {
-        if profile
-            .skills
-            .iter()
-            .any(|b| b.stage.is_some() || b.cooperative.is_some())
-        {
+    if ![PROFILE, super::execution_service::PROFILE].contains(&profile.schema_version.as_str()) {
+        if profile.skills.iter().any(|b| {
+            b.stage.is_some()
+                || b.cooperative.is_some()
+                || b.service.is_some()
+                || b.inspection.is_some()
+        }) {
             return Err(MissionError::InvalidArgument);
         }
         return Ok(None);
@@ -27,6 +28,20 @@ pub(super) fn stages(
     let mut parents = BTreeSet::new();
     let mut definitions = Vec::new();
     for binding in &profile.skills {
+        if binding.service.is_some()
+            || (binding.stage.is_none()
+                && matches!(
+                    binding.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(demo::skill_request::Operation::Navigate(_))
+                ))
+        {
+            if profile.schema_version != super::execution_service::PROFILE
+                || binding.stage.is_some()
+            {
+                return Err(MissionError::InvalidArgument);
+            }
+            continue;
+        }
         let stage = binding
             .stage
             .as_ref()
@@ -49,6 +64,9 @@ pub(super) fn stages(
             completes_task: stage.completes_task,
         });
     }
+    if parents.is_empty() {
+        return Ok(None);
+    }
     StageState::create(&parents.into_iter().collect::<Vec<_>>(), definitions).map(Some)
 }
 
@@ -56,7 +74,11 @@ pub(super) fn binding<'a>(
     profile: &'a demo::SimulationExecutionProfile,
     skill: &demo::SkillIntent,
 ) -> Result<&'a demo::SimulationSkillBinding, MissionError> {
-    if (profile.schema_version == PROFILE) == skill.stage_name.is_empty() {
+    if (profile.schema_version == PROFILE && skill.stage_name.is_empty())
+        || (![PROFILE, super::execution_service::PROFILE]
+            .contains(&profile.schema_version.as_str())
+            && !skill.stage_name.is_empty())
+    {
         return Err(MissionError::ScopeDenied);
     }
     profile
@@ -130,7 +152,7 @@ pub(super) fn participants(
     consents: &super::execution_cooperative::Consents,
     policy_epoch: u64,
 ) -> Result<Vec<demo::SimulationParticipantAuthority>, MissionError> {
-    if binding.stage.is_none() {
+    if binding.stage.is_none() && profile.schema_version != super::execution_service::PROFILE {
         return Ok(vec![]);
     }
     let one = |robot_bytes: &[u8],
@@ -164,7 +186,7 @@ pub(super) fn participants(
         &binding.manifest_sha256,
         vec![],
     )?];
-    if let Some(q) = &binding.cooperative {
+    if let Some(q) = super::execution_cooperative::partner(binding)? {
         let (event, record) = consents
             .get(&binding.binding_sha256)
             .ok_or(MissionError::ScopeDenied)?;
@@ -175,13 +197,12 @@ pub(super) fn participants(
                 .ok_or(MissionError::InvalidStoredState)?,
         )?;
         if consent.primary_robot_id != binding.robot_id
-            || consent.partner_robot_id != q.partner_robot_id
+            || consent.partner_robot_id != q.robot_id
             || consent.stage_name
                 != binding
                     .stage
                     .as_ref()
-                    .ok_or(MissionError::InvalidStoredState)?
-                    .stage_name
+                    .map_or("", |stage| stage.stage_name.as_str())
             || record.policy_epoch != policy_epoch
             || state.tasks.get(&binding.task_name).is_none_or(|t| {
                 t.assignment_fence != record.assignment_fence
@@ -191,14 +212,14 @@ pub(super) fn participants(
             return Err(MissionError::ScopeDenied);
         }
         let peer = one(
-            &q.partner_robot_id,
-            q.partner_manifest_activation_generation,
-            &q.partner_manifest_sha256,
+            &q.robot_id,
+            q.manifest_activation_generation,
+            &q.manifest_sha256,
             event.as_bytes().to_vec(),
         )?;
         if peer.robot_revision != record.partner_robot_revision
             || peer.resource_fence != record.partner_resource_fence
-            || state.resources[&format!("robot.{}", super::wire::id(&q.partner_robot_id)?)]
+            || state.resources[&format!("robot.{}", super::wire::id(&q.robot_id)?)]
                 .owner
                 .as_deref()
                 != Some(&binding.task_name)
@@ -214,17 +235,29 @@ pub(super) fn valid_participants(
     input: &demo::SimulationDecisionSnapshot,
     skill: &demo::SkillIntent,
 ) -> Result<(), MissionError> {
-    if input.stage_name.is_empty() {
+    if input.stage_name.is_empty()
+        && input.policy_logic_version != engram_decision::swarm::COMPOSED_LOGIC_VERSION
+        && !skill
+            .request
+            .as_ref()
+            .is_some_and(super::execution_service::request)
+    {
         return if input.participants.is_empty() {
             Ok(())
         } else {
             Err(MissionError::InvalidArgument)
         };
     }
-    let expected_partner = skill
-        .request
-        .as_ref()
-        .and_then(super::execution_manipulation::partner);
+    let expected_partner = skill.request.as_ref().and_then(|request| {
+        super::execution_manipulation::partner(request)
+            .map(|(robot, _)| robot)
+            .or(match request.operation.as_ref() {
+                Some(demo::skill_request::Operation::BatteryExchange(b)) => {
+                    Some(b.recipient_robot_id.as_slice())
+                }
+                _ => None,
+            })
+    });
     if input.participants.len() != if expected_partner.is_some() { 2 } else { 1 } {
         return Err(MissionError::InvalidArgument);
     }
@@ -244,7 +277,7 @@ pub(super) fn valid_participants(
         }
         if index == 1 {
             super::wire::id(&participant.consent_event_id)?;
-            if expected_partner.is_none_or(|(robot, _)| robot != participant.robot_id)
+            if expected_partner.is_none_or(|robot| robot != participant.robot_id)
                 || primary.robot_id == participant.robot_id
                 || primary.actor_id == participant.actor_id
             {
