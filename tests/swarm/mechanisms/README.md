@@ -221,3 +221,12 @@ mechanism-profile raw SHA-256 is
 `3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8`.
 Scoped Ruff check/format and `git diff --check` passed. Root fmt/lint/test and
 independent two-axis review are deferred to the coordinator's combined revision.
+
+Integrated evidence storage: the eight cooperative trajectory gzip streams are
+stored as ordered, lossless 4 MiB chunks to satisfy the repository's 5 MiB
+per-file scan bound. `evidence/cooperative/trace-chunks.json` records each original
+size/SHA256 and each ordered chunk's size/SHA256. Concatenate the listed chunks
+in order to reconstruct the original `.jsonl.gz`, verify its original SHA256,
+then decompress normally. All eight were reassembled byte-for-byte before the
+large working-tree copies were removed; original Git blobs remain in commit
+`1f6dbf69`. No samples, precision, or failure traces were discarded.

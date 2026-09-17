@@ -1,0 +1,170 @@
+{
+  "format": "ordered-lossless-byte-chunks-v1",
+  "max_chunk_bytes": 4194304,
+  "traces": [
+    {
+      "original_path": "prior-raw-profile/trajectories/cancel.jsonl.gz",
+      "bytes": 10471141,
+      "sha256": "0daf202693f80206904b7c81a4662e8e1ed2bf8bd7dd2d537cab4c0b9ae12128",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "prior-raw-profile/trajectories/cancel.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "26c60fb65beb12f9e6e4efac9e6afee8888fc0c9379a86178c5d6d46c5440e90"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/cancel.jsonl.gz.part-001",
+          "bytes": 4194304,
+          "sha256": "260926f5cde6ea8b40f2b314485e299abf9fbce16542c2b3e076c51b3eba4471"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/cancel.jsonl.gz.part-002",
+          "bytes": 2082533,
+          "sha256": "396673fbc0050954d2c712820a454c4562659c5be627e0b833c56ad504ffccdf"
+        }
+      ]
+    },
+    {
+      "original_path": "prior-raw-profile/trajectories/fault.jsonl.gz",
+      "bytes": 6267695,
+      "sha256": "6e9656bbb7901f3bebb8e72115122cc442ddb058cef55ef8be960713d9c7fcea",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "prior-raw-profile/trajectories/fault.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "a49b698f818059b140f60ef39c052daf3788ca0c2abdeea7a4348c9719161126"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/fault.jsonl.gz.part-001",
+          "bytes": 2073391,
+          "sha256": "ff069afd682b13d24057ec737e234722a58d03212057e1725629265df58754a1"
+        }
+      ]
+    },
+    {
+      "original_path": "prior-raw-profile/trajectories/overload.jsonl.gz",
+      "bytes": 6373157,
+      "sha256": "e34d02bb83e5fabfdb05d34cce667d3d190732d01cf0190ae8e4165cf83abd81",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "prior-raw-profile/trajectories/overload.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "f6a16bd2d7a79c2257f572bd0f9bdbd4b32ccd7caaf2a681f70ba4c874c59c1d"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/overload.jsonl.gz.part-001",
+          "bytes": 2178853,
+          "sha256": "3463afa22d5b0f7de7c94bf738f089dfca07bc024f218e17fa69a52efdc4f215"
+        }
+      ]
+    },
+    {
+      "original_path": "prior-raw-profile/trajectories/place.jsonl.gz",
+      "bytes": 11733761,
+      "sha256": "9859eade7b66e3ec2aa294d96d3320fb14e51f9852eff9b499c5452fd6d9f934",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "prior-raw-profile/trajectories/place.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "9c5d333adb941ca42e37d347e535971c0bdb4866103aa06b9bb8ea7277e7c236"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/place.jsonl.gz.part-001",
+          "bytes": 4194304,
+          "sha256": "53f0fb6f2cfc4959ed7bfe88a408372f1c9d590d2f77c0cc7ee6c6832799c7f9"
+        },
+        {
+          "path": "prior-raw-profile/trajectories/place.jsonl.gz.part-002",
+          "bytes": 3345153,
+          "sha256": "0059f335a191ea896d80d44e55a144bbbf2cc4cc3f733383205a08a421cddfaf"
+        }
+      ]
+    },
+    {
+      "original_path": "trajectories/cancel.jsonl.gz",
+      "bytes": 10471141,
+      "sha256": "5af962e43fe0a93329814007855c2c53d1c07e3e1c75158d057ed88b672e6bff",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "trajectories/cancel.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "311cc27174a94ffb6ef7c5365dd413d928f9dc80ccc4b75b2c02d892a3a0e89b"
+        },
+        {
+          "path": "trajectories/cancel.jsonl.gz.part-001",
+          "bytes": 4194304,
+          "sha256": "98ba4d2a04519b3cbee3bb4e7af0e313394eb45422e935e0332e5c65aeaa4099"
+        },
+        {
+          "path": "trajectories/cancel.jsonl.gz.part-002",
+          "bytes": 2082533,
+          "sha256": "f838c4924e4fb21c7016acb59db9964468552f03696fc25ef71f97afca5b4a9c"
+        }
+      ]
+    },
+    {
+      "original_path": "trajectories/fault.jsonl.gz",
+      "bytes": 6267695,
+      "sha256": "ef8a53160604cdcff712ee5e528d688129c8d5a4eb02f262ee7dee4e54928671",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "trajectories/fault.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "04a217b963087718a2c3c7257f6304e23175d0a0706367450e9f1457bf9c74a6"
+        },
+        {
+          "path": "trajectories/fault.jsonl.gz.part-001",
+          "bytes": 2073391,
+          "sha256": "f23c20904638755118f9e59d8b2edb29bcf880c0a1cf08b23a397294cec37e0d"
+        }
+      ]
+    },
+    {
+      "original_path": "trajectories/overload.jsonl.gz",
+      "bytes": 6373157,
+      "sha256": "8684b5658533279f338baae8beb7344c4524b2a981c4ce6e18b5f7d362b86fc7",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "trajectories/overload.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "72c91206d65e8f5d48a15f9812390b1a6cfae54086febde84a9e05a669a84e96"
+        },
+        {
+          "path": "trajectories/overload.jsonl.gz.part-001",
+          "bytes": 2178853,
+          "sha256": "ce3d134fa13968b787199fd77d80e941fc55246e9734523666d18f5a65e96e63"
+        }
+      ]
+    },
+    {
+      "original_path": "trajectories/place.jsonl.gz",
+      "bytes": 11733761,
+      "sha256": "8e6f9ab7087004ecef900cad5d9171d13878d37fafd48f24be51d24e6ff229df",
+      "original_git_commit": "1f6dbf69",
+      "parts": [
+        {
+          "path": "trajectories/place.jsonl.gz.part-000",
+          "bytes": 4194304,
+          "sha256": "9549302d8e8e39b203418956888876dfae27d4087077c4bae9797d4aeca96a89"
+        },
+        {
+          "path": "trajectories/place.jsonl.gz.part-001",
+          "bytes": 4194304,
+          "sha256": "814e8490146cb31827f50eff6068edeb8e66bb24e3784467853c83c5e61ed6b5"
+        },
+        {
+          "path": "trajectories/place.jsonl.gz.part-002",
+          "bytes": 3345153,
+          "sha256": "c090b5209532d851df3b909939815da4ec9a34db90120b5bbb1d38f1389886ae"
+        }
+      ]
+    }
+  ]
+}
