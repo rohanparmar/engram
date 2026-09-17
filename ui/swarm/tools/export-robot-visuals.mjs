@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Offline adapter of trusted native geometry metadata to immutable standard GLB.
-import { readFile, writeFile } from "node:fs/promises";
+import { open, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
 import { createHash } from "node:crypto";
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
@@ -10,7 +11,27 @@ if (!input?.startsWith("/") || !output?.startsWith("/"))
   throw new Error(
     "usage: export-robot-visuals.mjs /absolute/trusted-native.json /absolute/robot-visuals.glb",
   );
-const raw = await readFile(input);
+const handle = await open(
+  input,
+  constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+);
+let raw;
+try {
+  const info = await handle.stat();
+  if (!info.isFile() || info.size > 2 * 1024 * 1024)
+    throw new Error("native metadata must be a bounded regular file");
+  const buffer = Buffer.alloc(2 * 1024 * 1024 + 1);
+  let size = 0;
+  while (size < buffer.length) {
+    const result = await handle.read(buffer, size, buffer.length - size);
+    if (!result.bytesRead) break;
+    size += result.bytesRead;
+  }
+  if (size > 2 * 1024 * 1024) throw new Error("native metadata size limit");
+  raw = buffer.subarray(0, size);
+} finally {
+  await handle.close();
+}
 const data = JSON.parse(raw);
 if (
   data.schema_version !== "engram.swarm-demo/mujoco-robot-visuals.v1" ||
@@ -83,6 +104,78 @@ for (const row of data.geometries) {
   mesh.userData = { nativeGeometry: row };
   body.add(mesh);
 }
+const meshes = data.meshes ?? [];
+if (!Array.isArray(meshes) || meshes.length > 28)
+  throw new Error("native CAD mesh count limit");
+const cookingPins = {
+  source_construction_sha256: "sourceConstructionSha256",
+  source_stock_sha256: "sourceStockSha256",
+  source_design_manifest_sha256: "sourceDesignManifestSha256",
+  source_construction_code_sha256: "sourceConstructionCodeSha256",
+};
+if (meshes.length)
+  for (const key of Object.keys(cookingPins))
+    if (!/^[0-9a-f]{64}$/.test(data[key]))
+      throw new Error("missing native CAD cooking provenance");
+for (const row of meshes) {
+  const p = row.local_pose;
+  const finite = (values, size) =>
+    Array.isArray(values) &&
+    values.length === size &&
+    values.every((n) => Number.isFinite(n) && Number.isFinite(Math.fround(n)));
+  if (
+    !/^[A-Za-z0-9_.:-]{1,128}$/.test(row.name) ||
+    !/^[A-Za-z0-9_.:-]{1,128}$/.test(row.body_name) ||
+    bodies.has(row.body_name) ||
+    bodies.size >= 512 ||
+    !p ||
+    !finite([p.x_m, p.y_m, p.z_m], 3) ||
+    !finite(p.quaternion_xyzw, 4) ||
+    Math.abs(Math.hypot(...p.quaternion_xyzw) - 1) > 1e-6 ||
+    !finite(row.rgba, 4) ||
+    row.rgba.some((n) => n < 0 || n > 1) ||
+    !Array.isArray(row.vertices_m) ||
+    row.vertices_m.length < 3 ||
+    row.vertices_m.length > 8192 ||
+    !row.vertices_m.every((v) => finite(v, 3)) ||
+    !Array.isArray(row.triangles) ||
+    row.triangles.length < 1 ||
+    row.triangles.length > 16384 ||
+    !row.triangles.every(
+      (t) =>
+        Array.isArray(t) &&
+        t.length === 3 &&
+        t.every(
+          (i) => Number.isInteger(i) && i >= 0 && i < row.vertices_m.length,
+        ),
+    )
+  )
+    throw new Error("invalid native CAD mesh row");
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(row.vertices_m.flat(), 3),
+  );
+  geometry.setIndex(row.triangles.flat());
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(...row.rgba.slice(0, 3)),
+    opacity: row.rgba[3],
+    roughness: 0.7,
+    metalness: 0.15,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = row.name;
+  mesh.position.set(p.x_m, p.y_m, p.z_m);
+  mesh.quaternion.fromArray(p.quaternion_xyzw);
+  mesh.userData = { nativeMeshName: row.name };
+  const body = new THREE.Group();
+  body.name = row.body_name;
+  body.userData = { bodyName: row.body_name };
+  body.add(mesh);
+  root.add(body);
+  bodies.set(row.body_name, body);
+}
 // GLTFExporter only needs this standard FileReader operation for its own binary
 // buffer Blob. No files, URLs, browser globals or external resources are read.
 globalThis.FileReader = class {
@@ -113,6 +206,9 @@ doc.asset.extras = {
   bodyLocalUpAxis: "Z",
   curvedPrimitiveSegments: 32,
 };
+if (meshes.length)
+  for (const [key, label] of Object.entries(cookingPins))
+    doc.asset.extras[label] = data[key];
 const json = Buffer.from(JSON.stringify(doc));
 const jsonPadded = Buffer.concat([
   json,

@@ -29,6 +29,13 @@ is converted explicitly to scene Z-up; `view_from_scene` is then applied once.
 Curved native primitives are triangulated for display (32 cylinder segments).
 The absent-model fallback is labeled **pose markers only**, never robot geometry.
 
+The construction package uses the same body-node GLB contract for 49 native
+bodies. Its offline exporter adds bounded indexed CAD meshes from the compiled
+native world, with no body placement in the asset. Existing snapshot delivery
+sets every robot and workpiece pose; no additional viewer physics or mesh wire
+schema is introduced. See `demo/swarm/assets/construction-worksite-v1/README.md`
+for source hashes, geometry bounds and qualification limits.
+
 With the repository managed toolchain:
 
 ```sh
