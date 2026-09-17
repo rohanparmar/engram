@@ -138,6 +138,7 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                 max_duration_ticks: 30000,
                 max_speed_m_s: 0.1,
                 manipulation: Some(demo::SimulationManipulationQualification {
+                    additional_mate_names: vec![],
                     robot_name: "A1".into(),
                     part_name: "solar-01.mast".into(),
                     grasp_name: "solar-01.mast.grasp.0".into(),

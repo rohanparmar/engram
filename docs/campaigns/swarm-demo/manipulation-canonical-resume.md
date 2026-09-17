@@ -118,3 +118,28 @@ stage test can execute. Cooperative and loaded-transport requests already
 have additive draft-37 types but still fail closed in this checkpoint. No LIVE
 provider request, operative policy activation, protocol release or full CAD
 acceptance was performed.
+
+### Explicit participant fencing and multiple mates
+
+The v5 command now includes the primary worker's actual robot resource fence,
+revision, actor and manifest. Task assignment fences are per task and cannot
+alone prevent a stale execution from crossing into a later parent assignment.
+Replay reconstructs the same authority and dispatch checks the current robot
+revision/resource ownership. Legacy command participants remain empty.
+
+Additional mate names are explicit, sorted and unique (up to three beyond the
+primary mate), only accepted for staged placement. The new observation.v4 and
+its separate draft-38 registration carry actual additional mate readings; every
+requested mate must independently meet the original support tolerances. Old
+observation.v3 and legacy execution profiles reject these additions. The new
+public admission test reproduced the legacy-admitted-extra-mate bug before the
+fix, then all four manipulation admission tests passed.
+
+A pure atomic partner reservation transition now retains both robot resources
+through UNKNOWN/intermediate stages and releases both on final verification;
+all five public reservation tests pass, including stale/no-mutation and UNKNOWN
+retention. An authenticated canonical consent owner/replay seam is present, but
+cooperative skill qualification is still disabled until the following slice.
+Targeted Clippy with warnings denied passes. These are local contract/reducer
+checks; actual staged/multi-mate/cooperative native canonical evidence remains
+pending. No operative policy was activated.

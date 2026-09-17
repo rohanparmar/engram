@@ -5,6 +5,7 @@ use engram_mission::{valid_name, MissionError};
 pub(super) const PROFILE: &str = "engram.swarm-demo/execution-profile.v3";
 pub(super) const COMMAND: &str = "engram.swarm-demo/command.v3";
 pub(super) const OBSERVATION: &str = "engram.swarm-demo/observation.v3";
+pub(super) const MULTI_OBSERVATION: &str = "engram.swarm-demo/observation.v4";
 pub(super) const PICKUP_EFFECT: &str = "simulation.part-held-stopped";
 pub(super) const PLACE_EFFECT: &str = "simulation.part-supported-released";
 
@@ -33,6 +34,15 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
         || q.grasp_name != grasp
         || q.destination_name != destination
         || grasp != format!("{part}.grasp.{}", q.grasp_index)
+        || q.additional_mate_names.len() > 3
+        || (!q.additional_mate_names.is_empty()
+            && (binding.stage.is_none() || destination.is_empty()))
+        || q.additional_mate_names
+            .iter()
+            .any(|name| !valid_name(name) || name == destination)
+        || q.additional_mate_names
+            .windows(2)
+            .any(|pair| pair[0] >= pair[1])
         || q.grasp_index > 7
         || q.sensor_name != format!("{}.arm.manipulation", q.robot_name)
         || q.sensor_profile_sha256.len() != 32
@@ -69,7 +79,21 @@ pub(super) fn passes(
         return false;
     };
     if !sample.available
-        || sample.schema_version != OBSERVATION
+        || sample.schema_version
+            != if q.additional_mate_names.is_empty() {
+                OBSERVATION
+            } else {
+                MULTI_OBSERVATION
+            }
+        || m.additional_mates
+            .iter()
+            .map(|m| m.mate_name.as_str())
+            .collect::<Vec<_>>()
+            != q.additional_mate_names
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+        || !m.additional_mates.iter().all(|m| mate_passes(q, m))
         || sample.sensor_name != q.sensor_name
         || sample.source_profile_sha256 != q.sensor_profile_sha256
         || m.part_name != q.part_name
@@ -118,7 +142,24 @@ pub(super) fn valid_reading(m: &demo::ManipulationReadings) -> bool {
                 && (p.qx * p.qx + p.qy * p.qy + p.qz * p.qz + p.qw * p.qw - 1.0).abs() <= 0.000_001
         })
     };
-    valid_name(&m.part_name)
+    m.additional_mates.len() <= 3
+        && m.additional_mates
+            .windows(2)
+            .all(|p| p[0].mate_name < p[1].mate_name)
+        && m.additional_mates.iter().all(|p| {
+            valid_name(&p.mate_name)
+                && p.mate_name != m.destination_name
+                && [
+                    p.position_error_m,
+                    p.orientation_error_rad,
+                    p.contact_force_n,
+                    p.relative_speed_m_s,
+                    p.relative_angular_speed_rad_s,
+                ]
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0)
+        })
+        && valid_name(&m.part_name)
         && valid_name(&m.grasp_name)
         && (m.destination_name.is_empty() || valid_name(&m.destination_name))
         && (m.support_name.is_empty() || valid_name(&m.support_name))
@@ -142,4 +183,19 @@ pub(super) fn valid_reading(m: &demo::ManipulationReadings) -> bool {
         ]
         .iter()
         .all(|v| v.is_finite() && *v >= 0.0)
+}
+
+fn mate_passes(
+    q: &demo::SimulationManipulationQualification,
+    m: &demo::AssemblyMateReadings,
+) -> bool {
+    m.connector_active
+        && m.connector_binding_valid
+        && m.observed
+        && !m.latch_fault
+        && m.position_error_m <= q.position_tolerance_m
+        && m.orientation_error_rad <= q.orientation_tolerance_rad
+        && m.relative_speed_m_s <= q.stopped_velocity_m_s
+        && m.relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
+        && m.contact_force_n >= q.min_support_force_n
 }

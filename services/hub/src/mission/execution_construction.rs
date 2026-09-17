@@ -122,3 +122,69 @@ pub(super) fn ready(
     }
     Ok(())
 }
+
+pub(super) fn participants(
+    state: &engram_mission::MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+) -> Result<Vec<demo::SimulationParticipantAuthority>, MissionError> {
+    if binding.stage.is_none() {
+        return Ok(vec![]);
+    }
+    if binding.cooperative.is_some() {
+        return Err(MissionError::ScopeDenied);
+    }
+    let robot = super::wire::id(&binding.robot_id)?;
+    let worker = profile
+        .workers
+        .iter()
+        .find(|w| w.robot_id == binding.robot_id)
+        .ok_or(MissionError::InvalidStoredState)?;
+    let resource = state
+        .resources
+        .get(&format!("robot.{robot}"))
+        .ok_or(MissionError::InvalidStoredState)?;
+    Ok(vec![demo::SimulationParticipantAuthority {
+        robot_id: binding.robot_id.clone(),
+        actor_id: worker.actor_id.clone(),
+        robot_revision: *state.robots.get(&robot).ok_or(MissionError::ScopeDenied)?,
+        resource_fence: resource.fence,
+        manifest_activation_generation: binding.manifest_activation_generation,
+        manifest_sha256: binding.manifest_sha256.clone(),
+        consent_event_id: vec![],
+    }])
+}
+
+pub(super) fn valid_participants(
+    input: &demo::SimulationDecisionSnapshot,
+    skill: &demo::SkillIntent,
+) -> Result<(), MissionError> {
+    if input.stage_name.is_empty() {
+        return if input.participants.is_empty() {
+            Ok(())
+        } else {
+            Err(MissionError::InvalidArgument)
+        };
+    }
+    let [primary] = input.participants.as_slice() else {
+        return Err(MissionError::InvalidArgument);
+    };
+    if primary.robot_id != skill.robot_id
+        || primary.actor_id != input.authenticated_actor_id
+        || primary.robot_revision != input.robot_revision
+        || primary.manifest_sha256 != input.manifest_sha256
+        || primary.manifest_activation_generation != input.manifest_activation_generation
+        || !primary.consent_event_id.is_empty()
+        || !input.resource_fences.iter().any(|r| {
+            r.resource_name
+                == format!(
+                    "robot.{}",
+                    super::wire::id(&primary.robot_id).unwrap_or_default()
+                )
+                && r.fence == primary.resource_fence
+        })
+    {
+        return Err(MissionError::InvalidArgument);
+    }
+    Ok(())
+}

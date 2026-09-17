@@ -11,6 +11,7 @@ pub use custody::{CustodyStatus, PartCustody};
 mod execution;
 mod execution_artifacts;
 mod execution_construction;
+mod execution_cooperative;
 mod execution_decision;
 mod execution_lift;
 mod execution_manipulation;

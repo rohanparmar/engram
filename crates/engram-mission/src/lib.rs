@@ -288,7 +288,12 @@ impl MissionSnapshot {
             format!("task.{}", task.task_name),
             format!("robot.{}", request.robot_id),
         ]);
+        resources.extend(self.resources.iter().filter_map(|(name, resource)| {
+            (name.starts_with("robot.") && resource.owner.as_deref() == Some(&request.task_name))
+                .then_some(name.clone())
+        }));
         resources.sort();
+        resources.dedup();
         Ok(resources)
     }
 
@@ -359,6 +364,59 @@ impl MissionSnapshot {
         }
         self.mission_sequence = sequence;
         Ok(assignment)
+    }
+
+    /// Atomically reserve an explicitly consenting second worker for one parent.
+    /// Authentication and the exact frozen cooperative binding belong to the owner.
+    /// # Errors
+    /// Wrong responsibility, stale revisions, UNKNOWN work and busy peers refuse
+    /// without changing any reservation or revision.
+    pub fn reserve_participant(
+        &mut self,
+        name: &str,
+        primary: Uuid,
+        partner: Uuid,
+        expected_task_revision: u64,
+        expected_partner_revision: u64,
+    ) -> Result<(), MissionError> {
+        if primary == partner {
+            return Err(MissionError::InvalidArgument);
+        }
+        let task = self.tasks.get(name).ok_or(MissionError::ScopeDenied)?;
+        let partner_revision = self.robots.get(&partner).ok_or(MissionError::ScopeDenied)?;
+        if task.revision != expected_task_revision || *partner_revision != expected_partner_revision
+        {
+            return Err(MissionError::StaleRevision);
+        }
+        let key = format!("robot.{partner}");
+        let resource = self
+            .resources
+            .get(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        if task.robot_id != Some(primary)
+            || !matches!(task.status, TaskStatus::Reserved | TaskStatus::Running)
+            || resource.owner.as_deref().is_some_and(|owner| owner != name)
+        {
+            return Err(MissionError::ResourceBusy);
+        }
+        let next = |value: u64| value.checked_add(1).ok_or(MissionError::InvalidStoredState);
+        let task_revision = next(task.revision)?;
+        let robot_revision = next(*partner_revision)?;
+        let fence = next(resource.fence)?;
+        let sequence = next(self.mission_sequence)?;
+        self.tasks
+            .get_mut(name)
+            .ok_or(MissionError::InvalidStoredState)?
+            .revision = task_revision;
+        self.robots.insert(partner, robot_revision);
+        let resource = self
+            .resources
+            .get_mut(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        resource.owner = Some(name.into());
+        resource.fence = fence;
+        self.mission_sequence = sequence;
+        Ok(())
     }
 
     /// Begin only a currently reserved task; the owner has separately committed authority.
@@ -488,6 +546,21 @@ impl MissionSnapshot {
         }) {
             return Err(MissionError::InvalidStoredState);
         }
+        let participant_revisions = self
+            .robots
+            .iter()
+            .filter_map(|(id, revision)| {
+                self.resources
+                    .get(&format!("robot.{id}"))
+                    .filter(|r| r.owner.as_deref() == Some(name))
+                    .map(|_| {
+                        revision
+                            .checked_add(1)
+                            .map(|next| (*id, next))
+                            .ok_or(MissionError::InvalidStoredState)
+                    })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let task = self
             .tasks
             .get_mut(name)
@@ -503,7 +576,7 @@ impl MissionSnapshot {
                     .owner = None;
             }
         }
-        self.robots.insert(robot, robot_revision);
+        self.robots.extend(participant_revisions);
         self.mission_sequence = sequence;
         Ok(())
     }

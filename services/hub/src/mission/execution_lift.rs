@@ -90,7 +90,17 @@ pub(super) fn source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
-    if sample.schema_version == super::execution_manipulation::OBSERVATION {
+    if [
+        super::execution_manipulation::OBSERVATION,
+        super::execution_manipulation::MULTI_OBSERVATION,
+    ]
+    .contains(&sample.schema_version.as_str())
+    {
+        if sample.schema_version == super::execution_manipulation::MULTI_OBSERVATION
+            && profile.schema_version != super::execution_construction::PROFILE
+        {
+            return false;
+        }
         return [
             super::execution_manipulation::PROFILE,
             super::execution_wire::MIXED_PROFILE,

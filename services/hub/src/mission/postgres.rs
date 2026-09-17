@@ -336,6 +336,7 @@ pub(super) async fn history_with_execution(
                 .decode(&bytes)
                 .map_err(|_| MissionError::InvalidStoredState)?;
             let envelope = validated.event();
+            let original_event_id = wire::id(&envelope.event_id)?;
             if envelope.tenant_id != s.tenant_id.as_bytes()
                 || envelope.site_id != s.site_id.as_bytes()
                 || envelope.source_actor_id != source.as_bytes()
@@ -413,7 +414,12 @@ pub(super) async fn history_with_execution(
                         request.robot_id,
                     )?;
                 }
-                super::execution_wire::replay(&mut state, &mut execution_profile, &event)?;
+                super::execution_wire::replay(
+                    &mut state,
+                    &mut execution_profile,
+                    &event,
+                    original_event_id,
+                )?;
             }
             cursor = sequence;
         }
