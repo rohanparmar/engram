@@ -23,6 +23,50 @@ pub(super) struct PublicScope {
 }
 
 impl MissionStore<'_> {
+    /// Check the trusted transport's complete immutable mission/run binding.
+    /// This read returns no private projection and grants no later mutation
+    /// authority; mutations still reauthorize in their own transaction.
+    ///
+    /// # Errors
+    /// Invalid scope or stale role/generation/source/manifest fails closed.
+    /// A mismatch with the admitted mission scope returns `ScopeDenied`.
+    pub async fn check_scope(
+        &mut self,
+        actor: &AuthenticatedActor,
+        expected: &demo::Scope,
+    ) -> Result<(), MissionError> {
+        self.scope(actor)?;
+        public_role(actor)?;
+        let expected = wire::scope_from_proto(expected)?;
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .start()
+            .await
+            .map_err(database)?;
+        scope_transaction(&tx, &self.ledger.context)
+            .await
+            .map_err(|_| MissionError::Database)?;
+        require_current_local_candidate(&tx, &self.ledger.context, &self.candidate)
+            .await
+            .map_err(|_| MissionError::AdmissionDenied)?;
+        let view = load_scope(
+            &tx,
+            &self.configuration,
+            &self.candidate,
+            &self.ledger.schema_admission,
+            actor,
+            expected.mission_id,
+        )
+        .await?;
+        if view.state.definition.scope != expected {
+            return Err(MissionError::ScopeDenied);
+        }
+        tx.commit().await.map_err(database)
+    }
+
     /// Read bounded current task responsibility and frozen public skill choices.
     /// Workers see only currently assigned tasks; a read grants no authority.
     /// The complete canonical protobuf response obeys the requested byte cap.

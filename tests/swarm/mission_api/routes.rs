@@ -98,10 +98,15 @@ impl Server {
     }
 
     async fn open_with(mode: ClockMode, lifetime: Duration) -> Self {
-        Self::from_fixture(fixture::Fixture::new(), mode, lifetime).await
+        Self::from_fixture(fixture::Fixture::new(), mode, lifetime, None).await
     }
 
-    async fn from_fixture(f: fixture::Fixture, mode: ClockMode, lifetime: Duration) -> Self {
+    async fn from_fixture(
+        f: fixture::Fixture,
+        mode: ClockMode,
+        lifetime: Duration,
+        configured_run: Option<uuid::Uuid>,
+    ) -> Self {
         let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
         f.setup(&admin).await;
         let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
@@ -131,7 +136,7 @@ impl Server {
                 tenant_id: s.tenant_id.as_bytes().to_vec(),
                 site_id: s.site_id.as_bytes().to_vec(),
                 mission_id: s.mission_id.as_bytes().to_vec(),
-                run_id: s.run_id.as_bytes().to_vec(),
+                run_id: configured_run.unwrap_or(s.run_id).as_bytes().to_vec(),
                 purpose: s.purpose.clone(),
             },
             sessions: [
@@ -306,6 +311,87 @@ async fn canonical_assignment_reaches_owner_and_retry_keeps_original_receipt() {
     let (status, retry) = server.post(body, SUPERVISOR_TOKEN, "assign-tcp").await;
     assert_eq!(status, 202, "{retry}");
     assert_eq!(retry, receipt);
+}
+
+async fn assert_wrong_run_post_refused(role: ProcessRole) {
+    let server = Server::from_fixture(
+        fixture::Fixture::new(),
+        ClockMode::Fresh,
+        Duration::from_mins(1),
+        Some(uuid::Uuid::now_v7()),
+    )
+    .await;
+    let f = &server.fixture;
+    let mut owner = f
+        .open(&std::env::var("ENGRAM_SWARM_TEST_URL").unwrap(), &REGISTRY)
+        .await;
+    let supervisor = f.actor(ProcessRole::Supervisor);
+    let worker = role == ProcessRole::Worker;
+    if worker {
+        owner
+            .assign(&supervisor, &f.intent("prepare-wrong-run", true))
+            .await
+            .unwrap();
+    }
+    let before = owner
+        .read(&supervisor, f.definition.scope.mission_id)
+        .await
+        .unwrap();
+    let key = "wrong-run";
+    let (operation, token, intent) = if worker {
+        ("skills:request", WORKER_TOKEN, server.skill(key))
+    } else {
+        (
+            "assignments:request",
+            SUPERVISOR_TOKEN,
+            server.assignment(key),
+        )
+    };
+    let (status, error) = server
+        .post_operation(operation, intent.to_string(), token, key)
+        .await;
+    let after = owner
+        .read(&supervisor, f.definition.scope.mission_id)
+        .await
+        .unwrap();
+    let result = owner
+        .read_result(
+            &f.actor(role),
+            &engram_core::demo::MissionResultRequest {
+                mission_id: f.definition.scope.mission_id.as_bytes().to_vec(),
+                selector: Some(
+                    engram_core::demo::mission_result_request::Selector::IdempotencyKey(key.into()),
+                ),
+                max_response_bytes: 8192,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    let clock_calls = server.clock.calls.load(Ordering::Relaxed);
+    eprintln!(
+        "{}",
+        json!({"case":"wrong-run", "role":role.as_str_name(), "status":status,
+            "before_sequence":before.mission_sequence, "after_sequence":after.mission_sequence,
+            "receipt_found":result.found, "clock_calls":clock_calls})
+    );
+    assert_eq!(status, 403, "{error}");
+    assert_eq!(error["code"], "ERROR_CODE_SCOPE_DENIED");
+    assert_eq!(after, before);
+    assert!(!result.found);
+    assert_eq!(clock_calls, 0);
+}
+
+#[tokio::test]
+#[ignore = "requires explicit owned PostgreSQL mission API harness"]
+async fn wrong_run_assignment_cannot_admit_a_receipt_or_change_mission_state() {
+    assert_wrong_run_post_refused(ProcessRole::Supervisor).await;
+}
+
+#[tokio::test]
+#[ignore = "requires explicit owned PostgreSQL mission API harness"]
+async fn wrong_run_skill_cannot_sample_clock_or_admit_execution() {
+    assert_wrong_run_post_refused(ProcessRole::Worker).await;
 }
 
 #[tokio::test]
@@ -720,7 +806,8 @@ async fn context_refuses_json_expansion_even_when_complete_protobuf_fits_budget(
     fixture.definition.tasks[0]
         .resources
         .extend((0..30).map(|index| format!("resource.{index:02}.{}", "a".repeat(70))));
-    let server = Server::from_fixture(fixture, ClockMode::Fresh, Duration::from_mins(1)).await;
+    let server =
+        Server::from_fixture(fixture, ClockMode::Fresh, Duration::from_mins(1), None).await;
     let (status, context) = server
         .get("context", "maxResponseBytes=8192", SUPERVISOR_TOKEN)
         .await;
@@ -970,7 +1057,8 @@ async fn owner_protobuf_budget_refusal_has_the_same_public_typed_error() {
     fixture.definition.tasks[0]
         .resources
         .extend((0..30).map(|index| format!("r.{index:02}.{}", "a".repeat(120))));
-    let server = Server::from_fixture(fixture, ClockMode::Fresh, Duration::from_mins(1)).await;
+    let server =
+        Server::from_fixture(fixture, ClockMode::Fresh, Duration::from_mins(1), None).await;
     let (status, whole) = server
         .get("context", "maxResponseBytes=8192", SUPERVISOR_TOKEN)
         .await;
