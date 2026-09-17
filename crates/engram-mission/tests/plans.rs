@@ -577,3 +577,15 @@ fn excessive_inputs_are_rejected_and_idle_dependencies_can_be_resequenced() {
         strings(&["C2", "C1"])
     );
 }
+
+#[test]
+fn frozen_catalogue_rejects_unplannable_required_cycles() {
+    let (mission, mut catalogue, _, _) = fixture();
+    catalogue.tasks[0]
+        .required_predecessors
+        .push("inspect".into());
+    assert_eq!(
+        engram_mission::plans::validate_catalogue(&mission, &catalogue),
+        Err(MissionError::InvalidArgument)
+    );
+}

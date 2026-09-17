@@ -385,5 +385,20 @@ pub fn validate_catalogue(
     {
         return Err(MissionError::InvalidArgument);
     }
-    Ok(())
+    // The immutable minimum graph must itself admit a topological order.
+    let required_nodes = catalogue
+        .tasks
+        .iter()
+        .map(|task| {
+            (
+                task.task_name.clone(),
+                PlanNode {
+                    task_name: task.task_name.clone(),
+                    depends_on: task.required_predecessors.clone(),
+                    preferred_worker_names: Vec::new(),
+                },
+            )
+        })
+        .collect();
+    validate_graph(catalogue, &required_nodes)
 }
