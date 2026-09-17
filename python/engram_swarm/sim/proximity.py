@@ -15,6 +15,21 @@ from .profiles import PhysicsError
 
 
 def external_ray(model, data, origin, direction, own_root, maximum):
+    # Match native ray_eliminate: a material's alpha overrides the geom alpha.
+    visible = model.geom_rgba[:, 3] != 0
+    material = np.flatnonzero(model.geom_matid >= 0)
+    visible[material] = model.mat_rgba[model.geom_matid[material], 3] != 0
+    # The initial native ray consumes visible self geometry too. Validate its
+    # inputs before either the native fast path or the foreign-only fallback.
+    if (
+        not np.isfinite(origin).all()
+        or not np.isfinite(direction).all()
+        or not np.isfinite(data.geom_xpos[visible]).all()
+        or not np.isfinite(data.geom_xmat[visible]).all()
+        or not np.isfinite(model.geom_rbound[visible]).all()
+        or not np.isfinite(model.geom_size[visible]).all()
+    ):
+        raise PhysicsError("INVALID_SENSOR", "NONFINITE_RAY_GEOMETRY")
     hit = np.array([-1], dtype=np.int32)
     distance = mujoco.mj_ray(model, data, origin, direction, None, True, own_root, hit)
     if not math.isfinite(distance):
@@ -22,19 +37,7 @@ def external_ray(model, data, origin, direction, own_root, maximum):
     roots = model.body_rootid[model.geom_bodyid]
     if hit[0] < 0 or roots[int(hit[0])] != own_root:
         return distance
-
-    # Match native ray_eliminate: a material's alpha overrides the geom alpha.
-    visible = model.geom_rgba[:, 3] != 0
-    material = np.flatnonzero(model.geom_matid >= 0)
-    visible[material] = model.mat_rgba[model.geom_matid[material], 3] != 0
     foreign = visible & (roots != own_root)
-    if (
-        not np.isfinite(data.geom_xpos[foreign]).all()
-        or not np.isfinite(data.geom_xmat[foreign]).all()
-        or not np.isfinite(model.geom_rbound[foreign]).all()
-        or not np.isfinite(model.geom_size[foreign]).all()
-    ):
-        raise PhysicsError("INVALID_SENSOR", "NONFINITE_RAY_GEOMETRY")
     # Conservative range-only broadphase; exact native intersections choose hits.
     nearby = np.linalg.norm(data.geom_xpos - origin, axis=1) - model.geom_rbound <= maximum + 1e-9
     nearby |= model.geom_type == mujoco.mjtGeom.mjGEOM_PLANE
