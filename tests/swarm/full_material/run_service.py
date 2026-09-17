@@ -9,7 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mission"))
 from harness import EVIDENCE, ROOT, cleanup, run, setup
 
 
-def main():
+def main(
+    test_module="tests.swarm.full_material.test_canonical_service", command_name="canonical-service"
+):
     record = None
     try:
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / ".cache/swarm-cargo-target"))
@@ -41,13 +43,13 @@ def main():
             "ENGRAM_SWARM_TEST_ADMIN_URL": f"postgresql://postgres:postgres@127.0.0.1:{record['port']}/engram",
         }
         result = run(
-            "canonical-service",
+            command_name,
             [
                 sys.executable,
                 "-B",
                 "-m",
                 "unittest",
-                "tests.swarm.full_material.test_canonical_service",
+                test_module,
                 "-v",
             ],
             env=environment,
