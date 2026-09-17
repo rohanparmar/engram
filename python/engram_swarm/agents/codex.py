@@ -34,6 +34,7 @@ BUNDLED_CATALOG_SHA256 = "9a20dee3ccdcfd4446aba4f76887d9d31f43b38641479932c92188
 CATALOG_SHA256 = "b32cdd2b5fb663f7a151f1046386a7fa2386e8b0329d1f41345a37f953df23b0"
 MAX_FRAME = 524_288
 MAX_TOOL_BYTES = 8192
+MAX_PLAN_ARGUMENT_BYTES = 32768
 MAX_TOOL_CALLS = 16
 ALLOWED_TOOLS = frozenset(
     {
@@ -235,6 +236,7 @@ class Tool:
     description: str
     input_schema: dict
     handler: Callable[[ToolCall], Awaitable[dict]]
+    max_argument_bytes: int = MAX_TOOL_BYTES
 
 
 @dataclass(frozen=True)
@@ -377,6 +379,10 @@ class CodexDriver:
             if (
                 tool.name not in ALLOWED_TOOLS
                 or not callable(tool.handler)
+                or type(tool.max_argument_bytes) is not int
+                or not 0 < tool.max_argument_bytes <= MAX_PLAN_ARGUMENT_BYTES
+                or tool.max_argument_bytes > MAX_TOOL_BYTES
+                and (tool.name != "propose_plan" or role != "supervisor")
                 or tool.input_schema.get("type") != "object"
                 or tool.input_schema.get("additionalProperties") is not False
                 or set(tool.input_schema.get("required", []))
@@ -707,7 +713,11 @@ class CodexDriver:
                     if len(seen) >= MAX_TOOL_CALLS:
                         raise DriverError("MODEL_CALL_LIMIT")
                     tool = registry.get(name)
-                    if tool is None or params.get("namespace") or len(encoded) > MAX_TOOL_BYTES:
+                    if (
+                        tool is None
+                        or params.get("namespace")
+                        or len(encoded) > tool.max_argument_bytes
+                    ):
                         result = {"error": "SCOPE_DENIED"}
                     elif not jsonschema.Draft202012Validator(tool.input_schema).is_valid(arguments):
                         result = {"error": "INVALID_ARGUMENT"}
