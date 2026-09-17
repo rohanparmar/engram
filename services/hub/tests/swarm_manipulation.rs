@@ -166,3 +166,56 @@ fn mixed_profile_composes_explicit_qualifications_without_extending_legacy_lease
     p.schema_version = "engram.swarm-demo/execution-profile.v3".into();
     assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_err());
 }
+
+fn staged_profile() -> demo::SimulationExecutionProfile {
+    let mut profile = qualified_profile();
+    profile.schema_version = "engram.swarm-demo/execution-profile.v5".into();
+    profile.skills[0].stage = Some(demo::SimulationTaskStage {
+        stage_name: "pickup".into(),
+        required_predecessors: vec![],
+        expected_predicate: "simulation.part-held-stopped".into(),
+        completes_task: false,
+    });
+    let mut place = profile.skills[0].clone();
+    place.request = Some(demo::SkillRequest {
+        operation: Some(demo::skill_request::Operation::Place(demo::Place {
+            part_name: "solar-01.mast".into(),
+            grasp_name: "solar-01.mast.grasp.0".into(),
+            destination_name: "solar-01.base-to-mast".into(),
+        })),
+    });
+    place.manipulation.as_mut().unwrap().destination_name = "solar-01.base-to-mast".into();
+    let procedure = place.procedure.as_mut().unwrap();
+    procedure.procedure_id = Uuid::now_v7().as_bytes().to_vec();
+    procedure.skill_slots[0].slot_name = "place".into();
+    procedure.skill_slots[0].compatible_skill_names = vec!["place".into()];
+    place.stage = Some(demo::SimulationTaskStage {
+        stage_name: "place".into(),
+        required_predecessors: vec!["pickup".into()],
+        expected_predicate: "simulation.part-supported-released".into(),
+        completes_task: true,
+    });
+    profile.skills.push(place);
+    seal(&mut profile);
+    profile
+}
+
+#[test]
+fn construction_stages_require_explicit_v5_and_exact_bound_effects() {
+    let profile = staged_profile();
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&profile).is_ok());
+    for version in 1..=4 {
+        let mut legacy = profile.clone();
+        legacy.schema_version = format!("engram.swarm-demo/execution-profile.v{version}");
+        assert!(engram_hub::mission::validate_simulation_execution_profile(&legacy).is_err());
+    }
+    let mut forged = profile.clone();
+    forged.skills[0].stage.as_mut().unwrap().expected_predicate =
+        "simulation.part-supported-released".into();
+    seal(&mut forged);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&forged).is_err());
+    let mut premature = profile;
+    premature.skills[0].stage.as_mut().unwrap().completes_task = true;
+    seal(&mut premature);
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&premature).is_err());
+}

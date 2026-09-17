@@ -63,8 +63,14 @@ impl Fixture {
         let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
         let manipulation_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v3";
+        let construction_profile =
+            profile.schema_version == "engram.swarm-demo/execution-profile.v5";
         let mixed_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v4";
-        let schema: serde_json::Value = serde_json::from_str(if mixed_profile {
+        let schema: serde_json::Value = serde_json::from_str(if construction_profile {
+            include_str!(
+                "../../../services/hub/src/mission/execution_policy_construction_schema.json"
+            )
+        } else if mixed_profile {
             include_str!("../../../services/hub/src/mission/execution_policy_mixed_schema.json")
         } else if manipulation_profile {
             include_str!(
@@ -84,6 +90,9 @@ impl Fixture {
                 demo::skill_request::Operation::Lift(l) => ("lift", &l.target_name),
                 demo::skill_request::Operation::Pickup(p) => ("pickup",&p.part_name),
                 demo::skill_request::Operation::Place(p) => ("place",&p.destination_name),
+                demo::skill_request::Operation::CooperativePickup(p) => ("cooperative_pickup", &p.part_name),
+                demo::skill_request::Operation::CooperativePlace(p) => ("cooperative_place", &p.destination_name),
+                demo::skill_request::Operation::LoadedTransport(p) => ("loaded_transport", &p.destination_zone),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
@@ -101,6 +110,7 @@ impl Fixture {
                 "run_epoch":profile.run_epoch.to_string(),"resources":resources,"evidence_class":"SIMULATED","safety_clear":true,
                 "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
             });
+            if let Some(stage)=&binding.stage { fixed["stage_name"]=json!(stage.stage_name); }
             if let Some(q)=&binding.manipulation {
                 let context=fixed.as_object_mut().unwrap();context.remove("zone");
                 context.insert("part_name".into(),json!(q.part_name));context.insert("grasp_name".into(),json!(q.grasp_name));context.insert("destination_name".into(),json!(q.destination_name));context.insert("sensor_name".into(),json!(q.sensor_name));context.insert("sensor_profile_sha256".into(),json!(hex(&q.sensor_profile_sha256)));
@@ -126,7 +136,9 @@ impl Fixture {
             cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
             cedar_policy_text: clauses,
             engine_version: "cedar-policy/4.12.0".into(),
-            context_mapping_version: if mixed_profile {
+            context_mapping_version: if construction_profile {
+                "engram-simulation-cedar-context-v5"
+            } else if mixed_profile {
                 "engram-simulation-cedar-context-v4"
             } else if manipulation_profile {
                 "engram-simulation-cedar-context-v3"
@@ -297,6 +309,7 @@ impl Fixture {
                 })
             } else {
                 demo::worker_intent::Operation::Skill(demo::SkillIntent {
+                    stage_name: String::new(),
                     task_name: "park-first".into(),
                     robot_id: self.definition.robot_ids[0].as_bytes().to_vec(),
                     request: Some(demo::SkillRequest {
@@ -348,7 +361,10 @@ impl Fixture {
             demo::skill_request::Operation::Navigate(_) => "navigate",
             demo::skill_request::Operation::Lift(_) => "lift",
             demo::skill_request::Operation::Pickup(_)
-            | demo::skill_request::Operation::Place(_) => {
+            | demo::skill_request::Operation::Place(_)
+            | demo::skill_request::Operation::CooperativePickup(_)
+            | demo::skill_request::Operation::CooperativePlace(_)
+            | demo::skill_request::Operation::LoadedTransport(_) => {
                 panic!("use dedicated manipulation owner fixture")
             }
         };
@@ -442,6 +458,8 @@ impl Fixture {
             ..Default::default()
         };
         let mut binding = demo::SimulationSkillBinding {
+            stage: None,
+            cooperative: None,
             manipulation: None,
             lift: None,
             task_name: "park-first".into(),

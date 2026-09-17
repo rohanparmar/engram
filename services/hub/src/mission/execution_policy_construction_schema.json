@@ -1,0 +1,643 @@
+{
+  "EngramSwarm": {
+    "actions": {
+      "lift": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "joint_name": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "sensor_name": {
+                "type": "String"
+              },
+              "sensor_profile_sha256": {
+                "type": "String"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "target_name": {
+                "type": "String"
+              },
+              "target_position_bits": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      },
+      "navigate": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              },
+              "zone": {
+                "required": true,
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      },
+      "park": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              },
+              "zone": {
+                "required": true,
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      },
+      "pickup": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "destination_name": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "grasp_name": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "part_name": {
+                "type": "String"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "sensor_name": {
+                "type": "String"
+              },
+              "sensor_profile_sha256": {
+                "type": "String"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      },
+      "place": {
+        "appliesTo": {
+          "context": {
+            "attributes": {
+              "assignment_fence": {
+                "type": "String"
+              },
+              "authority_epoch": {
+                "type": "String"
+              },
+              "authority_grant_id": {
+                "type": "String"
+              },
+              "binding_sha256": {
+                "type": "String"
+              },
+              "coordinator_generation": {
+                "type": "String"
+              },
+              "destination_name": {
+                "type": "String"
+              },
+              "evidence_class": {
+                "type": "String"
+              },
+              "gateway_boot_id": {
+                "type": "String"
+              },
+              "gateway_monotonic_ns": {
+                "type": "String"
+              },
+              "grasp_name": {
+                "type": "String"
+              },
+              "manifest_activation_generation": {
+                "type": "String"
+              },
+              "manifest_sha256": {
+                "type": "String"
+              },
+              "manifest_version": {
+                "type": "String"
+              },
+              "max_duration_ticks": {
+                "type": "Long"
+              },
+              "max_speed_bits": {
+                "type": "String"
+              },
+              "mission_id": {
+                "type": "String"
+              },
+              "part_name": {
+                "type": "String"
+              },
+              "procedure_id": {
+                "type": "String"
+              },
+              "procedure_sha256": {
+                "type": "String"
+              },
+              "procedure_version": {
+                "type": "String"
+              },
+              "profile_sha256": {
+                "type": "String"
+              },
+              "purpose": {
+                "type": "String"
+              },
+              "resource_fences": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "resources": {
+                "element": {
+                  "type": "String"
+                },
+                "type": "Set"
+              },
+              "robot_revision": {
+                "type": "String"
+              },
+              "run_epoch": {
+                "type": "String"
+              },
+              "run_id": {
+                "type": "String"
+              },
+              "run_tick": {
+                "type": "String"
+              },
+              "safety_clear": {
+                "type": "Boolean"
+              },
+              "sensor_name": {
+                "type": "String"
+              },
+              "sensor_profile_sha256": {
+                "type": "String"
+              },
+              "site_id": {
+                "type": "String"
+              },
+              "task_name": {
+                "type": "String"
+              },
+              "task_revision": {
+                "type": "String"
+              },
+              "tenant_id": {
+                "type": "String"
+              },
+              "stage_name": {
+                "type": "String"
+              }
+            },
+            "type": "Record"
+          },
+          "principalTypes": [
+            "Worker"
+          ],
+          "resourceTypes": [
+            "Robot"
+          ]
+        }
+      }
+    },
+    "entityTypes": {
+      "Robot": {
+        "shape": {
+          "attributes": {},
+          "type": "Record"
+        }
+      },
+      "Worker": {
+        "shape": {
+          "attributes": {},
+          "type": "Record"
+        }
+      }
+    }
+  }
+}

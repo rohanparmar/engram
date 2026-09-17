@@ -105,13 +105,7 @@ impl MissionStore<'_> {
         }) {
             return Err(MissionError::ScopeDenied);
         }
-        let binding = profile
-            .skills
-            .iter()
-            .find(|binding| {
-                binding.task_name == skill.task_name && binding.robot_id == skill.robot_id
-            })
-            .ok_or(MissionError::ScopeDenied)?;
+        let binding = super::execution_construction::binding(&profile, skill)?;
         check_manifest(&tx, &self.configuration, binding).await?;
         let bundle = execution_policy_owner::current(
             &tx,
@@ -159,7 +153,7 @@ impl MissionStore<'_> {
         if binding.request != skill.request {
             return Err(MissionError::ScopeDenied);
         }
-        let (_, planning, executions) = postgres::history_with_execution(
+        let (_, planning, mut executions) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
@@ -183,17 +177,44 @@ impl MissionStore<'_> {
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
+        if let Some(stages) = &executions.stages {
+            super::execution_construction::ready(stages, &profile, binding)?;
+        }
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
         let prepared = execution_decision::prepare(
             &state, actor, &profile, binding, intent, gateway, hash, &evaluated,
         )?;
         if prepared.executable {
-            state.begin_execution(
-                &request.task_name,
-                request.robot_id,
-                request.expected_task_revision,
-            )?;
+            if let Some(stages) = &mut executions.stages {
+                let step = binding
+                    .stage
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?;
+                stages.begin(
+                    &request.task_name,
+                    &step.stage_name,
+                    wire::id(
+                        &prepared
+                            .record
+                            .command
+                            .as_ref()
+                            .ok_or(MissionError::InvalidStoredState)?
+                            .execution_id,
+                    )?,
+                )?;
+                state.begin_stage_execution(
+                    &request.task_name,
+                    request.robot_id,
+                    request.expected_task_revision,
+                )?;
+            } else {
+                state.begin_execution(
+                    &request.task_name,
+                    request.robot_id,
+                    request.expected_task_revision,
+                )?;
+            }
         } else {
             state.mission_sequence = state
                 .mission_sequence
@@ -359,7 +380,16 @@ fn validate_scope(
     if profile.scene_sha256 != state.definition.scene_sha256
         || profile.physics_profile_sha256 != state.definition.profile_sha256
         || profile.workers.len() != state.robots.len()
-        || profile.skills.len() != state.tasks.len()
+        || if profile.schema_version == super::execution_construction::PROFILE {
+            profile
+                .skills
+                .iter()
+                .map(|b| b.task_name.as_str())
+                .collect::<std::collections::BTreeSet<_>>()
+                != state.tasks.keys().map(String::as_str).collect()
+        } else {
+            profile.skills.len() != state.tasks.len()
+        }
     {
         return Err(MissionError::ScopeDenied);
     }
@@ -712,13 +742,7 @@ impl MissionStore<'_> {
             .get(&input.task_name)
             .ok_or(MissionError::InvalidStoredState)?;
         let robot = wire::id(&command.robot_id)?;
-        let binding = profile
-            .skills
-            .iter()
-            .find(|binding| {
-                binding.task_name == input.task_name && binding.robot_id == command.robot_id
-            })
-            .ok_or(MissionError::ScopeDenied)?;
+        let binding = super::execution_construction::command_binding(&profile, command)?;
         check_manifest(&tx, &self.configuration, binding).await?;
         let bundle = execution_policy_owner::current(
             &tx,

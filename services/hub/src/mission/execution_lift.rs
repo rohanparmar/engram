@@ -94,6 +94,7 @@ pub(super) fn source_matches(
         return [
             super::execution_manipulation::PROFILE,
             super::execution_wire::MIXED_PROFILE,
+            super::execution_construction::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
@@ -105,7 +106,12 @@ pub(super) fn source_matches(
             });
     }
     if sample.schema_version == "engram.swarm-demo/observation.v2" {
-        [PROFILE, super::execution_wire::MIXED_PROFILE].contains(&profile.schema_version.as_str())
+        [
+            PROFILE,
+            super::execution_wire::MIXED_PROFILE,
+            super::execution_construction::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
                 b.robot_id == sample.robot_id
                     && b.lift.as_ref().is_some_and(|l| {
