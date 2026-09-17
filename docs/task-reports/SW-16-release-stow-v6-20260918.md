@@ -1,0 +1,50 @@
+# Bounded empty arm retraction after supported release
+
+Actual full-v5 original-stock execution completed the first rack base, then its
+next northbound empty approach stopped at tick 156840 with `CONTACT_DETECTED`.
+Actual contacts were `north-wall` against `A1.arm.z`: placement had left the empty
+arm extended, while the earlier successful approach started with a compact arm.
+The base/ray clearance did not imply clearance of the extended mechanism.
+
+The new immutable full-v6 tuple enables
+`engram.swarm-demo/supported-release-stow.v2`. After the existing physical
+support/release conditions and measured normal tool clearance, the empty tool
+retracts to base-local X=0.75 m and Y=0, preserving height and orientation. It
+uses the same finite actuators, acceleration/velocity/force limits, contact
+guards, original execution identity and deadline. `PLACED` follows stopped
+retraction and continuous actual part support/pose/motion checks. Support loss
+during retraction is `UNKNOWN` before contact handling can downgrade the reason.
+No body, joint pose, velocity, geometry, or acceptance tolerance is reset.
+
+Legacy profiles default to the original release behavior. Full-v1 through v5
+artifacts remain unchanged. New profile:
+`d7453c9596acd3e3bd496b846e8f833cb2222155c9abec228b17c1428878d5a8`.
+New imported scene:
+`86e58e28a3f67d64d905aa74127729eeb62e80ea561b50513be1d6cc558fbc1a`.
+New native model:
+`672ca8a863dc73b3f23ed871db4eadffcc300ca2ae68ed3dcc005fce3f31e5c4`.
+The 735 bindings, 89 tasks, original 34 CAD parents and 96 requirements, stock
+poses, geometry, and route motion bounds are preserved.
+
+The public native controller regression failed on the extended released tool
+in 39.873 s. Initial stow positive passed in 52.997 s. A support-loss injection
+revealed contact handling could produce STOP_REQUESTED first; the corrected
+guard passed both actual stow and support-loss tests in 95.354 s. The unchanged
+legacy pickup/release test passed separately in 42.490 s. All eight full material,
+route, native geometry and actual importer/bootstrap checks passed in 7.241 s.
+Scoped Ruff format and lint passed. Exact unmodified RED/GREEN logs and digests
+are retained in `tests/swarm/full_material/evidence/release-stow/receipts.json`.
+
+Native commands use `PYTHONPATH=.:python:gen/python PYTHONDONTWRITEBYTECODE=1`
+and `/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python -m unittest`
+with `tests.swarm.mechanisms.test_mechanisms.CadPickupTests` test names
+`test_supported_release_stows_empty_arm_before_reporting_placed`,
+`test_support_loss_during_empty_stow_stays_unknown`, and
+`test_native_cad_pickup_and_supported_release_preserve_the_28_part_inventory`.
+Material checks use `tests.swarm.full_material.test_material`, `test_routes`,
+and `test_scene`.
+
+A fresh full-v6 original-start World is running the complete route in parallel.
+This component evidence does not yet establish subsequent north-wall clearance,
+all-parent feasibility, canonical Outcome, or final-goal acceptance. Full gates
+and policy activation remain coordinator-owned; no LIVE execution occurred here.

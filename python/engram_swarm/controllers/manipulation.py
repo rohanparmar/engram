@@ -102,6 +102,7 @@ class _Execution:
     reorientation_waypoints: tuple[Pose, ...] = ()
     reorientation_index: int = 0
     reorientation_pose: Pose | None = None
+    released_stow_goal: Pose | None = None
 
     def transition(self, phase, tick, reason=None):
         self.phase, self.updated_tick, self.reason = phase, tick, reason
@@ -119,8 +120,13 @@ class ManipulationController:
     TRACKING_POSITION_M = 0.015
     TRACKING_ANGLE_RAD = 0.04
 
-    def __init__(self, model, data, bindings: MechanismBindings, *, destinations=()):
+    def __init__(
+        self, model, data, bindings: MechanismBindings, *, destinations=(), stow_after_release=False
+    ):
         self.model, self.data, self.bindings = model, data, bindings
+        if type(stow_after_release) is not bool:
+            raise PhysicsError("INVALID_MECHANISM", "RELEASE_PROFILE")
+        self.stow_after_release = stow_after_release
         self.source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
         if model.opt.timestep != bindings.dt_s:
             raise PhysicsError("INVALID_MECHANISM", "CLOCK_MISMATCH")
@@ -646,6 +652,11 @@ class ManipulationController:
             "profile_sha256": self.bindings.profile_sha256,
             "bindings": asdict(self.bindings),
             "source_sha256": self.source_sha256,
+            "release_profile": (
+                "engram.swarm-demo/supported-release-stow.v2"
+                if self.stow_after_release
+                else "engram.swarm-demo/supported-release.v1"
+            ),
             "trajectory_profile": {
                 "schema_version": self.TRAJECTORY_VERSION,
                 "clearance_margin_m": self.CLEARANCE_MARGIN_M,
@@ -837,6 +848,11 @@ class ManipulationController:
 
     def _runtime_guard(self, e, robot, tick):
         if e.phase == "UNKNOWN":
+            return
+        if e.phase == "RELEASE_STOW" and not self._released_support_stable(e):
+            e.transition("UNKNOWN", tick, "RELEASED_SUPPORT_LOST")
+            self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
+            self.velocities[robot.name].fill(0)
             return
         if any(self.assembly.observe(name).latch_fault for name in self._mate_names(e)):
             e.transition("UNKNOWN", tick, "ASSEMBLY_LATCH_LOST")
@@ -1093,19 +1109,30 @@ class ManipulationController:
                 del self.attachments[robot.name]
                 e.transition("RELEASE_VERIFY", tick, e.reason)
             return goal
-        if e.phase == "RELEASE_VERIFY":
-            goal = normal_offset(e.goal, 0.08)
-            part = self.data.body(f"part.{e.command.part_name}")
-            position, angle = pose_distance(
-                native_pose(part.xpos, part.xquat), e.original_support.pose
-            )
-            stable = (
-                self._support_ready(e)
-                and position <= 0.02
-                and angle <= self.bindings.orientation_tolerance_rad
-                and self._part_speed(e.command.part_name) <= 0.02
-            )
+        if e.phase in {"RELEASE_VERIFY", "RELEASE_STOW"}:
+            goal = e.released_stow_goal or normal_offset(e.goal, 0.08)
+            stable = self._released_support_stable(e)
+            if self.stow_after_release and not e.cancel_requested:
+                stable = stable and self._tool_at(robot, goal, 0.008)
             if self._stable(e, tick, stable, self.bindings.stable_release_ticks):
+                if (
+                    self.stow_after_release
+                    and not e.cancel_requested
+                    and e.phase == "RELEASE_VERIFY"
+                ):
+                    # Retract only the empty tool after measured release clearance.
+                    # Preserve height/orientation; avoid sweeping back through the
+                    # installed part while returning inside the travel footprint.
+                    current = self.observe(robot.name).tool_pose
+                    base = self.data.body(f"{robot.name}.base")
+                    rotation = base.xmat.reshape(3, 3)
+                    local = rotation.T @ (np.asarray(current.xyz_m) - base.xpos)
+                    local[0], local[1] = 0.75, 0.0
+                    e.released_stow_goal = Pose(
+                        tuple(map(float, base.xpos + rotation @ local)), current.quaternion_xyzw
+                    )
+                    e.transition("RELEASE_STOW", tick)
+                    return e.released_stow_goal
                 e.transition(
                     "STOPPED"
                     if e.cancel_requested and e.reason == "CANCELLED"
@@ -1117,6 +1144,18 @@ class ManipulationController:
                 )
             return goal
         return None
+
+    def _released_support_stable(self, execution):
+        part = self.data.body(f"part.{execution.command.part_name}")
+        position, angle = pose_distance(
+            native_pose(part.xpos, part.xquat), execution.original_support.pose
+        )
+        return (
+            self._support_ready(execution)
+            and position <= 0.02
+            and angle <= self.bindings.orientation_tolerance_rad
+            and self._part_speed(execution.command.part_name) <= 0.02
+        )
 
     def _support_ready(self, execution):
         if execution.mate_name:

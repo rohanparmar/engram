@@ -216,4 +216,9 @@ def expand_routes():
             for r in final:
                 positions[r["robot_name"]] = (r["x_m"], r["y_m"], r["yaw_rad"])
         parents.append({**parent, "stages": stages})
-    return {**plan, "parents": parents, "loaded_single_yaw_rate_rad_s": 0.08}, zones
+    return {
+        **plan,
+        "parents": parents,
+        "loaded_single_yaw_rate_rad_s": 0.08,
+        "stow_after_release": True,
+    }, zones

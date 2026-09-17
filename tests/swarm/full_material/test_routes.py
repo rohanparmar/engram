@@ -7,6 +7,24 @@ from tools.swarm.construction_routes import expand_routes
 
 
 class FullRouteTests(unittest.TestCase):
+    def test_stow_is_enabled_only_by_the_new_installed_tuple(self):
+        from engram_swarm.sim.composition import (
+            FULL_PROFILE_SHA256,
+            FULL_V5_PROFILE_SHA256,
+            construction_service_components,
+        )
+
+        self.assertTrue(
+            construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))[
+                "stow_after_release"
+            ]
+        )
+        self.assertFalse(
+            construction_service_components(bytes.fromhex(FULL_V5_PROFILE_SHA256))[
+                "stow_after_release"
+            ]
+        )
+
     def test_final_corner_has_separate_translation_and_rotation(self):
         plan, _ = expand_routes()
         corner = [

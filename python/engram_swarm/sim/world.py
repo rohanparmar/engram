@@ -403,6 +403,7 @@ class World:
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
+        stow_after_release: bool = False,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -533,7 +534,11 @@ class World:
             from engram_swarm.controllers.manipulation import ManipulationController
 
             self._manipulation = ManipulationController(
-                self._model, self._data, mechanism_bindings, destinations=support_targets
+                self._model,
+                self._data,
+                mechanism_bindings,
+                destinations=support_targets,
+                stow_after_release=stow_after_release,
             )
         self._check_native_state()
         self._forward_controls: bytes | None = None
