@@ -30,3 +30,10 @@ Independent Spec review found no blocker in the exact runtime file; Standards
 review and final actual evidence remain pending. Root gates remain coordinator
 owned. The driver poll still holds one full sweep; many completed stages must
 be qualified by the full run rather than inferred from this narrow progress.
+
+Six focused release runtime tests passed after this checkpoint: paired-cut
+overlap/gaps, bounded maximal capture dwell, same-execution UNKNOWN recovery,
+unsuccessful-terminal refusal, bounded durable retry identity, and fleet
+presentation's refusal to infer goal completion from partial progress. Their
+exact output is in `runtime-tests-receipt.json`; it supplements the actual
+concurrent HTTP/native fixture and does not replace its eventual outcome.
