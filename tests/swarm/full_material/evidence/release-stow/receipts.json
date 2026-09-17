@@ -48,5 +48,14 @@
     "file": "interruption-green.log.gz",
     "uncompressed_sha256": "37bc696321821c534c03315d5fa0845428a1cc6a5edb38efed0e3739fd69fb1f",
     "archive_sha256": "2a3c1efb9d1bc6ad3d6f0d359160427cc730e7a1bcfe16cfc8e0868736f9aa95"
+  },
+  {
+    "file": "native-v6-wall-clearance-green.log.gz",
+    "uncompressed_sha256": "66d24576d3831c278af7b8c327e4dad69ab114984314c5a742aa5a2aa91a97f3",
+    "archive_sha256": "2afc8792cf6e67a2b6af2d589235d4cd14006daa35d0f7859ecb82fbb48bb385",
+    "source_commit": "ff5d6328",
+    "source_inventory_matches_git_archive": true,
+    "first_parent_placed_tick": 140080,
+    "next_north_leg_completed_tick": 159590
   }
 ]
