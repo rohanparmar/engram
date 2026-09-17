@@ -7,6 +7,45 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires the explicit owned PostgreSQL execution harness"]
+async fn public_reads_run_in_a_send_required_service_task() {
+    let f = fixture::Fixture::new();
+    let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    f.setup(&admin).await;
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    // The service owns a process-lifetime schema registry, as this task does.
+    let registry = Box::leak(Box::new([mission_schema_registration()]));
+    let mut store = f.open(&url, registry).await;
+    store
+        .create(&f.actor(ProcessRole::Operator), &f.definition, "create")
+        .await
+        .unwrap();
+    let actor = f.actor(ProcessRole::Supervisor);
+    let context = demo::MissionContextRequest {
+        mission_id: f.definition.scope.mission_id.as_bytes().to_vec(),
+        ..Default::default()
+    };
+    let result = demo::MissionResultRequest {
+        mission_id: context.mission_id.clone(),
+        selector: Some(demo::mission_result_request::Selector::IdempotencyKey(
+            "missing".into(),
+        )),
+        ..Default::default()
+    };
+    let (context, result) = tokio::spawn(async move {
+        let context = store.read_context(&actor, &context).await.unwrap();
+        let result = store.read_result(&actor, &result).await.unwrap();
+        (context, result)
+    })
+    .await
+    .unwrap();
+    assert_eq!(context.tasks.len(), 1);
+    assert_eq!(context.tasks[0].state, demo::TaskState::Ready as i32);
+    assert!(!result.found);
+    assert_eq!(context.mission_sequence, result.mission_sequence);
+}
+
 #[tokio::test]
 #[ignore = "requires the explicit owned PostgreSQL execution harness"]
 #[allow(
