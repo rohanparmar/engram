@@ -188,3 +188,13 @@ The red run also retains the independent missing-Cedar-policy failure; the
 intermediate green command explicitly skipped that in-progress test. The final
 correction checkpoint runs all twelve committed tests with no skip beyond the
 owned child-process entrypoint. P1 remains open in this checkpoint.
+
+### Evaluated Cedar correction
+
+The subsequent [policy qualification](execution-policy-qualification.md) records
+an actual pinned Cedar evaluator, admitted immutable policy epochs, current-policy
+retry/dispatch checks and typed replay receipts. Seventeen actual PostgreSQL/native
+owner tests pass, including diagnostic failure dominance and independent policy
+update/dispatch processes. It supersedes the earlier hardcoded policy stage;
+independent review, combined gates and exact human approval before any operative
+policy activation remain separate obligations. No full-task or G1 status changes.
