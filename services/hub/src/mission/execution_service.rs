@@ -20,10 +20,14 @@ pub(super) fn partner_binding(
 ) -> Option<demo::SimulationSkillBinding> {
     let q = binding.service.as_ref()?;
     let mut partner = binding.clone();
-    partner.robot_id = q.recipient_robot_id.clone();
-    partner.manifest_version = q.recipient_manifest_version.clone();
+    partner.robot_id.clone_from(&q.recipient_robot_id);
+    partner
+        .manifest_version
+        .clone_from(&q.recipient_manifest_version);
     partner.manifest_activation_generation = q.recipient_manifest_activation_generation;
-    partner.manifest_sha256 = q.recipient_manifest_sha256.clone();
+    partner
+        .manifest_sha256
+        .clone_from(&q.recipient_manifest_sha256);
     Some(partner)
 }
 
@@ -155,10 +159,10 @@ fn conserved(
     // Isolated old pack remains untouched; new pack powers the actual test and
     // departure. Charging, spill, unmet demand, reset or identity swaps fail.
     before.pack_name == after.pack_name
-        && after.charge_input_wh == before.charge_input_wh
-        && after.charge_loss_wh == before.charge_loss_wh
-        && after.spill_wh == before.spill_wh
-        && after.unserved_wh == before.unserved_wh
+        && after.charge_input_wh.to_bits() == before.charge_input_wh.to_bits()
+        && after.charge_loss_wh.to_bits() == before.charge_loss_wh.to_bits()
+        && after.spill_wh.to_bits() == before.spill_wh.to_bits()
+        && after.unserved_wh.to_bits() == before.unserved_wh.to_bits()
         && if powered {
             after.draw_wh > before.draw_wh
                 && after.energy_wh < before.energy_wh
