@@ -35,6 +35,10 @@ class PackSpec:
     custody: str
     compatibility: str
     nominal_voltage_v: float
+    initial_temperature_c: float = 25.0
+    thermal_capacity_j_per_k: float = 10000.0
+    cooling_w_per_k: float = 1.0
+    ambient_temperature_c: float = 25.0
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,10 @@ class ChargerSpec:
     compatibility: str
     max_power_w: float
     efficiency: float
+    taper_start_soc: float = 0.8
+    min_temperature_c: float = 0.0
+    derate_temperature_c: float = 40.0
+    max_temperature_c: float = 45.0
 
 
 @dataclass(frozen=True)
@@ -130,6 +138,13 @@ class EnergyProfile:
                 "INITIAL_ENERGY",
             )
             _require(_number(pack.nominal_voltage_v, 0.1, 1000), "VOLTAGE")
+            _require(
+                _number(pack.initial_temperature_c, -40, 120)
+                and _number(pack.ambient_temperature_c, -40, 120)
+                and _number(pack.thermal_capacity_j_per_k, 1, 1e9)
+                and _number(pack.cooling_w_per_k, 0, 10000),
+                "THERMAL_MODEL",
+            )
         packs = {p.pack_id: p for p in self.packs}
         _require(len(packs) == len(self.packs), "DUPLICATE_PACK")
         _require(len({p.custody for p in self.packs}) == len(self.packs), "DUPLICATE_CUSTODY")
@@ -164,6 +179,16 @@ class EnergyProfile:
                 and _number(charger.efficiency, 0.001, 1),
                 "CHARGER_BOUNDS",
             )
+            _require(
+                _number(charger.taper_start_soc, 0, 0.99)
+                and _number(charger.min_temperature_c, -40, 100)
+                and _number(charger.max_temperature_c, -39, 120)
+                and _number(charger.derate_temperature_c, -39, 119)
+                and charger.min_temperature_c
+                < charger.derate_temperature_c
+                < charger.max_temperature_c,
+                "CHARGE_LIMITS",
+            )
         _require(
             len({c.charger_id for c in self.chargers}) == len(self.chargers), "DUPLICATE_CHARGER"
         )
@@ -179,6 +204,7 @@ class PackState:
     unserved_wh: float = 0.0
     charge_loss_wh: float = 0.0
     spill_wh: float = 0.0
+    temperature_c: float = 25.0
 
 
 @dataclass(frozen=True)
@@ -236,6 +262,24 @@ class EnergyObservation:
     current_error_a: float
 
 
+@dataclass(frozen=True)
+class _EnergySample:
+    owner: object
+    end_tick: int
+    forces: tuple[float, ...]
+    velocities: tuple[float, ...]
+    contacts: frozenset[tuple[int, int]]
+
+
+def _contacts(data) -> frozenset[tuple[int, int]]:
+    result = set()
+    for contact in data.contact:
+        _require(math.isfinite(contact.dist), "NONFINITE_CONTACT")
+        if contact.dist <= 0 and contact.efc_address >= 0:
+            result.add(tuple(sorted((int(contact.geom1), int(contact.geom2)))))
+    return frozenset(result)
+
+
 class EnergySystem:
     def __init__(self, model, profile: EnergyProfile, *, run_id: str, epoch: int):
         profile.validate()
@@ -282,12 +326,35 @@ class EnergySystem:
             self._outputs[robot.robot_name] = tuple(outputs)
         _require(len(owned) == model.nactuator, "UNACCOUNTED_ACTUATOR")
         self._packs = {
-            pack.pack_id: PackState(pack.pack_id, pack.custody, pack.initial_energy_wh)
+            pack.pack_id: PackState(
+                pack.pack_id,
+                pack.custody,
+                pack.initial_energy_wh,
+                temperature_c=pack.initial_temperature_c,
+            )
             for pack in profile.packs
         }
         self._specs = {p.pack_id: p for p in profile.packs}
         self._robots = {r.robot_name: r for r in profile.robots}
         self._chargers = {c.charger_id: c for c in profile.chargers}
+
+    def sample_step(self, data, *, end_tick: int) -> _EnergySample:
+        """Capture matched step work/start contacts before the existing final forward."""
+        _require(
+            data.model is self._model and type(end_tick) is int and end_tick == self._tick + 1,
+            "SAMPLE_IDENTITY",
+        )
+        _require(
+            math.isclose(data.time, end_tick * self._dt, rel_tol=1e-8, abs_tol=1e-9),
+            "NATIVE_TIME_MISMATCH",
+        )
+        return _EnergySample(
+            self,
+            end_tick,
+            tuple(map(float, data.actuator_force)),
+            tuple(map(float, data.actuator_velocity)),
+            _contacts(data),
+        )
 
     def advance(
         self,
@@ -296,6 +363,7 @@ class EnergySystem:
         end_tick: int,
         tool_loads=None,
         connections: tuple[ChargeConnection, ...] = (),
+        sample: _EnergySample | None = None,
     ) -> EnergyStep:
         _require(
             type(end_tick) is int and end_tick == self._tick + 1 and end_tick < 2**64,
@@ -316,6 +384,15 @@ class EnergySystem:
             type(connections) is tuple and len(connections) <= len(self._chargers),
             "CONNECTION_COUNT",
         )
+        if sample is not None:
+            _require(
+                isinstance(sample, _EnergySample)
+                and sample.owner is self
+                and sample.end_tick == end_tick,
+                "SAMPLE_IDENTITY",
+            )
+        forces = data.actuator_force if sample is None else sample.forces
+        velocities = data.actuator_velocity if sample is None else sample.velocities
         charge = {}
         used_chargers = set()
         for connection in connections:
@@ -338,19 +415,56 @@ class EnergySystem:
             )
             _require(_number(connection.power_w, 0, charger.max_power_w), "CHARGE_POWER_BOUNDS")
             used_chargers.add(charger.charger_id)
-            pair = {
-                self._connectors[robot.connector_geom],
-                self._connectors[charger.connector_geom],
-            }
-            contacting = False
-            for contact in data.contact:
-                if {int(contact.geom1), int(contact.geom2)} == pair:
-                    _require(math.isfinite(contact.dist), "NONFINITE_CONTACT")
-                    contacting |= contact.dist <= 0 and contact.efc_address >= 0
-            charge[robot.robot_name] = (
-                connection.power_w if contacting else 0.0,
-                charger.efficiency,
+            _require(sample is not None, "CHARGING_REQUIRES_STEP_SAMPLE")
+            pair = tuple(
+                sorted(
+                    (
+                        self._connectors[robot.connector_geom],
+                        self._connectors[charger.connector_geom],
+                    )
+                )
             )
+            contacting = pair in sample.contacts and pair in _contacts(data)
+            state = self._packs[robot.pack_id]
+            spec = self._specs[robot.pack_id]
+            soc = state.energy_wh / (spec.capacity_wh * spec.health_fraction)
+            taper = min(1.0, max(0.0, (1 - soc) / (1 - charger.taper_start_soc)))
+            cooling_fraction = min(
+                1.0,
+                spec.cooling_w_per_k
+                * self._dt
+                * self._profile.energy_multiplier
+                / spec.thermal_capacity_j_per_k,
+            )
+            passive_temperature = (
+                state.temperature_c
+                + (spec.ambient_temperature_c - state.temperature_c) * cooling_fraction
+            )
+            upper_temperature = max(state.temperature_c, passive_temperature)
+            thermal = min(
+                1.0,
+                max(
+                    0.0,
+                    (charger.max_temperature_c - upper_temperature)
+                    / (charger.max_temperature_c - charger.derate_temperature_c),
+                ),
+            )
+            if min(state.temperature_c, passive_temperature) < charger.min_temperature_c:
+                thermal = 0.0
+            power = connection.power_w * taper * thermal if contacting else 0.0
+            # Conservatively reject power that would cross the thermal ceiling
+            # within this accelerated energy interval; cooling cannot grant power.
+            if charger.efficiency < 1:
+                headroom = (
+                    max(0.0, charger.max_temperature_c - upper_temperature)
+                    * spec.thermal_capacity_j_per_k
+                )
+                power = min(
+                    power,
+                    headroom
+                    / ((1 - charger.efficiency) * self._dt * self._profile.energy_multiplier),
+                )
+            charge[robot.robot_name] = (power, charger.efficiency)
         next_packs = dict(self._packs)
         next_current = {}
         flows = []
@@ -361,14 +475,13 @@ class EnergySystem:
             _require(_number(tool_w, 0, robot.max_tool_w), "TOOL_LOAD_BOUNDS")
             _require(
                 all(
-                    math.isfinite(float(data.actuator_force[i]))
-                    and math.isfinite(float(data.actuator_velocity[i]))
+                    math.isfinite(float(forces[i])) and math.isfinite(float(velocities[i]))
                     for i in self._outputs[robot.robot_name]
                 ),
                 "NONFINITE_ACTUATOR",
             )
             mechanical = sum(
-                max(float(data.actuator_force[i]) * float(data.actuator_velocity[i]), 0.0)
+                max(float(forces[i]) * float(velocities[i]), 0.0)
                 for i in self._outputs[robot.robot_name]
             )
             draw = (
@@ -396,11 +509,21 @@ class EnergySystem:
                 pack.spill_wh + spill,
             )
             _require(all(math.isfinite(value) for value in totals), "NONFINITE_ENERGY")
-            next_packs[robot.pack_id] = PackState(
-                pack.pack_id,
-                pack.custody,
-                *totals,
+            spec = self._specs[robot.pack_id]
+            cooling_fraction = min(
+                1.0,
+                spec.cooling_w_per_k
+                * self._dt
+                * self._profile.energy_multiplier
+                / spec.thermal_capacity_j_per_k,
             )
+            temperature = (
+                pack.temperature_c
+                + (spec.ambient_temperature_c - pack.temperature_c) * cooling_fraction
+                + loss * 3600 / spec.thermal_capacity_j_per_k
+            )
+            _require(math.isfinite(temperature), "NONFINITE_TEMPERATURE")
+            next_packs[robot.pack_id] = PackState(pack.pack_id, pack.custody, *totals, temperature)
             flows.append(
                 EnergyFlow(
                     pack.pack_id,
