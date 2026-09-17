@@ -15,7 +15,7 @@ class HighPanelTransportTests(unittest.TestCase):
             Path(__file__).resolve().parents[3] / "demo/swarm/robots/mechanisms-v4.json"
         ).read_bytes()
         world = transport_world(
-            mechanisms=Mechanisms.load(raw, expected_sha256=hashlib.sha256(raw).hexdigest())
+            mechanisms=Mechanisms.load(raw, expected_sha256=hashlib.sha256(raw).hexdigest()),
         )
         world.advance(500)
         world.submit_mechanism(
@@ -42,3 +42,13 @@ class HighPanelTransportTests(unittest.TestCase):
                 reading.grasp_connector_active and reading.grasp_connector_binding_valid
             )
             self.assertGreater(reading.tool_contact_force_n, 0.05)
+
+    def test_high_panel_travels_original_complete_route_and_releases(self):
+        from tests.swarm.mechanisms.test_transport_route import LoadedRouteTests
+
+        raw = (
+            Path(__file__).resolve().parents[3] / "demo/swarm/robots/mechanisms-v4.json"
+        ).read_bytes()
+        LoadedRouteTests().run_route(
+            Mechanisms.load(raw, expected_sha256=hashlib.sha256(raw).hexdigest()), speed=0.1
+        )

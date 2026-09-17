@@ -17,6 +17,10 @@ from tests.swarm.mechanisms.test_loaded_transport import transport_world
 
 class LoadedRouteTests(unittest.TestCase):
     def test_original_panel_turns_and_carries_to_actual_worksite_then_releases(self):
+        self.run_route()
+
+    def run_route(self, mechanisms=None, speed=0.1):
+        manipulation_ticks = 30000 if mechanisms is not None else 14000
         zones = (
             Zone("stock-face-east", -12.3, 1.6, 0),
             Zone("worksite-south", -8, 1.6, 0),
@@ -24,6 +28,7 @@ class LoadedRouteTests(unittest.TestCase):
             Zone("solar-01-approach", -8, 6.1, math.pi / 2),
         )
         native = transport_world(
+            mechanisms=mechanisms,
             extra_zones=zones,
             extra_targets=(
                 SupportTarget("solar-01-floor-stage", "solar-01.panel", Pose((-8, 7, 0)), "floor"),
@@ -64,17 +69,17 @@ class LoadedRouteTests(unittest.TestCase):
         native.advance(500)
         native.submit_mechanism(
             CooperativeManipulationCommand(
-                "pair", ("A1", "L1"), "pickup", "solar-01.panel", (0, 1), None, 14000
+                "pair", ("A1", "L1"), "pickup", "solar-01.panel", (0, 1), None, manipulation_ticks
             )
         )
-        for _ in range(140):
+        for _ in range(manipulation_ticks // 100):
             advance("pickup")
             if native.mechanism_status("pair").phase in {"HELD", "UNKNOWN", "FAILED"}:
                 break
         self.assertEqual(native.mechanism_status("pair").phase, "HELD")
         for name, reverse in (("stock-retreat", True), *((z.name, False) for z in zones)):
             command = LoadedTransportCommand(
-                "route-" + name, ("A1", "L1"), "solar-01.panel", name, 30000, 0.1, reverse
+                "route-" + name, ("A1", "L1"), "solar-01.panel", name, 30000, speed, reverse
             )
             native.submit_transport(command)
             for _ in range(300):
@@ -113,10 +118,10 @@ class LoadedRouteTests(unittest.TestCase):
                 "solar-01.panel",
                 (0, 1),
                 "solar-01-floor-stage",
-                14000,
+                manipulation_ticks,
             )
         )
-        for _ in range(140):
+        for _ in range(manipulation_ticks // 100):
             advance("place")
             if native.mechanism_status("place").phase in {"PLACED", "FAILED", "UNKNOWN"}:
                 break
