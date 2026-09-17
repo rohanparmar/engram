@@ -641,6 +641,13 @@ class World:
                         raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
         return controller.submit(command, self.tick)
 
+    def manipulation_observation(self, robot_name: str, part_name: str, grasp_name: str, destination_name: str = ""):
+        """Measured grasp/support state; never inferred from attachment bookkeeping."""
+        from .manipulation_observations import observe
+
+        self._require_healthy()
+        return observe(self._mechanisms_required(), robot_name, part_name, grasp_name, destination_name)
+
     def mate_observation(self, mate_name: str):
         """Ideal local connector measurements; visibility/authority belongs to the owner."""
         self._require_healthy()

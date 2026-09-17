@@ -121,7 +121,14 @@ def _decode_wire(payload, cls):
 
 def _skill(request) -> None:
     skill = request.WhichOneof("operation")
-    _require(skill in {"navigate", "park", "lift"})
+    _require(skill in {"navigate", "park", "lift", "pickup", "place"})
+    if skill in {"pickup", "place"}:
+        value = getattr(request, skill)
+        _name(value.part_name)
+        _name(value.grasp_name)
+        if skill == "place":
+            _name(value.destination_name)
+        return
     zone = (
         request.lift.target_name
         if skill == "lift"
@@ -169,7 +176,7 @@ def _scope(scope) -> None:
 def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     """Validate structure only; the gateway must authenticate/recheck every grant."""
     command = _decode_wire(payload, wire.SkillCommand)
-    _require(command.schema_version == "engram.swarm-demo/command.v1")
+    _require(command.schema_version == ("engram.swarm-demo/command.v3" if command.request.WhichOneof("operation") in {"pickup", "place"} else "engram.swarm-demo/command.v1"))
     _scope(command.scope)
     for value in (command.execution_id, command.decision_id, command.robot_id):
         _uuid(value)

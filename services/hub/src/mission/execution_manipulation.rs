@@ -1,0 +1,85 @@
+//! Opt-in single-arm named custody effects from correlated physical evidence.
+use engram_core::demo;
+use engram_mission::{valid_name, MissionError};
+
+pub(super) const PROFILE: &str = "engram.swarm-demo/execution-profile.v3";
+pub(super) const COMMAND: &str = "engram.swarm-demo/command.v3";
+pub(super) const OBSERVATION: &str = "engram.swarm-demo/observation.v3";
+pub(super) const PICKUP_EFFECT: &str = "simulation.part-held-stopped";
+pub(super) const PLACE_EFFECT: &str = "simulation.part-supported-released";
+
+pub(super) fn names(request: &demo::SkillRequest) -> Option<(&str, &str, &str)> {
+    match request.operation.as_ref()? {
+        demo::skill_request::Operation::Pickup(p) => Some((&p.part_name, &p.grasp_name, "")),
+        demo::skill_request::Operation::Place(p) => Some((&p.part_name, &p.grasp_name, &p.destination_name)),
+        _ => None,
+    }
+}
+
+pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), MissionError> {
+    let invalid = MissionError::InvalidArgument;
+    let (part, grasp, destination) = names(binding.request.as_ref().ok_or(invalid)?).ok_or(invalid)?;
+    let q = binding.manipulation.as_ref().ok_or(invalid)?;
+    if binding.target_pose.is_some() || binding.lift.is_some()
+        || !["A1", "L1", "S1"].contains(&q.robot_name.as_str())
+        || !valid_name(part) || !valid_name(grasp) || (!destination.is_empty() && !valid_name(destination))
+        || q.part_name != part || q.grasp_name != grasp || q.destination_name != destination
+        || grasp != format!("{part}.grasp.{}", q.grasp_index) || q.grasp_index > 7
+        || q.sensor_name != format!("{}.arm.manipulation", q.robot_name)
+        || q.sensor_profile_sha256.len() != 32
+        || !q.part_mass_kg.is_finite() || q.part_mass_kg <= 0.0 || q.part_mass_kg > 10.0
+        || ![(q.position_tolerance_m, 0.02), (q.orientation_tolerance_rad, std::f64::consts::PI / 60.0),
+             (q.stopped_velocity_m_s, 0.02), (q.stopped_angular_velocity_rad_s, 0.02), (q.max_tool_force_n, 600.0)]
+            .iter().all(|(v,max)| v.is_finite() && *v>0.0 && v<=max)
+        || !q.min_support_force_n.is_finite() || q.min_support_force_n < 0.05 || q.min_support_force_n > q.part_mass_kg * 9.81
+        || !(1000..=5000).contains(&q.stable_duration_ticks)
+    {return Err(invalid);}
+    Ok(())
+}
+
+pub(super) fn passes(binding: &demo::SimulationSkillBinding, sample: &demo::RobotObservation) -> bool {
+    let Some(q) = &binding.manipulation else {return false};
+    let Some(demo::robot_observation::Reading::Manipulation(m))=&sample.reading else {return false};
+    if !sample.available || sample.schema_version != OBSERVATION
+        || sample.sensor_name != q.sensor_name || sample.source_profile_sha256 != q.sensor_profile_sha256
+        || m.part_name != q.part_name || m.grasp_name != q.grasp_name || m.destination_name != q.destination_name
+        || !m.grasp_connector_binding_valid
+        || m.part_speed_m_s > q.stopped_velocity_m_s || m.part_angular_speed_rad_s > q.stopped_angular_velocity_rad_s
+        || m.tool_contact_force_n > q.max_tool_force_n || m.grasp_connector_force_n > q.max_tool_force_n
+    {return false;}
+    if q.destination_name.is_empty() {
+        m.grasp_connector_active && m.position_error_m <= q.position_tolerance_m
+            && m.orientation_error_rad <= q.orientation_tolerance_rad
+            && m.relative_speed_m_s <= q.stopped_velocity_m_s
+            && m.relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
+            && m.tool_contact_force_n >= 0.05 && m.grasp_connector_force_n >= q.part_mass_kg * 9.81 * 0.5
+            && m.support_force_n < q.part_mass_kg * 9.81 * 0.1
+            && !m.support_connector_active
+    } else {
+        !m.grasp_connector_active && m.grasp_connector_force_n == 0.0
+            && m.tool_contact_force_n < 0.05
+            && m.support_connector_active && m.support_connector_binding_valid
+            && m.support_observed && !m.support_latch_fault
+            && m.support_position_error_m <= q.position_tolerance_m
+            && m.support_orientation_error_rad <= q.orientation_tolerance_rad
+            && m.support_relative_speed_m_s <= q.stopped_velocity_m_s
+            && m.support_relative_angular_speed_rad_s <= q.stopped_angular_velocity_rad_s
+            && m.support_contact_force_n >= q.min_support_force_n
+    }
+}
+
+pub(super) fn valid_reading(m: &demo::ManipulationReadings) -> bool {
+    let pose = |p: &Option<demo::Pose>| p.as_ref().is_some_and(|p| {
+        [p.x_m,p.y_m,p.z_m,p.qx,p.qy,p.qz,p.qw].iter().all(|v|v.is_finite())
+            && (p.qx*p.qx+p.qy*p.qy+p.qz*p.qz+p.qw*p.qw-1.0).abs()<=0.000_001
+    });
+    valid_name(&m.part_name) && valid_name(&m.grasp_name)
+        && (m.destination_name.is_empty() || valid_name(&m.destination_name))
+        && (m.support_name.is_empty() || valid_name(&m.support_name))
+        && pose(&m.tool_pose) && pose(&m.part_pose)
+        && [m.position_error_m,m.orientation_error_rad,m.relative_speed_m_s,m.part_speed_m_s,
+            m.tool_contact_force_n,m.support_force_n,m.grasp_connector_force_n,
+            m.support_position_error_m,m.support_orientation_error_rad,m.support_contact_force_n,
+            m.support_relative_speed_m_s,m.support_relative_angular_speed_rad_s,
+            m.relative_angular_speed_rad_s,m.part_angular_speed_rad_s].iter().all(|v|v.is_finite() && *v>=0.0)
+}

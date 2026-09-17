@@ -202,7 +202,7 @@ pub(super) fn prepare(
             return Err(MissionError::InvalidStoredState);
         }
         Some(demo::SkillCommand {
-            schema_version: "engram.swarm-demo/command.v1".into(),
+            schema_version: if profile.schema_version == super::execution_manipulation::PROFILE {super::execution_manipulation::COMMAND} else {"engram.swarm-demo/command.v1"}.into(),
             scope: Some(wire::scope_proto(&state.definition.scope)),
             execution_id: execution_id.as_bytes().to_vec(),
             decision_id: decision_id.as_bytes().to_vec(),
