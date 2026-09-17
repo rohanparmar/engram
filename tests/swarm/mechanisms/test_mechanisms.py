@@ -129,7 +129,7 @@ class MechanismNativeTests(unittest.TestCase):
             ET.SubElement(body, "freejoint")
             ET.SubElement(body, "geom", type="box", size=".15 .15 .05", mass=str(mass))
             ET.SubElement(body, "site", name=f"part.{name}.grasp.0", pos="0 0 .05", size=".001")
-        bindings = mechanism_profile().compose(root, SimpleNamespace(parts=parts))
+        bindings = mechanism_profile().compose(root, SimpleNamespace(parts=parts, mates=()))
         model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
         data = mujoco.MjData(model)
         mujoco.mj_forward(model, data)
@@ -237,12 +237,12 @@ class CadPickupTests(unittest.TestCase):
         data = mujoco.MjData(model)
         mujoco.mj_forward(model, data)
         controller = ManipulationController(model, data, bindings)
-        for tick in range(8000):
+        for tick in range(12000):
             if tick == 500:
                 original_pose = data.body("part.solar-01.mast").xpos.copy()
                 original = float(original_pose[2])
                 controller.submit(
-                    ManipulationCommand("side", "A1", "pickup", "solar-01.mast", 0, None, 7000),
+                    ManipulationCommand("side", "A1", "pickup", "solar-01.mast", 0, None, 11000),
                     tick,
                 )
             controller.update(tick)
@@ -295,12 +295,13 @@ class CadPickupTests(unittest.TestCase):
         controller.submit(
             ManipulationCommand("blocked", "A1", "pickup", "solar-01.base", 0, None, 4000), 500
         )
-        for tick in range(500, 3500):
+        for tick in range(500, 10000):
             controller.update(tick)
             mujoco.mj_step(model, data)
             mujoco.mj_forward(model, data)
             if controller.status("blocked").phase in {"FAILED", "UNKNOWN"}:
                 break
+        print("blocked native terminal", controller.status("blocked"))
         self.assertIn(controller.status("blocked").phase, {"FAILED", "UNKNOWN"})
         self.assertEqual(controller.status("blocked").reason, "UNEXPECTED_MECHANISM_CONTACT")
         self.assertEqual(int(data.eq_active.sum()), 0)

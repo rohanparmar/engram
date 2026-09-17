@@ -23,7 +23,7 @@ from tools.swarm import import_assets as assets
 from .profiles import PhysicsError
 
 if TYPE_CHECKING:
-    from engram_swarm.cad.types import Part, Pose
+    from engram_swarm.cad.types import Part, Pose, Mate
 
 
 MANIFEST_SHA256 = "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
@@ -270,6 +270,7 @@ class Construction:
     source_profile_sha256: str
     static_scene_sha256: str
     source_sha256: str
+    mates: tuple[Mate, ...] = ()
 
     @classmethod
     def load(
@@ -282,7 +283,8 @@ class Construction:
             files = _package(export_root, manifest_sha256)
             design = Design.load_default(accepted_goal_sha256=GOAL_SHA256)
             _require(design.design_sha256 == DESIGN_SHA256, "CAD_DESIGN_MISMATCH")
-            catalogue = {p.part_name: p for p in design.inspect("design").parts}
+            inspection = design.inspect("design")
+            catalogue = {p.part_name: p for p in inspection.parts}
             data, poses = _placements(stock, stock_sha256, catalogue)
             parts, templates = [], {}
             with tempfile.TemporaryDirectory(prefix="engram-construction-step-") as temporary:
@@ -307,6 +309,7 @@ class Construction:
                         "stock_sha256": stock_sha256,
                         "source_sha256": source,
                         "parts": [asdict(p) for p in parts],
+                        "mates": [asdict(m) for m in inspection.mates],
                         "visual_deflection_m": VISUAL_DEFLECTION_M,
                         "collision_deflection_m": COLLISION_DEFLECTION_M,
                         "friction": [0.8, 0.005, 0.0001],
@@ -320,6 +323,7 @@ class Construction:
                 data["source_profile_sha256"],
                 data["static_scene_sha256"],
                 source,
+                inspection.mates,
             )
         except (OSError, assets.ImportFailure, CadError, KeyError, TypeError, ValueError) as error:
             if isinstance(error, PhysicsError):
@@ -418,3 +422,19 @@ class Construction:
                     friction="0.8 0.005 0.0001",
                     rgba="0 0 0 0",
                 )
+
+        equality = root.find("equality")
+        if equality is None:
+            equality = ET.SubElement(root, "equality")
+        for mate in self.mates:
+            ET.SubElement(
+                equality,
+                "weld",
+                name=f"assembly.{mate.mate_name}",
+                site1=f"part.{mate.support_connector_name}",
+                site2=f"part.{mate.installed_connector_name}",
+                active="false",
+                solref="0.02 1",
+                solimp="0.9 0.95 0.001",
+                torquescale="0.05",
+            )
