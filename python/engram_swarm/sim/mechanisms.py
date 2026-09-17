@@ -23,6 +23,12 @@ GRASP_CONNECTOR_V2 = {
     "torquescale_m": 0.5,
 }
 
+GRASP_CONNECTOR_V3 = {
+    **GRASP_CONNECTOR_V2,
+    "schema_version": "engram.swarm-demo/grasp-connector.v3",
+    "tool_contact_preload_m": 0.0002,
+}
+
 if TYPE_CHECKING:
     from .construction import Construction
     from engram_swarm.cad.types import Part, Mate
@@ -117,7 +123,11 @@ class Mechanisms:
                 | (
                     {"grasp_connector"}
                     if isinstance(value, dict)
-                    and value.get("schema_version") == "engram.swarm-demo/actuated-mechanisms.v2"
+                    and value.get("schema_version")
+                    in {
+                        "engram.swarm-demo/actuated-mechanisms.v2",
+                        "engram.swarm-demo/actuated-mechanisms.v3",
+                    }
                     else set()
                 ),
                 "PROFILE_FIELDS",
@@ -127,13 +137,18 @@ class Mechanisms:
                 in {
                     "engram.swarm-demo/actuated-mechanisms.v1",
                     "engram.swarm-demo/actuated-mechanisms.v2",
+                    "engram.swarm-demo/actuated-mechanisms.v3",
                 },
                 "VERSION",
             )
             if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v2":
                 require(value["grasp_connector"] == GRASP_CONNECTOR_V2, "GRASP_CONNECTOR_PROFILE")
+            v3 = value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v3"
+            if v3:
+                require(value["grasp_connector"] == GRASP_CONNECTOR_V3, "GRASP_CONNECTOR_PROFILE")
             require(
-                type(value["geometry_revision"]) is int and value["geometry_revision"] == 2,
+                type(value["geometry_revision"]) is int
+                and value["geometry_revision"] == (3 if v3 else 2),
                 "GEOMETRY_REVISION",
             )
             require(value["dt_s"] == 0.002 and value["stable_release_ticks"] == 1000, "CLOCK")
@@ -376,7 +391,16 @@ class Mechanisms:
             name=tool,
             type="cylinder",
             size=".025 .015",
-            pos="0 0 -.04",
+            pos=numbers(
+                (
+                    0,
+                    0,
+                    -0.04
+                    - self.configuration.get("grasp_connector", {}).get(
+                        "tool_contact_preload_m", 0
+                    ),
+                )
+            ),
             mass=".5",
             friction=".8 .005 .0001",
             rgba=".12 .14 .16 1",
