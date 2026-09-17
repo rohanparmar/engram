@@ -78,3 +78,19 @@ solar-01-approach. They are frozen candidate destinations, not an assertion of
 collision-free paths, loaded turns, full route qualification or dispatch
 approval. At receipt only pickup and straight retreat had native evidence;
 the loaded turn was still under diagnosis. Stock part poses remain identical.
+
+## Mounted-pack ownership integration
+
+Ordinary robot contact classification previously counted the actual latched
+battery/bracket as an external collision. New read-only native ownership accessors
+require the currently installed physical pack and energy custody, exact compiled
+bay/pack site and body/equality bindings, active weld, fresh pose/relative speed
+and actual bracket contact. Only that exact geometry pair is internal; unrelated
+packs and robot/cargo contacts remain obstacles. Active ordinary drives stop
+UNKNOWN with zero wheel control on fresh mount loss. Service-isolated recipients
+are explicitly excluded from powered-mount expectations. No all-pack exclusion.
+
+RED: two missing-accessor tests failed in 9.442 s. GREEN: the two actual native
+World tests passed in 18.390 s, including real unladen motion, lost active latch,
+wrong compiled connector binding and lost physical contact. The separate loaded
+transport lane consumes these accessors for its footprint/contact safety checks.

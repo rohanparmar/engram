@@ -618,3 +618,63 @@ class MobileBatteryLayout:
             if "stand_lift_travel_m" in self.configuration
             else None,
         )
+
+
+def mounted_pack_binding(model, data, robot_name, pack_name):
+    """Fresh exact connector ownership, never an exemption for arbitrary packs."""
+    import mujoco
+    import numpy as np
+
+    try:
+        body = model.body("part." + pack_name).id
+        robot = model.body(robot_name + ".base").id
+        bay = model.site("bay-connector." + robot_name).id
+        pack = model.site("pack-connector." + pack_name).id
+        bracket = model.geom("bay-bracket." + robot_name).id
+        casing = model.geom("pack-geom." + pack_name).id
+        latch = model.equality(f"bay-latch.{robot_name}.{pack_name}").id
+    except KeyError:
+        return None
+    if not (
+        data.eq_active[latch]
+        and model.eq_type[latch] == mujoco.mjtEq.mjEQ_WELD
+        and model.eq_objtype[latch] == mujoco.mjtObj.mjOBJ_SITE
+        and model.eq_obj1id[latch] == bay
+        and model.eq_obj2id[latch] == pack
+        and model.site_bodyid[bay] == robot
+        and model.site_bodyid[pack] == body
+        and model.geom_bodyid[bracket] == robot
+        and model.geom_bodyid[casing] == body
+        and model.body_rootid[body] == body
+    ):
+        return None
+    position = float(np.linalg.norm(data.site_xpos[bay] - data.site_xpos[pack]))
+    rotation = data.site_xmat[bay].reshape(3, 3).T @ data.site_xmat[pack].reshape(3, 3)
+    angle = float(np.arccos(np.clip((np.trace(rotation) - 1) / 2, -1, 1)))
+    velocities = []
+    for site in (bay, pack):
+        velocity = np.zeros(6)
+        mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_SITE, site, velocity, 0)
+        velocities.append(velocity)
+    relative = velocities[0] - velocities[1]
+    if not (
+        np.isfinite([position, angle, *relative]).all()
+        and position <= 0.01
+        and angle <= 0.03
+        and np.linalg.norm(relative[:3]) <= 0.02
+        and np.linalg.norm(relative[3:]) <= 0.02
+    ):
+        return None
+    contacts = data.contact
+    pair = tuple(sorted((bracket, casing)))
+    matches = np.flatnonzero(
+        ((contacts.geom1 == bracket) & (contacts.geom2 == casing))
+        | ((contacts.geom2 == bracket) & (contacts.geom1 == casing))
+    )
+    force = 0.0
+    for i in matches:
+        if contacts[int(i)].dist <= 0 and contacts[int(i)].efc_address >= 0:
+            value = np.zeros(6)
+            mujoco.mj_contactForce(model, data, int(i), value)
+            force += max(0.0, float(value[0]))
+    return (int(body), pair) if np.isfinite(force) and force >= 0.05 else None
