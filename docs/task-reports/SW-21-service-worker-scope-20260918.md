@@ -1,0 +1,51 @@
+# Service worker attachment scope — WIP, not acceptance
+
+The original-start native run at `ea470304` completed three base parents and
+85 original construction stages before battery departure became UNKNOWN at
+tick 477900 with `SERVICE_TOOL_NOT_CLEAR`. A1 was legitimately holding
+`solar-02.base`; the public S1 reading reported no attached part. The exact
+negative, retained World boundary and 106 source hashes are archived in
+`tests/swarm/full_material/evidence/v11-precorrection-service-scope/`.
+
+SW-21 requires reserving "S1, bay, recipient, compatible charged pack and empty
+cradle". Both native service admission and departure instead tested whether
+*any* robot had an attachment. The ranked hypotheses were an overbroad attachment
+scope, stale S1 custody, or physical interference. Actual public S1 readings and
+the retained attachment map ruled out stale S1 custody; the error branch itself
+identified the global condition. The fix changes exactly two conditions to
+check the already fixed service worker S1. All pack compatibility, recipient
+cargo, stand support, contact, latch, isolation, postcheck and finite motion
+guards remain unchanged. This changes no tuple bytes, geometry, force, speed,
+deadline, policy, schema or canonical success rule.
+
+The public World regression performs a real pickup before the mobile exchange.
+The initial existing combined-v1 fixture used its commissioned A1/L1 starts and
+original loose panel: it reproduced `SERVICE_TOOL_BUSY` in 85.954 seconds. With
+the two-line fix it reached departure, then hit the separate physical guard
+`SERVICE_STAND_LOST` in 140.266 seconds. That failure is retained, not labeled
+green or removed by changing a threshold.
+
+The second fixture uses full-v11 components, original 28-part stock and service
+geometry, with only A1 commissioned at the already authored rack-base pickup
+pose. It performs real single-arm pickup; there are no attachment or pose writes
+after World creation. Its original global condition reproduced
+`SERVICE_TOOL_BUSY` in 76.079 seconds. With the scope correction it reached
+replacement placement but failed `SERVICE_STAND_LOST`, observed at tick 33200,
+in 126.922 seconds. The
+occupied-S1 negative uses the existing public BatteryService component seam,
+actually picks up a spare with S1, and proves admission still refuses before old
+pack latch or energy changes; it passed in 1.658 seconds.
+
+This checkpoint is explicitly WIP: the full concurrent regression remains RED
+on stand support. A read-only per-tick contact probe is investigating that
+separate physical failure; no bounds or geometry changes are made here. A fresh
+original-start run on this exact scope correction is separately authorized as
+bounded diagnostic evidence. Earlier frozen `ea470304` and `187dac1a` Worlds
+are not patched, reset or reclassified.
+
+The evidence directory `tests/swarm/mobile_service/evidence/worker-scope/`
+retains exact logs and both fixture source versions. Scoped Ruff and diff checks
+are recorded with the checkpoint. Root fmt/lint/test, independent review and a
+complete concurrent physical positive remain pending. This checkpoint is not a
+merge-ready or full-demo acceptance claim, and performs no LIVE/provider call or
+operative activation.
