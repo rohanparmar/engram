@@ -1,6 +1,8 @@
 //! One owned backend process: canonical provisioning, HTTP sessions and delivery.
 #[path = "launch_observations.rs"]
 mod observations;
+#[path = "launch_recovery.rs"]
+mod recovery;
 use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
@@ -532,6 +534,7 @@ pub async fn serve_json(
     let delivery = async {
         let mut interval = tokio::time::interval(Duration::from_millis(20));
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut dwell_started = std::collections::BTreeMap::new();
         loop {
             interval.tick().await;
             let mut store = owner.lock().await;
@@ -565,7 +568,7 @@ pub async fn serve_json(
                         )
                         .await?;
                     let summary = result.summary.ok_or(invalid("execution summary"))?;
-                    if summary.latest_outcome.is_some() {
+                    if !recovery::needs_evidence(&summary) {
                         continue;
                     }
                     let binding = prepared
@@ -576,7 +579,7 @@ pub async fn serve_json(
                         .find(|b| b.binding_sha256.as_slice() == execution.binding_sha256)
                         .ok_or(invalid("retained execution binding"))?;
                     let root = input.run_directory.join("native");
-                    let mut window = observations::poll(
+                    let window = observations::poll(
                         &mut collectors,
                         &mut collector,
                         &mut store,
@@ -618,24 +621,38 @@ pub async fn serve_json(
                             .tick
                             .checked_add(dwell)
                             .ok_or(invalid("terminal observation bound"))?;
-                        let deadline = Instant::now() + Duration::from_mins(1);
-                        while report.phase == demo::AdapterPhase::Completed as i32
-                            && window.session.observed_tick() < target
-                        {
-                            if Instant::now() >= deadline {
+                        if report.phase == demo::AdapterPhase::Completed as i32 {
+                            let start = dwell_started
+                                .entry(execution.execution_id)
+                                .or_insert_with(Instant::now);
+                            if start.elapsed() >= Duration::from_mins(1) {
                                 return Err(invalid("terminal evidence timeout"));
                             }
-                            tokio::time::sleep(Duration::from_millis(20)).await;
-                            window = observations::poll(
-                                &mut collectors,
-                                &mut collector,
-                                &mut store,
-                                &execution,
-                                binding,
-                                &root,
-                            )
-                            .await?;
                         }
+                        if report.phase == demo::AdapterPhase::Completed as i32
+                            && window.session.observed_tick() < target
+                        {
+                            // A later normal poll retains the next original sample.
+                            // Do not hold the owner mutex while native time advances.
+                            continue;
+                        }
+                        let prior = recovery::attempts(
+                            &mut store,
+                            &supervisor,
+                            prepared.identity.mission_id,
+                            execution.execution_id,
+                        )
+                        .await?;
+                        let Some(key) = recovery::next_key(
+                            &summary,
+                            &prior,
+                            execution.execution_id,
+                            &window.observation_ids,
+                            window.session.observed_tick(),
+                            dwell,
+                        ) else {
+                            continue;
+                        };
                         // Scheduling only: the canonical verifier judges actual
                         // ticks, pose, stopped interval and original evidence.
                         store
@@ -646,7 +663,7 @@ pub async fn serve_json(
                                 &window.observation_ids,
                                 &window.session,
                                 &input.run_directory.join("native"),
-                                &format!("g1-verify.{}", execution.execution_id),
+                                &key,
                             )
                             .await?;
                     }
