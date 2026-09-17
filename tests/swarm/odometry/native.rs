@@ -5,6 +5,8 @@ mod fixture;
 #[path = "../execution_owner/gateway.rs"]
 #[allow(dead_code, reason = "shared owned native process fixture")]
 mod gateway;
+#[path = "../../../services/inspector-api/src/swarm/launch_recovery.rs"]
+mod recovery;
 #[path = "replay.rs"]
 mod replay;
 
@@ -440,6 +442,7 @@ async fn exercise(replayed: bool) {
         .await
         .unwrap();
     let clock = driver.sample_session(&binding(), robot).await.unwrap();
+    let missing_key = recovery::evidence_key(execution, &[]);
     let unknown = store
         .verify_execution(
             &verifier,
@@ -448,7 +451,7 @@ async fn exercise(replayed: bool) {
             &[],
             &clock,
             &directory,
-            "missing-public",
+            &missing_key,
         )
         .await
         .unwrap();
@@ -604,6 +607,60 @@ async fn exercise(replayed: bool) {
         .map(|id| tick_by_id[id])
         .collect::<Vec<_>>();
     assert!(ticks.windows(2).all(|w| w[1] > w[0]));
+    let supervisor = f.actor(ProcessRole::Supervisor);
+    let before_retry = store
+        .read_result(
+            &supervisor,
+            &demo::MissionResultRequest {
+                mission_id: mission.as_bytes().to_vec(),
+                selector: Some(demo::mission_result_request::Selector::ExecutionId(
+                    execution.as_bytes().to_vec(),
+                )),
+                max_items: 64,
+                max_response_bytes: 65536,
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    let summary = before_retry.summary.unwrap();
+    assert!(recovery::needs_evidence(&summary));
+    // Reload admitted history instead of retaining a process-local attempt count.
+    let attempts = recovery::attempts(&mut store, &supervisor, mission, execution)
+        .await
+        .unwrap();
+    let recovered_attempts = recovery::attempts(&mut store, &supervisor, mission, execution)
+        .await
+        .unwrap();
+    let fresh_key = recovery::next_key(
+        &summary,
+        &attempts,
+        execution,
+        &window.observation_ids,
+        window.session.observed_tick(),
+        profile
+            .verification
+            .as_ref()
+            .unwrap()
+            .stopped_duration_ticks,
+    )
+    .expect("fresh original evidence can reconcile UNKNOWN");
+    assert_eq!(
+        Some(fresh_key.clone()),
+        recovery::next_key(
+            &summary,
+            &recovered_attempts,
+            execution,
+            &window.observation_ids,
+            window.session.observed_tick(),
+            profile
+                .verification
+                .as_ref()
+                .unwrap()
+                .stopped_duration_ticks
+        )
+    );
+    assert_ne!(fresh_key, missing_key);
     let success = store
         .verify_execution(
             &verifier,
@@ -612,7 +669,7 @@ async fn exercise(replayed: bool) {
             &window.observation_ids,
             &window.session,
             &directory,
-            "public-stopped",
+            &fresh_key,
         )
         .await
         .unwrap();
@@ -626,7 +683,7 @@ async fn exercise(replayed: bool) {
                 &[],
                 &window.session,
                 &directory,
-                "missing-public"
+                &missing_key
             )
             .await
             .unwrap(),
