@@ -103,6 +103,7 @@ pub(crate) fn authored_c1_from_tuple(
         .ok_or(invalid("C1"))?;
     let yaw = number(zone, "yaw_rad")?;
     let skill = demo::SimulationSkillBinding {
+        lift: None,
         task_name: task.task_name.clone(),
         robot_id: c1.robot_id.clone(),
         request: Some(demo::SkillRequest {

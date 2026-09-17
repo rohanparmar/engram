@@ -715,8 +715,26 @@ class SimulationWorkerBinding(_message.Message):
     sensor_actor_id: bytes
     def __init__(self, actor_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_actor_id: _Optional[bytes] = ...) -> None: ...
 
+class SimulationLiftQualification(_message.Message):
+    __slots__ = ("joint_name", "target_position_m", "position_tolerance_m", "stopped_velocity_m_s", "max_effort_n", "sensor_name", "sensor_profile_sha256")
+    JOINT_NAME_FIELD_NUMBER: _ClassVar[int]
+    TARGET_POSITION_M_FIELD_NUMBER: _ClassVar[int]
+    POSITION_TOLERANCE_M_FIELD_NUMBER: _ClassVar[int]
+    STOPPED_VELOCITY_M_S_FIELD_NUMBER: _ClassVar[int]
+    MAX_EFFORT_N_FIELD_NUMBER: _ClassVar[int]
+    SENSOR_NAME_FIELD_NUMBER: _ClassVar[int]
+    SENSOR_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    joint_name: str
+    target_position_m: float
+    position_tolerance_m: float
+    stopped_velocity_m_s: float
+    max_effort_n: float
+    sensor_name: str
+    sensor_profile_sha256: bytes
+    def __init__(self, joint_name: _Optional[str] = ..., target_position_m: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_effort_n: _Optional[float] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ...) -> None: ...
+
 class SimulationSkillBinding(_message.Message):
-    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose")
+    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose", "lift")
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
     ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     REQUEST_FIELD_NUMBER: _ClassVar[int]
@@ -729,6 +747,7 @@ class SimulationSkillBinding(_message.Message):
     MAX_DURATION_TICKS_FIELD_NUMBER: _ClassVar[int]
     MAX_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
     TARGET_POSE_FIELD_NUMBER: _ClassVar[int]
+    LIFT_FIELD_NUMBER: _ClassVar[int]
     task_name: str
     robot_id: bytes
     request: SkillRequest
@@ -741,7 +760,8 @@ class SimulationSkillBinding(_message.Message):
     max_duration_ticks: int
     max_speed_m_s: float
     target_pose: Pose
-    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ...) -> None: ...
+    lift: SimulationLiftQualification
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ..., lift: _Optional[_Union[SimulationLiftQualification, _Mapping]] = ...) -> None: ...
 
 class SimulationVerificationProfile(_message.Message):
     __slots__ = ("verifier_profile_sha256", "position_tolerance_m", "heading_tolerance_rad", "stopped_speed_m_s", "stopped_yaw_rate_rad_s", "stopped_duration_ticks", "max_observation_age_ticks", "max_position_uncertainty_m")
