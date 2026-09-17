@@ -253,9 +253,28 @@ class MobileBatteryLayout:
             "recipient_start_xy_m",
             "service_worker_yaw_rad",
         }
+        if c.get("schema_version") == "engram.swarm.mobile-service-geometry.v2":
+            keys |= {
+                "stand_lift_travel_m",
+                "stand_lift_target_m",
+                "stand_lift_force_n",
+                "stand_lift_speed_m_s",
+                "stand_lift_mass_kg",
+                "stand_rail_offset_m",
+                "spare_pickup_offset_xy_m",
+                "second_depleted_offset_xy_m",
+                "bay_shelf_half_width_m",
+                "solver_iterations",
+                "solver_tolerance",
+                "bay_connector_preload_m",
+            }
         if (
             set(c) != keys
-            or c["schema_version"] != "engram.swarm.mobile-service-geometry.v1"
+            or c["schema_version"]
+            not in {
+                "engram.swarm.mobile-service-geometry.v1",
+                "engram.swarm.mobile-service-geometry.v2",
+            }
             or c["classification"] != "SYNTHETIC_NATIVE_COMPONENT_UNCALIBRATED"
         ):
             raise PhysicsError("INVALID_BATTERY_LAYOUT", "PROFILE_FIELDS")
@@ -267,6 +286,19 @@ class MobileBatteryLayout:
                 type(x) in (int, float) and math.isfinite(x) and abs(x) <= 1000 for x in values
             ):
                 raise PhysicsError("INVALID_BATTERY_LAYOUT", "NONFINITE_OR_UNBOUNDED")
+        for field, length in {
+            "pack_dimensions_m": 3,
+            "bay_offset_m": 3,
+            "recipient_target_xyz_m": 3,
+            "service_worker_xy_m": 2,
+            "stand_half_size_m": 3,
+            "stand_position_m": 3,
+            "recipient_start_xy_m": 2,
+            "spare_pickup_offset_xy_m": 2,
+            "second_depleted_offset_xy_m": 2,
+        }.items():
+            if field in c and (type(c[field]) is not list or len(c[field]) != length):
+                raise PhysicsError("INVALID_BATTERY_LAYOUT", "PROFILE_VECTOR")
         if (
             c["pack_dimensions_m"] != list(DIMENSIONS)
             or c["pack_mass_kg"] != MASS_KG
@@ -280,6 +312,19 @@ class MobileBatteryLayout:
             or not 25 <= c["stand_dwell_ticks"] <= 1000
         ):
             raise PhysicsError("INVALID_BATTERY_LAYOUT", "UNQUALIFIED_BOUNDS")
+        if c["schema_version"].endswith(".v2") and not (
+            0 < c["stand_lift_target_m"] < c["stand_lift_travel_m"] <= 0.01
+            and 0 < c["stand_lift_speed_m_s"] <= 0.005
+            and 0 < c["stand_lift_force_n"] <= 1000
+            and 1 <= c["stand_lift_mass_kg"] <= 50
+            and 0.08 <= c["stand_rail_offset_m"] <= 0.2
+            and 0.05 <= c["bay_shelf_half_width_m"] <= 0.08
+            and type(c["solver_iterations"]) is int
+            and 50 <= c["solver_iterations"] <= 500
+            and 1e-12 <= c["solver_tolerance"] <= 1e-8
+            and 0 < c["bay_connector_preload_m"] <= 0.0005
+        ):
+            raise PhysicsError("INVALID_BATTERY_LAYOUT", "STAND_LIFT_BOUNDS")
         return result
 
     def world_profile(self):
@@ -300,7 +345,11 @@ class MobileBatteryLayout:
             else r
             for r in p.robots
         )
-        return replace(p, profile_id="engram.swarm.mobile-service-world.v1", robots=robots)
+        return replace(
+            p,
+            profile_id="engram.swarm.mobile-service-world." + c["schema_version"].rsplit(".", 1)[1],
+            robots=robots,
+        )
 
     @property
     def packs(self):
@@ -319,9 +368,10 @@ class MobileBatteryLayout:
         c = self.configuration
         x, y, _ = c["recipient_target_xyz_m"]
         z = c["pack_shelf_top_m"] + 0.06
+        dx, dy = c.get("second_depleted_offset_xy_m", (-0.32, -0.75))
         return (
             SupportTarget("depleted-1", "pack-C1", Pose((x + 0.32, y - 0.75, z)), "depleted-1"),
-            SupportTarget("depleted-2", "pack-C1", Pose((x - 0.32, y - 0.75, z)), "depleted-2"),
+            SupportTarget("depleted-2", "pack-C1", Pose((x + dx, y + dy, z)), "depleted-2"),
             SupportTarget(
                 "C1-replacement", "pack-spare-1", Pose((x, y - 0.5, z)), "service-pack-shelf"
             ),
@@ -335,6 +385,9 @@ class MobileBatteryLayout:
         if equality is None:
             equality = ET.SubElement(root, "equality")
         c = self.configuration
+        if "solver_iterations" in c:
+            root.find("option").set("iterations", str(c["solver_iterations"]))
+            root.find("option").set("tolerance", str(c["solver_tolerance"]))
         positions = {}
         orientations = {}
         for robot in profile.robots:
@@ -348,7 +401,9 @@ class MobileBatteryLayout:
                 "geom",
                 name="bay-bracket." + robot.name,
                 type="box",
-                size=".13 .01 .07",
+                size=numbers((0.13, 0.01 + c["bay_connector_preload_m"], 0.07))
+                if "bay_connector_preload_m" in c
+                else ".13 .01 .07",
                 pos=numbers((offset[0], offset[1] - 0.09, offset[2])),
                 mass=str(c["bay_bracket_mass_kg"]),
             )
@@ -366,9 +421,10 @@ class MobileBatteryLayout:
             )
         x, y, z = c["recipient_target_xyz_m"]
         pack_z = c["pack_shelf_top_m"] + 0.06
+        dx, dy = c.get("spare_pickup_offset_xy_m", (-0.32, -0.4))
         positions.update(
             {
-                "pack-spare-1": (x - 0.32, y - 0.4, pack_z),
+                "pack-spare-1": (x + dx, y + dy, pack_z),
                 "pack-spare-2": (x + 2, y - 2, pack_z),
                 "pack-spare-3": (x + 2.5, y - 2, pack_z),
             }
@@ -413,18 +469,69 @@ class MobileBatteryLayout:
                 "geom",
                 name=target.support_geometry,
                 type="box",
-                size=numbers((0.15, 0.11, top / 2)),
+                size=numbers(
+                    (
+                        0.15,
+                        c.get("bay_shelf_half_width_m", 0.11)
+                        if target.name == "C1-replacement"
+                        else 0.11,
+                        top / 2,
+                    )
+                ),
                 pos=numbers((px, py, top / 2)),
             )
+        stand_parent = world
+        if "stand_lift_travel_m" in c:
+            stand_parent = ET.SubElement(
+                world, "body", name="service-stand", pos=numbers(c["stand_position_m"])
+            )
+            ET.SubElement(
+                stand_parent,
+                "joint",
+                name="service-stand.lift",
+                type="slide",
+                axis="0 0 1",
+                range=numbers((0, c["stand_lift_travel_m"])),
+                damping="100",
+            )
+            ET.SubElement(
+                root.find("actuator"),
+                "position",
+                name="service-stand.lift",
+                joint="service-stand.lift",
+                kp="500000",
+                kv="1000",
+                ctrlrange=numbers((0, c["stand_lift_travel_m"])),
+                forcerange=numbers((-c["stand_lift_force_n"], c["stand_lift_force_n"])),
+            )
         ET.SubElement(
-            world,
+            stand_parent,
             "geom",
             name="service-stand-support",
             type="box",
             size=numbers(c["stand_half_size_m"]),
-            pos=numbers(c["stand_position_m"]),
+            pos=numbers((0, c["stand_rail_offset_m"], 0))
+            if stand_parent is not world
+            else numbers(c["stand_position_m"]),
             friction=".1 .001 .0001",
+            **(
+                {"mass": str(c["stand_lift_mass_kg"] / 2), "priority": "1"}
+                if stand_parent is not world
+                else {}
+            ),
         )
+        if stand_parent is not world:
+            ET.SubElement(
+                stand_parent,
+                "geom",
+                name="service-stand-support-right",
+                type="box",
+                size=numbers(c["stand_half_size_m"]),
+                pos=numbers((0, -c["stand_rail_offset_m"], 0)),
+                mass=str(c["stand_lift_mass_kg"] / 2),
+                friction=".1 .001 .0001",
+                priority="1",
+            )
         ET.SubElement(
             world,
             "site",
@@ -443,6 +550,7 @@ class MobileBatteryLayout:
             site2="service-stand-anchor",
             active="false",
             solref=".01 1",
+            **({"solimp": ".9999 .9999 .001 .5 2"} if "stand_lift_travel_m" in c else {}),
         )
         for robot in ROSTER:
             for pack in self.packs:
@@ -454,6 +562,7 @@ class MobileBatteryLayout:
                     site2="pack-connector." + pack,
                     active="true" if pack == "pack-" + robot else "false",
                     solref=".01 1",
+                    **({"solimp": ".9999 .9999 .001 .5 2"} if "stand_lift_travel_m" in c else {}),
                 )
 
     def bind_mechanisms(self, root, bindings):
@@ -481,5 +590,10 @@ class MobileBatteryLayout:
         from dataclasses import replace
 
         return replace(
-            commissioned_energy_profile(model, self), profile_id="mobile-pack-service-energy-v1"
+            commissioned_energy_profile(model, self),
+            profile_id="mobile-pack-service-energy-"
+            + self.configuration["schema_version"].rsplit(".", 1)[1],
+            service_stand_actuator="service-stand.lift"
+            if "stand_lift_travel_m" in self.configuration
+            else None,
         )

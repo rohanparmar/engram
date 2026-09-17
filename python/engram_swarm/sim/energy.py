@@ -95,14 +95,33 @@ class EnergyProfile:
     energy_multiplier: float = 1.0
     chargers: tuple[ChargerSpec, ...] = ()
     telemetry: TelemetryError = TelemetryError()
+    service_stand_actuator: str | None = None
+    service_stand_efficiency: float = 0.8
+    service_stand_max_power_w: float = 500.0
 
     @cached_property
     def sha256(self) -> str:
-        raw = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        material = asdict(self)
+        if self.service_stand_actuator is None:
+            for field in (
+                "service_stand_actuator",
+                "service_stand_efficiency",
+                "service_stand_max_power_w",
+            ):
+                material.pop(field)
+        raw = json.dumps(material, sort_keys=True, separators=(",", ":"), allow_nan=False)
         return hashlib.sha256(raw.encode()).hexdigest()
 
     def validate(self) -> None:
         _require(_name(self.profile_id), "PROFILE_ID")
+        _require(
+            self.service_stand_actuator in {None, "service-stand.lift"}, "SERVICE_STAND_BINDING"
+        )
+        _require(
+            _number(self.service_stand_efficiency, 0.001, 1)
+            and _number(self.service_stand_max_power_w, 0.001, 500),
+            "SERVICE_STAND_POWER_BOUNDS",
+        )
         _require(_number(self.energy_multiplier, 0.001, 1000), "ENERGY_MULTIPLIER")
         _require(isinstance(self.telemetry, TelemetryError), "TELEMETRY_TYPE")
         for bias, error, maximum in (
@@ -324,6 +343,27 @@ class EnergySystem:
                 )
                 outputs.append(int(model.actuator_outadr[actuator]))
             self._outputs[robot.robot_name] = tuple(outputs)
+        self._stand_output = None
+        self._stand_supplied_wh = 0.0
+        if profile.service_stand_actuator is not None:
+            stand = mujoco.mj_name2id(
+                model, mujoco.mjtObj.mjOBJ_ACTUATOR, profile.service_stand_actuator
+            )
+            _require(stand >= 0 and stand not in owned, "SERVICE_STAND_BINDING")
+            joint = int(model.actuator_trnid[stand, 0])
+            _require(
+                model.actuator_trntype[stand] == mujoco.mjtTrn.mjTRN_JOINT
+                and model.actuator_outnum[stand] == 1
+                and model.actuator_ctrlnum[stand] == 1
+                and model.joint(joint).name == "service-stand.lift"
+                and model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE
+                and model.body(int(model.jnt_bodyid[joint])).name == "service-stand"
+                and not model.jnt_actfrclimited[joint]
+                and not model.jnt_actgravcomp[joint],
+                "SERVICE_STAND_BINDING",
+            )
+            self._stand_output = int(model.actuator_outadr[stand])
+            owned.add(stand)
         _require(len(owned) == model.nactuator, "UNACCOUNTED_ACTUATOR")
         self._packs = {
             pack.pack_id: PackState(
@@ -410,6 +450,7 @@ class EnergySystem:
         return {
             "isolated": dict(self._service),
             "supplied_wh": dict(self._service_supplied_wh),
+            "stand_supplied_wh": self._stand_supplied_wh,
             "installed": {r.robot_name: r.pack_id for r in self._robots.values()},
         }
 
@@ -541,6 +582,23 @@ class EnergySystem:
                     / ((1 - charger.efficiency) * self._dt * self._profile.energy_multiplier),
                 )
             charge[robot.robot_name] = (power, charger.efficiency)
+        stand_supplied = self._stand_supplied_wh
+        if self._stand_output is not None:
+            i = self._stand_output
+            _require(
+                math.isfinite(float(forces[i])) and math.isfinite(float(velocities[i])),
+                "NONFINITE_STAND_ACTUATOR",
+            )
+            power = (
+                max(float(forces[i]) * float(velocities[i]), 0.0)
+                / self._profile.service_stand_efficiency
+            )
+            _require(
+                _number(power, 0, self._profile.service_stand_max_power_w),
+                "SERVICE_STAND_SUPPLY_EXCEEDED",
+            )
+            stand_supplied += power * self._dt * self._profile.energy_multiplier / 3600
+            _require(math.isfinite(stand_supplied), "NONFINITE_STAND_ENERGY")
         next_packs = dict(self._packs)
         next_service = dict(self._service_supplied_wh)
         next_current = {}
@@ -634,6 +692,7 @@ class EnergySystem:
                 / self._specs[robot.pack_id].nominal_voltage_v
             )
             _require(math.isfinite(next_current[robot.robot_name]), "NONFINITE_CURRENT")
+        self._stand_supplied_wh = stand_supplied
         self._service_supplied_wh = next_service
         self._packs = next_packs
         self._last_current = next_current

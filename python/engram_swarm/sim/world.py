@@ -554,6 +554,69 @@ class World:
 
             self._charging = DockingController(self, charging_layout)
 
+    def submit_battery_exchange(self, command):
+        """Trusted native finite exchange; no canonical authority or restart claim."""
+        from engram_swarm.controllers.battery_service import MobileBatteryService, ExchangeCommand
+
+        self._require_healthy()
+        if self._battery_layout is None:
+            raise PhysicsError("INVALID_BATTERY_SERVICE", "MOBILE_SERVICE_DISABLED")
+        if not isinstance(command, ExchangeCommand) or not isinstance(command.execution_id, str):
+            raise PhysicsError("INVALID_BATTERY_SERVICE", "COMMAND_TYPE")
+        if self._battery_service is None:
+            for name in ("C1", "S1"):
+                drive = self._active.get(name)
+                if (
+                    (drive and not drive.terminal)
+                    or name in self._manipulation.active
+                    or name in self._manipulation.attachments
+                ):
+                    raise PhysicsError("ROBOT_BUSY", "SERVICE_RESOURCES_BUSY")
+                if self._charging is not None and name in self._charging.active:
+                    raise PhysicsError("ROBOT_BUSY", "SERVICE_RESOURCES_BUSY")
+            if self._manipulation._lift_load(self._manipulation.robots["C1"]) > 1:
+                raise PhysicsError("ROBOT_BUSY", "RECIPIENT_CARGO_MUST_BE_SET_DOWN")
+            if (
+                command.execution_id in self._commands
+                or command.execution_id in self._manipulation.executions
+            ):
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+            service = MobileBatteryService(self)
+            result = service.submit(command, self.tick)
+            self._battery_service = service
+            return result
+        return self._battery_service.submit(command, self.tick)
+
+    def battery_exchange_status(self):
+        if self._battery_service is None:
+            raise PhysicsError("UNKNOWN_EXECUTION", "BATTERY_SERVICE_NOT_FOUND")
+        return self._battery_service.status()
+
+    def battery_service_observation(self):
+        self.battery_exchange_status()
+        self._require_healthy()
+        service = self._battery_service
+        return {
+            "status": asdict(service.status()),
+            "stand": service.stand_observation(),
+            "old_pack": service.connector_observation("pack-C1"),
+            "replacement_pack": service.connector_observation("pack-spare-1"),
+        }
+
+    def cancel_battery_exchange(self, execution_id):
+        self.battery_exchange_status()
+        return self._battery_service.cancel(execution_id)
+
+    def _service_exclusion(self, robot_name, execution_id):
+        service = self._battery_service
+        if service is not None and service.mobile_command is not None:
+            if execution_id == service.mobile_command.execution_id or execution_id.startswith(
+                service.mobile_command.execution_id + ":"
+            ):
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+            if robot_name in {"C1", "S1"} and service.stage != "RELEASED":
+                raise PhysicsError("ROBOT_BUSY", "BATTERY_SERVICE_ACTIVE")
+
     def submit_dock(self, command) -> CommandStatus:
         """Trusted bounded docking request; station ownership is local exclusion only."""
         from engram_swarm.controllers.docking import DockCommand
@@ -565,6 +628,7 @@ class World:
         ):
             raise PhysicsError("INVALID_COMMAND", "DOCK_COMMAND")
         self._require_healthy()
+        self._service_exclusion(command.robot_name, command.execution_id)
         if self._charging is None:
             raise PhysicsError("INVALID_CHARGER", "CHARGING_DISABLED")
         if command.execution_id in self._commands or (
@@ -652,6 +716,7 @@ class World:
             if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
                 raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
             for name in names:
+                self._service_exclusion(name, command.execution_id)
                 if self._charging is not None and name in self._charging.active:
                     raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
                 drive = self._active.get(name)
@@ -715,6 +780,7 @@ class World:
             if previous.command != command:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
             return previous.status()
+        self._service_exclusion(command.robot_name, command.execution_id)
         self._require_healthy()
         if self._charging is not None and command.robot_name in self._charging.active:
             raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
@@ -891,6 +957,11 @@ class World:
                 )
             )
             try:
+                if self._battery_service is not None:
+                    try:
+                        self._battery_service.before_control()
+                    except PhysicsError as error:
+                        self._battery_service.fail_closed(str(error))
                 if self._manipulation is not None:
                     try:
                         changed = self._manipulation.update(self.tick)
@@ -898,6 +969,11 @@ class World:
                         self._fail_closed(f"MECHANISM_{error.reason}")
                     if changed:
                         self._forward_controls = None
+                if self._battery_service is not None:
+                    try:
+                        self._battery_service.after_control()
+                    except PhysicsError as error:
+                        self._battery_service.fail_closed(str(error))
                 if reuse_forward and self._forward_controls is not None:
                     mujoco.mj_checkPos(self._model, self._data)
                     mujoco.mj_checkVel(self._model, self._data)
@@ -937,6 +1013,8 @@ class World:
                         self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
                     if result.depleted_robots:
                         self._fail_closed("ENERGY_DEPLETED")
+                if self._battery_service is not None:
+                    self._battery_service.tick = self.tick
                 self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
             except PhysicsError:
                 raise
@@ -1128,6 +1206,8 @@ class World:
             }
         if self._battery_layout is not None:
             metadata["battery_layout_sha256"] = self._battery_layout.sha256
+            if self._battery_service is not None:
+                metadata["battery_service"] = self._battery_service.checkpoint_state()
         if self._energy is not None:
             metadata["energy"] = {
                 "profile": asdict(self._energy_profile),
