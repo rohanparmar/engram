@@ -17834,6 +17834,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskStageContext final : pub
     kPartnerRobotIdFieldNumber = 6,
     kDefinitionFieldNumber = 1,
     kRevisionFieldNumber = 4,
+    kPrimaryRobotRevisionFieldNumber = 8,
+    kPartnerRobotRevisionFieldNumber = 9,
     kPartnerConsentCurrentFieldNumber = 7,
   };
   // string status = 2 [json_name = "status"];
@@ -17922,6 +17924,26 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskStageContext final : pub
   void _internal_set_revision(::uint64_t value);
 
   public:
+  // uint64 primary_robot_revision = 8 [json_name = "primaryRobotRevision"];
+  void clear_primary_robot_revision() ;
+  [[nodiscard]] ::uint64_t primary_robot_revision() const;
+  void set_primary_robot_revision(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_primary_robot_revision() const;
+  void _internal_set_primary_robot_revision(::uint64_t value);
+
+  public:
+  // uint64 partner_robot_revision = 9 [json_name = "partnerRobotRevision"];
+  void clear_partner_robot_revision() ;
+  [[nodiscard]] ::uint64_t partner_robot_revision() const;
+  void set_partner_robot_revision(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_partner_robot_revision() const;
+  void _internal_set_partner_robot_revision(::uint64_t value);
+
+  public:
   // bool partner_consent_current = 7 [json_name = "partnerConsentCurrent"];
   void clear_partner_consent_current() ;
   [[nodiscard]] bool partner_consent_current() const;
@@ -17936,8 +17958,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskStageContext final : pub
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 7,
-                          1, 53,
+      ::google::protobuf::internal::TcParseTable<4, 9,
+                          1, 61,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
       const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
@@ -17971,6 +17993,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskStageContext final : pub
     ::google::protobuf::internal::ArenaStringPtr partner_robot_id_;
     ::engram::demo::v1::SimulationTaskStage* PROTOBUF_NULLABLE definition_;
     ::uint64_t revision_;
+    ::uint64_t primary_robot_revision_;
+    ::uint64_t partner_robot_revision_;
     bool partner_consent_current_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -24380,6 +24404,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskSkill final : public ::g
   // accessors -------------------------------------------------------
   enum : int {
     kRobotIdFieldNumber = 1,
+    kStageNameFieldNumber = 5,
     kRequestFieldNumber = 3,
     kRobotRevisionFieldNumber = 2,
     kRobotAvailableFieldNumber = 4,
@@ -24397,6 +24422,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskSkill final : public ::g
   const ::std::string& _internal_robot_id() const;
   PROTOBUF_ALWAYS_INLINE void _internal_set_robot_id(const ::std::string& value);
   ::std::string* PROTOBUF_NONNULL _internal_mutable_robot_id();
+
+  public:
+  // string stage_name = 5 [json_name = "stageName"];
+  void clear_stage_name() ;
+  [[nodiscard]] const ::std::string& stage_name() const;
+  template <typename Arg_ = const ::std::string&, typename... Args_>
+  void set_stage_name(Arg_&& arg, Args_... args);
+  ::std::string* PROTOBUF_NONNULL mutable_stage_name();
+  [[nodiscard]] ::std::string* PROTOBUF_NULLABLE release_stage_name();
+  void set_allocated_stage_name(::std::string* PROTOBUF_NULLABLE value);
+
+  private:
+  const ::std::string& _internal_stage_name() const;
+  PROTOBUF_ALWAYS_INLINE void _internal_set_stage_name(const ::std::string& value);
+  ::std::string* PROTOBUF_NONNULL _internal_mutable_stage_name();
 
   public:
   // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
@@ -24439,8 +24479,8 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskSkill final : public ::g
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<2, 4,
-                          1, 0,
+      ::google::protobuf::internal::TcParseTable<3, 5,
+                          1, 50,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
       const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
@@ -24469,6 +24509,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MissionTaskSkill final : public ::g
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     ::google::protobuf::internal::ArenaStringPtr robot_id_;
+    ::google::protobuf::internal::ArenaStringPtr stage_name_;
     ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE request_;
     ::uint64_t robot_revision_;
     bool robot_available_;
@@ -63975,7 +64016,7 @@ inline void MissionTaskStageContext::set_allocated_partner_robot_id(::std::strin
 inline void MissionTaskStageContext::clear_partner_consent_current() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.partner_consent_current_ = false;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
 }
 inline bool MissionTaskStageContext::partner_consent_current() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskStageContext.partner_consent_current)
@@ -63983,7 +64024,7 @@ inline bool MissionTaskStageContext::partner_consent_current() const {
 }
 inline void MissionTaskStageContext::set_partner_consent_current(bool value) {
   _internal_set_partner_consent_current(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskStageContext.partner_consent_current)
 }
 inline bool MissionTaskStageContext::_internal_partner_consent_current() const {
@@ -63993,6 +64034,54 @@ inline bool MissionTaskStageContext::_internal_partner_consent_current() const {
 inline void MissionTaskStageContext::_internal_set_partner_consent_current(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.partner_consent_current_ = value;
+}
+
+// uint64 primary_robot_revision = 8 [json_name = "primaryRobotRevision"];
+inline void MissionTaskStageContext::clear_primary_robot_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.primary_robot_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline ::uint64_t MissionTaskStageContext::primary_robot_revision() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskStageContext.primary_robot_revision)
+  return _internal_primary_robot_revision();
+}
+inline void MissionTaskStageContext::set_primary_robot_revision(::uint64_t value) {
+  _internal_set_primary_robot_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskStageContext.primary_robot_revision)
+}
+inline ::uint64_t MissionTaskStageContext::_internal_primary_robot_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.primary_robot_revision_;
+}
+inline void MissionTaskStageContext::_internal_set_primary_robot_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.primary_robot_revision_ = value;
+}
+
+// uint64 partner_robot_revision = 9 [json_name = "partnerRobotRevision"];
+inline void MissionTaskStageContext::clear_partner_robot_revision() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.partner_robot_revision_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline ::uint64_t MissionTaskStageContext::partner_robot_revision() const {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskStageContext.partner_robot_revision)
+  return _internal_partner_robot_revision();
+}
+inline void MissionTaskStageContext::set_partner_robot_revision(::uint64_t value) {
+  _internal_set_partner_robot_revision(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskStageContext.partner_robot_revision)
+}
+inline ::uint64_t MissionTaskStageContext::_internal_partner_robot_revision() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.partner_robot_revision_;
+}
+inline void MissionTaskStageContext::_internal_set_partner_robot_revision(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.partner_robot_revision_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -64067,7 +64156,7 @@ inline void MissionTaskSkill::set_allocated_robot_id(::std::string* PROTOBUF_NUL
 inline void MissionTaskSkill::clear_robot_revision() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.robot_revision_ = ::uint64_t{0u};
-  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
 inline ::uint64_t MissionTaskSkill::robot_revision() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskSkill.robot_revision)
@@ -64075,7 +64164,7 @@ inline ::uint64_t MissionTaskSkill::robot_revision() const {
 }
 inline void MissionTaskSkill::set_robot_revision(::uint64_t value) {
   _internal_set_robot_revision(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskSkill.robot_revision)
 }
 inline ::uint64_t MissionTaskSkill::_internal_robot_revision() const {
@@ -64089,14 +64178,14 @@ inline void MissionTaskSkill::_internal_set_robot_revision(::uint64_t value) {
 
 // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
 inline bool MissionTaskSkill::has_request() const {
-  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000004U);
   PROTOBUF_ASSUME(!value || _impl_.request_ != nullptr);
   return value;
 }
 inline void MissionTaskSkill::clear_request() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.request_ != nullptr) _impl_.request_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
 }
 inline const ::engram::demo::v1::SkillRequest& MissionTaskSkill::_internal_request() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
@@ -64115,16 +64204,16 @@ inline void MissionTaskSkill::unsafe_arena_set_allocated_request(
   }
   _impl_.request_ = reinterpret_cast<::engram::demo::v1::SkillRequest*>(value);
   if (value != nullptr) {
-    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   }
   // @@protoc_insertion_point(field_unsafe_arena_set_allocated:engram.demo.v1.MissionTaskSkill.request)
 }
 inline ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE MissionTaskSkill::release_request() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   ::engram::demo::v1::SkillRequest* released = _impl_.request_;
   _impl_.request_ = nullptr;
   if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
@@ -64144,7 +64233,7 @@ inline ::engram::demo::v1::SkillRequest* PROTOBUF_NULLABLE MissionTaskSkill::uns
   ::google::protobuf::internal::TSanWrite(&_impl_);
   // @@protoc_insertion_point(field_release:engram.demo.v1.MissionTaskSkill.request)
 
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   ::engram::demo::v1::SkillRequest* temp = _impl_.request_;
   _impl_.request_ = nullptr;
   return temp;
@@ -64159,7 +64248,7 @@ inline ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL MissionTaskSkill::_int
 }
 inline ::engram::demo::v1::SkillRequest* PROTOBUF_NONNULL MissionTaskSkill::mutable_request()
     ABSL_ATTRIBUTE_LIFETIME_BOUND {
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   ::engram::demo::v1::SkillRequest* _msg = _internal_mutable_request();
   // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionTaskSkill.request)
   return _msg;
@@ -64176,9 +64265,9 @@ inline void MissionTaskSkill::set_allocated_request(::engram::demo::v1::SkillReq
     if (message_arena != submessage_arena) {
       value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
     }
-    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+    SetHasBit(_impl_._has_bits_[0], 0x00000004U);
   } else {
-    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+    ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
   }
 
   _impl_.request_ = reinterpret_cast<::engram::demo::v1::SkillRequest*>(value);
@@ -64189,7 +64278,7 @@ inline void MissionTaskSkill::set_allocated_request(::engram::demo::v1::SkillReq
 inline void MissionTaskSkill::clear_robot_available() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.robot_available_ = false;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
 inline bool MissionTaskSkill::robot_available() const {
   // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskSkill.robot_available)
@@ -64197,7 +64286,7 @@ inline bool MissionTaskSkill::robot_available() const {
 }
 inline void MissionTaskSkill::set_robot_available(bool value) {
   _internal_set_robot_available(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
   // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskSkill.robot_available)
 }
 inline bool MissionTaskSkill::_internal_robot_available() const {
@@ -64207,6 +64296,70 @@ inline bool MissionTaskSkill::_internal_robot_available() const {
 inline void MissionTaskSkill::_internal_set_robot_available(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.robot_available_ = value;
+}
+
+// string stage_name = 5 [json_name = "stageName"];
+inline void MissionTaskSkill::clear_stage_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stage_name_.ClearToEmpty();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline const ::std::string& MissionTaskSkill::stage_name() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:engram.demo.v1.MissionTaskSkill.stage_name)
+  return _internal_stage_name();
+}
+template <typename Arg_, typename... Args_>
+PROTOBUF_ALWAYS_INLINE void MissionTaskSkill::set_stage_name(Arg_&& arg, Args_... args) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  _impl_.stage_name_.Set(static_cast<Arg_&&>(arg), args..., GetArena());
+  // @@protoc_insertion_point(field_set:engram.demo.v1.MissionTaskSkill.stage_name)
+}
+inline ::std::string* PROTOBUF_NONNULL MissionTaskSkill::mutable_stage_name()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::std::string* _s = _internal_mutable_stage_name();
+  // @@protoc_insertion_point(field_mutable:engram.demo.v1.MissionTaskSkill.stage_name)
+  return _s;
+}
+inline const ::std::string& MissionTaskSkill::_internal_stage_name() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.stage_name_.Get();
+}
+inline void MissionTaskSkill::_internal_set_stage_name(const ::std::string& value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.stage_name_.Set(value, GetArena());
+}
+inline ::std::string* PROTOBUF_NONNULL MissionTaskSkill::_internal_mutable_stage_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _impl_.stage_name_.Mutable( GetArena());
+}
+inline ::std::string* PROTOBUF_NULLABLE MissionTaskSkill::release_stage_name() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:engram.demo.v1.MissionTaskSkill.stage_name)
+  if (!CheckHasBit(_impl_._has_bits_[0], 0x00000002U)) {
+    return nullptr;
+  }
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  auto* released = _impl_.stage_name_.Release();
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString()) {
+    _impl_.stage_name_.Set("", GetArena());
+  }
+  return released;
+}
+inline void MissionTaskSkill::set_allocated_stage_name(::std::string* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  _impl_.stage_name_.SetAllocated(value, GetArena());
+  if (::google::protobuf::internal::DebugHardenForceCopyDefaultString() && _impl_.stage_name_.IsDefault()) {
+    _impl_.stage_name_.Set("", GetArena());
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionTaskSkill.stage_name)
 }
 
 // -------------------------------------------------------------------

@@ -1666,7 +1666,7 @@ class MissionTaskContext(_message.Message):
     def __init__(self, task_name: _Optional[str] = ..., state: _Optional[_Union[TaskState, str]] = ..., task_revision: _Optional[int] = ..., assigned_robot_id: _Optional[bytes] = ..., skills: _Optional[_Iterable[_Union[MissionTaskSkill, _Mapping]]] = ..., resources: _Optional[_Iterable[_Union[MissionTaskResource, _Mapping]]] = ..., latest_execution: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ..., stages: _Optional[_Iterable[_Union[MissionTaskStageContext, _Mapping]]] = ...) -> None: ...
 
 class MissionTaskStageContext(_message.Message):
-    __slots__ = ("definition", "status", "execution_id", "revision", "primary_robot_id", "partner_robot_id", "partner_consent_current")
+    __slots__ = ("definition", "status", "execution_id", "revision", "primary_robot_id", "partner_robot_id", "partner_consent_current", "primary_robot_revision", "partner_robot_revision")
     DEFINITION_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
     EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
@@ -1674,6 +1674,8 @@ class MissionTaskStageContext(_message.Message):
     PRIMARY_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     PARTNER_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     PARTNER_CONSENT_CURRENT_FIELD_NUMBER: _ClassVar[int]
+    PRIMARY_ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
+    PARTNER_ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
     definition: SimulationTaskStage
     status: str
     execution_id: bytes
@@ -1681,19 +1683,23 @@ class MissionTaskStageContext(_message.Message):
     primary_robot_id: bytes
     partner_robot_id: bytes
     partner_consent_current: bool
-    def __init__(self, definition: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., status: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., revision: _Optional[int] = ..., primary_robot_id: _Optional[bytes] = ..., partner_robot_id: _Optional[bytes] = ..., partner_consent_current: _Optional[bool] = ...) -> None: ...
+    primary_robot_revision: int
+    partner_robot_revision: int
+    def __init__(self, definition: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., status: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., revision: _Optional[int] = ..., primary_robot_id: _Optional[bytes] = ..., partner_robot_id: _Optional[bytes] = ..., partner_consent_current: _Optional[bool] = ..., primary_robot_revision: _Optional[int] = ..., partner_robot_revision: _Optional[int] = ...) -> None: ...
 
 class MissionTaskSkill(_message.Message):
-    __slots__ = ("robot_id", "robot_revision", "request", "robot_available")
+    __slots__ = ("robot_id", "robot_revision", "request", "robot_available", "stage_name")
     ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
     REQUEST_FIELD_NUMBER: _ClassVar[int]
     ROBOT_AVAILABLE_FIELD_NUMBER: _ClassVar[int]
+    STAGE_NAME_FIELD_NUMBER: _ClassVar[int]
     robot_id: bytes
     robot_revision: int
     request: SkillRequest
     robot_available: bool
-    def __init__(self, robot_id: _Optional[bytes] = ..., robot_revision: _Optional[int] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., robot_available: _Optional[bool] = ...) -> None: ...
+    stage_name: str
+    def __init__(self, robot_id: _Optional[bytes] = ..., robot_revision: _Optional[int] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., robot_available: _Optional[bool] = ..., stage_name: _Optional[str] = ...) -> None: ...
 
 class MissionTaskResource(_message.Message):
     __slots__ = ("resource_name", "available", "held_by_task")

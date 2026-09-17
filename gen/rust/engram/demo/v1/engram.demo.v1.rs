@@ -1597,6 +1597,10 @@ pub struct MissionTaskStageContext {
     pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
     #[prost(bool, tag="7")]
     pub partner_consent_current: bool,
+    #[prost(uint64, tag="8")]
+    pub primary_robot_revision: u64,
+    #[prost(uint64, tag="9")]
+    pub partner_robot_revision: u64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MissionTaskSkill {
@@ -1611,6 +1615,8 @@ pub struct MissionTaskSkill {
     /// Reservation availability only, not health/capability/actuator eligibility.
     #[prost(bool, tag="4")]
     pub robot_available: bool,
+    #[prost(string, tag="5")]
+    pub stage_name: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MissionTaskResource {
