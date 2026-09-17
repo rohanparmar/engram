@@ -39,3 +39,15 @@ velocity, geometry, controller, guard or force limit was changed. Those diagnost
 commands do not qualify the installed v7 route; the fresh v7 route and final
 canonical/evaluator agreement remain pending. Root gates, review and activation
 remain coordinator-owned. No LIVE or model call occurred in this lane.
+
+Further retained-World diagnostics confirm a second independent obstruction:
+the south approach stops at tick 284380 near the initial parked C3 forks.
+A1 is at (-1.997719, 5.593961); actual rack/C3.fork.1 surface distance is
+0.0992704 m. The originally declared final robot approach also intersects that
+parked footprint. A diagnostic C3 navigation request was correctly refused by
+World with PARKED_REPLACEMENT/REJOIN_NOT_IMPLEMENTED before any effect. C3
+remains parked and cannot be counted as one of the six original contributors.
+The v7 north-corridor fix therefore does not establish rack-02 completion.
+An alternate finite west-side robot approach, retaining the original final CAD
+part pose and C3 location, is a separate diagnostic now running. Exact native
+outputs and refusal/probe sources are retained with the existing receipts.
