@@ -93,3 +93,37 @@ remain pending. PR #253 tracks the correction.
 Cleanup commit `58bfcdee` was integrated as `5cf8112c`, preserving its exact code and 313-entry evidence packet. Its three actual Docker failure-path checks and normal six-test mission route passed in the author lane; combined root validation follows.
 
 One ad hoc documentation formatter invocation omitted the established managed-tool environment and was refused as an untrusted mise configuration. The outer shell continued to a commit; the nested formatter exit code was not captured. The managed repeat passed in 0.311 seconds and reported both files unchanged. This command error and managed recovery are retained separately in `evidence/main-format-invocation-20260917.json`; neither is presented as a product failure or an earlier formatting PASS.
+
+## Final root result and review closure
+
+The exact root commands all passed on clean, unchanged
+`c1216dfae6e0c668324187f52cfa46f19d92307f`: `just fmt` in 4.494 seconds,
+`just lint` in 52.922 seconds, and `just test` in 2,837.218 seconds. The test
+finished at 2026-09-17 00:59:19 UTC. Source status and the empty diff hash match
+before and after every command. The complete invocation includes the database,
+restart, projection, Rust workspace, four-language conformance and property
+stages; the previous cache, version expectation and executable-launch failures
+are reconciled.
+
+The 32-entry archive `evidence/main-final-validation-20260917.tar.gz` has SHA-256
+`e78942575ca0889511210d803c28e09ce6b7b8421d9fd7244667c923ce1ccdf5`.
+It preserves all nine final receipt/output files, fifteen preceding combined
+correction files, six independent review records, the exact skip inventory and
+one access-scope exception. The adjacent manifest authenticates every entry.
+Standards and Spec reviews found no residual material defect in the bounded
+corrections; the cleanup fixture's later P3 has a separate closure and four
+actual Docker lifecycle cases pass in 3.614 seconds.
+
+Root success does not convert opt-in tests into executed acceptance. All
+reported ignored tests and Python skips remain in the archived inventory;
+the three configured private-artifact acceptance modes remain NOT_RUN because
+no explicit private artifact paths were supplied. No LIVE model call, operative
+policy activation or G1/campaign acceptance occurred. The final evidence and
+report commit changes only documentation; it does not replace the tested
+implementation revision or require a second unchanged full-root run.
+
+During evidence packaging, an overly broad temporary-file search also read an
+unrelated previously cached source tree. Nothing there was modified, executed,
+imported or integrated, and that content was not used in implementation or
+validation. This is a recorded access-scope exception, so this session cannot
+claim zero external-source access. Subsequent searches use exact observed paths.
