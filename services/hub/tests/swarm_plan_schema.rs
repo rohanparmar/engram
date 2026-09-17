@@ -138,3 +138,96 @@ fn accepted_plan_history_rejects_stale_or_forged_qualification() {
         .is_err()
     );
 }
+
+#[test]
+fn registered_catalogue_rejects_rehashed_multi_node_cycle() {
+    let mut value = catalogue();
+    value.requirement_names.push("part:rail".into());
+    value.tasks[0]
+        .required_predecessors
+        .push("install.rail".into());
+    value.tasks.push(demo::ConstructionPlanTaskDefinition {
+        task_name: "install.rail".into(),
+        requirement_names: vec!["part:rail".into()],
+        required_predecessors: vec!["install.base".into()],
+        stock_part_name: "rail".into(),
+    });
+    value.catalogue_sha256.clear();
+    value.catalogue_sha256 = Sha256::digest(value.encode_to_vec()).to_vec();
+    let mut invalid = event();
+    invalid.operation = Some(Operation::CatalogueFrozen(value));
+    assert!((plan_schema_registration().validator)(
+        &invalid.encode_to_vec(),
+        DEFAULT_PAYLOAD_RESOURCE_LIMITS
+    )
+    .is_err());
+}
+
+#[test]
+fn accepted_history_requires_lossless_map_and_dependency_order() {
+    let mut nominal = demo::ConstructionPlanNominalInputs::default();
+    for worker in ["A1", "L1"] {
+        nominal.workers.push(demo::ConstructionPlanWorkerBinding {
+            worker_name: worker.into(),
+            robot_id: Uuid::now_v7().as_bytes().to_vec(),
+            manifest_sha256: vec![7; 32],
+        });
+    }
+    let mut nodes = Vec::new();
+    for task in ["a", "b", "c"] {
+        nominal
+            .task_qualifications
+            .push(demo::ConstructionPlanTaskQualification {
+                task_name: task.into(),
+                allowed_combinations: vec![demo::ConstructionPlanWorkerCombination {
+                    worker_names: vec!["A1".into()],
+                }],
+            });
+        nodes.push(demo::ConstructionPlanNode {
+            task_name: task.into(),
+            depends_on: if task == "c" {
+                vec!["a".into(), "b".into()]
+            } else {
+                vec![]
+            },
+            preferred_worker_names: vec!["A1".into()],
+        });
+    }
+    nominal.inputs_sha256 = Sha256::digest(nominal.encode_to_vec()).to_vec();
+    let accepted = demo::ConstructionPlanAccepted {
+        catalogue_sha256: vec![1; 32],
+        previous_revision: 0,
+        revision: 1,
+        nodes,
+        nominal_inputs: Some(nominal),
+    };
+    for case in 0..5 {
+        let mut value = accepted.clone();
+        match case {
+            1 => value.nodes.swap(0, 1),
+            2 => value.nodes[2].depends_on.reverse(),
+            3 => value.nominal_inputs.as_mut().unwrap().workers.reverse(),
+            4 => value
+                .nominal_inputs
+                .as_mut()
+                .unwrap()
+                .task_qualifications
+                .reverse(),
+            _ => (),
+        }
+        let nominal = value.nominal_inputs.as_mut().unwrap();
+        nominal.inputs_sha256.clear();
+        nominal.inputs_sha256 = Sha256::digest(nominal.encode_to_vec()).to_vec();
+        let mut history = event();
+        history.operation = Some(Operation::PlanAccepted(value));
+        assert_eq!(
+            (plan_schema_registration().validator)(
+                &history.encode_to_vec(),
+                DEFAULT_PAYLOAD_RESOURCE_LIMITS
+            )
+            .is_ok(),
+            case == 0,
+            "case {case}"
+        );
+    }
+}

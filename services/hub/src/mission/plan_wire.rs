@@ -91,6 +91,12 @@ fn catalogue_valid(value: &demo::ConstructionPlanCatalogue) -> bool {
         }
     }
     requirements == value.requirement_names.iter().map(String::as_str).collect()
+        && acyclic(value.tasks.iter().map(|task| {
+            (
+                task.task_name.as_str(),
+                task.required_predecessors.as_slice(),
+            )
+        }))
 }
 
 fn nodes_valid(nodes: &[demo::ConstructionPlanNode]) -> bool {
@@ -98,9 +104,13 @@ fn nodes_valid(nodes: &[demo::ConstructionPlanNode]) -> bool {
     if nodes.is_empty()
         || nodes.len() > 128
         || tasks.len() != nodes.len()
+        || !nodes
+            .windows(2)
+            .all(|pair| pair[0].task_name < pair[1].task_name)
         || nodes.iter().any(|node| {
             !valid_name(&node.task_name)
                 || !names(&node.depends_on, 127, false)
+                || !node.depends_on.windows(2).all(|pair| pair[0] < pair[1])
                 || node.preferred_worker_names.is_empty()
                 || !names(&node.preferred_worker_names, 128, false)
                 || node
@@ -111,16 +121,24 @@ fn nodes_valid(nodes: &[demo::ConstructionPlanNode]) -> bool {
     {
         return false;
     }
+    acyclic(
+        nodes
+            .iter()
+            .map(|node| (node.task_name.as_str(), node.depends_on.as_slice())),
+    )
+}
+
+fn acyclic<'a>(nodes: impl Iterator<Item = (&'a str, &'a [String])>) -> bool {
+    let nodes: Vec<_> = nodes.collect();
     let mut visited = BTreeSet::new();
     while visited.len() < nodes.len() {
         let before = visited.len();
-        for node in nodes {
-            if node
-                .depends_on
+        for (name, dependencies) in &nodes {
+            if dependencies
                 .iter()
                 .all(|name| visited.contains(name.as_str()))
             {
-                visited.insert(node.task_name.as_str());
+                visited.insert(*name);
             }
         }
         if before == visited.len() {
@@ -148,6 +166,14 @@ fn accepted_valid(value: &demo::ConstructionPlanAccepted) -> bool {
         || nominal.inputs_sha256 != Sha256::digest(preimage.encode_to_vec()).as_slice()
         || nominal.workers.is_empty()
         || nominal.workers.len() > 128
+        || !nominal
+            .workers
+            .windows(2)
+            .all(|pair| pair[0].worker_name < pair[1].worker_name)
+        || !nominal
+            .task_qualifications
+            .windows(2)
+            .all(|pair| pair[0].task_name < pair[1].task_name)
         || workers.len() != nominal.workers.len()
         || nominal
             .workers
