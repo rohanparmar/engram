@@ -130,3 +130,15 @@ regression explicitly clears inherited PYTHONPATH. It reproduced the import
 failure before the correction; the eight affected cases are being rerun.
 This changes test setup only, with no product, credential, socket or guard
 change. It does not convert the original failed suite into a pass.
+
+All nine selected actual gateway cases, including the eight earlier failures,
+subsequently passed in 177.564 test seconds (179.836 wrapper seconds) with
+inherited PYTHONPATH removed, including pickup/place identity,
+staged predecessor checks, mixed overlapping skills and additional CAD mates.
+Independent Standards and Spec review of `01f3b8d1...a3e13c6d` found no blocker.
+Exact RED and GREEN logs remain in the v9 checkpoint receipt directory.
+The latest checkpoint's root fmt passed at `01f3b8d1` in 7.052 seconds. Root lint
+passed in 156.953 seconds with only the subsequently committed JSON formatting
+and report whitespace changes present. Final scoped Ruff lint and format checks
+pass for both changed harness files; root testing remains running on
+the previously frozen implementation and is not reported as a full PASS.
