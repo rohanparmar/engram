@@ -119,6 +119,7 @@ def implementation_identity() -> dict:
             directory.parent / "contracts.py",
             directory / "mechanisms.py",
             directory.parent / "controllers/manipulation.py",
+            directory.parent / "controllers/carrier.py",
             directory / "energy.py",
             directory / "chargers.py",
             directory.parent / "controllers/docking.py",

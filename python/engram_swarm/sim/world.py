@@ -21,6 +21,7 @@ from .controllers import CommandStatus, DriveController, MotionCommand
 from .profiles import PhysicsError, WorldProfile, load_profile
 
 if TYPE_CHECKING:
+    from engram_swarm.controllers.carrier import CarrierSupportTarget
     from .construction import Construction
     from .energy import EnergyObservation, EnergyProfile, EnergySnapshot
     from .wear import WearProfile, WearObservation
@@ -403,6 +404,7 @@ class World:
         wear_profile: WearProfile | None = None,
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
+        carrier_supports: tuple[CarrierSupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
         stow_after_release: bool = False,
         release_stow_part_names: tuple[str, ...] | None = None,
@@ -466,7 +468,7 @@ class World:
             if battery_layout is not None:
                 mechanism_bindings = battery_layout.bind_mechanisms(root, mechanism_bindings)
             self.mjcf = ET.tostring(root, encoding="unicode")
-        elif support_targets:
+        elif support_targets or carrier_supports:
             raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
         self._module_layout = module_layout
         self._module_service = None
@@ -559,6 +561,8 @@ class World:
                 self._data,
                 mechanism_bindings,
                 destinations=support_targets,
+                carrier_supports=carrier_supports,
+                world_profile=self.profile,
                 stow_after_release=stow_after_release,
                 release_stow_part_names=release_stow_part_names,
             )
@@ -608,6 +612,10 @@ class World:
             from engram_swarm.controllers.docking import DockingController
 
             self._charging = DockingController(self, charging_layout)
+
+    def carrier_observation(self, robot_name):
+        self._require_healthy()
+        return {"tick": self.tick, **self._mechanisms_required().carriers.observation(robot_name)}
 
     def submit_transport(self, command):
         """Trusted bounded loaded travel; canonical joint reservations are separate."""
@@ -685,6 +693,7 @@ class World:
             raise PhysicsError("INVALID_BATTERY_SERVICE", "COMMAND_TYPE")
         if self._battery_service is None:
             for name in ("C1", "S1"):
+                self._manipulation.carriers.exclusion(name)
                 self._transport_exclusion(name, command.execution_id)
                 drive = self._active.get(name)
                 if (
@@ -773,6 +782,8 @@ class World:
             raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
         if command.execution_id in self._charging.commands:
             return self._charging.submit(command)
+        if self._manipulation is not None:
+            self._manipulation.carriers.exclusion(command.robot_name)
         self._transport_exclusion(command.robot_name, command.execution_id)
         self._service_exclusion(command.robot_name, command.execution_id)
         active = self._active.get(command.robot_name)
@@ -844,7 +855,8 @@ class World:
         if self._charging is not None:
             if command.execution_id in self._charging.commands:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
-        if command.execution_id not in controller.executions:
+        new_command = command.execution_id not in controller.executions
+        if new_command:
             self._require_healthy()
             names = (
                 command.robot_names
@@ -853,7 +865,20 @@ class World:
             )
             if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
                 raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
+            carrier = controller.carriers.handoff_carrier(command)
+            if carrier is not None:
+                self._transport_exclusion(carrier, command.execution_id)
+                self._service_exclusion(carrier, command.execution_id)
+                drive = self._active.get(carrier)
+                if (
+                    (drive and not drive.terminal)
+                    or carrier in controller.active
+                    or (self._charging is not None and carrier in self._charging.active)
+                    or not controller.carriers.stationary(carrier)
+                ):
+                    raise PhysicsError("ROBOT_BUSY", "CARRIER_STATIONARY_REQUIRED")
             for name in names:
+                controller.carriers.exclusion(name)
                 self._transport_exclusion(name, command.execution_id)
                 self._service_exclusion(name, command.execution_id)
                 if self._charging is not None and name in self._charging.active:
@@ -865,7 +890,12 @@ class World:
                     sample = self.observe(name)
                     if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
                         raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
-        return controller.submit(command, self.tick)
+        status = controller.submit(command, self.tick)
+        if new_command:
+            carrier = controller.carriers.handoff_carrier(command)
+            if carrier is not None:
+                controller.carriers.claimed.add(carrier)
+        return status
 
     def manipulation_observation(
         self, robot_name: str, part_name: str, grasp_name: str, destination_name: str = ""
@@ -953,6 +983,8 @@ class World:
         self._transport_exclusion(command.robot_name, command.execution_id)
         self._service_exclusion(command.robot_name, command.execution_id)
         self._require_healthy()
+        if self._manipulation is not None:
+            self._manipulation.carriers.exclusion(command.robot_name)
         if self._charging is not None and command.robot_name in self._charging.active:
             raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
         if command.robot_name not in self._robots:
