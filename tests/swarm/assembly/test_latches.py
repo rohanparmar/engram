@@ -122,6 +122,26 @@ class AssemblyLatchTests(unittest.TestCase):
         controller.update("solar-01.base-to-mast", "solar-01.mast", ("A1",))
         self.assertFalse(controller.observe("solar-01.base-to-mast").latch_active)
 
+    def test_native_fault_refuses_current_connector_observations(self):
+        from engram_swarm.sim.profiles import PhysicsError
+        from tests.swarm.mechanisms.test_cooperative import world
+
+        native = world()
+        native.mate_observation("solar-01.base-to-mast")
+        previous = mujoco.get_mjcb_control()
+
+        def fail(model, data):
+            raise RuntimeError("intentional native fault")
+
+        try:
+            mujoco.set_mjcb_control(fail)
+            with self.assertRaises(PhysicsError):
+                native.advance(1)
+        finally:
+            mujoco.set_mjcb_control(previous)
+        with self.assertRaises(PhysicsError):
+            native.mate_observation("solar-01.base-to-mast")
+
     def test_wrong_connector_binding_and_solo_panel_refuse(self):
         model, data, controller = commissioned_pair()
         with self.assertRaisesRegex(ValueError, "MATE_WORKERS"):

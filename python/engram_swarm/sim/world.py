@@ -643,6 +643,7 @@ class World:
 
     def mate_observation(self, mate_name: str):
         """Ideal local connector measurements; visibility/authority belongs to the owner."""
+        self._require_healthy()
         return self._mechanisms_required().assembly.observe(mate_name)
 
     def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
