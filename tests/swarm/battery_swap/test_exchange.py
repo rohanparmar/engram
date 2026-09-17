@@ -24,6 +24,8 @@ class BatteryExchangeTests(unittest.TestCase):
         for tick in range(500):
             service.step()
         command = ExchangeCommand("exchange-1", "C1", "pack-spare-1", "depleted-1")
+        self.assertFalse(service.connector_observation("pack-spare-1")["aligned_contact"])
+        self.assertFalse(service.connector_observation("pack-spare-1")["latch_active"])
         service.submit(command, 500)
         import gzip
         import json
@@ -71,6 +73,10 @@ class BatteryExchangeTests(unittest.TestCase):
         print("exchange status", service.status())
         self.assertTrue(all(z > 0.59 for z in maximum_height.values()))
         self.assertEqual(service.status().phase, "COMPLETED")
+        self.assertTrue(service.connector_observation("pack-spare-1")["aligned_contact"])
+        self.assertTrue(service.connector_observation("pack-spare-1")["latch_active"])
+        self.assertFalse(service.connector_observation("pack-C1")["latch_active"])
+        self.assertEqual(sum(bool(v) for v in data.eq_active), 13)
         snapshot = service.checkpoint_state()
         self.assertEqual(len(snapshot["packs"]), 10)
         self.assertEqual(snapshot["packs"]["pack-C1"]["custody"], "depleted-1")
