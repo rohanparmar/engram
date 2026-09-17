@@ -1,0 +1,57 @@
+[
+  {
+    "file": "actual-v6-retained-world-diagnostics.log.gz",
+    "uncompressed_sha256": "25a0e16fb0656d39c3ab5a59d6d961ebc9beec3fc6cb9115c231ce284036f6c8",
+    "archive_sha256": "dd51076d9992c5092e63a882017c4a694b306db5b0848a2ebc9ab49e9ae8ddf9"
+  },
+  {
+    "file": "actual-v6-native-frames.jsonl.gz",
+    "uncompressed_sha256": "9fa30304529eba553d8f514188ef1bb16e297bb66878070e7e93442209986983",
+    "archive_sha256": "588bf9b630df00f564d81d296d046f22ece069dce46ae154994afaa756ffd6ee"
+  },
+  {
+    "file": "actual-v6-source-inventory.json.gz",
+    "uncompressed_sha256": "5ccd07daf8a5f534fd5beb5232cf223672ac3495184e2c1eb5d21992373a22ed",
+    "archive_sha256": "d8e349fbca729a874bd4446b75647c68b0858a6bf726b36ed0c48b93f898a204"
+  },
+  {
+    "file": "west-diagnostic.py.gz",
+    "uncompressed_sha256": "9b0c43174bedf13aef803c948cdf24fef7741b1a4049e6f15a874dc403fc8765",
+    "archive_sha256": "659f3a54f8f1f0bfa1ca0ce0acfbf1fbcef67e7324052de6e36c54ee63cd3c4b"
+  },
+  {
+    "file": "west-obstacle-probe.py.gz",
+    "uncompressed_sha256": "28bcc819b99f52c15e0452cde8be681c57d5ed00b275102bf3de2e65a36fd44d",
+    "archive_sha256": "33085a63659edf304cebab24634c06b01105788b67e23358e1b0340e80c9e0a4"
+  },
+  {
+    "file": "slow-final-diagnostic.py.gz",
+    "uncompressed_sha256": "5f2c3c51a27209fe3750af0029137d668a6130bb565d7887f2ca338b573fe531",
+    "archive_sha256": "a1607e30d8da3de18b0889d158a847775d5e6b1a443430213899803e364385c5"
+  },
+  {
+    "file": "route-red.log.gz",
+    "uncompressed_sha256": "fe635bc39908d12f1f2877a1fe6bc049577b35e99ff4a273fbaf4731db901784",
+    "archive_sha256": "4e580c71206a1f9f25f5a4b26fc114120171022f5ae6b2ece975e3b1d0fc52df"
+  },
+  {
+    "file": "old-exact-cap-expectation.log.gz",
+    "uncompressed_sha256": "9361e038ef9fb42486b003810db413155a5be194acec7bee5daf4f1b76246c70",
+    "archive_sha256": "4eb40b23dc947fb53b17d961274a58090b6f6e407a3984fb4ce22b8c3d414069"
+  },
+  {
+    "file": "material-green.log.gz",
+    "uncompressed_sha256": "8c180bec8d53e7aaef58db95f5eeb2a571151b4ce80f6109eae90b113462e16e",
+    "archive_sha256": "4e28ebabfa73d929736dd70aae457db6fae74d8894121deefb3033ceb392e175"
+  },
+  {
+    "file": "asset-export.log.gz",
+    "uncompressed_sha256": "06edfe850d70754a7e1262a8b6cc647c449cf951bedf881ac8d83e424ddd8e81",
+    "archive_sha256": "1324aaf76401d11c455180ddc5a005354519465393b660e6eb32c5c8bf7fa030"
+  },
+  {
+    "file": "freeze-source.py.gz",
+    "uncompressed_sha256": "a78de6688051dc087c76d68815a9448e20930a41f55a2f515a29e6429825c43d",
+    "archive_sha256": "7b976b0ad1df88183a50ee659a4e9de18119f9ee5f7bfe63d5e7a6a3f9288f73"
+  }
+]
