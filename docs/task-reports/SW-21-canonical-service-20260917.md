@@ -40,3 +40,26 @@ Commands: `scripts/mise.sh exec -- cargo test --locked --manifest-path
  --all-targets -- -D warnings`, using isolated
 `CARGO_TARGET_DIR=/tmp/engram-sw21-service-target`. Root fmt/lint/test and
 independent two-axis review remain coordinator-owned after integration.
+
+## Actual public native reading
+
+`World.battery_service_reading()` now exposes actual named cradle support, old
+and replacement connector bindings/contacts, independent current pack accounting,
+and directly measured powered postcheck coordinates/ticks. It cannot set native
+state or assert an Outcome. Before-isolation old history and original replacement
+accounting are retained; UNKNOWN/unhealthy service cannot emit an available cut.
+
+The real original-stock combined exchange and fresh latch/support-binding faults
+passed in 177.567 seconds. At the final stopped cut, old support was 19.62 N,
+replacement contact 71.08815928250716 N, departure 0.798733660438216 m, and old
+energy remained exactly 11.782411390486375 Wh. Postcheck reached the named 0.05 m
+detent within tolerance at tick29375 (0.05495092732011449 m), then returned within
+0.005 m at tick29958. Its start was tick28823. These are native simulation ticks,
+not inferred wall timestamps. Four energy/stand regression tests also passed.
+
+An earlier collector test passed its weaker assertions but inspection found its
+naive maximum captured the pre-existing 0.15 m approach clearance. That diagnostic
+is retained, explicitly superseded: both collector and Rust predicate now require
+the reached stopped named test detent after start. Exact RED, diagnostic, final
+GREEN and regression bytes/hashes are in `service-reading-receipts.json`. Ruff
+and diff checks pass. Signed database/gateway integration remains pending.
