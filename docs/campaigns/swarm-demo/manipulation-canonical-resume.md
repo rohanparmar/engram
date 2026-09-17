@@ -92,3 +92,41 @@ predicate despite a 30.185 N connector load. The verifier retains UNKNOWN;
 the physics lane is resolving this contact margin. Full canonical pickup/place
 and complete construction remain unqualified here. The earlier assertion that
 no timeout was relaxed applies to the retained pre-continuation attempts only.
+
+Qualified commissioned path — final positive continuation
+
+The actual owned PostgreSQL runner now exits 0: two scenarios PASS, zero failed,
+zero ignored, 162.83 s test time / 168.320 s full Cargo command time. Both v3 and
+mixed v4 execute original pickup and place commands through the production
+native gateway, driver reconciliation and signed sensor collector. Both append
+canonical Held then Placed custody, release resources, reproduce the exact
+mission projection through replay, and store exactly two SUCCEEDED canonical
+ActionOutcomes. Missing evidence and deliberately stale sessions return UNKNOWN;
+prior-execution observations refuse; incorrect binding/boot/fence/policy grants
+refuse. Intentionally lost Execute acknowledgements reconcile without creating a
+new execution, including after reopening the driver journal.
+
+This acceptance uses mechanisms-v3 SHA-256
+3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f,
+with the unchanged verification thresholds. The finite 0.2 mm tool contact
+preload is separately versioned by the physics lane; v1 and v2 remain preserved.
+Exact runtime source is now 6a3b09b2 (aceb6dda plus the committed v3 fixture pin).
+The public archive evidence/canonical-manipulation-qualified-20260917.tar.gz
+retains exact command/exit/hash receipts, canonical admitted Events,
+VerificationResults, execution profiles, original public observation preimages,
+and relevant source preimages. SHA-256:
+235afb628bb7fd169e0a7cfc7e6e77eb5501e86e35d2415aeb28c1ec74f3b8da.
+All 7356 member digests were verified against the adjacent manifest; private
+client credentials and hidden integration checkpoints are excluded. The archive
+also retains the preceding v2 contact-failure attempt, labeled as earlier source.
+
+Mixed v4 public admission: 2 PASS. Authenticated Rust deadline separation:
+1 PASS in 5.20 s. Changed Python Ruff and targeted Clippy: PASS; Clippy's first
+large-future test warning was corrected using Box::pin, then the same targeted
+command passed. Coordinator-owned root gates and independent two-axis review
+are still not claimed by this lane.
+
+The result is canonical single-mast commissioning acceptance, not full stock
+layout, cooperative handling, inspection of all frozen final requirements,
+service, restart, browser, physical hardware or LIVE campaign acceptance.
+Those earlier limitations remain in force; no task-wide DONE status is asserted.
