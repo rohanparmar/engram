@@ -35,6 +35,7 @@ class NativeEvaluation:
     physical_checks_passed: bool
     audience: str = "PRIVATE_INDEPENDENT_EVALUATOR"
     operational_inspection: str = "NOT_EVALUATED"
+    service_manifest_sha256: str = ""
 
 
 def _rotation(pose):
@@ -51,7 +52,13 @@ def _residual(first_xyz, first_rotation, second_xyz, second_rotation):
 
 
 class NativeGoalEvaluator:
-    def __init__(self, model, construction, anchors, *, accepted_goal_sha256):
+    def __init__(
+        self, model, construction, anchors, *, accepted_goal_sha256, service_manifest_sha256=None
+    ):
+        from .service_inventory import installed_inventory
+
+        self.service_inventory = installed_inventory(service_manifest_sha256)
+        self.service_manifest_sha256 = service_manifest_sha256 or ""
         if accepted_goal_sha256 != GOAL_SHA256:
             raise PhysicsError("INVALID_EVALUATOR", "GOAL_MISMATCH")
         self.inspection = Design.load_default(accepted_goal_sha256=GOAL_SHA256).inspect("design")
@@ -189,6 +196,7 @@ class NativeGoalEvaluator:
             "body_inertia",
             "jnt_type",
             "geom_type",
+            "geom_size",
             "geom_bodyid",
             "geom_dataid",
             "geom_contype",
@@ -206,7 +214,15 @@ class NativeGoalEvaluator:
         value = digest.digest()
         if value != self._integrity_digest:
             inventory = {n for n in self.bodies if n.startswith("part.")}
-            exact_inventory = inventory == {"part." + n for n in self.parts}
+            from .service_inventory import body_signature
+
+            exact_inventory = inventory == (
+                {"part." + n for n in self.parts} | set(self.service_inventory)
+            )
+            exact_inventory = exact_inventory and all(
+                body_signature(self.model, name) == expected
+                for name, expected in self.service_inventory.items()
+            )
             self._intact = {
                 n: exact_inventory and self._part_intact(p) for n, p in self.parts.items()
             }
@@ -357,4 +373,5 @@ class NativeGoalEvaluator:
             float(data.time),
             tuple(results),
             all(r.status == "PASS" for r in results if r.kind != "assembly-inspected"),
+            service_manifest_sha256=self.service_manifest_sha256,
         )
