@@ -398,6 +398,7 @@ class World:
         construction: Construction | None = None,
         energy_profile: EnergyProfile | None = None,
         charging_layout=None,
+        battery_layout=None,
         wear_profile: WearProfile | None = None,
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
@@ -435,6 +436,17 @@ class World:
             self.mjcf = ET.tostring(root, encoding="unicode")
             self.construction_sha256 = construction.sha256
         self._manipulation = None
+        self._battery_layout = battery_layout
+        self._battery_service = None
+        if battery_layout is not None:
+            from .batteries import MobileBatteryLayout
+
+            if not isinstance(battery_layout, MobileBatteryLayout) or mechanisms is None or energy_profile is not None:
+                raise PhysicsError("INVALID_BATTERY_LAYOUT", "TRUSTED_LAYOUT_AND_MECHANISMS_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            battery_layout.compose(root, self.profile)
+            self.mjcf = ET.tostring(root, encoding="unicode")
+            support_targets = support_targets + battery_layout.destinations
         mechanism_bindings = None
         if mechanisms is not None:
             from .mechanisms import Mechanisms
@@ -443,6 +455,8 @@ class World:
                 raise PhysicsError("INVALID_MECHANISM", "TRUSTED_MECHANISMS_REQUIRED")
             root = ET.fromstring(self.mjcf)
             mechanism_bindings = mechanisms.compose(root, construction)
+            if battery_layout is not None:
+                mechanism_bindings = battery_layout.bind_mechanisms(root, mechanism_bindings)
             self.mjcf = ET.tostring(root, encoding="unicode")
         elif support_targets:
             raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
@@ -506,6 +520,8 @@ class World:
             ).hexdigest()
             mujoco.mj_forward(self._model, self._data)
 
+        if battery_layout is not None:
+            energy_profile = battery_layout.energy_profile(self._model)
         self._energy = None
         self._energy_profile = energy_profile
         if energy_profile is not None:
@@ -1093,6 +1109,8 @@ class World:
                 "source_sha256": self._wear_source_sha256,
                 "model_mjb_sha256": hashlib.sha256(model.tobytes()).hexdigest(),
             }
+        if self._battery_layout is not None:
+            metadata["battery_layout_sha256"] = self._battery_layout.sha256
         if self._energy is not None:
             metadata["energy"] = {
                 "profile": asdict(self._energy_profile),
