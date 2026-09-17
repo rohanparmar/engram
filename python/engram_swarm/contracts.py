@@ -196,7 +196,15 @@ def decode_command_wire(payload: bytes) -> wire.SkillCommand:
 def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
     """Validate a public sensor report; neither the agent nor this decoder verifies effects."""
     observed = _decode_wire(payload, wire.RobotObservation)
-    _require(observed.schema_version == "engram.swarm-demo/observation.v1")
+    _require(
+        observed.schema_version
+        in {"engram.swarm-demo/observation.v1", "engram.swarm-demo/observation.v2"}
+    )
+    if observed.schema_version == "engram.swarm-demo/observation.v2":
+        _require(
+            observed.WhichOneof("reading") == "joints"
+            or (not observed.available and observed.WhichOneof("reading") is None)
+        )
     _scope(observed.scope)
     for value in (observed.observation_id, observed.robot_id):
         _uuid(value)

@@ -412,7 +412,32 @@ class NativeOwner:
                     robots[binding.robot_id].robot_name in {"C1", "C2"}, "LIFT_CAPABILITY_REQUIRED"
                 )
                 require(binding.request.lift.target_name in LIFT_TARGETS, "LIFT_TARGET_NOT_BOUND")
+                if binding.HasField("lift"):
+                    qualification = binding.lift
+                    robot_name = robots[binding.robot_id].robot_name
+                    require(not binding.HasField("target_pose"), "LIFT_POSE_NOT_ALLOWED")
+                    require(
+                        qualification.joint_name == f"{robot_name}.lift.z"
+                        and qualification.sensor_name == f"{robot_name}.lift.joints"
+                        and qualification.sensor_profile_sha256 == config.mechanisms_profile_sha256
+                        and qualification.target_position_m
+                        == LIFT_TARGETS[binding.request.lift.target_name],
+                        "LIFT_QUALIFICATION_BINDING",
+                    )
+                    require(
+                        all(
+                            math.isfinite(value) and 0 < value <= upper
+                            for value, upper in (
+                                (qualification.position_tolerance_m, 0.005),
+                                (qualification.stopped_velocity_m_s, 0.02),
+                                (qualification.max_effort_n, 600.0),
+                                (binding.max_speed_m_s, 0.15),
+                            )
+                        ),
+                        "LIFT_QUALIFICATION_BOUNDS",
+                    )
             else:
+                require(not binding.HasField("lift"), "LIFT_QUALIFICATION_ON_DRIVE")
                 zone_name = (
                     binding.request.navigate.destination_zone
                     if kind == "navigate"
@@ -906,6 +931,11 @@ class NativeOwner:
                 joint_common = dict(common)
                 joint_common.pop("execution_id", None)
                 joint_common["source_profile_sha256"] = self.config.mechanisms_profile_sha256
+                if any(
+                    r.binding.robot_id == robot_id and r.binding.HasField("lift")
+                    for r in self.config.skills
+                ):
+                    joint_common["schema_version"] = "engram.swarm-demo/observation.v2"
                 candidates = [
                     r
                     for r in self.grants.values()

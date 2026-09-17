@@ -9,6 +9,7 @@ mod driver_work;
 mod execution;
 mod execution_artifacts;
 mod execution_decision;
+mod execution_lift;
 mod execution_observations;
 mod execution_policy;
 mod execution_policy_owner;
@@ -24,13 +25,15 @@ mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
-pub use execution_wire::execution_schema_registrations;
+pub use execution_wire::{execution_schema_registrations, lift_execution_schema_registrations};
 pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
 /// Exposing these bytes grants no policy admission or activation authority.
 pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
+/// Separately selected construction context; does not broaden the v1 schema.
+pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;
 
 /// Validate a candidate using the execution owner's unchanged wire checks.
 ///

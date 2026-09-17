@@ -60,22 +60,25 @@ impl Fixture {
         &self,
         profile: &demo::SimulationExecutionProfile,
     ) -> demo::SimulationCedarPolicy {
-        let schema: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../services/hub/src/mission/execution_policy_schema.json"
-        ))
+        let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
+        let schema: serde_json::Value = serde_json::from_str(if lift_profile {
+            include_str!("../../../services/hub/src/mission/execution_policy_lift_schema.json")
+        } else {
+            include_str!("../../../services/hub/src/mission/execution_policy_schema.json")
+        })
         .unwrap();
         let s = &self.definition.scope;
         let clauses = profile.skills.iter().map(|binding| {
             let (skill, zone) = match binding.request.as_ref().unwrap().operation.as_ref().unwrap() {
                 demo::skill_request::Operation::Park(p) => ("park", &p.parking_zone),
                 demo::skill_request::Operation::Navigate(n) => ("navigate", &n.destination_zone),
-                demo::skill_request::Operation::Lift(_) => panic!("drive-only fixture"),
+                demo::skill_request::Operation::Lift(l) => ("lift", &l.target_name),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
             let mut resources = self.definition.tasks.iter().find(|t| t.task_name == binding.task_name).unwrap().resources.clone();
             resources.extend([format!("robot.{robot}"), format!("task.{}",binding.task_name)]); resources.sort();
-            let fixed = json!({
+            let mut fixed = json!({
                 "tenant_id":s.tenant_id.to_string(),"site_id":s.site_id.to_string(),"purpose":s.purpose,
                 "mission_id":s.mission_id.to_string(),"run_id":s.run_id.to_string(),"task_name":binding.task_name,"zone":zone,
                 "profile_sha256":hex(&Sha256::digest(profile.encode_to_vec())),"binding_sha256":hex(&binding.binding_sha256),
@@ -87,6 +90,14 @@ impl Fixture {
                 "run_epoch":profile.run_epoch.to_string(),"resources":resources,"evidence_class":"SIMULATED","safety_clear":true,
                 "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
             });
+            if let Some(lift)=&binding.lift {
+                let context=fixed.as_object_mut().unwrap();context.remove("zone");
+                context.insert("target_name".into(),json!(zone));
+                context.insert("joint_name".into(),json!(lift.joint_name));
+                context.insert("target_position_bits".into(),json!(format!("{:016x}",lift.target_position_m.to_bits())));
+                context.insert("sensor_name".into(),json!(lift.sensor_name));
+                context.insert("sensor_profile_sha256".into(),json!(hex(&lift.sensor_profile_sha256)));
+            }
             // Flat record equality preserves every exact field while avoiding a
             // deeply left-nested conjunction on large native test futures.
             let actual = fixed.as_object().unwrap().keys().map(|name|format!("{name}:context.{name}")).collect::<Vec<_>>().join(",");
@@ -100,7 +111,12 @@ impl Fixture {
             cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
             cedar_policy_text: clauses,
             engine_version: "cedar-policy/4.12.0".into(),
-            context_mapping_version: "engram-simulation-cedar-context-v1".into(),
+            context_mapping_version: if lift_profile {
+                "engram-simulation-cedar-context-v2"
+            } else {
+                "engram-simulation-cedar-context-v1"
+            }
+            .into(),
             policy_name: "synthetic-execution-fixture".into(),
             policy_version: "1".into(),
         }
@@ -311,7 +327,7 @@ impl Fixture {
         {
             demo::skill_request::Operation::Park(_) => "park",
             demo::skill_request::Operation::Navigate(_) => "navigate",
-            demo::skill_request::Operation::Lift(_) => panic!("drive-only fixture"),
+            demo::skill_request::Operation::Lift(_) => "lift",
         };
         let robot = self.definition.robot_ids[0];
         let procedure_id = Uuid::now_v7();
@@ -326,6 +342,7 @@ impl Fixture {
                 ("C1.proximity.front-right", "proximity"),
             ]
             .into_iter()
+            .chain((skill_name == "lift").then_some(("C1.lift.joints", "joints")))
             .map(|(name, modality)| proto::SensorCapability {
                 capability_id: name.into(),
                 modality: modality.into(),
@@ -387,7 +404,12 @@ impl Fixture {
         let procedure = proto::ProcedureVersion {
             procedure_id: procedure_id.as_bytes().to_vec(),
             version: "1".into(),
-            goal: "Reach the approved parking zone and remain stopped".into(),
+            goal: if skill_name == "lift" {
+                "Reach the approved named lift detent and stop the linear joint"
+            } else {
+                "Reach the approved parking zone and remain stopped"
+            }
+            .into(),
             skill_slots: vec![proto::SkillSlot {
                 slot_name: "move".into(),
                 kind: proto::SkillSlotKind::Effector as i32,
@@ -417,9 +439,39 @@ impl Fixture {
                 ..Default::default()
             }),
         };
+        if skill_name == "lift" {
+            let Some(demo::skill_request::Operation::Lift(target)) =
+                binding.request.as_ref().unwrap().operation.as_ref()
+            else {
+                unreachable!()
+            };
+            binding.target_pose = None;
+            binding.max_speed_m_s = 0.1;
+            binding.lift = Some(demo::SimulationLiftQualification {
+                joint_name: "C1.lift.z".into(),
+                target_position_m: if target.target_name == "travel" {
+                    0.25
+                } else {
+                    0.0
+                },
+                position_tolerance_m: 0.003,
+                stopped_velocity_m_s: 0.02,
+                max_effort_n: 600.0,
+                sensor_name: "C1.lift.joints".into(),
+                sensor_profile_sha256: Sha256::digest(include_bytes!(
+                    "../../../demo/swarm/robots/mechanisms-v1.json"
+                ))
+                .to_vec(),
+            });
+        }
         binding.binding_sha256 = Sha256::digest(binding.encode_to_vec()).to_vec();
         demo::SimulationExecutionProfile {
-            schema_version: "engram.swarm-demo/execution-profile.v1".into(),
+            schema_version: if skill_name == "lift" {
+                "engram.swarm-demo/execution-profile.v2"
+            } else {
+                "engram.swarm-demo/execution-profile.v1"
+            }
+            .into(),
             scene_sha256: self.definition.scene_sha256.to_vec(),
             physics_profile_sha256: self.definition.profile_sha256.to_vec(),
             driver_actor_id: self.driver.as_bytes().to_vec(),
@@ -581,7 +633,12 @@ impl Fixture {
                 ..Default::default()
             }),
             event_type: "engram.swarm.robot.observed".into(),
-            schema_version: "swarm-robot-observation-v1".into(),
+            schema_version: if observed.schema_version == "engram.swarm-demo/observation.v2" {
+                "swarm-robot-observation-v2"
+            } else {
+                "swarm-robot-observation-v1"
+            }
+            .into(),
             payload: Some(Any {
                 type_url: "type.googleapis.com/engram.demo.v1.RobotObservation".into(),
                 value: observed.encode_to_vec(),
