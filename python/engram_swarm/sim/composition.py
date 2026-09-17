@@ -21,9 +21,10 @@ FULL_V4_PROFILE_SHA256 = "b032312ba9335eac151ced41210acada37e0bf912fb8db7a5f3bc5
 FULL_V5_PROFILE_SHA256 = "df6ad818f8d6192f48cf0ca8f766adedda9de2c3b748f0a20c641924c5460a31"
 FULL_V6_PROFILE_SHA256 = "d7453c9596acd3e3bd496b846e8f833cb2222155c9abec228b17c1428878d5a8"
 FULL_V7_PROFILE_SHA256 = "9369c56214f415e378aee1b21a4ec4b8cfc9661be5b7850fa5d9242e061887a9"
-FULL_PROFILE_SHA256 = "95c5e020ac6ed0d23a0d4f4ca4cd79bdba31b27c139071a55968efa7efff84d9"
-FULL_MANIFEST_SHA256 = "ac4b8cc0af0e32e50eff67c431d21b8e8a6f2a027f04ff5b828327d04894b8dd"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v8"
+FULL_V8_PROFILE_SHA256 = "95c5e020ac6ed0d23a0d4f4ca4cd79bdba31b27c139071a55968efa7efff84d9"
+FULL_PROFILE_SHA256 = "60d19ac0aaf30c65e77c5437336756a5efa9c6cfb819c78a8466bc2444ae2ca9"
+FULL_MANIFEST_SHA256 = "481b8827474e69e247920f445a9ba2c157801799b7eaea534e0b10fb189193b3"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v9"
 FULL_PROFILES = {
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -32,6 +33,7 @@ FULL_PROFILES = {
     FULL_V5_PROFILE_SHA256,
     FULL_V6_PROFILE_SHA256,
     FULL_V7_PROFILE_SHA256,
+    FULL_V8_PROFILE_SHA256,
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
@@ -63,6 +65,10 @@ INSTALLED_TUPLES = {
     FULL_V7_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v7",
         "16b8c722eabaf4eda552952cd0b0cf6c1eca7e272f09b64f79a55d2f22ae4819",
+    ),
+    FULL_V8_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v8",
+        "ac4b8cc0af0e32e50eff67c431d21b8e8a6f2a027f04ff5b828327d04894b8dd",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
@@ -134,6 +140,12 @@ def construction_service_components(profile_digest: bytes):
             "loaded_single_yaw_rate_rad_s", 0.15
         )
         components["stow_after_release"] = routes.get("stow_after_release", False)
+        if "release_stow_part_names" in routes:
+            names = routes["release_stow_part_names"]
+            expected = sorted(part.part.part_name for part in construction.parts)
+            if names != expected:
+                raise PhysicsError("UNSUPPORTED_PROFILE", "CONSTRUCTION_RELEASE_SCOPE")
+            components["release_stow_part_names"] = tuple(names)
         components["support_targets"] = tuple(
             SupportTarget(
                 parent["destination_name"],

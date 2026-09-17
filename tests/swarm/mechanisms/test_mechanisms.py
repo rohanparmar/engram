@@ -349,6 +349,12 @@ class CadPickupTests(unittest.TestCase):
     def test_support_loss_during_empty_stow_stays_unknown(self):
         self._native_pickup_and_release(cancel=False, stow=True, stow_fault=True)
 
+    def test_exact_part_scope_keeps_construction_stow(self):
+        self._native_pickup_and_release(cancel=False, stow=True, scoped_stow=True)
+
+    def test_exact_part_scope_keeps_stow_support_loss_unknown(self):
+        self._native_pickup_and_release(cancel=False, stow=True, scoped_stow=True, stow_fault=True)
+
     def test_empty_stow_retains_the_original_place_deadline(self):
         self._native_pickup_and_release(cancel=False, stow=True, stow_interrupt="deadline")
 
@@ -366,6 +372,7 @@ class CadPickupTests(unittest.TestCase):
         stow=False,
         stow_fault=False,
         stow_interrupt=None,
+        scoped_stow=False,
     ):
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import (
@@ -384,7 +391,14 @@ class CadPickupTests(unittest.TestCase):
         mujoco.mj_forward(model, data)
         target = SupportTarget("base-staging", "solar-01.base", Pose((-12.4, 7.85, 0.0)), "floor")
         controller = ManipulationController(
-            model, data, bindings, destinations=(target,), stow_after_release=stow
+            model,
+            data,
+            bindings,
+            destinations=(target,),
+            stow_after_release=stow,
+            release_stow_part_names=tuple(sorted(p.part_name for p in bindings.parts))
+            if scoped_stow
+            else None,
         )
         tick = 0
 
