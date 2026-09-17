@@ -202,6 +202,9 @@ impl MissionStore<'_> {
                 hash,
             )
             .await?;
+            if result.observation_ids.len() > 255 {
+                execution_artifacts::verify_index(artifact_root, &result)?;
+            }
             if result.verdict == demo::EffectVerdict::Verified as i32 && checkpoint.is_none() {
                 return Err(MissionError::AdmissionDenied);
             }

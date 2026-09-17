@@ -106,6 +106,17 @@ fn read(
     Ok(bytes)
 }
 
+pub(super) fn verify_index(
+    root: &Path,
+    result: &demo::VerificationResult,
+) -> Result<(), MissionError> {
+    let bytes = result.encode_to_vec();
+    if read(root, "evidence", &Sha256::digest(&bytes), "pb", 1_048_576)? != bytes {
+        return Err(MissionError::AdmissionDenied);
+    }
+    Ok(())
+}
+
 /// Persist the existing typed `VerificationResult` as a complete public index.
 /// Individual signed observations and their canonical segment links stay intact.
 pub(super) fn verification_index(
@@ -134,9 +145,7 @@ pub(super) fn verification_index(
         Err(rustix::io::Errno::EXIST) => {}
         Err(_) => return Err(MissionError::AdmissionDenied),
     }
-    if read(root, "evidence", &digest, "pb", 1_048_576)? != bytes {
-        return Err(MissionError::AdmissionDenied);
-    }
+    verify_index(root, result)?;
     Ok((digest, bytes.len()))
 }
 
@@ -175,7 +184,9 @@ mod tests {
         );
         assert_eq!(verification_index(&root, &result).unwrap(), (digest, size));
         let file = root.join("evidence").join(format!("{}.pb", hex(&digest)));
+        assert!(verify_index(&root, &result).is_ok());
         std::fs::write(&file, b"tampered").unwrap();
+        assert!(verify_index(&root, &result).is_err());
         assert!(verification_index(&root, &result).is_err());
         std::fs::remove_file(&file).unwrap();
         std::os::unix::fs::symlink(root.join("absent"), &file).unwrap();
