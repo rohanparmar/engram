@@ -13,6 +13,7 @@ def main(
     test_module="tests.swarm.full_material.test_canonical_service",
     command_name="canonical-service",
     cargo_config=None,
+    release=False,
 ):
     record = None
     try:
@@ -28,6 +29,7 @@ def main(
                 "cargo",
                 *(["--config", cargo_config] if cargo_config else []),
                 "build",
+                *(["--release"] if release else []),
                 "--offline",
                 "--locked",
                 "-p",
@@ -41,7 +43,9 @@ def main(
             **os.environ,
             "PYTHONPATH": f"{ROOT}:{ROOT / 'python'}:{ROOT / 'gen/python'}",
             "PYTHONDONTWRITEBYTECODE": "1",
-            "ENGRAM_SWARM_LAUNCH_BINARY": str(target / "debug/engram-swarm"),
+            "ENGRAM_SWARM_LAUNCH_BINARY": str(
+                target / ("release" if release else "debug") / "engram-swarm"
+            ),
             "ENGRAM_SWARM_TEST_URL": f"postgresql://swarm_test:synthetic-swarm-only@127.0.0.1:{record['port']}/engram",
             "ENGRAM_SWARM_TEST_ADMIN_URL": f"postgresql://postgres:postgres@127.0.0.1:{record['port']}/engram",
         }
