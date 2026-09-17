@@ -131,4 +131,20 @@ fn qualified_profile() -> demo::SimulationExecutionProfile {
 fn named_manipulation_requires_explicit_v3_and_bounded_qualification() {
     let p = qualified_profile();
     assert!(engram_hub::mission::validate_simulation_execution_profile(&p).is_ok());
+    for legacy_version in [
+        "engram.swarm-demo/execution-profile.v1",
+        "engram.swarm-demo/execution-profile.v2",
+    ] {
+        for duration_ticks in [5000, 30000] {
+            let mut legacy = p.clone();
+            legacy.schema_version = legacy_version.into();
+            legacy.skills[0].max_duration_ticks = duration_ticks;
+            legacy.max_lease_duration_ns = duration_ticks * 2_000_000;
+            seal(&mut legacy);
+            assert!(engram_hub::mission::validate_simulation_execution_profile(&legacy).is_err());
+        }
+    }
+    let mut overlong = p;
+    overlong.max_lease_duration_ns = 60_000_000_001;
+    assert!(engram_hub::mission::validate_simulation_execution_profile(&overlong).is_err());
 }

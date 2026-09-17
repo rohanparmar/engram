@@ -2,6 +2,7 @@
   "context_mapping": "engram-simulation-cedar-context-v3",
   "custody": "derived-only-from-admitted-canonical-history",
   "descriptor": "0036-swarm-manipulation-qualification",
+  "decision_logic_version": "engram-decision/simulation-manipulation-v1",
   "effects": [
     "simulation.part-held-stopped",
     "simulation.part-supported-released"
