@@ -3,6 +3,7 @@
 import hashlib
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import UUID
 
 from engram.demo.v1 import swarm_pb2 as wire
@@ -90,7 +91,8 @@ def configuration(host):
 class ManipulationGatewayTests(unittest.TestCase):
     def test_named_qualification_requires_exact_version_and_installed_tuple(self):
         with tempfile.TemporaryDirectory(prefix="native-manip-", dir="/tmp") as directory:
-            host = NativeHost(directory)
+            with patch.dict("os.environ", {"PYTHONPATH": ""}):
+                host = NativeHost(directory)
             try:
                 config = configuration(host)
                 with host.client() as owner:

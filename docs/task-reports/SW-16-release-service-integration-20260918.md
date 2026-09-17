@@ -118,3 +118,15 @@ Both independent review axes found no blocker in the cache and hashing slices.
 Full canonical LIVE acceptance remains 0/3, held-out acceptance 0/5, and useful
 six-worker participation remains open. The existing cumulative LIVE budget and
 exact G1c approval have not been expanded or transferred to this candidate.
+
+The earlier native suite at `8ca7e3ea` subsequently finished: 165 tests,
+eight failures, 3792.345 test seconds (3796.533 wrapper seconds). Every failure
+was the actual child gateway process failing to import `engram_swarm`; the
+remaining 157 tests passed. The suite extends only its parent `sys.path`, which
+does not reach child interpreters. The shared NativeHost test harness now gives
+its child the exact checkout's absolute source and generated-binding paths,
+preserving other inherited environment values. A real gateway qualification
+regression explicitly clears inherited PYTHONPATH. It reproduced the import
+failure before the correction; the eight affected cases are being rerun.
+This changes test setup only, with no product, credential, socket or guard
+change. It does not convert the original failed suite into a pass.
