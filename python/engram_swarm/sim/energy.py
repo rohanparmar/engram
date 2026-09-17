@@ -1,6 +1,6 @@
 """Private native energy accounting; no planner or battery-state setters."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import cached_property
 from fractions import Fraction
 import hashlib
@@ -337,6 +337,81 @@ class EnergySystem:
         self._specs = {p.pack_id: p for p in profile.packs}
         self._robots = {r.robot_name: r for r in profile.robots}
         self._chargers = {c.charger_id: c for c in profile.chargers}
+        self._service = {}
+        self._service_supplied_wh = {r.robot_name: 0.0 for r in profile.robots}
+
+    def isolate_for_service(self, robot_name, operation_id, supply_limit_w):
+        """Trusted native service owner only; caller proves physical stand/isolation."""
+        _require(robot_name in self._robots and _name(operation_id), "SERVICE_IDENTITY")
+        _require(_number(supply_limit_w, 1, 10000), "SERVICE_SUPPLY_BOUND")
+        request = (operation_id, float(supply_limit_w))
+        _require(
+            robot_name not in self._service or self._service[robot_name] == request,
+            "SERVICE_CONFLICT",
+        )
+        self._service[robot_name] = request
+
+    def transfer_service_pack(
+        self, operation_id, robot_name, pack_id, expected_custody, new_custody
+    ):
+        """Commit observed custody only, retaining all numerical pack history."""
+        _require(
+            robot_name in self._service and self._service[robot_name][0] == operation_id,
+            "SERVICE_REQUIRED",
+        )
+        _require(pack_id in self._packs and _name(new_custody), "PACK_BINDING")
+        pack = self._packs[pack_id]
+        _require(pack.custody == expected_custody, "CUSTODY_CHANGED")
+        _require(
+            not any(
+                p.pack_id != pack_id and p.custody == new_custody for p in self._packs.values()
+            ),
+            "CUSTODY_OCCUPIED",
+        )
+        _require(new_custody not in self._robots or new_custody == robot_name, "UNRELATED_ROBOT")
+        _require(
+            not any(
+                r.pack_id == pack_id and r.robot_name != robot_name for r in self._robots.values()
+            ),
+            "UNRELATED_INSTALLED_PACK",
+        )
+        self._packs[pack_id] = replace(pack, custody=new_custody)
+
+    def service_pack_compatible(self, robot_name, pack_id):
+        _require(robot_name in self._robots and pack_id in self._specs, "PACK_BINDING")
+        installed = self._specs[self._robots[robot_name].pack_id]
+        candidate = self._specs[pack_id]
+        return (
+            candidate.compatibility == installed.compatibility
+            and candidate.nominal_voltage_v == installed.nominal_voltage_v
+        )
+
+    def connect_service_pack(self, robot_name, operation_id, pack_id):
+        """Caller has observed physical latch; reconnect for postcheck, no energy reset."""
+        _require(
+            robot_name in self._service and self._service[robot_name][0] == operation_id,
+            "SERVICE_REQUIRED",
+        )
+        _require(
+            pack_id in self._packs and self._packs[pack_id].custody == robot_name,
+            "INSTALLED_CUSTODY",
+        )
+        robot = self._robots[robot_name]
+        _require(
+            self.service_pack_compatible(robot_name, pack_id)
+            and self._packs[pack_id].energy_wh > 0,
+            "PACK_COMPATIBILITY_OR_DEPLETED",
+        )
+        self._robots[robot_name] = replace(robot, pack_id=pack_id)
+        del self._service[robot_name]
+
+    def service_snapshot(self):
+        """Private cut; external supply is separately integrated, never pack charge."""
+        return {
+            "isolated": dict(self._service),
+            "supplied_wh": dict(self._service_supplied_wh),
+            "installed": {r.robot_name: r.pack_id for r in self._robots.values()},
+        }
 
     def sample_step(self, data, *, end_tick: int) -> _EnergySample:
         """Capture matched step work/start contacts before the existing final forward."""
@@ -402,6 +477,7 @@ class EnergySystem:
                 connection.robot_name in self._robots and connection.charger_id in self._chargers,
                 "CONNECTION_BINDING",
             )
+            _require(connection.robot_name not in self._service, "ISOLATED_CHARGE_DENIED")
             robot = self._robots[connection.robot_name]
             charger = self._chargers[connection.charger_id]
             _require(robot.connector_geom is not None, "CONNECTOR_NOT_MODELED")
@@ -466,10 +542,11 @@ class EnergySystem:
                 )
             charge[robot.robot_name] = (power, charger.efficiency)
         next_packs = dict(self._packs)
+        next_service = dict(self._service_supplied_wh)
         next_current = {}
         flows = []
         scale = self._dt * self._profile.energy_multiplier / 3600
-        for robot in self._profile.robots:
+        for robot in self._robots.values():
             pack = self._packs[robot.pack_id]
             tool_w = loads.get(robot.robot_name, 0.0)
             _require(_number(tool_w, 0, robot.max_tool_w), "TOOL_LOAD_BOUNDS")
@@ -488,6 +565,17 @@ class EnergySystem:
                 robot.idle_w + robot.aux_w + tool_w + mechanical / robot.actuator_efficiency
             ) * scale
             _require(math.isfinite(draw), "NONFINITE_DRAW")
+            if robot.robot_name in self._service:
+                _require(
+                    draw <= self._service[robot.robot_name][1] * scale, "SERVICE_SUPPLY_EXCEEDED"
+                )
+                next_service[robot.robot_name] += draw
+                _require(math.isfinite(next_service[robot.robot_name]), "NONFINITE_SERVICE_ENERGY")
+                next_current[robot.robot_name] = 0.0
+                flows.append(
+                    EnergyFlow(pack.pack_id, 0, 0, 0, 0, 0, 0, pack.energy_wh, pack.energy_wh)
+                )
+                continue
             power, efficiency = charge.get(robot.robot_name, (0.0, 1.0))
             incoming = power * scale
             stored = efficiency * incoming
@@ -546,6 +634,7 @@ class EnergySystem:
                 / self._specs[robot.pack_id].nominal_voltage_v
             )
             _require(math.isfinite(next_current[robot.robot_name]), "NONFINITE_CURRENT")
+        self._service_supplied_wh = next_service
         self._packs = next_packs
         self._last_current = next_current
         self._tick = end_tick
@@ -554,7 +643,9 @@ class EnergySystem:
             self._epoch,
             end_tick,
             tuple(
-                r.robot_name for r in self._profile.robots if self._packs[r.pack_id].energy_wh == 0
+                r.robot_name
+                for r in self._robots.values()
+                if r.robot_name not in self._service and self._packs[r.pack_id].energy_wh == 0
             ),
             tuple(flows),
         )
@@ -572,6 +663,7 @@ class EnergySystem:
 
     def observation(self, robot_name: str) -> EnergyObservation:
         _require(robot_name in self._robots, "ROBOT_BINDING")
+        _require(robot_name not in self._service, "ISOLATED_PACK_TELEMETRY_UNAVAILABLE")
         robot = self._robots[robot_name]
         pack = self._specs[robot.pack_id]
         state = self._packs[robot.pack_id]
