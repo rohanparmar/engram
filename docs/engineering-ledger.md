@@ -18165,3 +18165,7 @@ Independent Spec review found that the Cedar correction lacked an actual typed t
 ### 2026-09-17 — Bind runtime safety state to an authenticated gateway cut
 
 Draft 31 adds private owner-thread run/time/configuration/dispatch-fault status so the runtime cannot assume clear safety from a successful observation. Missing status fails closed. Canonical generation, protocol and32 four-language vectors pass, with all31 historical bytes preserved. Status publication and the Rust client remain separate implementation work; gateway-status-contract retains red/green receipts. Cedar replay evidence links now use immutable source URLs. No operative bundle or model call is activated.
+
+### 2026-09-17 — Authenticate the native Rust gateway caller
+
+Integrated the owner-thread status producer and added the direct Rust Unix-socket client with kernel peer, HMAC, frame/sequence/boot/nonce/clock and exact initialized-world checks. Actual native and hostile socket tests exposed and closed a UUID variant gap; the original failed attempt and owned fixture cleanup correction remain recorded. Four dedicated Rust tests pass against two native hosts and declared hostile replies, including absent-status and identity mismatches. Scoped Ruff, formatting and Inspector Clippy pass. The 61-entry archive retains exact sources, receipts and outputs without private credentials. HTTP composition, independent client review, combined root gates, operative policy approval and full G1 remain separate; no LIVE time was used.

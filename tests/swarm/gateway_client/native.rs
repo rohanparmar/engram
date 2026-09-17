@@ -1,0 +1,194 @@
+//! Actual native gateway process, provisioned by the bounded Python test runner.
+
+use engram_core::demo::{self, gateway_frame::Payload, gateway_reply::Result as Reply};
+use engram_inspector_api::swarm::gateway::{
+    GatewayBinding, GatewayClient, GatewayCredentials, GatewayError,
+};
+use serde_json::Value;
+use std::path::PathBuf;
+
+fn fixture() -> Option<(GatewayCredentials, uuid::Uuid)> {
+    let Some(path) = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE") else {
+        eprintln!("NOT_RUN: actual native gateway client fixture is not configured; run tests/swarm/gateway_client/run.py");
+        return None;
+    };
+    let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let raw = value["secret_hex"].as_str().unwrap();
+    let mut secret = [0_u8; 32];
+    for (index, byte) in secret.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&raw[index * 2..index * 2 + 2], 16).unwrap();
+    }
+    let credentials = GatewayCredentials {
+        socket_path: PathBuf::from(value["socket_path"].as_str().unwrap()),
+        credential_name: "driver".into(),
+        secret,
+        peer_uid: value["peer_uid"].as_u64().unwrap().try_into().unwrap(),
+    };
+    Some((
+        credentials,
+        uuid::Uuid::parse_str(value["robot_id"].as_str().unwrap()).unwrap(),
+    ))
+}
+
+#[tokio::test]
+async fn connects_to_the_authenticated_native_host() {
+    let Some((credentials, robot)) = fixture() else {
+        return;
+    };
+    let result = GatewayClient::connect(&credentials).await;
+    assert!(
+        result.is_ok(),
+        "native authenticated handshake must succeed"
+    );
+    let (mut client, hello) = result.unwrap();
+    assert_eq!(hello.adapter_id, "engram-sim/mujoco-swarm-v1");
+    assert!(hello.initialized);
+    assert_eq!(hello.configuration_sha256.len(), 32);
+    assert_eq!(client.boot_id().len(), 16);
+    assert!(matches!(
+        client
+            .request(Payload::Hello(demo::GatewayHello::default()))
+            .await,
+        Err(GatewayError::InvalidArgument)
+    ));
+    let reply = client
+        .request(Payload::Observe(demo::GatewayObserve {
+            robot_ids: vec![robot.as_bytes().to_vec()],
+        }))
+        .await
+        .unwrap();
+    let Some(Reply::Observations(observations)) = reply.result else {
+        panic!("native observations required");
+    };
+    assert!(!observations.observations.is_empty());
+    assert!(observations
+        .observations
+        .iter()
+        .all(|o| o.robot_id == robot.as_bytes()));
+}
+
+#[tokio::test]
+async fn wrong_secret_or_kernel_peer_identity_cannot_authenticate() {
+    let Some((mut credentials, _)) = fixture() else {
+        return;
+    };
+    credentials.peer_uid += 1;
+    assert!(matches!(
+        GatewayClient::connect(&credentials).await,
+        Err(GatewayError::Authentication)
+    ));
+    credentials.peer_uid -= 1;
+    credentials.secret[0] ^= 1;
+    assert!(GatewayClient::connect(&credentials).await.is_err());
+}
+
+#[tokio::test]
+async fn hostile_socket_replies_cannot_create_an_authenticated_connection() {
+    let Some((mut credentials, _)) = fixture() else {
+        return;
+    };
+    let path = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE").unwrap();
+    let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let cases = value["adversaries"].as_object().unwrap();
+    assert_eq!(cases.len(), 9);
+    for (name, path) in cases {
+        credentials.socket_path = PathBuf::from(path.as_str().unwrap());
+        assert!(
+            GatewayClient::connect(&credentials).await.is_err(),
+            "hostile {name} accepted"
+        );
+    }
+}
+
+#[tokio::test]
+async fn native_status_binds_session_to_the_current_initialized_world() {
+    let Some((credentials, robot)) = fixture() else {
+        return;
+    };
+    let path = std::env::var_os("ENGRAM_SWARM_GATEWAY_CLIENT_FIXTURE").unwrap();
+    let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let (mut client, _hello) = GatewayClient::connect(&credentials).await.unwrap();
+    let id = |name: &str| {
+        uuid::Uuid::parse_str(value["scope"][name].as_str().unwrap())
+            .unwrap()
+            .as_bytes()
+            .to_vec()
+    };
+    let mut binding = GatewayBinding {
+        boot_id: uuid::Uuid::from_slice(client.boot_id()).unwrap(),
+        scope: demo::Scope {
+            tenant_id: id("tenant_id"),
+            site_id: id("site_id"),
+            mission_id: id("mission_id"),
+            run_id: id("run_id"),
+            purpose: value["purpose"].as_str().unwrap().into(),
+        },
+        run_epoch: 1,
+        configuration_sha256: [0; 32],
+        dt_numerator: 1,
+        dt_denominator: 500,
+    };
+    let raw = value["configuration_hex"].as_str().unwrap();
+    for (index, byte) in binding.configuration_sha256.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&raw[index * 2..index * 2 + 2], 16).unwrap();
+    }
+    assert!(client.sample_session(&binding, robot).await.is_ok());
+    binding.configuration_sha256[0] ^= 1;
+    assert!(matches!(
+        client.sample_session(&binding, robot).await,
+        Err(GatewayError::ScopeDenied)
+    ));
+    binding.configuration_sha256[0] ^= 1;
+    binding.run_epoch += 1;
+    assert!(matches!(
+        client.sample_session(&binding, robot).await,
+        Err(GatewayError::ScopeDenied)
+    ));
+    binding.run_epoch -= 1;
+    binding.scope.run_id[0] ^= 1;
+    assert!(matches!(
+        client.sample_session(&binding, robot).await,
+        Err(GatewayError::ScopeDenied)
+    ));
+    binding.scope.run_id[0] ^= 1;
+    binding.dt_denominator += 1;
+    assert!(matches!(
+        client.sample_session(&binding, robot).await,
+        Err(GatewayError::ScopeDenied)
+    ));
+    binding.dt_denominator -= 1;
+    let boot = binding.boot_id;
+    binding.boot_id = uuid::Uuid::now_v7();
+    assert!(matches!(
+        client.sample_session(&binding, robot).await,
+        Err(GatewayError::ScopeDenied)
+    ));
+    binding.boot_id = boot;
+    assert!(client.sample_session(&binding, robot).await.is_ok());
+
+    let mut missing = GatewayCredentials {
+        socket_path: PathBuf::from(value["missing_status_socket"].as_str().unwrap()),
+        credential_name: credentials.credential_name.clone(),
+        secret: credentials.secret,
+        peer_uid: credentials.peer_uid,
+    };
+    let (mut without_status, _) = GatewayClient::connect(&missing).await.unwrap();
+    binding.boot_id = uuid::Uuid::from_slice(without_status.boot_id()).unwrap();
+    assert!(matches!(
+        without_status.sample_session(&binding, robot).await,
+        Err(GatewayError::Unavailable)
+    ));
+
+    missing.socket_path = PathBuf::from(value["uninitialized_socket"].as_str().unwrap());
+    let raw = value["uninitialized_secret_hex"].as_str().unwrap();
+    for (index, byte) in missing.secret.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&raw[index * 2..index * 2 + 2], 16).unwrap();
+    }
+    let (mut empty, hello) = GatewayClient::connect(&missing).await.unwrap();
+    assert!(!hello.initialized);
+    binding.boot_id = uuid::Uuid::from_slice(empty.boot_id()).unwrap();
+    assert!(matches!(
+        empty.sample_session(&binding, robot).await,
+        Err(GatewayError::Unavailable)
+    ));
+}
