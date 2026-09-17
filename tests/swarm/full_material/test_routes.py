@@ -1,0 +1,47 @@
+"""Offline route segmentation preserves travel heading between corridor corners."""
+
+import math
+import unittest
+
+from tools.swarm.construction_routes import expand_routes
+
+
+class FullRouteTests(unittest.TestCase):
+    def test_final_corner_has_separate_translation_and_rotation(self):
+        plan, _ = expand_routes()
+        corner = [
+            s for s in plan["parents"][0]["stages"] if s.get("target_xy_yaw", [])[:2] == [-6.5, 5.4]
+        ]
+        self.assertEqual([s["target_xy_yaw"][2] for s in corner], [math.pi, math.pi / 2])
+
+    def test_empty_reversal_is_a_separate_bounded_turn(self):
+        plan, _ = expand_routes()
+        second_base = plan["parents"][1]
+        first = second_base["stages"][0]
+        self.assertEqual(first["target_xy_yaw"], [-6.0, 3.95, math.pi / 2])
+        self.assertEqual(first["max_duration_ticks"], 5000)
+
+    def test_declared_loaded_limits_preserve_finite_stock_clearance(self):
+        plan, _ = expand_routes()
+        self.assertEqual(plan["loaded_single_yaw_rate_rad_s"], 0.08)
+        for parent in plan["parents"]:
+            for stage in parent["stages"]:
+                if stage["operation"] != "loaded_transport":
+                    continue
+                expected = (
+                    0.10 if len(parent["worker_names"]) == 2 else 0.05 if stage["reverse"] else 0.12
+                )
+                self.assertEqual(stage["max_speed_m_s"], expected)
+
+    def test_intermediate_westbound_waypoints_do_not_turn_to_next_corridor(self):
+        plan, _ = expand_routes()
+        rack = plan["parents"][0]
+        self.assertEqual(rack["task_name"], "rack-01.base")
+        stages = [
+            s
+            for s in rack["stages"]
+            if s.get("target_xy_yaw", [0, 0])[1] == 5.4 and s.get("target_xy_yaw", [0])[0] < -1
+        ]
+        self.assertEqual(stages[0]["target_xy_yaw"], [-2.833333333333333, 5.4, math.pi])
+        self.assertEqual(stages[1]["target_xy_yaw"], [-4.666666666666666, 5.4, math.pi])
+        self.assertEqual(stages[2]["target_xy_yaw"], [-6.5, 5.4, math.pi])

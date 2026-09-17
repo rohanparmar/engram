@@ -68,6 +68,145 @@ pub fn lift_execution_schema_registrations() -> [EventSchemaRegistration<'static
 }
 
 pub(super) const MANIPULATION_VERSION: &str = "swarm-mission-execution-v3";
+pub(super) const MIXED_PROFILE: &str = "engram.swarm-demo/execution-profile.v4";
+const MIXED_VERSION: &str = "swarm-mission-execution-v4";
+
+/// Opt-in composition of existing qualified effects; adds no new physical skill.
+#[must_use]
+pub fn mixed_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 1] {
+    [EventSchemaRegistration {
+        event_type: EVENT_TYPE,
+        payload_type_url: TYPE_URL,
+        schema_version: MIXED_VERSION,
+        descriptor_sha256: Sha256::digest(include_bytes!("../../../../proto/compatibility/draft-baselines/0036-swarm-manipulation-qualification.binpb")).into(),
+        validator_manifest_sha256: Sha256::digest(include_bytes!("execution-mixed-validator-manifest.json")).into(),
+        validator: |bytes, limits| validate_history(bytes, limits, MIXED_VERSION),
+    }]
+}
+/// Draft staged construction registry; no implicit capability activation.
+#[must_use]
+pub fn construction_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 2] {
+    [
+        (
+            EVENT_TYPE,
+            TYPE_URL,
+            super::execution_construction::VERSION,
+            (|bytes, limits| {
+                validate_history(bytes, limits, super::execution_construction::VERSION)
+            }) as engram_core::event::PayloadValidator,
+        ),
+        (
+            OBSERVATION_EVENT_TYPE,
+            OBSERVATION_TYPE_URL,
+            "swarm-robot-observation-v4",
+            validate_multi_observation_payload as engram_core::event::PayloadValidator,
+        ),
+    ]
+    .map(
+        |(event_type, payload_type_url, schema_version, validator)| EventSchemaRegistration {
+            event_type,
+            payload_type_url,
+            schema_version,
+            validator,
+            descriptor_sha256: Sha256::digest(include_bytes!(
+                "../../../../proto/compatibility/draft-baselines/0038-swarm-multiple-mates.binpb"
+            ))
+            .into(),
+            validator_manifest_sha256: Sha256::digest(include_bytes!(
+                "execution-construction-validator-manifest.json"
+            ))
+            .into(),
+        },
+    )
+}
+/// Draft mobile-service sensor registry. It grants no execution capability.
+#[must_use]
+pub fn service_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 3] {
+    [
+        EventSchemaRegistration {
+            event_type: OBSERVATION_EVENT_TYPE,
+            payload_type_url: OBSERVATION_TYPE_URL,
+            schema_version: "swarm-robot-observation-v5",
+            validator: |bytes, limits| {
+                validate_manipulation_observation_version(
+                    bytes,
+                    limits,
+                    super::execution_manipulation::FLOOR_OBSERVATION,
+                )
+            },
+            descriptor_sha256: Sha256::digest(include_bytes!(
+                "../../../../proto/compatibility/draft-baselines/0041-swarm-goal-inspection.binpb"
+            ))
+            .into(),
+            validator_manifest_sha256: Sha256::digest(include_bytes!(
+                "execution-service-validator-manifest.json"
+            ))
+            .into(),
+        },
+        EventSchemaRegistration {
+            event_type: EVENT_TYPE,
+            payload_type_url: TYPE_URL,
+            schema_version: super::execution_service::VERSION,
+            validator: |bytes, limits| {
+                validate_history(bytes, limits, super::execution_service::VERSION)
+            },
+            descriptor_sha256: Sha256::digest(include_bytes!(
+                "../../../../proto/compatibility/draft-baselines/0044-swarm-full-verification.binpb"
+            ))
+            .into(),
+            validator_manifest_sha256: Sha256::digest(include_bytes!(
+                "execution-service-validator-manifest.json"
+            ))
+            .into(),
+        },
+        EventSchemaRegistration {
+            event_type: OBSERVATION_EVENT_TYPE,
+            payload_type_url: OBSERVATION_TYPE_URL,
+            schema_version: "swarm-robot-observation-v6",
+            validator: validate_service_observation_payload,
+            descriptor_sha256: Sha256::digest(include_bytes!(
+                "../../../../proto/compatibility/draft-baselines/0039-swarm-battery-service.binpb"
+            ))
+            .into(),
+            validator_manifest_sha256: Sha256::digest(include_bytes!(
+                "execution-service-validator-manifest.json"
+            ))
+            .into(),
+        },
+    ]
+}
+fn validate_service_observation_payload(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    let invalid = || PayloadValidationError::SchemaViolation("invalid_swarm_service_observation");
+    if bytes.len() > 1_048_576 || limits.max_nesting_depth < 4 {
+        return Err(invalid());
+    }
+    let observed =
+        demo::RobotObservation::decode(bytes).map_err(|_| PayloadValidationError::Malformed)?;
+    if observed.encode_to_vec() != bytes
+        || observed.schema_version != super::execution_service::OBSERVATION
+        || observed
+            .reading
+            .as_ref()
+            .is_some_and(|r| !matches!(r, demo::robot_observation::Reading::BatteryService(_)))
+        || validate_observation(&observed).is_err()
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+fn validate_multi_observation_payload(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+) -> Result<(), PayloadValidationError> {
+    validate_manipulation_observation_version(
+        bytes,
+        limits,
+        super::execution_manipulation::MULTI_OBSERVATION,
+    )
+}
 /// Explicit opt-in single-arm registry; v1 and v2 retain their descriptor pins.
 #[must_use]
 pub fn manipulation_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 2] {
@@ -87,6 +226,17 @@ fn validate_manipulation_observation_payload(
     bytes: &[u8],
     limits: PayloadResourceLimits,
 ) -> Result<(), PayloadValidationError> {
+    validate_manipulation_observation_version(
+        bytes,
+        limits,
+        super::execution_manipulation::OBSERVATION,
+    )
+}
+fn validate_manipulation_observation_version(
+    bytes: &[u8],
+    limits: PayloadResourceLimits,
+    version: &str,
+) -> Result<(), PayloadValidationError> {
     let invalid =
         || PayloadValidationError::SchemaViolation("invalid_swarm_manipulation_observation");
     if bytes.len() > 1_048_576 || limits.max_nesting_depth < 4 {
@@ -95,7 +245,7 @@ fn validate_manipulation_observation_payload(
     let observed =
         demo::RobotObservation::decode(bytes).map_err(|_| PayloadValidationError::Malformed)?;
     if observed.encode_to_vec() != bytes
-        || observed.schema_version != super::execution_manipulation::OBSERVATION
+        || observed.schema_version != version
         || observed
             .reading
             .as_ref()
@@ -108,12 +258,37 @@ fn validate_manipulation_observation_payload(
 }
 
 pub(super) fn history_version(operation: &Operation) -> &'static str {
+    if matches!(operation, Operation::Verified(v) if v.execution_profile_version == super::execution_service::PROFILE)
+    {
+        return super::execution_service::VERSION;
+    }
+    if matches!(operation, Operation::Configured(p) if p.schema_version == super::execution_service::PROFILE)
+        || matches!(operation, Operation::PolicyConfigured(p) if p.context_mapping_version == super::execution_policy::SERVICE_MAPPING)
+        || matches!(operation, Operation::Requested(r) if r.input.as_ref().is_some_and(|i|i.policy_logic_version==engram_decision::swarm::COMPOSED_LOGIC_VERSION))
+        || matches!(operation, Operation::Requested(r) if r.intent.as_ref().and_then(|i| i.operation.as_ref()).is_some_and(|op| matches!(op,demo::worker_intent::Operation::Skill(s) if s.request.as_ref().is_some_and(super::execution_service::request))))
+        || matches!(operation, Operation::CooperativeConsent(c) if c.intent.as_ref().and_then(|i| i.operation.as_ref()).is_some_and(|op| matches!(op,demo::worker_intent::Operation::CooperativeConsent(c) if c.stage_name.is_empty())))
+    {
+        return super::execution_service::VERSION;
+    }
+    if matches!(operation, Operation::Configured(p) if p.schema_version == super::execution_construction::PROFILE)
+        || matches!(operation, Operation::PolicyConfigured(p) if p.context_mapping_version == super::execution_policy::CONSTRUCTION_MAPPING)
+        || matches!(operation, Operation::Requested(r) if r.input.as_ref().is_some_and(|i| !i.stage_name.is_empty()))
+        || matches!(operation, Operation::Verified(v) if !v.stage_name.is_empty())
+        || matches!(operation, Operation::CooperativeConsent(_))
+    {
+        return super::execution_construction::VERSION;
+    }
+    if matches!(operation, Operation::Configured(p) if p.schema_version == MIXED_PROFILE)
+        || matches!(operation, Operation::PolicyConfigured(p) if p.context_mapping_version == super::execution_policy::MIXED_MAPPING)
+    {
+        return MIXED_VERSION;
+    }
     let manipulation = match operation {
         Operation::Configured(p)=>p.schema_version==super::execution_manipulation::PROFILE,
         Operation::PolicyConfigured(p)=>p.context_mapping_version==super::execution_policy::MANIPULATION_MAPPING,
         Operation::Requested(r)=>r.command.as_ref().is_some_and(|c|c.schema_version==super::execution_manipulation::COMMAND) || r.intent.as_ref().and_then(|i|i.operation.as_ref()).is_some_and(|op|matches!(op,demo::worker_intent::Operation::Skill(s) if s.request.as_ref().is_some_and(|r|super::execution_manipulation::names(r).is_some()))),
         Operation::Verified(r)=>r.verification.as_ref().is_some_and(|v|[super::execution_manipulation::PICKUP_EFFECT,super::execution_manipulation::PLACE_EFFECT].contains(&v.predicate.as_str())),
-        Operation::Reported(_)=>false,
+        Operation::Reported(_) | Operation::CooperativeConsent(_)=>false,
     };
     if manipulation {
         return MANIPULATION_VERSION;
@@ -123,7 +298,7 @@ pub(super) fn history_version(operation: &Operation) -> &'static str {
         Operation::PolicyConfigured(policy)=>policy.context_mapping_version==super::execution_policy::LIFT_MAPPING,
         Operation::Requested(request)=>request.intent.as_ref().and_then(|i|i.operation.as_ref()).is_some_and(|op|matches!(op,demo::worker_intent::Operation::Skill(skill) if skill.request.as_ref().is_some_and(|r|matches!(r.operation,Some(demo::skill_request::Operation::Lift(_)))))),
         Operation::Verified(record)=>record.verification.as_ref().is_some_and(|v|v.predicate==super::execution_lift::EFFECT),
-        Operation::Reported(_)=>false,
+        Operation::Reported(_) | Operation::CooperativeConsent(_)=>false,
     };
     if lift {
         LIFT_VERSION
@@ -167,6 +342,9 @@ fn validate_history(
         return Err(invalid());
     }
     match event.operation.as_ref().ok_or_else(invalid)? {
+        Operation::CooperativeConsent(record) => {
+            super::execution_cooperative::validate(&event, record).map_err(|_| invalid())?;
+        }
         Operation::PolicyConfigured(bundle) => {
             super::execution_policy::validate(bundle).map_err(|_| invalid())?;
             if event.request_sha256
@@ -205,7 +383,13 @@ pub(super) fn payload(event: &demo::MissionExecutionEvent) -> EventPayload {
     EventPayload {
         event_type: EVENT_TYPE,
         type_url: TYPE_URL,
-        schema_version: if event.schema_version == MANIPULATION_VERSION {
+        schema_version: if event.schema_version == super::execution_service::VERSION {
+            super::execution_service::VERSION
+        } else if event.schema_version == super::execution_construction::VERSION {
+            super::execution_construction::VERSION
+        } else if event.schema_version == MIXED_VERSION {
+            MIXED_VERSION
+        } else if event.schema_version == MANIPULATION_VERSION {
             MANIPULATION_VERSION
         } else if event.schema_version == LIFT_VERSION {
             LIFT_VERSION
@@ -233,6 +417,19 @@ pub(super) fn skill(request: &demo::SkillRequest) -> Result<(&'static str, &str)
         Some(demo::skill_request::Operation::Place(value)) => {
             ("place", value.destination_name.as_str())
         }
+        Some(demo::skill_request::Operation::CooperativePickup(p)) => {
+            ("cooperative_pickup", p.part_name.as_str())
+        }
+        Some(demo::skill_request::Operation::CooperativePlace(p)) => {
+            ("cooperative_place", p.destination_name.as_str())
+        }
+        Some(demo::skill_request::Operation::LoadedTransport(p)) => {
+            ("loaded_transport", p.destination_zone.as_str())
+        }
+        Some(demo::skill_request::Operation::BatteryExchange(p)) => {
+            ("battery_exchange", p.replacement_pack_name.as_str())
+        }
+        Some(demo::skill_request::Operation::Inspect(p)) => ("inspect", p.assembly_name.as_str()),
         Some(demo::skill_request::Operation::Lift(_)) | None => {
             return Err(MissionError::InvalidArgument)
         }
@@ -254,6 +451,9 @@ pub(super) fn validate_profile(
         "engram.swarm-demo/execution-profile.v1",
         super::execution_lift::PROFILE,
         super::execution_manipulation::PROFILE,
+        MIXED_PROFILE,
+        super::execution_construction::PROFILE,
+        super::execution_service::PROFILE,
     ]
     .contains(&profile.schema_version.as_str())
         || profile.scene_sha256.len() != 32
@@ -262,7 +462,16 @@ pub(super) fn validate_profile(
         || profile.authority_epoch == 0
         || profile.max_lease_duration_ns == 0
         || profile.max_lease_duration_ns
-            > if profile.schema_version == super::execution_manipulation::PROFILE {
+            > if profile.schema_version == super::execution_service::PROFILE {
+                600_000_000_000
+            } else if [
+                super::execution_manipulation::PROFILE,
+                MIXED_PROFILE,
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
+            {
                 60_000_000_000
             } else {
                 10_000_000_000
@@ -270,10 +479,18 @@ pub(super) fn validate_profile(
         || profile.workers.is_empty()
         || profile.workers.len() > 128
         || profile.skills.is_empty()
-        || profile.skills.len() > 128
+        || profile.skills.len()
+            > if profile.schema_version == super::execution_service::PROFILE {
+                1024
+            } else if profile.schema_version == super::execution_construction::PROFILE {
+                512
+            } else {
+                128
+            }
     {
         return Err(invalid);
     }
+    super::execution_construction::stages(profile)?;
     let mut identities = BTreeSet::new();
     for bytes in [&profile.driver_actor_id, &profile.verifier_actor_id] {
         if !identities.insert(wire::id(bytes)?) {
@@ -296,16 +513,18 @@ pub(super) fn validate_profile(
     let mut tasks = BTreeSet::new();
     for binding in &profile.skills {
         if !valid_name(&binding.task_name)
-            || !tasks.insert(&binding.task_name)
+            || !tasks.insert((
+                &binding.task_name,
+                binding.stage.as_ref().map_or("", |s| s.stage_name.as_str()),
+            ))
             || !robots.contains(&wire::id(&binding.robot_id)?)
             || !valid_name(&binding.manifest_version)
             || binding.manifest_activation_generation == 0
             || binding.manifest_sha256.len() != 32
             || binding.max_duration_ticks == 0
-            || binding
-                .max_duration_ticks
-                .checked_mul(2_000_000)
-                .is_none_or(|ns| ns > profile.max_lease_duration_ns)
+            || super::execution_service::duration(binding, &profile.schema_version).is_err()
+            || super::execution_service::duration(binding, &profile.schema_version)
+                .is_ok_and(|ns| ns > profile.max_lease_duration_ns)
             || !binding.max_speed_m_s.is_finite()
             || binding.max_speed_m_s <= 0.0
             || binding.max_speed_m_s > 1.0
@@ -313,6 +532,20 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         let (name, _) = skill(binding.request.as_ref().ok_or(invalid)?)?;
+        if ![
+            "pickup",
+            "place",
+            "cooperative_pickup",
+            "cooperative_place",
+            "loaded_transport",
+            "battery_exchange",
+            "inspect",
+        ]
+        .contains(&name)
+            && binding.max_duration_ticks > 5000
+        {
+            return Err(invalid);
+        }
         let procedure = binding.procedure.as_ref().ok_or(invalid)?;
         wire::id(&procedure.procedure_id)?;
         // This initial policy admits one concrete parameterless effector slot;
@@ -347,13 +580,98 @@ pub(super) fn validate_profile(
         if digest(&preimage).as_slice() != binding.binding_sha256 {
             return Err(invalid);
         }
+        for q in binding.manipulation.iter().chain(
+            binding
+                .cooperative
+                .iter()
+                .flat_map(|p| p.primary.iter().chain(p.partner.iter())),
+        ) {
+            if if profile.schema_version == super::execution_service::PROFILE {
+                !(1..=180_000_000_000).contains(&q.max_wall_duration_ns)
+            } else {
+                q.max_wall_duration_ns != 0
+            } {
+                return Err(invalid);
+            }
+        }
+        if name == "battery_exchange" {
+            if profile.schema_version != super::execution_service::PROFILE {
+                return Err(invalid);
+            }
+            super::execution_service::validate(binding)?;
+            let peer = super::execution_service::participant_robot_id(binding).ok_or(invalid)?;
+            if !robots.contains(&wire::id(peer)?) {
+                return Err(invalid);
+            }
+            continue;
+        }
+        if binding
+            .manipulation
+            .as_ref()
+            .is_some_and(|q| !q.support_target_name.is_empty() || q.support_target_pose.is_some())
+            && profile.schema_version != super::execution_service::PROFILE
+        {
+            return Err(invalid);
+        }
+        if name == "inspect" {
+            if profile.schema_version != super::execution_inspection::PROFILE
+                || binding.max_duration_ticks > 30000
+            {
+                return Err(invalid);
+            }
+            super::execution_inspection::validate(binding)?;
+            continue;
+        }
+        if binding.service.is_some() || binding.inspection.is_some() {
+            return Err(invalid);
+        }
         if profile.schema_version == super::execution_manipulation::PROFILE
             && !["pickup", "place"].contains(&name)
         {
             return Err(invalid);
         }
+        if [
+            "cooperative_pickup",
+            "cooperative_place",
+            "loaded_transport",
+        ]
+        .contains(&name)
+        {
+            if ![
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
+            {
+                return Err(invalid);
+            }
+            if binding.cooperative.as_ref().is_some_and(|q| {
+                super::wire::id(&q.partner_robot_id).is_err()
+                    || !robots.contains(&super::wire::id(&q.partner_robot_id).unwrap_or_default())
+            }) {
+                return Err(invalid);
+            }
+            if binding.max_duration_ticks > 30000 {
+                return Err(invalid);
+            }
+            super::execution_manipulation::validate_construction(binding)?;
+            continue;
+        }
+        if binding.cooperative.is_some() {
+            return Err(invalid);
+        }
         if ["pickup", "place"].contains(&name) {
-            if profile.schema_version != super::execution_manipulation::PROFILE {
+            if ![
+                super::execution_manipulation::PROFILE,
+                MIXED_PROFILE,
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
+            {
+                return Err(invalid);
+            }
+            if binding.max_duration_ticks > 30000 {
                 return Err(invalid);
             }
             super::execution_manipulation::validate(binding)?;
@@ -363,7 +681,14 @@ pub(super) fn validate_profile(
             return Err(invalid);
         }
         if name == "lift" {
-            if profile.schema_version != super::execution_lift::PROFILE {
+            if ![
+                super::execution_lift::PROFILE,
+                MIXED_PROFILE,
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
+            {
                 return Err(invalid);
             }
             super::execution_lift::validate(binding)?;
@@ -408,8 +733,10 @@ pub(super) fn validate_profile(
 #[derive(Default)]
 pub(super) struct ExecutionReplay {
     pub custody: super::custody::CustodyReplay,
-    profile: Option<demo::SimulationExecutionProfile>,
-    policy: Option<demo::SimulationCedarPolicy>,
+    pub stages: Option<engram_mission::stages::StageState>,
+    pub(super) profile: Option<demo::SimulationExecutionProfile>,
+    pub consents: super::execution_cooperative::Consents,
+    pub(super) policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
     reports: std::collections::BTreeMap<uuid::Uuid, demo::AdapterReport>,
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
@@ -435,6 +762,7 @@ pub(super) fn replay(
     state: &mut Option<MissionSnapshot>,
     replay: &mut ExecutionReplay,
     event: &demo::MissionExecutionEvent,
+    event_id: uuid::Uuid,
 ) -> Result<(), MissionError> {
     let profile = &mut replay.profile;
     let current = state.as_mut().ok_or(MissionError::InvalidStoredState)?;
@@ -449,6 +777,22 @@ pub(super) fn replay(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?
     {
+        Operation::CooperativeConsent(record) => {
+            super::execution_cooperative::replay(
+                current,
+                profile.as_ref().ok_or(MissionError::InvalidStoredState)?,
+                replay.stages.as_ref(),
+                replay
+                    .policy
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?,
+                event,
+                record,
+            )?;
+            replay
+                .consents
+                .insert(record.binding_sha256.clone(), (event_id, record.clone()));
+        }
         Operation::PolicyConfigured(bundle) => {
             let profile = profile.as_ref().ok_or(MissionError::InvalidStoredState)?;
             if event.actor_id != current.definition.operator_actor_id.as_bytes()
@@ -473,6 +817,7 @@ pub(super) fn replay(
             {
                 return Err(MissionError::InvalidStoredState);
             }
+            replay.stages = super::execution_construction::stages(configured)?;
             *profile = Some(configured.clone());
             current.mission_sequence = event.mission_sequence;
         }
@@ -488,11 +833,7 @@ pub(super) fn replay(
                 .input
                 .as_ref()
                 .ok_or(MissionError::InvalidStoredState)?;
-            let binding = profile
-                .skills
-                .iter()
-                .find(|b| b.task_name == skill.task_name && b.robot_id == skill.robot_id)
-                .ok_or(MissionError::InvalidStoredState)?;
+            let binding = super::execution_construction::binding(profile, skill)?;
             let resources = current.assignment_resources(&assignment)?;
             let bundle = replay
                 .policy
@@ -533,6 +874,14 @@ pub(super) fn replay(
                 .iter()
                 .any(|w| w.actor_id == event.actor_id && w.robot_id == skill.robot_id)
                 || snapshot.execution_profile_sha256 != digest(profile)
+                || snapshot.participants
+                    != super::execution_construction::participants(
+                        current,
+                        profile,
+                        binding,
+                        &replay.consents,
+                        bundle.policy_epoch,
+                    )?
                 || snapshot.task_revision != task.revision
                 || snapshot.robot_revision != current.robots[&assignment.robot_id]
                 || snapshot.assignment_fence != task.assignment_fence
@@ -577,6 +926,8 @@ pub(super) fn replay(
                     || command.run_epoch != profile.run_epoch
                     || command.max_duration_ticks != binding.max_duration_ticks
                     || command.max_speed_m_s.to_bits() != binding.max_speed_m_s.to_bits()
+                    || lease.duration_ns
+                        != super::execution_service::duration(binding, &profile.schema_version)?
                     || lease.resources != resources
                     || lease.gateway_boot_id != profile.gateway_boot_id
                     || lease.policy_epoch != profile.authority_epoch
@@ -584,11 +935,29 @@ pub(super) fn replay(
                     return Err(MissionError::InvalidStoredState);
                 }
                 replay.custody.requested(command, event.mission_sequence)?;
-                current.begin_execution(
-                    &assignment.task_name,
-                    assignment.robot_id,
-                    assignment.expected_task_revision,
-                )?;
+                if let Some(stages) = replay
+                    .stages
+                    .as_mut()
+                    .filter(|_| !command.stage_name.is_empty())
+                {
+                    super::execution_construction::ready(stages, profile, binding)?;
+                    stages.begin(
+                        &assignment.task_name,
+                        &skill.stage_name,
+                        wire::id(&command.execution_id)?,
+                    )?;
+                    current.begin_stage_execution(
+                        &assignment.task_name,
+                        assignment.robot_id,
+                        assignment.expected_task_revision,
+                    )?;
+                } else {
+                    current.begin_execution(
+                        &assignment.task_name,
+                        assignment.robot_id,
+                        assignment.expected_task_revision,
+                    )?;
+                }
                 if replay
                     .requests
                     .insert(wire::id(&command.execution_id)?, requested.clone())
@@ -659,7 +1028,13 @@ pub(super) fn replay(
                 .tasks
                 .get(&input.task_name)
                 .ok_or(MissionError::InvalidStoredState)?;
-            if event.actor_id != profile.verifier_actor_id
+            if verified.execution_profile_version
+                != if profile.schema_version == super::execution_service::PROFILE {
+                    profile.schema_version.as_str()
+                } else {
+                    ""
+                }
+                || event.actor_id != profile.verifier_actor_id
                 || result.verifier_profile_sha256 != rule.verifier_profile_sha256
                 || outcome.action_proposal_id
                     != request
@@ -711,16 +1086,45 @@ pub(super) fn replay(
             replay
                 .custody
                 .verified(command, verified, event.mission_sequence)?;
-            current.conclude_execution(
-                &input.task_name,
-                wire::id(&command.robot_id)?,
-                task.revision,
-                if success {
-                    engram_mission::TaskConclusion::VerifiedStopped
-                } else {
-                    engram_mission::TaskConclusion::Unknown
-                },
-            )?;
+            if verified.stage_name != command.stage_name {
+                return Err(MissionError::InvalidStoredState);
+            }
+            if let Some(stages) = replay
+                .stages
+                .as_mut()
+                .filter(|_| !command.stage_name.is_empty())
+            {
+                let binding = super::execution_construction::command_binding(profile, command)?;
+                let step = binding
+                    .stage
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?;
+                let complete = stages.conclude(
+                    &input.task_name,
+                    &step.stage_name,
+                    id,
+                    success,
+                    &step.expected_predicate,
+                )?;
+                current.conclude_stage_execution(
+                    &input.task_name,
+                    wire::id(&command.robot_id)?,
+                    task.revision,
+                    success,
+                    complete,
+                )?;
+            } else {
+                current.conclude_execution(
+                    &input.task_name,
+                    wire::id(&command.robot_id)?,
+                    task.revision,
+                    if success {
+                        engram_mission::TaskConclusion::VerifiedStopped
+                    } else {
+                        engram_mission::TaskConclusion::Unknown
+                    },
+                )?;
+            }
         }
     }
     Ok(())
@@ -750,8 +1154,9 @@ fn validate_requested(
     let proposal = requested.proposal.as_ref().ok_or(invalid)?;
     let decision = requested.decision.as_ref().ok_or(invalid)?;
     let input = requested.input.as_ref().ok_or(invalid)?;
+    super::execution_construction::valid_participants(input, skill)?;
     let policy = input.policy_evaluation.as_ref().ok_or(invalid)?;
-    super::execution_policy::validate_receipt(policy)?;
+    super::execution_policy::validate_receipt(policy, &event.schema_version)?;
     if decision.policy_result != policy.result
         || decision
             .policy_version
@@ -782,6 +1187,13 @@ fn validate_requested(
         })
         || input.authenticated_actor_id != event.actor_id
         || input.task_name != skill.task_name
+        || input.stage_name != skill.stage_name
+        || (!input.stage_name.is_empty()
+            && ![
+                super::execution_construction::VERSION,
+                super::execution_service::VERSION,
+            ]
+            .contains(&event.schema_version.as_str()))
         || input.task_revision == 0
         || input.robot_revision == 0
         || input.execution_profile_sha256.len() != 32
@@ -789,7 +1201,24 @@ fn validate_requested(
         || input.manifest_sha256.len() != 32
         || input.manifest_activation_generation == 0
         || input.authority_epoch == 0
-        || input.policy_logic_version != engram_decision::swarm::LOGIC_VERSION
+        || input.policy_logic_version
+            != if skill
+                .request
+                .as_ref()
+                .is_some_and(super::execution_service::request)
+            {
+                engram_decision::swarm::SERVICE_LOGIC_VERSION
+            } else if event.schema_version == super::execution_service::VERSION {
+                engram_decision::swarm::COMPOSED_LOGIC_VERSION
+            } else if !input.stage_name.is_empty() {
+                engram_decision::swarm::CONSTRUCTION_LOGIC_VERSION
+            } else if super::execution_manipulation::names(skill.request.as_ref().ok_or(invalid)?)
+                .is_some()
+            {
+                engram_decision::swarm::MANIPULATION_LOGIC_VERSION
+            } else {
+                engram_decision::swarm::LOGIC_VERSION
+            }
         || input.resource_fences.is_empty()
         || input.resource_fences.len() > 64
         || input
@@ -833,8 +1262,14 @@ fn validate_requested(
                 .iter()
                 .any(|reason| reason == "MEMORY_INDEPENDENT_SIMULATION_PROFILE")
             || command.schema_version
-                != if super::execution_manipulation::names(command.request.as_ref().ok_or(invalid)?)
-                    .is_some()
+                != if event.schema_version == super::execution_service::VERSION {
+                    super::execution_service::COMMAND
+                } else if !input.stage_name.is_empty() {
+                    super::execution_construction::COMMAND
+                } else if super::execution_manipulation::names(
+                    command.request.as_ref().ok_or(invalid)?,
+                )
+                .is_some()
                 {
                     super::execution_manipulation::COMMAND
                 } else {
@@ -843,16 +1278,73 @@ fn validate_requested(
             || command.scope.as_ref() != Some(scope)
             || command.decision_id != decision.decision_id
             || command.robot_id != skill.robot_id
+            || command.stage_name != input.stage_name
+            || command.participants != input.participants
             || command.request != skill.request
             || command.intent_sha256 != event.request_sha256
             || command.evidence_class != "SIMULATED"
             || command.scene_sha256.len() != 32
             || command.binding_sha256.len() != 32
             || command.run_epoch == 0
-            || command.max_duration_ticks.checked_mul(2_000_000) != Some(lease.duration_ns)
+            || if command
+                .request
+                .as_ref()
+                .is_some_and(super::execution_service::request)
+            {
+                command.max_duration_ticks > 100_000 || lease.duration_ns == 0
+            } else if event.schema_version == super::execution_service::VERSION
+                && command
+                    .request
+                    .as_ref()
+                    .is_some_and(|r| super::execution_manipulation::names(r).is_some())
+            {
+                command.max_duration_ticks > 30000 || lease.duration_ns == 0
+            } else if event.schema_version == super::execution_service::VERSION
+                && matches!(
+                    command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(
+                        demo::skill_request::Operation::Navigate(_)
+                            | demo::skill_request::Operation::Park(_)
+                    )
+                )
+            {
+                command.max_duration_ticks > 5000 || lease.duration_ns != 30_000_000_000
+            } else {
+                command.max_duration_ticks.checked_mul(2_000_000) != Some(lease.duration_ns)
+            }
             || lease.duration_ns
-                > if command.schema_version == super::execution_manipulation::COMMAND {
+                > if command
+                    .request
+                    .as_ref()
+                    .is_some_and(super::execution_service::request)
+                {
+                    600_000_000_000
+                } else if super::execution_manipulation::names(
+                    command.request.as_ref().ok_or(invalid)?,
+                )
+                .is_some()
+                {
+                    if event.schema_version == super::execution_service::VERSION {
+                        180_000_000_000
+                    } else {
+                        60_000_000_000
+                    }
+                } else if matches!(
+                    command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(demo::skill_request::Operation::Inspect(_))
+                ) && event.schema_version == super::execution_service::VERSION
+                {
                     60_000_000_000
+                } else if event.schema_version == super::execution_service::VERSION
+                    && matches!(
+                        command.request.as_ref().and_then(|r| r.operation.as_ref()),
+                        Some(
+                            demo::skill_request::Operation::Navigate(_)
+                                | demo::skill_request::Operation::Park(_)
+                        )
+                    )
+                {
+                    30_000_000_000
                 } else {
                     10_000_000_000
                 }
@@ -928,6 +1420,10 @@ fn validate_observation_version(
     }
     Ok(())
 }
+#[allow(
+    clippy::too_many_lines,
+    reason = "each public sensor variant keeps explicit finite admission checks"
+)]
 fn validate_observation(observed: &demo::RobotObservation) -> Result<(), MissionError> {
     let invalid = MissionError::InvalidArgument;
     let scope = wire::scope_from_proto(observed.scope.as_ref().ok_or(invalid)?)?;
@@ -941,6 +1437,9 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
         "engram.swarm-demo/observation.v1",
         "engram.swarm-demo/observation.v2",
         super::execution_manipulation::OBSERVATION,
+        super::execution_manipulation::MULTI_OBSERVATION,
+        super::execution_manipulation::FLOOR_OBSERVATION,
+        super::execution_service::OBSERVATION,
     ]
     .contains(&observed.schema_version.as_str())
         || !valid_name(&observed.sensor_name)
@@ -1016,13 +1515,29 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
             }
         }
         Some(demo::robot_observation::Reading::Manipulation(m)) => {
-            if observed.schema_version != super::execution_manipulation::OBSERVATION
+            if observed.schema_version
+                != if observed.schema_version == super::execution_manipulation::FLOOR_OBSERVATION {
+                    super::execution_manipulation::FLOOR_OBSERVATION
+                } else if m.additional_mates.is_empty() {
+                    super::execution_manipulation::OBSERVATION
+                } else {
+                    super::execution_manipulation::MULTI_OBSERVATION
+                }
                 || !observed.sensor_name.ends_with(".arm.manipulation")
                 || !super::execution_manipulation::valid_reading(m)
             {
                 return Err(invalid);
             }
         }
+        Some(demo::robot_observation::Reading::BatteryService(reading)) => {
+            if observed.schema_version != super::execution_service::OBSERVATION
+                || observed.sensor_name != "S1.battery-service"
+                || !super::execution_service::valid_reading(reading)
+            {
+                return Err(invalid);
+            }
+        }
+        Some(demo::robot_observation::Reading::ConstructionInspection(_)) => return Err(invalid),
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())
@@ -1101,6 +1616,34 @@ pub(super) fn production_time(
     )
     .map_err(|_| MissionError::InvalidArgument)
 }
+pub(super) fn verification_observation_limit(profile: &str) -> usize {
+    if profile == super::execution_service::PROFILE {
+        512
+    } else {
+        128
+    }
+}
+fn verified_predicate_allowed(v: &demo::SimulationExecutionVerified, predicate: &str) -> bool {
+    [
+        "simulation.at-zone-stopped",
+        super::execution_lift::EFFECT,
+        super::execution_manipulation::PICKUP_EFFECT,
+        super::execution_manipulation::PLACE_EFFECT,
+    ]
+    .contains(&predicate)
+        || (!v.stage_name.is_empty()
+            && [
+                "simulation.part-cooperatively-held-stopped",
+                "simulation.part-cooperatively-supported-released",
+                "simulation.part-carried-stopped",
+                "simulation.part-cooperatively-carried-stopped",
+            ]
+            .contains(&predicate))
+        || (v.execution_profile_version == super::execution_service::PROFILE
+            && ((predicate == super::execution_service::EFFECT && v.stage_name.is_empty())
+                || (predicate == super::execution_inspection::EFFECT && !v.stage_name.is_empty())))
+}
+
 fn validate_verified(
     verified: &demo::SimulationExecutionVerified,
     limits: PayloadResourceLimits,
@@ -1116,20 +1659,18 @@ fn validate_verified(
         demo::EffectVerdict::Unknown => false,
         _ => return Err(invalid),
     };
-    if result.verifier_profile_sha256.len() != 32
+    if (!verified.stage_name.is_empty() && !valid_name(&verified.stage_name))
+        || result.verifier_profile_sha256.len() != 32
         || result.task_revision == 0
-        || result.observation_ids.len() > 128
+        || (!verified.execution_profile_version.is_empty()
+            && verified.execution_profile_version != super::execution_service::PROFILE)
+        || result.observation_ids.len()
+            > verification_observation_limit(&verified.execution_profile_version)
         || result.observation_ids.len() != verified.observation_event_ids.len()
         || result.evidence_sha256.len() != result.observation_ids.len() + usize::from(success)
         || result.evidence_sha256.iter().any(|hash| hash.len() != 32)
         || if success {
-            ![
-                "simulation.at-zone-stopped",
-                super::execution_lift::EFFECT,
-                super::execution_manipulation::PICKUP_EFFECT,
-                super::execution_manipulation::PLACE_EFFECT,
-            ]
-            .contains(&result.predicate.as_str())
+            !verified_predicate_allowed(verified, &result.predicate)
                 || outcome
                     .observed_effects
                     .first()
@@ -1159,4 +1700,100 @@ fn validate_verified(
     engram_core::event::validate_action_outcome_payload(&outcome.encode_to_vec(), limits)
         .map_err(|_| invalid)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod verification_contract_tests {
+    use super::*;
+    fn unknown(count: usize, profile: &str) -> demo::SimulationExecutionVerified {
+        let id = || uuid::Uuid::now_v7().as_bytes().to_vec();
+        demo::SimulationExecutionVerified {
+            execution_profile_version: profile.into(),
+            outcome_event_id: id(),
+            observation_event_ids: (0..count).map(|_| id()).collect(),
+            verification: Some(demo::VerificationResult {
+                verification_id: id(),
+                execution_id: id(),
+                verdict: demo::EffectVerdict::Unknown as i32,
+                predicate: "simulation.effect-evidence-incomplete".into(),
+                verifier_profile_sha256: vec![1; 32],
+                observation_ids: (0..count).map(|_| id()).collect(),
+                evidence_sha256: vec![vec![2; 32]; count],
+                task_revision: 1,
+            }),
+            outcome: Some(engram_core::proto::ActionOutcome {
+                action_outcome_id: id(),
+                action_proposal_id: id(),
+                authorization_decision_id: id(),
+                status: engram_core::proto::ActionOutcomeStatus::OutcomeUnknown as i32,
+                started_at: Some(prost_types::Timestamp {
+                    seconds: 1_800_000_000,
+                    nanos: 0,
+                }),
+                ended_at: Some(prost_types::Timestamp {
+                    seconds: 1_800_000_001,
+                    nanos: 0,
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+    #[test]
+    fn full_unknown_lineage_admits512_but_never_upgrades_legacy128() {
+        let limits = engram_core::event::DEFAULT_PAYLOAD_RESOURCE_LIMITS;
+        assert!(validate_verified(&unknown(128, ""), limits).is_ok());
+        assert!(validate_verified(&unknown(129, ""), limits).is_err());
+        let full = unknown(512, super::super::execution_service::PROFILE);
+        assert!(validate_verified(&full, limits).is_ok());
+        assert_eq!(
+            history_version(&Operation::Verified(full)),
+            super::super::execution_service::VERSION
+        );
+        assert!(validate_verified(
+            &unknown(513, super::super::execution_service::PROFILE),
+            limits
+        )
+        .is_err());
+        assert!(validate_verified(
+            &unknown(129, "engram.swarm-demo/execution-profile.v5"),
+            limits
+        )
+        .is_err());
+    }
+    #[test]
+    fn additional_effects_require_exact_stage_and_profile_identity() {
+        let mut v = unknown(0, "");
+        assert!(!verified_predicate_allowed(
+            &v,
+            "simulation.part-cooperatively-held-stopped"
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+        v.stage_name = "pickup".into();
+        assert!(verified_predicate_allowed(
+            &v,
+            "simulation.part-cooperatively-held-stopped"
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_inspection::EFFECT
+        ));
+        v.execution_profile_version = super::super::execution_service::PROFILE.into();
+        assert!(verified_predicate_allowed(
+            &v,
+            super::super::execution_inspection::EFFECT
+        ));
+        assert!(!verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+        v.stage_name.clear();
+        assert!(verified_predicate_allowed(
+            &v,
+            super::super::execution_service::EFFECT
+        ));
+    }
 }

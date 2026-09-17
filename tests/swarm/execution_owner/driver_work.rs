@@ -134,6 +134,10 @@ async fn driver_work_tracks_original_execution_without_writes_or_dispatch() {
         demo::CommandDeliveryState::Pending
     );
     assert_eq!(pending.items[0].last_report_cursor, 0);
+    assert_eq!(
+        pending.items[0].participant_robot_ids,
+        vec![pending.items[0].robot_id]
+    );
     assert_eq!(pending.next_after_request_sequence, receipt.event_cursor);
     assert!(!pending.has_more);
     assert_eq!(
@@ -446,7 +450,7 @@ async fn driver_work_refuses_expired_current_source_without_mutating_policy() {
 async fn driver_work_survives_unrelated_sensor_source_expiry() {
     let f = fixture::Fixture::new();
     let expiring = f.sensor;
-    unrelated_source_expiry(f, expiring).await;
+    Box::pin(unrelated_source_expiry(f, expiring)).await;
 }
 
 #[tokio::test]
@@ -454,7 +458,7 @@ async fn driver_work_survives_unrelated_sensor_source_expiry() {
 async fn driver_work_survives_unrelated_verifier_source_expiry() {
     let f = fixture::Fixture::new();
     let expiring = f.verifier;
-    unrelated_source_expiry(f, expiring).await;
+    Box::pin(unrelated_source_expiry(f, expiring)).await;
 }
 
 #[allow(

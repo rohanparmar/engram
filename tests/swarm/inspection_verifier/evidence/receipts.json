@@ -1,0 +1,60 @@
+{
+  "base": "4ae8128d",
+  "target": "/tmp/engram-sw17-inspection-target",
+  "test_command": "cargo test --manifest-path tests/swarm/inspection_verifier/Cargo.toml",
+  "lint_command": "cargo clippy --manifest-path tests/swarm/inspection_verifier/Cargo.toml --all-targets -- -D warnings",
+  "results": "First positive fixture RED with rejecting stub, then GREEN; final4 tests PASS; all/pedantic Clippy PASS",
+  "source_sha256": "f507208dd92cc84abe96304cc2c317da5224d2fb85f590130bf71b0315046e7f",
+  "logs": [
+    {
+      "file": "sw17-inspection-red.log.gz",
+      "raw_sha256": "49a352ea14863f8f832fc8a73a90da09335b2f391b87a98e8729bb50b4a9b480",
+      "gzip_sha256": "8c7330e4692c5285a29f9e86da4e05e6ff863768035e79a74e29362491d65b9a"
+    },
+    {
+      "file": "sw17-inspection-red-behavior.log.gz",
+      "raw_sha256": "abd5a960bb899361c804fc25d8c0233c69315898326c5cd0de5fa64ef0f3a851",
+      "gzip_sha256": "bca9c5d4f9255a8b838f69c07cbe95a85509ad5608fc89688ac8fd652d91cfe6"
+    },
+    {
+      "file": "sw17-inspection-green.log.gz",
+      "raw_sha256": "cc8bf83b740c6509a08e3704f5e7fdd54c1b1a75f1d353f8a8e027ab37936f1b",
+      "gzip_sha256": "545e14591cbf7a5fb575a401fc90fa1b73c518ea0a038e5929fd4d4900afbd5a"
+    },
+    {
+      "file": "sw17-inspection-negative-green.log.gz",
+      "raw_sha256": "a760ad70ef0477cd27b75026c75c48c211b809c0b981979eb503862c3208eb18",
+      "gzip_sha256": "c2990ac5fa5ea7c84e32e1fa6a9ebdb7f7f0f66e084bb1eeae48cfb1964fd0e2"
+    },
+    {
+      "file": "sw17-inspection-clippy.log.gz",
+      "raw_sha256": "54cd0c73efbef37c38c3debe3b93457cff1d897d08bc74e3239bc0c82d92784a",
+      "gzip_sha256": "8d7db080bdb3291788b78b1449fcd9b724278e83de431828dfd740efe9596bd3"
+    },
+    {
+      "file": "sw17-inspection-clippy-final.log.gz",
+      "raw_sha256": "acc311bb7127ff573729036117d98dbbff7efd5def79d6cc9489ec35e1b6b455",
+      "gzip_sha256": "2f0e762d93c94f032a06e69f78a3e44c19c33b2d90b774f79b074adcb4296e28"
+    },
+    {
+      "file": "sw17-inspection-clippy-final2.log.gz",
+      "raw_sha256": "077a971bdd42a7a304a47c75bd65d9e9f40154e7c2088e89f2f01c59a8531bf8",
+      "gzip_sha256": "e364aa97416d0c8c839b4062ea9f601d17c9f641f508a46d76d5a80f4e56dab7"
+    },
+    {
+      "file": "sw17-inspection-final.log.gz",
+      "raw_sha256": "f82530a51b783553b9d2f4bee36b7bd7ce24be686549842e027b2a5608332971",
+      "gzip_sha256": "4fed82ba34c6970f41790545110360ae9b20c550bb8352feedadd8f2a52e00dc"
+    },
+    {
+      "file": "sw17-inspection-clippy-final3.log.gz",
+      "raw_sha256": "2c128d31492cab4ae67a4e716c4910d6ef9c3a505194d82867fd788ecf80b6b2",
+      "gzip_sha256": "8159bf52507e0bf03754fc34413baafc335a837d503363b02efd26b022f5a8f1"
+    },
+    {
+      "file": "sw17-inspection-name-final.log.gz",
+      "raw_sha256": "da1adc8a30316e3f12563aea0cbc646f4948de54e2baf1d6fd12e078ebbcb657",
+      "gzip_sha256": "b0f20b8019015af23f98a9cca74653519914a48556ff85664660fbcdfb851f2e"
+    }
+  ]
+}

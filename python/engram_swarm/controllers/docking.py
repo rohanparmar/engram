@@ -26,7 +26,9 @@ class DockingController:
         self.active = {}
         self.stations = {s.charger_id: s for s in layout.stations}
         self.robots = {r.robot_name: r for r in world._energy_profile.robots}
-        self.chargers = {c.charger_id: c for c in world._energy_profile.chargers}
+        self.chargers = {
+            c.charger_id: c for c in world._energy_profile.chargers if c.charger_id in self.stations
+        }
         self.bindings = {
             r.robot_name: world._model.geom(r.connector_geom).id for r in self.robots.values()
         }

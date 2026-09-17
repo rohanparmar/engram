@@ -15,6 +15,7 @@ SUITES = {
     "SW-01": "tests/swarm/contracts/run.py",
     "SW-06": "tests/swarm/native/run.py",
     "SW-11": "tests/swarm/agents/run.py",
+    "SW-18": "tests/swarm/fleet/run.py",
 }
 
 
@@ -30,9 +31,21 @@ def main() -> int:
         print(f"NOT_IMPLEMENTED: {target}", file=sys.stderr)
         return 3
     os.chdir(ROOT)
-    if target == "SW-06":
+    if target in {"SW-06", "SW-18"}:
         os.execvp(
-            "uv", ["uv", "run", "--frozen", "--group", "swarm", "python", "-B", str(ROOT / suite)]
+            "uv",
+            [
+                "uv",
+                "run",
+                "--frozen",
+                "--group",
+                "swarm",
+                "--group",
+                "conformance",
+                "python",
+                "-B",
+                str(ROOT / suite),
+            ],
         )
     os.execv(sys.executable, [sys.executable, str(ROOT / suite)])
     return 1  # execv either replaces this process or raises.

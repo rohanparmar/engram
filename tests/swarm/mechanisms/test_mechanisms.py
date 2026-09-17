@@ -13,7 +13,7 @@ from engram_swarm.sim.mechanisms import Mechanisms
 
 
 ROOT = Path(__file__).resolve().parents[3]
-PROFILE = ROOT / "demo/swarm/robots/mechanisms-v1.json"
+PROFILE = ROOT / "demo/swarm/robots/mechanisms-v3.json"
 
 
 def mechanism_profile():

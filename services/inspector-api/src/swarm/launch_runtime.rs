@@ -1,4 +1,9 @@
 //! One owned backend process: canonical provisioning, HTTP sessions and delivery.
+#[path = "launch_observations.rs"]
+mod observations;
+#[path = "launch_recovery.rs"]
+mod recovery;
+use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
@@ -101,19 +106,17 @@ fn publish(
     active_calls: u32,
     configuration_sha256: [u8; 32],
 ) -> Result<(), BootstrapError> {
-    let status = state
-        .tasks
-        .values()
-        .next()
-        .ok_or(invalid("missing authored task"))?
-        .status;
-    let phase = match status {
-        engram_mission::TaskStatus::Ready => demo::MissionPhase::Ready,
-        engram_mission::TaskStatus::Reserved => demo::MissionPhase::Planning,
-        engram_mission::TaskStatus::Running => demo::MissionPhase::Running,
-        engram_mission::TaskStatus::OutcomeUnknown => demo::MissionPhase::Blocked,
-        engram_mission::TaskStatus::Verified => demo::MissionPhase::Complete,
-    };
+    let phase = presentation_phase(
+        &state
+            .tasks
+            .values()
+            .map(|task| task.status)
+            .collect::<Vec<_>>(),
+        !prepared.native.execution_profile_version.is_empty(),
+    )?;
+    let active = u32::try_from(active_robot_ids(prepared).len())
+        .map_err(|_| invalid("active worker count"))?;
+    let total = u32::try_from(prepared.native.robots.len()).map_err(|_| invalid("robot count"))?;
     publisher
         .publish(demo::PresentationSnapshot {
             schema_version: "engram.swarm-demo/presentation.v1".into(),
@@ -130,9 +133,11 @@ fn publish(
                 .map_err(|_| invalid("body count"))?,
             bodies: frame.bodies,
             mission_phase: phase as i32,
-            active_robot_count: 1,
-            parked_robot_count: 6,
-            logical_agent_count: if live { 2 } else { 0 },
+            active_robot_count: active,
+            parked_robot_count: total
+                .checked_sub(active)
+                .ok_or(invalid("active worker roster"))?,
+            logical_agent_count: if live { active + 1 } else { 0 },
             active_model_calls: active_calls,
             source_kind: demo::SourceKind::Authored as i32,
             energy_multiplier: 1.0,
@@ -142,6 +147,30 @@ fn publish(
             presentation_sequence: 0,
         })
         .map_err(|_| invalid("presentation publish"))
+}
+
+fn active_robot_ids(prepared: &PreparedRun) -> BTreeSet<&[u8]> {
+    prepared
+        .native
+        .skills
+        .iter()
+        .filter_map(|rule| rule.binding.as_ref())
+        .flat_map(|binding| {
+            std::iter::once(binding.robot_id.as_slice())
+                .chain(
+                    binding
+                        .cooperative
+                        .as_ref()
+                        .map(|q| q.partner_robot_id.as_slice()),
+                )
+                .chain(
+                    binding
+                        .service
+                        .as_ref()
+                        .map(|q| q.recipient_robot_id.as_slice()),
+                )
+        })
+        .collect()
 }
 
 fn database_config(url: &str) -> Result<tokio_postgres::Config, BootstrapError> {
@@ -166,6 +195,14 @@ fn registry() -> &'static [EventSchemaRegistration<'static>] {
             engram_core::event::action_outcome_schema_registration(),
         ];
         registrations.extend(execution_schema_registrations());
+        registrations.extend(engram_hub::mission::lift_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::manipulation_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::mixed_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::construction_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::service_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::inspection_execution_schema_registrations());
+        registrations.push(engram_hub::mission::plan_schema_registration());
+        registrations.push(engram_hub::mission::ancillary_plan_schema_registration());
         registrations
     })
 }
@@ -215,11 +252,14 @@ pub async fn serve_json(
     bytes: &[u8],
     ready: impl FnOnce(&[u8]) -> std::io::Result<()>,
 ) -> Result<(), BootstrapError> {
-    if bytes.is_empty() || bytes.len() > 65_536 {
+    if bytes.is_empty() || bytes.len() > 2_097_152 {
         return Err(invalid("private runtime input size"));
     }
     let input: RuntimeInput =
         serde_json::from_slice(bytes).map_err(|_| invalid("private runtime input"))?;
+    if input.identity.installed_material.is_none() && bytes.len() > 65_536 {
+        return Err(invalid("legacy private runtime input size"));
+    }
     let setup_config = database_config(&input.setup_url)?;
     database_config(&input.database_url)?;
     let prepared = PreparedRun::prepare(input.identity)?;
@@ -321,12 +361,30 @@ pub async fn serve_json(
             })
         })
         .collect::<Result<Vec<_>, BootstrapError>>()?;
-    let mut collector = NativeOdometryCollector::open(
-        prepared.binding(&candidate)?,
-        input.driver.credentials(),
-        sources,
-        &input.run_directory.join("observations"),
-    )?;
+    let construction = matches!(
+        prepared.native.execution_profile_version.as_str(),
+        "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+    );
+    let mut collectors = if construction {
+        Some(observations::Collectors::open(
+            &prepared,
+            &candidate,
+            &input.driver,
+            &input.run_directory,
+        )?)
+    } else {
+        None
+    };
+    let mut collector = if construction {
+        None
+    } else {
+        Some(NativeOdometryCollector::open(
+            prepared.binding(&candidate)?,
+            input.driver.credentials(),
+            sources,
+            &input.run_directory.join("observations"),
+        )?)
+    };
     let supervisor = prepared.actor(
         prepared.identity.supervisor_actor_id,
         demo::ProcessRole::Supervisor,
@@ -359,19 +417,21 @@ pub async fn serve_json(
                 expires_at: expires,
             }),
     );
-    let (api, revokers) = MissionApiState::open(
-        MissionApiConfig {
-            origin: origin.clone(),
-            scope: prepared.identity.scope(),
-            sessions,
-        },
-        owner.clone(),
-        Arc::new(NativeGatewayClockSource::new(
-            input.driver.credentials(),
-            prepared.binding(&candidate)?,
-            prepared.identity.robots[0].robot_id,
-        )),
-    )
+    let api_config = MissionApiConfig {
+        origin: origin.clone(),
+        scope: prepared.identity.scope(),
+        sessions,
+    };
+    let clock = Arc::new(NativeGatewayClockSource::new(
+        input.driver.credentials(),
+        prepared.binding(&candidate)?,
+        prepared.identity.robots[0].robot_id,
+    ));
+    let (api, revokers) = if let Some((_, nominal)) = &prepared.planning {
+        MissionApiState::open_with_planning(api_config, owner.clone(), clock, nominal.clone())
+    } else {
+        MissionApiState::open(api_config, owner.clone(), clock)
+    }
     .map_err(|_| invalid("runtime API"))?;
     let mut router = mission::router(api);
     let mut runtime_preimage = None;
@@ -382,17 +442,39 @@ pub async fn serve_json(
             .iter()
             .map(|body| body.body_name.clone())
             .collect::<std::collections::BTreeSet<_>>();
+        let active_ids = active_robot_ids(&prepared);
+        let (active, parked): (Vec<_>, Vec<_>) = prepared
+            .identity
+            .robots
+            .iter()
+            .partition(|robot| active_ids.contains(robot.robot_id.as_bytes().as_slice()));
+        let active = active
+            .iter()
+            .map(|robot| robot.name.as_str())
+            .collect::<Vec<_>>();
+        let parked = parked
+            .iter()
+            .map(|robot| robot.name.as_str())
+            .collect::<Vec<_>>();
+        let roles = if input.live {
+            std::iter::once("supervisor".to_owned())
+                .chain(active.iter().map(|name| format!("{name}-worker")))
+                .collect::<Vec<_>>()
+        } else {
+            vec![]
+        };
         let complete = serde_json::to_vec(&json!({
             "schema_version":"engram.swarm-demo/runtime-configuration.v1",
             "native_configuration_sha256":hex(&Sha256::digest(prepared.native.encode_to_vec())),
             "candidate_sha256":hex(&candidate.candidate_sha256()),
             "mode":if input.live {"LIVE"}else{"DETERMINISTIC"},
             "configured_model":if input.live {Some("gpt-6-astra")}else{None},
-            "logical_roles":if input.live {vec!["supervisor","C1-worker"]}else{vec![]},
+            "logical_roles":roles,
             "body_names":body_names,
-            "active_robots":["C1"], "parked_robots":["C2","C3","A1","L1","I1","S1"],
+            "active_robots":active, "parked_robots":parked,
             "source_kind":"AUTHORED", "energy_multiplier":1.0, "wear_multiplier":1.0,
-            "energy_model":"NOT_IMPLEMENTED", "wear_model":"NOT_IMPLEMENTED"
+            "energy_model":if prepared.native.execution_profile_version == "engram.swarm-demo/execution-profile.v6" {"construction-service-energy-v1"}else{"NOT_IMPLEMENTED"},
+            "wear_model":"NOT_IMPLEMENTED"
         }))
         .map_err(|_| invalid("runtime configuration"))?;
         let configuration_sha256: [u8; 32] = Sha256::digest(&complete).into();
@@ -452,6 +534,7 @@ pub async fn serve_json(
     let delivery = async {
         let mut interval = tokio::time::interval(Duration::from_millis(20));
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut dwell_started = std::collections::BTreeMap::new();
         loop {
             interval.tick().await;
             let mut store = owner.lock().await;
@@ -459,76 +542,139 @@ pub async fn serve_json(
             if let Some((_, refusal)) = delivered.dispatch_refusals.into_iter().next() {
                 return Err(BootstrapError::Mission(refusal));
             }
-            let work = store
-                .read_driver_work(&driver_actor, prepared.identity.mission_id, 0, 16)
-                .await?;
-            for execution in work.items {
-                if execution.last_report_cursor == 0 {
-                    continue;
-                }
-                let result = store
-                    .read_result(
-                        &supervisor,
-                        &demo::MissionResultRequest {
-                            mission_id: prepared.identity.mission_id.as_bytes().to_vec(),
-                            selector: Some(demo::mission_result_request::Selector::ExecutionId(
-                                execution.execution_id.as_bytes().to_vec(),
-                            )),
-                            after_mission_sequence: 0,
-                            max_items: 1,
-                            max_response_bytes: 65536,
-                        },
-                    )
+            let mut after = 0;
+            loop {
+                let work = store
+                    .read_driver_work(&driver_actor, prepared.identity.mission_id, after, 16)
                     .await?;
-                let summary = result.summary.ok_or(invalid("execution summary"))?;
-                if summary.latest_outcome.is_some() {
-                    continue;
-                }
-                let mut window = collector
-                    .poll(
+                for execution in work.items {
+                    if execution.last_report_cursor == 0 {
+                        continue;
+                    }
+                    let result = store
+                        .read_result(
+                            &supervisor,
+                            &demo::MissionResultRequest {
+                                mission_id: prepared.identity.mission_id.as_bytes().to_vec(),
+                                selector: Some(
+                                    demo::mission_result_request::Selector::ExecutionId(
+                                        execution.execution_id.as_bytes().to_vec(),
+                                    ),
+                                ),
+                                after_mission_sequence: 0,
+                                max_items: 1,
+                                max_response_bytes: 65536,
+                            },
+                        )
+                        .await?;
+                    let summary = result.summary.ok_or(invalid("execution summary"))?;
+                    if !recovery::needs_evidence(&summary) {
+                        continue;
+                    }
+                    let binding = prepared
+                        .native
+                        .skills
+                        .iter()
+                        .filter_map(|r| r.binding.as_ref())
+                        .find(|b| b.binding_sha256.as_slice() == execution.binding_sha256)
+                        .ok_or(invalid("retained execution binding"))?;
+                    let root = input.run_directory.join("native");
+                    let window = observations::poll(
+                        &mut collectors,
+                        &mut collector,
                         &mut store,
-                        execution.robot_id,
-                        execution.execution_id,
-                        &input.run_directory.join("native"),
+                        &execution,
+                        binding,
+                        &root,
                     )
                     .await?;
-                let terminal = summary.latest_report.is_some_and(|r| {
-                    matches!(
-                        demo::AdapterPhase::try_from(r.phase),
-                        Ok(demo::AdapterPhase::Completed
-                            | demo::AdapterPhase::Stopped
-                            | demo::AdapterPhase::Failed
-                            | demo::AdapterPhase::Unknown)
-                    )
-                });
-                if terminal {
-                    // Collect the stopped tail without interleaving expensive
-                    // command/history/presentation sweeps between samples.
-                    for _ in 0..16 {
-                        tokio::time::sleep(Duration::from_millis(20)).await;
-                        window = collector
-                            .poll(
-                                &mut store,
-                                execution.robot_id,
+                    let terminal = summary.latest_report.as_ref().filter(|r| {
+                        matches!(
+                            demo::AdapterPhase::try_from(r.phase),
+                            Ok(demo::AdapterPhase::Completed
+                                | demo::AdapterPhase::Stopped
+                                | demo::AdapterPhase::Failed
+                                | demo::AdapterPhase::Unknown)
+                        )
+                    });
+                    if let Some(report) = terminal {
+                        let dwell = binding
+                            .manipulation
+                            .as_ref()
+                            .map(|q| q.stable_duration_ticks)
+                            .or_else(|| {
+                                binding
+                                    .cooperative
+                                    .as_ref()
+                                    .and_then(|q| q.primary.as_ref())
+                                    .map(|q| q.stable_duration_ticks)
+                            })
+                            .or_else(|| binding.service.as_ref().map(|q| q.stable_duration_ticks))
+                            .or_else(|| {
+                                binding.inspection.as_ref().map(|q| q.stable_duration_ticks)
+                            })
+                            .unwrap_or(prepared.verification.stopped_duration_ticks);
+                        let target = report
+                            .sample_time
+                            .as_ref()
+                            .ok_or(invalid("terminal observation time"))?
+                            .tick
+                            .checked_add(dwell)
+                            .ok_or(invalid("terminal observation bound"))?;
+                        if report.phase == demo::AdapterPhase::Completed as i32 {
+                            let start = dwell_started
+                                .entry(execution.execution_id)
+                                .or_insert_with(Instant::now);
+                            if start.elapsed() >= Duration::from_mins(1) {
+                                return Err(invalid("terminal evidence timeout"));
+                            }
+                        }
+                        if report.phase == demo::AdapterPhase::Completed as i32
+                            && window.session.observed_tick() < target
+                        {
+                            // A later normal poll retains the next original sample.
+                            // Do not hold the owner mutex while native time advances.
+                            continue;
+                        }
+                        let prior = recovery::attempts(
+                            &mut store,
+                            &supervisor,
+                            prepared.identity.mission_id,
+                            execution.execution_id,
+                        )
+                        .await?;
+                        let Some(key) = recovery::next_key(
+                            &summary,
+                            &prior,
+                            execution.execution_id,
+                            &window.observation_ids,
+                            window.session.observed_tick(),
+                            dwell,
+                        ) else {
+                            continue;
+                        };
+                        // Scheduling only: the canonical verifier judges actual
+                        // ticks, pose, stopped interval and original evidence.
+                        store
+                            .verify_execution(
+                                &verifier,
+                                prepared.identity.mission_id,
                                 execution.execution_id,
+                                &window.observation_ids,
+                                &window.session,
                                 &input.run_directory.join("native"),
+                                &key,
                             )
                             .await?;
                     }
-                    // Scheduling only: the canonical verifier judges actual
-                    // ticks, pose, stopped interval and original evidence.
-                    store
-                        .verify_execution(
-                            &verifier,
-                            prepared.identity.mission_id,
-                            execution.execution_id,
-                            &window.observation_ids,
-                            &window.session,
-                            &input.run_directory.join("native"),
-                            &format!("g1-verify.{}", execution.execution_id),
-                        )
-                        .await?;
                 }
+                if !work.has_more {
+                    break;
+                }
+                if work.next_after_request_sequence <= after {
+                    return Err(invalid("verification work cursor"));
+                }
+                after = work.next_after_request_sequence;
             }
             if let (Some(config), Some((publisher, _, configuration_sha256))) =
                 (&input.presentation, &presentation)
@@ -544,7 +690,7 @@ pub async fn serve_json(
                         .map_err(|_| invalid("model activity"))?;
                     let active: u32 =
                         serde_json::from_slice(&bytes).map_err(|_| invalid("model activity"))?;
-                    if active > 1 {
+                    if active > 4 {
                         return Err(invalid("model activity count"));
                     }
                     active
@@ -574,4 +720,59 @@ pub async fn serve_json(
         revoker.revoke();
     }
     result
+}
+
+fn presentation_phase(
+    statuses: &[engram_mission::TaskStatus],
+    installed: bool,
+) -> Result<demo::MissionPhase, BootstrapError> {
+    use engram_mission::TaskStatus;
+    if statuses.is_empty() {
+        return Err(invalid("missing authored task"));
+    }
+    Ok(if statuses.contains(&TaskStatus::OutcomeUnknown) {
+        demo::MissionPhase::Blocked
+    } else if statuses
+        .iter()
+        .all(|status| *status == TaskStatus::Verified)
+    {
+        if installed {
+            demo::MissionPhase::Verifying
+        } else {
+            demo::MissionPhase::Complete
+        }
+    } else if statuses.contains(&TaskStatus::Running) {
+        demo::MissionPhase::Running
+    } else if statuses.contains(&TaskStatus::Reserved) {
+        demo::MissionPhase::Planning
+    } else {
+        demo::MissionPhase::Ready
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{demo, presentation_phase};
+    use engram_mission::TaskStatus;
+
+    #[test]
+    fn fleet_presentation_never_completes_from_first_task_or_operational_progress_alone() {
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified, TaskStatus::Running], true).unwrap(),
+            demo::MissionPhase::Running
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified, TaskStatus::OutcomeUnknown], true).unwrap(),
+            demo::MissionPhase::Blocked
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified; 6], true).unwrap(),
+            demo::MissionPhase::Verifying
+        );
+        assert_eq!(
+            presentation_phase(&[TaskStatus::Verified], false).unwrap(),
+            demo::MissionPhase::Complete
+        );
+        assert!(presentation_phase(&[], true).is_err());
+    }
 }

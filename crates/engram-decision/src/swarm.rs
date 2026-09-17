@@ -1,4 +1,4 @@
-//! Explicit, unreleased SIMULATED navigate/park policy. No ownership Beliefs.
+//! Explicit, unreleased SIMULATED execution profiles. No ownership Beliefs.
 //!
 //! The Hub supplies authenticated, locked current facts and a separately
 //! provisioned simulation grant. This is not physical authority or calibrated
@@ -10,7 +10,64 @@ use crate::{
 use serde::Serialize;
 
 pub const LOGIC_VERSION: &str = "engram-decision/simulation-navigate-park-v1";
+pub const MANIPULATION_LOGIC_VERSION: &str = "engram-decision/simulation-manipulation-v1";
+pub const CONSTRUCTION_LOGIC_VERSION: &str = "engram-decision/simulation-construction-v1";
+pub const COMPOSED_LOGIC_VERSION: &str = "engram-decision/simulation-composed-construction-v1";
+pub const SERVICE_LOGIC_VERSION: &str = "engram-decision/simulation-service-v1";
 pub const ADAPTER_ID: &str = "engram-sim/mujoco-swarm-v1";
+
+/// Evaluate a separately provisioned single-arm simulation profile.
+/// # Errors
+/// Malformed input and unsupported adapters refuse evaluation.
+pub fn evaluate_manipulation(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        60_000_000_000,
+        b"engram-simulation-manipulation-decision-input-v1\0",
+    )
+}
+
+/// Evaluate the explicitly selected staged construction capability.
+/// # Errors
+/// Malformed input and unsupported adapters refuse evaluation. The owner must
+/// enforce each typed operation's frozen duration within this outer ceiling.
+pub fn evaluate_construction(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        60_000_000_000,
+        b"engram-simulation-construction-decision-input-v1\0",
+    )
+}
+
+/// Evaluate construction within the explicitly composed v6 profile.
+/// # Errors
+/// Malformed input refuses; typed owner gates retain shorter operation limits.
+pub fn evaluate_composed(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        180_000_000_000,
+        b"engram-simulation-composed-construction-decision-input-v1\0",
+    )
+}
+
+/// Evaluate the explicitly provisioned mobile service wall-clock budget.
+/// # Errors
+/// Malformed inputs refuse; the owner independently binds <=200 simulated seconds.
+pub fn evaluate_service(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        600_000_000_000,
+        b"engram-simulation-service-decision-input-v1\0",
+    )
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub enum Eligibility {
@@ -132,6 +189,18 @@ impl SimulationDecisionTrace {
 pub fn evaluate(
     input: SimulationDecisionInput,
 ) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        10_000_000_000,
+        b"engram-simulation-decision-input-v1\0",
+    )
+}
+
+fn evaluate_bounded(
+    input: SimulationDecisionInput,
+    maximum_duration_ns: u64,
+    receipt_domain: &[u8],
+) -> Result<SimulationDecisionTrace, SimulationReason> {
     if input.state.target.adapter_id() != ADAPTER_ID
         || input.state.current_state_sha256 == [0; 32]
         || input.state.coordinator_generation == 0
@@ -142,7 +211,7 @@ pub fn evaluate(
     }
     let mut expires = input
         .requested_expires_monotonic_ns
-        .min(input.monotonic_ns.saturating_add(10_000_000_000));
+        .min(input.monotonic_ns.saturating_add(maximum_duration_ns));
     if let Some(grant) = &input.state.grant {
         expires = expires.min(grant.expires_monotonic_ns);
     }
@@ -153,7 +222,7 @@ pub fn evaluate(
     }
     Ok(SimulationDecisionTrace {
         expires_monotonic_ns: expires,
-        input_snapshot_hash: crate::receipt_hash(b"engram-simulation-decision-input-v1\0", &input),
+        input_snapshot_hash: crate::receipt_hash(receipt_domain, &input),
         input,
         decision,
         reason,

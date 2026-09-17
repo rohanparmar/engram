@@ -26,9 +26,10 @@ from google.protobuf import json_format
 
 from engram.demo.v1 import swarm_pb2 as wire
 from engram_swarm.contracts import ContractError, INTENT_VERSION, _scope, _uuid, decode_intent_json
-from .codex import DriverError, MAX_TOOL_BYTES, Tool, _decode, _json
+from .codex import DriverError, MAX_TOOL_BYTES, MAX_PLAN_ARGUMENT_BYTES, Tool, _decode, _json
 
 HTTP_BYTES = 7168  # Reserve space for the trusted recovery-key summary/wrapper.
+FULL_RESULT_HTTP_BYTES = 65536  # Trusted v6 audit read; model output stays 8192.
 RECORD_BYTES = 32768
 RECORD_COUNT = 128
 NAME = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$", "maxLength": 128}
@@ -63,18 +64,31 @@ def _object(properties):
     }
 
 
-def _skill_schema():
-    # Native transport may grow before canonical verification is qualified.
-    # Advertise only installed owner capabilities; generated fields bind shape.
+def _skill_schema(operations):
+    # Trusted setup selects supported named proposals. The owner still checks
+    # its admitted profile and policy before dispatch; tools grant no authority.
     branches = []
     for field in wire.SkillRequest.DESCRIPTOR.oneofs_by_name["operation"].fields:
-        if field.name not in {"navigate", "park"}:
+        if field.name not in operations:
             continue
         branches.append(
             _object(
                 {
                     field.json_name: _object(
-                        {child.json_name: NAME for child in field.message_type.fields}
+                        {
+                            child.json_name: {"type": "boolean"}
+                            if child.type == child.TYPE_BOOL
+                            else {
+                                "type": "string",
+                                "pattern": "^(?:[A-Za-z0-9+/]{22}==)?$",
+                                "maxLength": 24,
+                            }
+                            if child.type == child.TYPE_BYTES
+                            else {"anyOf": [NAME, {"type": "string", "const": ""}]}
+                            if child.name == "partner_grasp_name"
+                            else NAME
+                            for child in field.message_type.fields
+                        }
                     )
                 }
             )
@@ -95,6 +109,23 @@ def _known_enums(message):
                 raise ValueError("unknown enum")
 
 
+def _fill_omitted_defaults(value, canonical):
+    # Only absent protobuf defaults are filled; present values retain exact JSON
+    # types and unknown/alias keys remain rejected by canonical comparison.
+    if isinstance(canonical, dict):
+        if not isinstance(value, dict) or not set(value) <= set(canonical):
+            raise ValueError("JSON keys")
+        return {
+            key: _fill_omitted_defaults(value[key], item) if key in value else item
+            for key, item in canonical.items()
+        }
+    if isinstance(canonical, list):
+        if not isinstance(value, list) or len(value) != len(canonical):
+            raise ValueError("JSON list")
+        return [_fill_omitted_defaults(v, c) for v, c in zip(value, canonical)]
+    return value
+
+
 def _parse(raw, kind):
     try:
         value = _decode(raw)
@@ -102,7 +133,7 @@ def _parse(raw, kind):
             value, kind(), ignore_unknown_fields=False, max_recursion_depth=16
         )
         _known_enums(message)
-        if _document(message) != value:
+        if _json(_fill_omitted_defaults(value, _document(message))) != _json(_document(message)):
             raise ValueError("noncanonical JSON")
         return message
     except (ValueError, TypeError, json_format.ParseError, DriverError):
@@ -130,6 +161,12 @@ class MissionTools:
         operation_directory,
         timeout_seconds=2,
         planning_enabled=False,
+        assignment_robot_ids=None,
+        skill_operations=("navigate", "park"),
+        staged=False,
+        full=False,
+        cooperative_primary_ids=(),
+        service_primary_ids=(),
     ):
         try:
             parsed = urlsplit(origin)
@@ -152,6 +189,60 @@ class MissionTools:
                 raise ValueError("configuration")
             _scope(scope)
             robot, actor = _identifier(robot_id), _identifier(actor_id)
+            if (
+                not isinstance(skill_operations, (tuple, list))
+                or type(staged) is not bool
+                or type(full) is not bool
+                or full
+                and not staged
+                or not 1 <= len(skill_operations) <= (10 if full else 8 if staged else 5)
+                or any(
+                    operation
+                    not in (
+                        ("navigate", "park", "lift", "pickup", "place")
+                        + (
+                            ("cooperative_pickup", "cooperative_place", "loaded_transport")
+                            if staged
+                            else ()
+                        )
+                        + (("battery_exchange", "inspect") if full else ())
+                    )
+                    for operation in skill_operations
+                )
+                or len(set(skill_operations)) != len(skill_operations)
+            ):
+                raise ValueError("skill operations")
+            if (
+                not isinstance(cooperative_primary_ids, (tuple, list))
+                or len(cooperative_primary_ids) > 7
+                or len(set(cooperative_primary_ids)) != len(cooperative_primary_ids)
+                or cooperative_primary_ids
+                and (not staged or role != "worker")
+            ):
+                raise ValueError("cooperative roster")
+            if (
+                not isinstance(service_primary_ids, (tuple, list))
+                or len(service_primary_ids) > 7
+                or len(set(service_primary_ids)) != len(service_primary_ids)
+                or service_primary_ids
+                and (not full or role != "worker")
+            ):
+                raise ValueError("service roster")
+            for primary in (*cooperative_primary_ids, *service_primary_ids):
+                _uuid(primary)
+                if primary == robot_id:
+                    raise ValueError("self consent")
+            if assignment_robot_ids is not None:
+                if (
+                    role != "supervisor"
+                    or not isinstance(assignment_robot_ids, (tuple, list))
+                    or not 1 <= len(assignment_robot_ids) <= 128
+                ):
+                    raise ValueError("assignment roster")
+                for member in assignment_robot_ids:
+                    _uuid(member)
+                if len(set(assignment_robot_ids)) != len(assignment_robot_ids):
+                    raise ValueError("duplicate assignment robot")
         except (ValueError, TypeError, ContractError):
             raise MissionToolError("INVALID_TRUSTED_CONFIGURATION") from None
         self._planning_enabled = planning_enabled and role == "supervisor"
@@ -160,6 +251,23 @@ class MissionTools:
         self._scope.CopyFrom(scope)
         self._role, self._robot, self._actor = role, bytes(robot_id), bytes(actor_id)
         self._generation, self._timeout = coordinator_generation, timeout_seconds
+        self._skill_operations = tuple(sorted(skill_operations))
+        self._staged, self._full = staged, full
+        self._record_count = 1024 if full else RECORD_COUNT
+        self._record_bytes = 65536 if full and self._planning_enabled else RECORD_BYTES
+        self._service_primaries = {
+            base64.b64encode(member).decode(): bytes(member) for member in service_primary_ids
+        }
+        self._cooperative_primaries = {
+            base64.b64encode(member).decode(): bytes(member) for member in cooperative_primary_ids
+        }
+        self._assignment_robots = (
+            None
+            if assignment_robot_ids is None
+            else {
+                base64.b64encode(member).decode(): bytes(member) for member in assignment_robot_ids
+            }
+        )
         self._path = f"/v0/swarm/missions/{_identifier(scope.mission_id)}"
         self._directory = Path(operation_directory)
         self._binding = {
@@ -169,6 +277,18 @@ class MissionTools:
             "actor": actor,
             "generation": str(coordinator_generation),
         }
+        if self._assignment_robots is not None:
+            self._binding["assignment_robots"] = sorted(self._assignment_robots)
+        if self._skill_operations != ("navigate", "park"):
+            self._binding["skill_operations"] = list(self._skill_operations)
+        if staged:
+            self._binding["staged"] = True
+            self._binding["cooperative_primaries"] = sorted(self._cooperative_primaries)
+        if full:
+            self._binding["full"] = True
+            self._binding["record_limit"] = self._record_count
+            self._binding["record_byte_limit"] = self._record_bytes
+            self._binding["service_primaries"] = sorted(self._service_primaries)
         with self._journal() as directory:
             self._records(directory)
 
@@ -204,10 +324,10 @@ class MissionTools:
                     or info.st_uid != os.geteuid()
                     or stat.S_IMODE(info.st_mode) != 0o600
                     or info.st_nlink != 1
-                    or not 0 < info.st_size <= RECORD_BYTES
+                    or not 0 < info.st_size <= self._record_bytes
                 ):
                     raise ValueError("private record")
-                raw = stream.read(RECORD_BYTES + 1)
+                raw = stream.read(self._record_bytes + 1)
                 record = _decode(raw)
                 if (
                     set(record)
@@ -229,6 +349,11 @@ class MissionTools:
                         {"request_assignment", "propose_plan"}
                         if self._role == "supervisor"
                         else {"request_skill"}
+                        | (
+                            {"consent_cooperative"}
+                            if self._cooperative_primaries or self._service_primaries
+                            else set()
+                        )
                     )
                     or not isinstance(record["call"], list)
                     or len(record["call"]) != 3
@@ -242,7 +367,13 @@ class MissionTools:
                 intent = (
                     _parse(body, wire.ConstructionPlanIntent) if plan else decode_intent_json(body)
                 )
-                operation = "assignment" if self._role == "supervisor" else "skill"
+                operation = (
+                    "assignment"
+                    if self._role == "supervisor"
+                    else "cooperative_consent"
+                    if record["tool"] == "consent_cooperative"
+                    else "skill"
+                )
                 if (
                     intent.mission_id != self._scope.mission_id
                     or intent.idempotency_key != record["key"]
@@ -250,7 +381,29 @@ class MissionTools:
                         not plan
                         and (
                             intent.WhichOneof("operation") != operation
-                            or getattr(intent, operation).robot_id != self._robot
+                            or self._intent_robot(intent)
+                            not in (
+                                self._assignment_robots.values()
+                                if self._assignment_robots is not None
+                                else (self._robot,)
+                            )
+                            or (
+                                operation == "skill"
+                                and intent.skill.request.WhichOneof("operation")
+                                not in self._skill_operations
+                            )
+                            or operation == "skill"
+                            and not self._valid_skill_stage(
+                                intent.skill.stage_name,
+                                intent.skill.request.WhichOneof("operation"),
+                            )
+                            or operation == "cooperative_consent"
+                            and (
+                                not self._valid_consent(
+                                    intent.cooperative_consent.stage_name,
+                                    intent.cooperative_consent.primary_robot_id,
+                                )
+                            )
                         )
                     )
                     or (
@@ -322,7 +475,7 @@ class MissionTools:
         records = []
         with os.scandir(directory) as entries:
             for index, entry in enumerate(entries):
-                if index >= RECORD_COUNT * 2:
+                if index >= self._record_count * 2:
                     raise MissionToolError("JOURNAL_LIMIT")
                 if entry.name.endswith(".accept"):
                     record = self._read_record(
@@ -330,7 +483,7 @@ class MissionTools:
                     )
                     self._accept_requested(directory, record)
                 else:
-                    if len(records) >= RECORD_COUNT:
+                    if len(records) >= self._record_count:
                         raise MissionToolError("JOURNAL_LIMIT")
                     records.append(self._read_record(directory, entry.name))
         return sorted(records, key=lambda record: record["key"])
@@ -339,8 +492,7 @@ class MissionTools:
     def _fingerprint(name, arguments):
         return hashlib.sha256(_json([name, arguments])).hexdigest()
 
-    @staticmethod
-    def _proposal(intent):
+    def _proposal(self, intent):
         if isinstance(intent, wire.ConstructionPlanIntent):
             return {
                 "expectedRevision": str(intent.expected_revision),
@@ -352,11 +504,24 @@ class MissionTools:
         result = {
             "taskName": value.task_name,
             "taskRevision": revisions["task." + value.task_name],
-            "robotRevision": revisions["robot." + _identifier(value.robot_id)],
+            "robotRevision": revisions["robot." + _identifier(self._intent_robot(intent))],
         }
         if operation == "skill":
             result["request"] = _document(value.request)
+            if self._staged:
+                result["stageName"] = value.stage_name
+        elif operation == "cooperative_consent":
+            result["stageName"] = value.stage_name
+            result["primaryRobotId"] = base64.b64encode(value.primary_robot_id).decode()
+        elif self._assignment_robots is not None:
+            result["robotId"] = base64.b64encode(value.robot_id).decode()
         return result
+
+    @staticmethod
+    def _intent_robot(intent):
+        operation = intent.WhichOneof("operation")
+        value = getattr(intent, operation)
+        return value.partner_robot_id if operation == "cooperative_consent" else value.robot_id
 
     def _retain(self, name, call):
         identity = [call.thread_id, call.turn_id, call.call_id]
@@ -373,7 +538,7 @@ class MissionTools:
             for record in records:
                 if record["arguments_sha256"] == fingerprint:
                     return record, False  # A fresh model call cannot replace an ambiguous key.
-            if len(records) >= RECORD_COUNT:
+            if len(records) >= self._record_count:
                 raise MissionToolError("JOURNAL_LIMIT")
             value = (time.time_ns() // 1_000_000) << 80
             value |= 7 << 76 | secrets.randbits(12) << 64 | 2 << 62 | secrets.randbits(62)
@@ -390,22 +555,42 @@ class MissionTools:
                     json_format.ParseDict(node, intent.nodes.add())
                 body = _json(_document(intent))
             else:
+                robot = (
+                    self._assignment_robots[args["robotId"]]
+                    if name == "request_assignment" and self._assignment_robots is not None
+                    else self._robot
+                )
                 intent = wire.WorkerIntent(
-                    schema_version=INTENT_VERSION,
+                    schema_version="engram.swarm-demo/intent.v2"
+                    if self._staged
+                    and name != "request_assignment"
+                    and (name == "consent_cooperative" or args.get("stageName"))
+                    else INTENT_VERSION,
                     mission_id=self._scope.mission_id,
                     idempotency_key=key,
                 )
                 for aggregate, revision in sorted(
                     {
                         "task." + args["taskName"]: args["taskRevision"],
-                        "robot." + _identifier(self._robot): args["robotRevision"],
+                        "robot." + _identifier(robot): args["robotRevision"],
                     }.items()
                 ):
                     intent.expected_revisions.add(aggregate=aggregate, revision=int(revision))
-                operation = intent.assignment if name == "request_assignment" else intent.skill
-                operation.task_name, operation.robot_id = args["taskName"], self._robot
-                if name == "request_skill":
-                    json_format.ParseDict(args["request"], operation.request)
+                if name == "consent_cooperative":
+                    operation = intent.cooperative_consent
+                    operation.task_name, operation.stage_name = args["taskName"], args["stageName"]
+                    operation.primary_robot_id = {
+                        **self._cooperative_primaries,
+                        **self._service_primaries,
+                    }[args["primaryRobotId"]]
+                    operation.partner_robot_id = self._robot
+                else:
+                    operation = intent.assignment if name == "request_assignment" else intent.skill
+                    operation.task_name, operation.robot_id = args["taskName"], robot
+                    if name == "request_skill":
+                        json_format.ParseDict(args["request"], operation.request)
+                        if self._staged:
+                            operation.stage_name = args["stageName"]
                 body = _json(_document(intent))
                 decode_intent_json(body)
             record = {
@@ -419,7 +604,7 @@ class MissionTools:
                 "request_sha256": hashlib.sha256(body).hexdigest(),
             }
             raw = _json(record)
-            if len(raw) > RECORD_BYTES:
+            if len(raw) > self._record_bytes:
                 raise MissionToolError("JOURNAL_LIMIT")
             try:
                 fd = os.open(
@@ -450,6 +635,8 @@ class MissionTools:
                 if record["tool"] == "request_assignment"
                 else "skills:request"
             )
+            if record["tool"] == "consent_cooperative":
+                route = "cooperative:consent"
             if record["tool"] == "propose_plan":
                 intent = _parse(
                     base64.b64decode(record["request"], validate=True), wire.ConstructionPlanIntent
@@ -479,7 +666,15 @@ class MissionTools:
             return {"error": "JOURNAL_UNAVAILABLE", "operationKey": key}
 
     async def _result(self, query, record=None):
-        result = await self._get("results", query, wire.MissionResult)
+        if self._full:
+            query.max_items = 1
+            query.max_response_bytes = FULL_RESULT_HTTP_BYTES
+        result = await self._get(
+            "results",
+            query,
+            wire.MissionResult,
+            response_limit=FULL_RESULT_HTTP_BYTES if self._full else HTTP_BYTES,
+        )
         if result.schema_version != "engram.swarm-demo/result.v1":
             raise MissionToolError("INVALID_HTTP_RESPONSE")
         by_key = query.WhichOneof("selector") == "idempotency_key"
@@ -510,7 +705,7 @@ class MissionTools:
                 if (
                     intent.idempotency_key != query.idempotency_key
                     or intent.mission_id != self._scope.mission_id
-                    or intent.skill.robot_id != self._robot
+                    or self._intent_robot(intent) != self._robot
                 ):
                     raise MissionToolError("HTTP_SCOPE_MISMATCH")
                 if record is not None and original != base64.b64decode(
@@ -526,6 +721,71 @@ class MissionTools:
         ):
             raise MissionToolError("INVALID_HTTP_RESPONSE")
         return result
+
+    def _model_result(self, result, key=None):
+        """Bound presentation only after full scope/original-request validation."""
+        document = _document(result)
+        response = {"result": document, **({"operationKey": key} if key else {})}
+        if not self._full or len(_json(response)) <= MAX_TOOL_BYTES:
+            return response
+        omitted = []
+        outcomes = []
+        if result.HasField("summary") and result.summary.HasField("latest_outcome"):
+            outcomes.append(
+                (
+                    "/result/summary/latestOutcome/observationIds",
+                    result.summary.latest_outcome,
+                    document["summary"]["latestOutcome"],
+                )
+            )
+        for index, entry in enumerate(result.history):
+            if entry.WhichOneof("operation") == "outcome":
+                outcomes.append(
+                    (
+                        f"/result/history/{index}/outcome/observationIds",
+                        entry.outcome,
+                        document["history"][index]["outcome"],
+                    )
+                )
+        for location, outcome, public in outcomes:
+            if not outcome.observation_ids:
+                continue
+            if len(outcome.observation_ids) > 512:
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+            digest = hashlib.sha256(b"engram.swarm-demo/ordered-observation-ids.v1\0")
+            for ident in outcome.observation_ids:
+                _uuid(ident)
+                digest.update(ident)
+            omitted.append(
+                {
+                    "jsonPointer": location,
+                    "count": len(outcome.observation_ids),
+                    "orderedIdsSha256": digest.hexdigest(),
+                    "verificationId": public["verificationId"],
+                    "outcomeId": public["outcomeId"],
+                }
+            )
+            del public["observationIds"]
+        if omitted:
+            response["evidenceProjection"] = {
+                "schemaVersion": "engram.swarm-demo/model-evidence-projection.v1",
+                "omittedObservationLists": omitted,
+                "fullResultProtobufSha256": hashlib.sha256(
+                    result.SerializeToString(deterministic=True)
+                ).hexdigest(),
+                "auditRead": {
+                    "method": "GET",
+                    "path": self._path + "/results",
+                    "executionId": document["summary"]["decision"]["executionId"],
+                    "afterMissionSequence": str(max(0, result.history[0].mission_sequence - 1))
+                    if result.history
+                    else str(result.next_after_mission_sequence),
+                    "maxItems": 1,
+                    "maxResponseBytes": FULL_RESULT_HTTP_BYTES,
+                    "instructions": "Authenticated audit HTTP read returns complete original observation IDs. This model view omits only the listed arrays; canonical history is unchanged. Match the referenced original outcome and verification IDs when the latest summary advances.",
+                },
+            }
+        return response
 
     async def _retry(self, key):
         try:
@@ -543,7 +803,7 @@ class MissionTools:
             )
             result = await self._result(query, record)
             if result.found:
-                return {"result": _document(result), "operationKey": key}
+                return self._model_result(result, key)
             return await self._post(record)
         except (MissionToolError, ContractError) as error:
             if isinstance(error, MissionToolError):
@@ -555,7 +815,13 @@ class MissionTools:
         mutation = "request_assignment" if self._role == "supervisor" else "request_skill"
         proposal = {"taskName": NAME, "taskRevision": U64, "robotRevision": U64}
         if mutation == "request_skill":
-            proposal["request"] = _skill_schema()
+            proposal["request"] = _skill_schema(self._skill_operations)
+            if self._staged:
+                proposal["stageName"] = (
+                    {"anyOf": [NAME, {"type": "string", "const": ""}]} if self._full else NAME
+                )
+        elif self._assignment_robots is not None:
+            proposal["robotId"] = {"type": "string", "enum": sorted(self._assignment_robots)}
         specs = {
             context_name: (
                 "Read current scoped mission state and original local recovery keys.",
@@ -591,6 +857,26 @@ class MissionTools:
                 _object({"idempotencyKey": KEY}),
             ),
         }
+        if self._cooperative_primaries or self._service_primaries:
+            specs["consent_cooperative"] = (
+                "Propose your participation in one observed cooperative stage. Consent grants no dispatch authority; read fresh revisions after admission.",
+                _object(
+                    {
+                        "taskName": NAME,
+                        "stageName": {"anyOf": [NAME, {"type": "string", "const": ""}]}
+                        if self._service_primaries
+                        else NAME,
+                        "taskRevision": U64,
+                        "robotRevision": U64,
+                        "primaryRobotId": {
+                            "type": "string",
+                            "enum": sorted(
+                                set(self._cooperative_primaries) | set(self._service_primaries)
+                            ),
+                        },
+                    }
+                ),
+            )
         if self._planning_enabled:
             specs.update(
                 {
@@ -645,15 +931,79 @@ class MissionTools:
                 description,
                 schema,
                 lambda call, name=name, schema=schema: self._handle(name, schema, call),
+                max_argument_bytes=self._argument_limit(name),
             )
             for name, (description, schema) in specs.items()
         )
 
+    def _argument_limit(self, name):
+        return (
+            MAX_PLAN_ARGUMENT_BYTES
+            if self._full and self._planning_enabled and name == "propose_plan"
+            else MAX_TOOL_BYTES
+        )
+
+    def _valid_skill_stage(self, stage, operation):
+        if not self._staged:
+            return not stage
+        return (
+            operation != "battery_exchange"
+            if stage
+            else self._full and operation in {"navigate", "battery_exchange"}
+        )
+
+    def _valid_consent(self, stage, primary):
+        return (
+            primary in self._cooperative_primaries.values()
+            if stage
+            else self._full and primary in self._service_primaries.values()
+        )
+
+    def _task_in_scope(self, task):
+        if task.assigned_robot_id == self._robot:
+            return all(skill.robot_id == self._robot for skill in task.skills)
+        if self._full and task.assigned_robot_id in self._service_primaries.values():
+            return (
+                bool(task.skills)
+                and not task.stages
+                and all(
+                    skill.robot_id == task.assigned_robot_id
+                    and not skill.stage_name
+                    and skill.request.WhichOneof("operation") == "battery_exchange"
+                    and skill.partner_robot_id == self._robot
+                    for skill in task.skills
+                )
+            )
+        if not self._staged or task.assigned_robot_id not in self._cooperative_primaries.values():
+            return False
+        stages = {
+            stage.definition.stage_name
+            for stage in task.stages
+            if stage.primary_robot_id == task.assigned_robot_id
+            and stage.partner_robot_id == self._robot
+        }
+        return bool(stages) and all(
+            skill.robot_id == task.assigned_robot_id and skill.stage_name in stages
+            for skill in task.skills
+        )
+
     async def _handle(self, name, schema, call):
         try:
-            if len(_json(call.arguments)) > MAX_TOOL_BYTES or not jsonschema.Draft202012Validator(
-                schema
-            ).is_valid(call.arguments):
+            if len(_json(call.arguments)) > self._argument_limit(
+                name
+            ) or not jsonschema.Draft202012Validator(schema).is_valid(call.arguments):
+                raise MissionToolError("INVALID_ARGUMENT")
+            if name == "request_skill" and not self._valid_skill_stage(
+                call.arguments.get("stageName", ""),
+                json_format.ParseDict(call.arguments["request"], wire.SkillRequest()).WhichOneof(
+                    "operation"
+                ),
+            ):
+                raise MissionToolError("INVALID_ARGUMENT")
+            if name == "consent_cooperative" and not self._valid_consent(
+                call.arguments["stageName"],
+                base64.b64decode(call.arguments["primaryRobotId"], validate=True),
+            ):
                 raise MissionToolError("INVALID_ARGUMENT")
             if name in {"get_mission_context", "get_worker_context"}:
                 query = wire.MissionContextRequest(
@@ -671,9 +1021,7 @@ class MissionTools:
                 ):
                     raise MissionToolError("INVALID_HTTP_RESPONSE")
                 if self._role == "worker" and any(
-                    task.assigned_robot_id != self._robot
-                    or any(skill.robot_id != self._robot for skill in task.skills)
-                    for task in context.tasks
+                    not self._task_in_scope(task) for task in context.tasks
                 ):
                     raise MissionToolError("HTTP_SCOPE_MISMATCH")
                 with self._journal() as directory:
@@ -697,7 +1045,7 @@ class MissionTools:
                         != call.arguments["selector"]["executionId"]
                     ):
                         raise MissionToolError("INVALID_ARGUMENT")
-                result = {"result": _document(await self._result(query))}
+                result = self._model_result(await self._result(query))
             elif name == "get_plan_context":
                 query = json_format.ParseDict(call.arguments, wire.ConstructionPlanContextRequest())
                 query.mission_id = self._scope.mission_id
@@ -741,7 +1089,7 @@ class MissionTools:
                         raise MissionToolError("INVALID_ARGUMENT")
                     self._accept_requested(directory, record, create=True)
                 result = await self._retry(record["key"])
-            elif name in {"request_assignment", "request_skill"}:
+            elif name in {"request_assignment", "request_skill", "consent_cooperative"}:
                 record, created = self._retain(name, call)
                 result = (
                     await self._post(record)
@@ -758,11 +1106,15 @@ class MissionTools:
         except (ValueError, TypeError, OverflowError, ContractError, json_format.ParseError):
             return {"error": "INVALID_ARGUMENT"}
 
-    async def _get(self, route, message, kind):
+    async def _get(self, route, message, kind, *, response_limit=HTTP_BYTES):
         query = _document(message)
         query.pop("missionId")
         result = await self._http(
-            "GET", self._path + "/" + route + "?" + urlencode(query), b"", kind
+            "GET",
+            self._path + "/" + route + "?" + urlencode(query),
+            b"",
+            kind,
+            response_limit=response_limit,
         )
         if result.scope != self._scope:
             raise MissionToolError("HTTP_SCOPE_MISMATCH")

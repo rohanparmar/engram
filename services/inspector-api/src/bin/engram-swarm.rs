@@ -25,7 +25,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let mut input = Vec::new();
-    std::io::stdin().take(65_537).read_to_end(&mut input)?;
+    std::io::stdin().take(2_097_153).read_to_end(&mut input)?;
     if args[0] == "db-provision" {
         let output = engram_hub::mission::local_database::provision_json(&input).await?;
         std::io::stdout().write_all(&output)?;

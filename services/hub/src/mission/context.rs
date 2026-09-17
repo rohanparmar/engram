@@ -2,8 +2,7 @@
 use super::{
     authorize,
     context_history::{ExecutionReader, RequestSelector},
-    database, execution, execution_postgres, postgres, wire, AuthenticatedActor, MissionStore,
-    OwnerConfiguration,
+    database, execution, postgres, wire, AuthenticatedActor, MissionStore, OwnerConfiguration,
 };
 use crate::events::{require_current_local_candidate, scope_transaction};
 use engram_core::{
@@ -16,10 +15,14 @@ use prost::Message;
 use tokio_postgres::{IsolationLevel, Transaction};
 use uuid::Uuid;
 
+#[path = "context_stages.rs"]
+mod stages;
+
 pub(super) struct PublicScope {
     pub state: MissionSnapshot,
     pub profile: Option<demo::SimulationExecutionProfile>,
     pub worker_robot: Option<Uuid>,
+    pub execution: Box<super::execution_wire::ExecutionReplay>,
 }
 
 impl MissionStore<'_> {
@@ -68,7 +71,9 @@ impl MissionStore<'_> {
     }
 
     /// Read bounded current task responsibility and frozen public skill choices.
-    /// Workers see only currently assigned tasks; a read grants no authority.
+    /// Workers see assigned tasks and their exact partner consent contexts; reads grant no authority.
+    /// V6 staged tasks expose current actions and exact verified direct
+    /// predecessors; historical execution results remain independently paginated.
     /// The complete canonical protobuf response obeys the requested byte cap.
     /// The HTTP adapter must separately bound its serialized JSON response.
     ///
@@ -140,21 +145,15 @@ impl MissionStore<'_> {
             evidence_class: "SIMULATED".into(),
             ..Default::default()
         };
-        let mut visible = view
-            .state
-            .tasks
-            .iter()
-            .filter(|(name, task)| {
-                name.as_str() > query.after_task_name.as_str()
-                    && view
-                        .worker_robot
-                        .is_none_or(|robot| task.robot_id == Some(robot))
-            })
-            // Finish the filter before awaiting history queries: keeping its
-            // borrowed closure across await prevents a Send service future.
-            .collect::<Vec<_>>()
-            .into_iter()
-            .peekable();
+        let mut visible = Vec::new();
+        for (name, task) in &view.state.tasks {
+            if name.as_str() > query.after_task_name.as_str()
+                && worker_task_visible(&view, name, task)?
+            {
+                visible.push((name, task));
+            }
+        }
+        let mut visible = visible.into_iter().peekable();
         while let Some((name, task)) = visible.next() {
             if response.tasks.len() == count {
                 response.has_more = true;
@@ -162,8 +161,14 @@ impl MissionStore<'_> {
             }
             let mut item = task_context(&view, name, task)?;
             if let Some(request) = history.request(RequestSelector::Task(name)).await? {
-                history.authorize_request(actor, &request)?;
-                item.latest_execution = Some(history.summary(&request).await?);
+                if history.authorize_request(actor, &request).is_ok() {
+                    attach_execution_summary(
+                        &view,
+                        name,
+                        &mut item,
+                        history.summary(&request).await?,
+                    );
+                }
             }
             response.tasks.push(item);
             // Measure the actual continuation fields, including an exact-fit
@@ -383,9 +388,10 @@ async fn load_scope(
     } else if actor.generation != state.coordinator_generation {
         return Err(MissionError::StaleGeneration);
     }
-    let profile =
-        execution_postgres::profile(tx, &state, admission, candidate, config.source_actor_id)
+    let (_, _, execution) =
+        postgres::history_with_execution(tx, &state, admission, candidate, config.source_actor_id)
             .await?;
+    let profile = execution.profile.clone();
     let worker_robot = if actor.role == ProcessRole::Worker {
         Some(wire::id(
             &profile
@@ -417,8 +423,20 @@ async fn load_scope(
     if let Some(profile) = &profile {
         execution::check_sources(candidate, config, profile)?;
         for binding in &profile.skills {
-            if worker_robot.is_none_or(|robot| binding.robot_id == robot.as_bytes()) {
+            if worker_robot.is_none_or(|robot| {
+                binding.robot_id == robot.as_bytes()
+                    || super::execution_cooperative::partner_robot(binding)
+                        == Some(robot.as_bytes().as_slice())
+            }) {
                 execution::check_manifest(tx, config, binding).await?;
+                if super::execution_cooperative::partner_robot(binding).is_some() {
+                    execution::check_manifest(
+                        tx,
+                        config,
+                        &super::execution_cooperative::partner_binding(binding)?,
+                    )
+                    .await?;
+                }
             }
         }
     }
@@ -426,7 +444,51 @@ async fn load_scope(
         state,
         profile,
         worker_robot,
+        execution: Box::new(execution),
     })
+}
+
+fn worker_task_visible(view: &PublicScope, name: &str, task: &Task) -> Result<bool, MissionError> {
+    let Some(robot) = view.worker_robot else {
+        return Ok(true);
+    };
+    if task.robot_id == Some(robot) {
+        return Ok(true);
+    }
+    if task.robot_id.is_none() {
+        return Ok(false);
+    }
+    let Some(profile) = &view.profile else {
+        return Ok(false);
+    };
+    let selection = stages::selection(view, name, profile)?;
+    Ok(profile.skills.iter().any(|binding| {
+        binding.task_name == name
+            && super::execution_cooperative::partner_robot(binding)
+                == Some(robot.as_bytes().as_slice())
+            && match (&selection, &binding.stage) {
+                (Some(selected), Some(stage)) => selected.contexts.contains(&stage.stage_name),
+                _ => true,
+            }
+    }))
+}
+
+// Full staged context carries the exact current/predecessor execution IDs.
+// Complete reports and observation references remain in get_execution/read_result.
+fn attach_execution_summary(
+    view: &PublicScope,
+    name: &str,
+    item: &mut demo::MissionTaskContext,
+    summary: demo::MissionExecutionSummary,
+) {
+    let full_staged = view.profile.as_ref().is_some_and(|profile| {
+        profile.schema_version == super::execution_service::PROFILE
+            && profile
+                .skills
+                .iter()
+                .any(|binding| binding.task_name == name && binding.stage.is_some())
+    });
+    item.latest_execution = (!full_staged).then_some(summary);
 }
 
 fn task_context(
@@ -451,30 +513,7 @@ fn task_context(
             .unwrap_or_default(),
         ..Default::default()
     };
-    if let Some(profile) = &view.profile {
-        for binding in &profile.skills {
-            let robot = wire::id(&binding.robot_id)?;
-            if binding.task_name == name && view.worker_robot.is_none_or(|own| own == robot) {
-                response.skills.push(demo::MissionTaskSkill {
-                    robot_id: binding.robot_id.clone(),
-                    robot_revision: *view
-                        .state
-                        .robots
-                        .get(&robot)
-                        .ok_or(MissionError::InvalidStoredState)?,
-                    request: binding.request.clone(),
-                    robot_available: view
-                        .state
-                        .resources
-                        .get(&format!("robot.{robot}"))
-                        .ok_or(MissionError::InvalidStoredState)?
-                        .owner
-                        .is_none(),
-                });
-            }
-        }
-        response.skills.sort_by(|a, b| a.robot_id.cmp(&b.robot_id));
-    }
+    append_skills(view, name, &mut response)?;
     let mut resources = view
         .state
         .definition
@@ -488,7 +527,13 @@ fn task_context(
     if let Some(robot) = task.robot_id {
         resources.push(format!("robot.{robot}"));
     }
+    resources.extend(view.state.resources.iter().filter_map(|(name, resource)| {
+        (name.starts_with("robot.")
+            && resource.owner.as_deref() == Some(response.task_name.as_str()))
+        .then_some(name.clone())
+    }));
     resources.sort();
+    resources.dedup();
     for resource in resources {
         let current = view
             .state
@@ -503,3 +548,139 @@ fn task_context(
     }
     Ok(response)
 }
+
+fn append_skills(
+    view: &PublicScope,
+    name: &str,
+    response: &mut demo::MissionTaskContext,
+) -> Result<(), MissionError> {
+    if let Some(profile) = &view.profile {
+        let selection = stages::selection(view, name, profile)?;
+        for binding in profile.skills.iter().filter(|b| b.task_name == name) {
+            let robot = wire::id(&binding.robot_id)?;
+            let own = view.worker_robot.is_none_or(|own| {
+                own == robot
+                    || super::execution_cooperative::partner_robot(binding)
+                        == Some(own.as_bytes().as_slice())
+            });
+            let (include_stage, include_skill) = match (&selection, &binding.stage) {
+                (Some(selected), Some(stage)) => (
+                    selected.contexts.contains(&stage.stage_name),
+                    selected.current.contains(&stage.stage_name),
+                ),
+                _ => (own, own),
+            };
+            if include_stage {
+                if let Some(definition) = &binding.stage {
+                    response
+                        .stages
+                        .push(stage_context(view, profile, binding, definition)?);
+                }
+            }
+            if include_skill {
+                response.skills.push(demo::MissionTaskSkill {
+                    robot_id: binding.robot_id.clone(),
+                    robot_revision: *view
+                        .state
+                        .robots
+                        .get(&robot)
+                        .ok_or(MissionError::InvalidStoredState)?,
+                    partner_robot_id: super::execution_cooperative::partner_robot(binding)
+                        .unwrap_or_default()
+                        .to_vec(),
+                    partner_robot_revision: super::execution_cooperative::partner_robot(binding)
+                        .map(super::wire::id)
+                        .transpose()?
+                        .map_or(0, |id| view.state.robots[&id]),
+                    partner_consent_current: consent_current(view, profile, binding),
+                    request: binding.request.clone(),
+                    stage_name: binding
+                        .stage
+                        .as_ref()
+                        .map_or_else(String::new, |step| step.stage_name.clone()),
+                    robot_available: view
+                        .state
+                        .resources
+                        .get(&format!("robot.{robot}"))
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .owner
+                        .is_none(),
+                });
+            }
+        }
+        response.skills.sort_by(|a, b| a.robot_id.cmp(&b.robot_id));
+    }
+    Ok(())
+}
+
+fn stage_context(
+    view: &PublicScope,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    definition: &demo::SimulationTaskStage,
+) -> Result<demo::MissionTaskStageContext, MissionError> {
+    let name = &binding.task_name;
+    let robot = wire::id(&binding.robot_id)?;
+    let progress = view
+        .execution
+        .stages
+        .as_ref()
+        .ok_or(MissionError::InvalidStoredState)?
+        .progress(name, &definition.stage_name)?;
+    let partner = binding
+        .cooperative
+        .as_ref()
+        .map(|q| super::wire::id(&q.partner_robot_id))
+        .transpose()?;
+    Ok(demo::MissionTaskStageContext {
+        definition: Some(definition.clone()),
+        status: match progress.status {
+            engram_mission::stages::StageStatus::Ready => "READY",
+            engram_mission::stages::StageStatus::Running => "RUNNING",
+            engram_mission::stages::StageStatus::Unknown => "UNKNOWN",
+            engram_mission::stages::StageStatus::Verified => "VERIFIED",
+        }
+        .into(),
+        execution_id: progress
+            .execution_id
+            .map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
+        revision: progress.revision,
+        primary_robot_id: binding.robot_id.clone(),
+        partner_robot_id: partner.map_or_else(Vec::new, |id| id.as_bytes().to_vec()),
+        primary_robot_revision: view.state.robots[&robot],
+        partner_robot_revision: partner.map_or(0, |id| view.state.robots[&id]),
+        partner_consent_current: partner.is_some()
+            && view.execution.policy.as_ref().is_some_and(|p| {
+                super::execution_construction::participants(
+                    &view.state,
+                    profile,
+                    binding,
+                    &view.execution.consents,
+                    p.policy_epoch,
+                )
+                .is_ok()
+            }),
+    })
+}
+
+fn consent_current(
+    view: &PublicScope,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+) -> bool {
+    super::execution_cooperative::partner_robot(binding).is_some()
+        && view.execution.policy.as_ref().is_some_and(|p| {
+            super::execution_construction::participants(
+                &view.state,
+                profile,
+                binding,
+                &view.execution.consents,
+                p.policy_epoch,
+            )
+            .is_ok()
+        })
+}
+
+#[cfg(test)]
+#[path = "context_tests.rs"]
+mod tests;

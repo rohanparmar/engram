@@ -160,3 +160,69 @@ fn only_verified_stopped_execution_releases_resources_and_completed_tasks_stay_c
     );
     assert_eq!(state, before);
 }
+
+#[test]
+fn cooperative_participant_is_atomic_and_retained_until_final_stage_verifies() {
+    use engram_mission::TaskStatus;
+    let mut state = MissionSnapshot::create(definition()).unwrap();
+    let primary = state.definition.robot_ids[0];
+    let partner = state.definition.robot_ids[1];
+    state
+        .assign(&AssignmentRequest {
+            task_name: "move-first".into(),
+            robot_id: primary,
+            expected_task_revision: 1,
+            expected_robot_revision: 1,
+        })
+        .unwrap();
+    let before = state.clone();
+    assert_eq!(
+        state.reserve_participant("move-first", primary, partner, 1, 1),
+        Err(MissionError::StaleRevision)
+    );
+    assert_eq!(state, before);
+    state
+        .reserve_participant("move-first", primary, partner, 2, 1)
+        .unwrap();
+    assert_eq!(
+        state.resources[&format!("robot.{partner}")]
+            .owner
+            .as_deref(),
+        Some("move-first")
+    );
+    state
+        .begin_stage_execution("move-first", primary, 3)
+        .unwrap();
+    assert_eq!(state.robots[&primary], 3);
+    assert_eq!(state.robots[&partner], 3);
+    state
+        .conclude_stage_execution("move-first", primary, 4, false, false)
+        .unwrap();
+    let held = state.clone();
+    assert_eq!(
+        state.reserve_participant("move-first", primary, partner, 5, 4),
+        Err(MissionError::ResourceBusy)
+    );
+    assert_eq!(state, held);
+    state
+        .conclude_stage_execution("move-first", primary, 5, true, false)
+        .unwrap();
+    assert_eq!(state.tasks["move-first"].status, TaskStatus::Running);
+    assert_eq!(
+        state.resources[&format!("robot.{partner}")]
+            .owner
+            .as_deref(),
+        Some("move-first")
+    );
+    state
+        .reserve_participant("move-first", primary, partner, 6, 5)
+        .unwrap();
+    state
+        .begin_stage_execution("move-first", primary, 7)
+        .unwrap();
+    state
+        .conclude_stage_execution("move-first", primary, 8, true, true)
+        .unwrap();
+    assert!(state.resources.values().all(|r| r.owner.is_none()));
+    assert_eq!(state.tasks["move-first"].status, TaskStatus::Verified);
+}

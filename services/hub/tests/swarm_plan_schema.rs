@@ -8,6 +8,8 @@ use uuid::Uuid;
 
 fn catalogue() -> demo::ConstructionPlanCatalogue {
     let mut value = demo::ConstructionPlanCatalogue {
+        ancillary_task_names: Vec::new(),
+        ancillary_tasks: Vec::new(),
         catalogue_sha256: vec![],
         goal_sha256: vec![1; 32],
         design_sha256: vec![2; 32],

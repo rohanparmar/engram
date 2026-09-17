@@ -28,6 +28,12 @@ pub struct GatewaySession {
 }
 
 impl GatewaySession {
+    /// Native tick from this authenticated gateway cut; never a wall-clock estimate.
+    #[must_use]
+    pub const fn observed_tick(&self) -> u64 {
+        self.tick
+    }
+
     /// Bind an already authenticated gateway Hello/reply. No model argument may
     /// construct the connection identity or its clock/safety state.
     ///
@@ -105,14 +111,16 @@ impl MissionStore<'_> {
         }) {
             return Err(MissionError::ScopeDenied);
         }
-        let binding = profile
-            .skills
-            .iter()
-            .find(|binding| {
-                binding.task_name == skill.task_name && binding.robot_id == skill.robot_id
-            })
-            .ok_or(MissionError::ScopeDenied)?;
+        let binding = super::execution_construction::binding(&profile, skill)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        if super::execution_cooperative::partner(binding)?.is_some() {
+            check_manifest(
+                &tx,
+                &self.configuration,
+                &super::execution_cooperative::partner_binding(binding)?,
+            )
+            .await?;
+        }
         let bundle = execution_policy_owner::current(
             &tx,
             &state,
@@ -159,7 +167,7 @@ impl MissionStore<'_> {
         if binding.request != skill.request {
             return Err(MissionError::ScopeDenied);
         }
-        let (_, planning, executions) = postgres::history_with_execution(
+        let (_, planning, mut executions) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
@@ -167,6 +175,15 @@ impl MissionStore<'_> {
             self.configuration.source_actor_id,
         )
         .await?;
+        if binding.inspection.is_some() {
+            super::plans::validate_inspection_catalogue(
+                binding,
+                planning
+                    .catalogue
+                    .as_ref()
+                    .ok_or(MissionError::ScopeDenied)?,
+            )?;
+        }
         planning
             .check_current_task(
                 &tx,
@@ -183,17 +200,66 @@ impl MissionStore<'_> {
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
+        if let Some(stages) = executions
+            .stages
+            .as_ref()
+            .filter(|_| binding.stage.is_some())
+        {
+            super::execution_construction::ready(stages, &profile, binding)?;
+        }
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
         let prepared = execution_decision::prepare(
-            &state, actor, &profile, binding, intent, gateway, hash, &evaluated,
+            &state,
+            actor,
+            &profile,
+            binding,
+            intent,
+            gateway,
+            hash,
+            &evaluated,
+            super::execution_construction::participants(
+                &state,
+                &profile,
+                binding,
+                &executions.consents,
+                bundle.policy_epoch,
+            )?,
         )?;
         if prepared.executable {
-            state.begin_execution(
-                &request.task_name,
-                request.robot_id,
-                request.expected_task_revision,
-            )?;
+            if let Some(stages) = executions
+                .stages
+                .as_mut()
+                .filter(|_| binding.stage.is_some())
+            {
+                let step = binding
+                    .stage
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?;
+                stages.begin(
+                    &request.task_name,
+                    &step.stage_name,
+                    wire::id(
+                        &prepared
+                            .record
+                            .command
+                            .as_ref()
+                            .ok_or(MissionError::InvalidStoredState)?
+                            .execution_id,
+                    )?,
+                )?;
+                state.begin_stage_execution(
+                    &request.task_name,
+                    request.robot_id,
+                    request.expected_task_revision,
+                )?;
+            } else {
+                state.begin_execution(
+                    &request.task_name,
+                    request.robot_id,
+                    request.expected_task_revision,
+                )?;
+            }
         } else {
             state.mission_sequence = state
                 .mission_sequence
@@ -314,6 +380,14 @@ impl MissionStore<'_> {
         check_actors(&tx, &state, profile).await?;
         for binding in &profile.skills {
             check_manifest(&tx, &self.configuration, binding).await?;
+            if super::execution_cooperative::partner(binding)?.is_some() {
+                check_manifest(
+                    &tx,
+                    &self.configuration,
+                    &super::execution_cooperative::partner_binding(binding)?,
+                )
+                .await?;
+            }
         }
         if let Some(retained) = retained {
             return Ok(retained);
@@ -359,7 +433,21 @@ fn validate_scope(
     if profile.scene_sha256 != state.definition.scene_sha256
         || profile.physics_profile_sha256 != state.definition.profile_sha256
         || profile.workers.len() != state.robots.len()
-        || profile.skills.len() != state.tasks.len()
+        || if [
+            super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
+        {
+            profile
+                .skills
+                .iter()
+                .map(|b| b.task_name.as_str())
+                .collect::<std::collections::BTreeSet<_>>()
+                != state.tasks.keys().map(String::as_str).collect()
+        } else {
+            profile.skills.len() != state.tasks.len()
+        }
     {
         return Err(MissionError::ScopeDenied);
     }
@@ -398,34 +486,106 @@ fn validate_scope(
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
         )?;
-        if let Some(q) = &binding.manipulation {
-            let mut required = vec![
-                format!("asset.{}", q.part_name),
-                format!("mechanism.{}.arm", q.robot_name),
-            ];
-            if !q.destination_name.is_empty() {
-                required.push(format!("mate.{}", q.destination_name));
-            }
-            if !task.is_some_and(|t| required.iter().all(|r| t.resources.contains(r))) {
-                return Err(MissionError::ScopeDenied);
-            }
-            continue;
+        if binding.inspection.as_ref().is_some_and(|q| {
+            q.goal_sha256 != state.definition.goal_sha256
+                || q.design_sha256 != state.definition.design_sha256
+                || q.sensor_profile_sha256 != profile.physics_profile_sha256
+        }) {
+            return Err(MissionError::ScopeDenied);
         }
-        let resource = if let Some(lift) = &binding.lift {
-            format!(
-                "mechanism.{}",
-                lift.joint_name
-                    .strip_suffix(".z")
-                    .ok_or(MissionError::InvalidArgument)?
-            )
-        } else {
-            format!("zone.{zone}")
-        };
-        if !task.is_some_and(|task| task.resources.contains(&resource)) {
+        let required = binding_resources(binding, zone)?;
+        if !task.is_some_and(|task| {
+            required
+                .iter()
+                .all(|resource| task.resources.contains(resource))
+        }) {
             return Err(MissionError::ScopeDenied);
         }
     }
     Ok(())
+}
+
+fn binding_resources(
+    binding: &demo::SimulationSkillBinding,
+    zone: &str,
+) -> Result<Vec<String>, MissionError> {
+    if let Some(q) = &binding.service {
+        return Ok(vec![
+            format!("mechanism.{}.arm", q.service_worker_name),
+            format!("mechanism.{}.lift", q.recipient_robot_name),
+            format!("asset.{}", q.old_pack_name),
+            format!("asset.{}", q.replacement_pack_name),
+            format!("service.{}", q.service_bay_name),
+            format!("cradle.{}", q.depleted_cradle_name),
+        ]);
+    }
+    if let Some(q) = &binding.inspection {
+        return Ok(q
+            .parts
+            .iter()
+            .map(|p| format!("asset.{}", p.part_name))
+            .chain(q.mate_names.iter().map(|m| format!("mate.{m}")))
+            .chain(std::iter::once(format!("sensor.{}", q.sensor_name)))
+            .collect());
+    }
+    if binding.cooperative.is_some() || binding.manipulation.is_some() {
+        return manipulation_resources(binding, zone);
+    }
+    Ok(vec![if let Some(lift) = &binding.lift {
+        format!(
+            "mechanism.{}",
+            lift.joint_name
+                .strip_suffix(".z")
+                .ok_or(MissionError::InvalidArgument)?
+        )
+    } else {
+        format!("zone.{zone}")
+    }])
+}
+
+fn manipulation_resources(
+    binding: &demo::SimulationSkillBinding,
+    zone: &str,
+) -> Result<Vec<String>, MissionError> {
+    let q = binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|pair| pair.primary.as_ref())
+        })
+        .ok_or(MissionError::InvalidArgument)?;
+    let mut required = vec![
+        format!("asset.{}", q.part_name),
+        format!("mechanism.{}.arm", q.robot_name),
+    ];
+    if let Some(pair) = &binding.cooperative {
+        let peer = pair.partner.as_ref().ok_or(MissionError::InvalidArgument)?;
+        required.push(format!("mechanism.{}.arm", peer.robot_name));
+    }
+    if !q.destination_name.is_empty() {
+        required.push(if q.support_target_name.is_empty() {
+            format!("mate.{}", q.destination_name)
+        } else {
+            format!("support.{}", q.support_target_name)
+        });
+        required.extend(
+            q.additional_mate_names
+                .iter()
+                .map(|name| format!("mate.{name}")),
+        );
+    }
+    if super::execution_manipulation::is_transport(
+        binding
+            .request
+            .as_ref()
+            .ok_or(MissionError::InvalidArgument)?,
+    ) {
+        required.push(format!("zone.{zone}"));
+    }
+    Ok(required)
 }
 
 pub(super) async fn check_manifest(
@@ -492,18 +652,7 @@ pub(super) async fn check_manifest(
     {
         return Err(MissionError::ScopeDenied);
     }
-    if binding.manipulation.as_ref().is_some_and(|q| {
-        !active
-            .manifest
-            .as_proto()
-            .sensor_capabilities
-            .iter()
-            .any(|s| {
-                s.capability_id == q.sensor_name
-                    && s.modality == "manipulation"
-                    && s.status == engram_core::proto::CapabilityStatus::Available as i32
-            })
-    }) {
+    if !qualified_sensors_available(binding, active.manifest.as_proto()) {
         return Err(MissionError::ScopeDenied);
     }
     if !super::execution_lift::sensor_available(binding, active.manifest.as_proto()) {
@@ -511,6 +660,40 @@ pub(super) async fn check_manifest(
     }
     Ok(active)
 }
+fn qualified_sensors_available(
+    binding: &demo::SimulationSkillBinding,
+    manifest: &engram_core::proto::RobotManifest,
+) -> bool {
+    let available = |name: &str, modality: &str| {
+        manifest.sensor_capabilities.iter().any(|s| {
+            s.capability_id == name
+                && s.modality == modality
+                && s.status == engram_core::proto::CapabilityStatus::Available as i32
+        })
+    };
+    binding
+        .manipulation
+        .as_ref()
+        .or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        })
+        .is_none_or(|q| available(&q.sensor_name, "manipulation"))
+        && binding
+            .inspection
+            .as_ref()
+            .is_none_or(|q| available(&q.sensor_name, "construction-inspection"))
+        && binding.service.as_ref().is_none_or(|q| {
+            if binding.robot_id == q.recipient_robot_id {
+                available("C1.lift.joints", "joints")
+            } else {
+                available(&q.sensor_name, "battery-service")
+            }
+        })
+}
+
 pub(super) fn history(
     state: &MissionSnapshot,
     actor: &AuthenticatedActor,
@@ -712,14 +895,16 @@ impl MissionStore<'_> {
             .get(&input.task_name)
             .ok_or(MissionError::InvalidStoredState)?;
         let robot = wire::id(&command.robot_id)?;
-        let binding = profile
-            .skills
-            .iter()
-            .find(|binding| {
-                binding.task_name == input.task_name && binding.robot_id == command.robot_id
-            })
-            .ok_or(MissionError::ScopeDenied)?;
+        let binding = super::execution_construction::command_binding(&profile, command)?;
         check_manifest(&tx, &self.configuration, binding).await?;
+        if super::execution_cooperative::partner(binding)?.is_some() {
+            check_manifest(
+                &tx,
+                &self.configuration,
+                &super::execution_cooperative::partner_binding(binding)?,
+            )
+            .await?;
+        }
         let bundle = execution_policy_owner::current(
             &tx,
             &state,
@@ -765,6 +950,15 @@ impl MissionStore<'_> {
             || task.robot_id != Some(robot)
             || Some(task.revision) != input.task_revision.checked_add(1)
             || Some(state.robots[&robot]) != input.robot_revision.checked_add(1)
+            || input.participants.iter().any(|p| {
+                let Ok(id) = wire::id(&p.robot_id) else {
+                    return true;
+                };
+                state.robots.get(&id).copied() != p.robot_revision.checked_add(1)
+                    || state.resources.get(&format!("robot.{id}")).is_none_or(|r| {
+                        r.owner.as_deref() != Some(&input.task_name) || r.fence != p.resource_fence
+                    })
+            })
             || task.assignment_fence != lease.assignment_fence
             || input.execution_profile_sha256 != execution_wire::digest(&profile)
             || command.binding_sha256 != binding.binding_sha256

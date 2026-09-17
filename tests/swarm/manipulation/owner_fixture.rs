@@ -138,6 +138,10 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                 max_duration_ticks: 30000,
                 max_speed_m_s: 0.1,
                 manipulation: Some(demo::SimulationManipulationQualification {
+                    additional_mate_names: vec![],
+                    support_target_name: String::new(),
+                    support_target_pose: None,
+                    max_wall_duration_ns: 0,
                     robot_name: "A1".into(),
                     part_name: "solar-01.mast".into(),
                     grasp_name: "solar-01.mast.grasp.0".into(),
@@ -149,7 +153,7 @@ pub async fn profile(f: &fixture::Fixture, url: &str) -> demo::SimulationExecuti
                     },
                     sensor_name: "A1.arm.manipulation".into(),
                     sensor_profile_sha256: Sha256::digest(include_bytes!(
-                        "../../../demo/swarm/robots/mechanisms-v1.json"
+                        "../../../demo/swarm/robots/mechanisms-v3.json"
                     ))
                     .to_vec(),
                     part_mass_kg: 3.076_963_2,

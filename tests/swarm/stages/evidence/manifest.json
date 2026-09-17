@@ -1,0 +1,14 @@
+{
+  "red.log": {
+    "uncompressed_sha256": "6fe141220d4522d380343f23b667cb736b4e63f1556a14425fe174eba425dc1e",
+    "gzip_sha256": "3dbff7d31a9f0076a1df9f00737fa45dc269a66705aedfcf346ef6805f8de9c7"
+  },
+  "green.log": {
+    "uncompressed_sha256": "7b75d2f08c70b8f8a01a8e913faf42f6c339b6e0ac4673443c57dce990af27a4",
+    "gzip_sha256": "4de53b8d56a7b4c6bd864d4ec1e403a7d9a31ebc3950c5a4737e7923f6781d6e"
+  },
+  "clippy.log": {
+    "uncompressed_sha256": "043c1aaf28c623e1ab221a53640996fb69b8193d60cd7ba4047d78609743790b",
+    "gzip_sha256": "87620d341f455a36e6c17f2a1ccc23042ce858d8493067da4715465fb4005743"
+  }
+}

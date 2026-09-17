@@ -1,0 +1,50 @@
+[
+  {
+    "file": "attempt-1-commands.json.gz",
+    "raw_sha256": "1c0c7a568ffe1e46655157663ba0e83556d3f4782ac1ea58d6520fc3aa5c93fd"
+  },
+  {
+    "file": "attempt-1-canonical-service.stdout.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-1-canonical-service.stderr.gz",
+    "raw_sha256": "a0450c1f1c17c82facf614fe04d25b1250bc12376cae34b2e784c88c9232f0a1"
+  },
+  {
+    "file": "attempt-1-cleanup.stdout.gz",
+    "raw_sha256": "71f73bbe189279e66908788dae737d7e133423fed91ad5177596ebadc60c37d5"
+  },
+  {
+    "file": "attempt-1-cleanup.stderr.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-1-backend.stderr.gz",
+    "raw_sha256": "deccb7c14c19ebd7ffb4bfb15f1b7ad115b4802651541b7be11ebd829168ada8"
+  },
+  {
+    "file": "attempt-2-commands.json.gz",
+    "raw_sha256": "b1843251d37f381e6b0c58312f742fcdfcb9769b09c0454ee8c7adb2187f1346"
+  },
+  {
+    "file": "attempt-2-canonical-service.stdout.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-2-canonical-service.stderr.gz",
+    "raw_sha256": "f70462580ebcbe1f9a2cc2a627ec96f7544e9296c4a8b06c7776306e2d5d1a79"
+  },
+  {
+    "file": "attempt-2-cleanup.stdout.gz",
+    "raw_sha256": "524c7b12819bd0bd62c7ed4b5f01ac544efe96bd6f61414bd21041ab8dfe97f9"
+  },
+  {
+    "file": "attempt-2-cleanup.stderr.gz",
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "attempt-2-backend.stderr.gz",
+    "raw_sha256": "2cc5bbf0f0605dddf274c447e3a95420f9358cb4bb537748117728b2fd154cca"
+  }
+]

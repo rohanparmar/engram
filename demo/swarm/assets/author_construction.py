@@ -11,6 +11,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import xml.etree.ElementTree as ET
 
 from engram_swarm.sim import World, load_profile
 from engram_swarm.sim.construction import Construction, MANIFEST_SHA256
@@ -43,7 +44,7 @@ def packed(value):
     ).encode()
 
 
-def build(output, node):
+def build(output, node, *, full=False):
     original = ROOT / "demo/swarm/assets/authored-worksite-v1"
     manifest = read_json(original / "scene-package.json")
     copied = {}
@@ -62,20 +63,32 @@ def build(output, node):
     scene = copied["scene.xml"]
     if hashlib.sha256(scene).hexdigest() != SCENE_SHA256:
         raise ValueError("unregistered static recipe")
-    stock_root = ROOT / "demo/swarm/physics/construction-v1"
-    stock = Construction.load(
-        ROOT / "demo/swarm/cad/design-v1/export",
-        manifest_sha256=MANIFEST_SHA256,
-        stock=(stock_root / "stock.json").read_bytes(),
-        stock_sha256=STOCK_SHA256,
-    )
-    world = World(
-        "offline-construction-visual-export",
-        profile=load_profile(stock_root / "profile.json"),
-        static_scene_mjcf=scene.decode(),
-        static_scene_sha256=SCENE_SHA256,
-        construction=stock,
-    )
+    if full:
+        from engram_swarm.sim.composition import (
+            FULL_PROFILE_SHA256,
+            construction_service_components,
+        )
+
+        world = World(
+            "offline-full-visual-export",
+            **construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256)),
+        )
+        stock = world._construction
+    else:
+        stock_root = ROOT / "demo/swarm/physics/construction-v1"
+        stock = Construction.load(
+            ROOT / "demo/swarm/cad/design-v1/export",
+            manifest_sha256=MANIFEST_SHA256,
+            stock=(stock_root / "stock.json").read_bytes(),
+            stock_sha256=STOCK_SHA256,
+        )
+        world = World(
+            "offline-construction-visual-export",
+            profile=load_profile(stock_root / "profile.json"),
+            static_scene_mjcf=scene.decode(),
+            static_scene_sha256=SCENE_SHA256,
+            construction=stock,
+        )
     names = {body.body_name for body in world.snapshot().presentation}
     metadata = {
         "schema_version": "engram.swarm-demo/mujoco-robot-visuals.v1",
@@ -92,7 +105,9 @@ def build(output, node):
         "geometries": [asdict(g) for g in world.visual_geometry() if g.body_name in names],
         "meshes": [asdict(m) for m in world.visual_meshes()],
     }
-    if len(names) != 49 or len(metadata["geometries"]) != 42 or len(metadata["meshes"]) != 28:
+    if (len(names), len(metadata["geometries"]), len(metadata["meshes"])) != (
+        (81, 111, 28) if full else (49, 42, 28)
+    ):
         raise ValueError("unregistered construction body/geometry roster")
     output.mkdir(parents=True, exist_ok=False)
     for name, raw in copied.items():
@@ -105,6 +120,31 @@ def build(output, node):
         check=True,
         timeout=30,
     )
+    if full:
+        static_names = {g.attrib.get("name") for g in ET.fromstring(scene).iter("geom")}
+        fixed = {
+            **metadata,
+            "meshes": [],
+            "geometries": [
+                asdict(g)
+                for g in world.visual_geometry()
+                if g.body_name == "world" and g.name not in static_names
+            ],
+        }
+        if len(fixed["geometries"]) != 9:
+            raise ValueError("unregistered full static fixture roster")
+        fixed_native = output / "native-fixed-visuals.json"
+        fixed_native.write_bytes(packed(fixed))
+        subprocess.run(
+            [
+                node,
+                str(ROOT / "ui/swarm/tools/export-robot-visuals.mjs"),
+                str(fixed_native),
+                str(output / "fixed-visuals.glb"),
+            ],
+            check=True,
+            timeout=30,
+        )
     (output / "CAD-RIGHTS.txt").write_text(RIGHTS)
     visual_entry = next(e for e in manifest["assets"] if e["path"] == visual.name)
     visual_entry["license_note"] = (
@@ -122,7 +162,17 @@ def build(output, node):
             "sha256": hashlib.sha256(RIGHTS.encode()).hexdigest(),
         }
     )
-    manifest["scene_id"] = "construction-worksite-v1"
+    if full:
+        fixed_raw = (output / "fixed-visuals.glb").read_bytes()
+        manifest["assets"].append(
+            {
+                **visual_entry,
+                "path": "fixed-visuals.glb",
+                "size_bytes": len(fixed_raw),
+                "sha256": hashlib.sha256(fixed_raw).hexdigest(),
+            }
+        )
+    manifest["scene_id"] = "construction-full-worksite-v5" if full else "construction-worksite-v1"
     (output / "scene-package.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(
         json.dumps(
@@ -142,7 +192,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new absolute output directory")
     parser.add_argument("--node", default="node", help="locked Node executable on the managed PATH")
+    parser.add_argument(
+        "--full", action="store_true", help="export the installed full construction/service tuple"
+    )
     args = parser.parse_args()
     if not args.output.is_absolute():
         parser.error("output must be absolute")
-    build(args.output, args.node)
+    build(args.output, args.node, full=args.full)

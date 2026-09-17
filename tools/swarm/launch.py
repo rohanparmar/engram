@@ -32,6 +32,20 @@ def encoded(document) -> bytes:
     return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+def runtime_directory(root: Path, name: str) -> Path:
+    """Create or reopen a private owned runtime directory without following links."""
+    with assets.directory(root) as parent:
+        try:
+            os.mkdir(name, mode=0o700, dir_fd=parent)
+        except FileExistsError:
+            pass
+        with assets.directory(name, root_fd=parent) as directory:
+            info = os.fstat(directory)
+            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                raise LaunchError("PRIVATE_RUNTIME_DIRECTORY_REQUIRED")
+    return root / name
+
+
 def new_identity(purpose: str, *, valid_for_seconds: int) -> dict:
     """Create local source material once; LIVE accounting is a separate owner."""
     if type(valid_for_seconds) is not int or not 0 < valid_for_seconds <= 86_400:
@@ -104,7 +118,9 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
     if not binary.is_absolute() or binary.resolve() != binary:
         raise LaunchError("ABSOLUTE_LAUNCH_BINARY_REQUIRED")
     data = encoded(document)
-    if len(data) > 65_536:
+    identity = document.get("identity", document)
+    limit = 2_097_152 if identity.get("native_variant") == "construction-full" else 65_536
+    if len(data) > limit:
         raise LaunchError("PRIVATE_INPUT_LIMIT")
     child = await asyncio.create_subprocess_exec(
         str(binary),
@@ -114,16 +130,33 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
         stderr=asyncio.subprocess.PIPE,
     )
 
-    async def exchange():
+    async def send():
         child.stdin.write(data)
         await child.stdin.drain()
         child.stdin.close()
-        output, errors, code = await asyncio.gather(
-            child.stdout.read(1_048_577),
-            child.stderr.read(8_193),
-            child.wait(),
-        )
-        if code != 0 or len(output) > 1_048_576 or len(errors) > 8_192:
+
+    async def bounded_read(stream, maximum):
+        try:
+            await stream.readexactly(maximum + 1)
+        except asyncio.IncompleteReadError as end:
+            return end.partial
+        raise LaunchError("COMPILED_LAUNCHER_REFUSED")
+
+    pending = [
+        asyncio.create_task(send()),
+        asyncio.create_task(
+            bounded_read(
+                child.stdout,
+                2_097_152 if identity.get("native_variant") == "construction-full" else 1_048_576,
+            )
+        ),
+        asyncio.create_task(bounded_read(child.stderr, 8_192)),
+        asyncio.create_task(child.wait()),
+    ]
+
+    async def exchange():
+        _, output, _, code = await asyncio.gather(*pending)
+        if code != 0:
             raise LaunchError("COMPILED_LAUNCHER_REFUSED")
         try:
             return assets.strict_json(output)
@@ -135,9 +168,14 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
     except (OSError, asyncio.TimeoutError):
         raise LaunchError("COMPILED_LAUNCHER_UNAVAILABLE") from None
     finally:
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
         if child.returncode is None:
             child.kill()
-            await child.wait()
+        # Drain after termination too: Process.wait can otherwise wait forever
+        # for a paused stdout transport, even though its child has been reaped.
+        await child.communicate()
 
 
 class NativeRun:
@@ -218,7 +256,7 @@ class NativeRun:
         )
         try:
             done, _ = await asyncio.wait(
-                {ready, self.host}, timeout=10, return_when=asyncio.FIRST_COMPLETED
+                {ready, self.host}, timeout=35, return_when=asyncio.FIRST_COMPLETED
             )
             if ready not in done:
                 raise LaunchError("NATIVE_READINESS_FAILED")
@@ -293,15 +331,7 @@ class BackendRun:
             raise LaunchError("NATIVE_NOT_RUNNING")
         root = self.native.workspace
         for name in ("reports", "observations", "supervisor-operations", "worker-operations"):
-            with assets.directory(root) as parent:
-                try:
-                    os.mkdir(name, mode=0o700, dir_fd=parent)
-                except FileExistsError:
-                    pass
-                with assets.directory(name, root_fd=parent) as directory:
-                    info = os.fstat(directory)
-                    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-                        raise LaunchError("PRIVATE_RUNTIME_DIRECTORY_REQUIRED")
+            runtime_directory(root, name)
         self._sessions = {
             "supervisor": secrets.token_hex(32),
             "workers": [secrets.token_hex(32) for _ in self.native.identity["robots"]],
@@ -329,7 +359,11 @@ class BackendRun:
         }
         self.model_activity(0)
         raw = encoded(document)
-        if len(raw) > 65_536:
+        if len(raw) > (
+            2_097_152
+            if self.native.identity.get("native_variant") == "construction-full"
+            else 65_536
+        ):
             raise LaunchError("PRIVATE_INPUT_LIMIT")
         # A session-specific retained file avoids overwriting credentials on a
         # later backend attachment. It is not canonical mission state.
@@ -399,7 +433,7 @@ class BackendRun:
         return bytes(result)
 
     def model_activity(self, count: int):
-        if type(count) is not int or count not in (0, 1):
+        if type(count) is not int or not 0 <= count <= 4:
             raise LaunchError("INVALID_MODEL_ACTIVITY")
         # Mutable presentation telemetry only, never mission authority.
         with assets.directory(self.native.workspace) as parent:
@@ -411,30 +445,102 @@ class BackendRun:
             os.replace(name, "model-activity.json", src_dir_fd=parent, dst_dir_fd=parent)
             os.fsync(parent)
 
-    def mission_tools(self, role: str):
+    def mission_tools(self, role: str, *, robot_name: str | None = None):
         from uuid import UUID
         from engram_swarm.agents.mission_tools import MissionTools
 
-        if role not in {"supervisor", "worker"} or self.ready is None:
+        if (
+            role not in {"supervisor", "worker"}
+            or self.ready is None
+            or (role == "supervisor" and robot_name is not None)
+        ):
             raise LaunchError("INVALID_MODEL_ROLE")
         identity = self.native.identity
-        robot = identity["robots"][0]
+        index = next(
+            (
+                i
+                for i, member in enumerate(identity["robots"])
+                if robot_name is None or member["name"] == robot_name
+            ),
+            None,
+        )
+        if index is None:
+            raise LaunchError("INVALID_MODEL_ROLE")
+        robot = identity["robots"][index]
+        robot_id = UUID(robot["robot_id"]).bytes
         initialize = wire.GatewayInitialize.FromString(self.native.initialize)
+        roster = sorted({bytes(skill.binding.robot_id) for skill in initialize.skills})
+        staged = initialize.execution_profile_version in {
+            "engram.swarm-demo/execution-profile.v5",
+            "engram.swarm-demo/execution-profile.v6",
+        }
+        full = initialize.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        service_primaries = sorted(
+            {
+                bytes(rule.binding.robot_id)
+                for rule in initialize.skills
+                if rule.binding.HasField("service")
+                and rule.binding.service.recipient_robot_id == robot_id
+            }
+        )
+        primaries = sorted(
+            {
+                bytes(rule.binding.robot_id)
+                for rule in initialize.skills
+                if rule.binding.HasField("cooperative")
+                and rule.binding.cooperative.partner_robot_id == robot_id
+            }
+        )
+        operations = sorted(
+            {
+                skill.binding.request.WhichOneof("operation")
+                for skill in initialize.skills
+                if skill.binding.robot_id == robot_id
+                or (
+                    staged
+                    and skill.binding.HasField("cooperative")
+                    and skill.binding.cooperative.partner_robot_id == robot_id
+                )
+                or (
+                    full
+                    and skill.binding.HasField("service")
+                    and skill.binding.service.recipient_robot_id == robot_id
+                )
+            }
+        )
+        if role == "worker" and not operations:
+            raise LaunchError("WORKER_SKILL_UNAVAILABLE")
+        directory_name = (
+            f"worker-{robot['robot_id']}-operations"
+            if role == "worker" and index != 0
+            else f"{role}-operations"
+        )
         return MissionTools(
             origin=self.ready["origin"],
             bearer_token=self._sessions["supervisor"]
             if role == "supervisor"
-            else self._sessions["workers"][0],
+            else self._sessions["workers"][index],
             scope=initialize.scope,
             role=role,
-            robot_id=UUID(robot["robot_id"]).bytes,
+            robot_id=robot_id,
             actor_id=UUID(
                 identity["supervisor_actor_id"]
                 if role == "supervisor"
                 else robot["worker_actor_id"]
             ).bytes,
             coordinator_generation=1,
-            operation_directory=self.native.workspace / f"{role}-operations",
+            staged=staged,
+            full=full,
+            planning_enabled=full and role == "supervisor",
+            cooperative_primary_ids=primaries if role == "worker" else (),
+            service_primary_ids=service_primaries if role == "worker" else (),
+            operation_directory=runtime_directory(self.native.workspace, directory_name),
+            assignment_robot_ids=roster if role == "supervisor" and len(roster) > 1 else None,
+            skill_operations=(
+                operations
+                if role == "worker" and any(op not in {"navigate", "park"} for op in operations)
+                else ("navigate", "park")
+            ),
         )
 
     async def __aexit__(self, _kind, _value, _traceback):
@@ -519,7 +625,92 @@ async def run_live_g1(backend: BackendRun, *, codex_binary: Path, budget_path: P
         raise LaunchError("CANONICAL_VERIFICATION_NOT_OBSERVED")
 
 
-def private_document(path: Path):
+async def run_live_fleet(backend: BackendRun, *, goal: str, codex_binary: Path, budget_path: Path):
+    """Run installed worker contexts within one existing cumulative LIVE window.
+
+    Exact policy approval must already be bound by BackendRun. This entry point
+    never substitutes fixture models. It returns operational progress only;
+    independent construction evaluation and campaign acceptance stay separate.
+    """
+    from uuid import UUID
+    from engram_swarm.agents.budget import LiveBudget
+    from engram_swarm.agents.codex import CodexDriver
+    from engram_swarm.agents.fleet import run_fleet
+
+    if backend.ready is None or not backend.ready.get("policy_activated") or not backend.live:
+        raise LaunchError("OPERATOR_POLICY_APPROVAL_REQUIRED")
+    initialized = wire.GatewayInitialize.FromString(backend.native.initialize)
+    if initialized.execution_profile_version not in {
+        "engram.swarm-demo/execution-profile.v4",
+        "engram.swarm-demo/execution-profile.v5",
+        "engram.swarm-demo/execution-profile.v6",
+    }:
+        raise LaunchError("INSTALLED_FLEET_PROFILE_REQUIRED")
+    installed = {bytes(skill.binding.robot_id) for skill in initialized.skills}
+    installed.update(
+        bytes(rule.binding.cooperative.partner_robot_id)
+        for rule in initialized.skills
+        if rule.binding.HasField("cooperative")
+    )
+    installed.update(
+        bytes(rule.binding.service.recipient_robot_id)
+        for rule in initialized.skills
+        if rule.binding.HasField("service")
+    )
+    workers = {
+        UUID(robot["robot_id"]).bytes: backend.mission_tools("worker", robot_name=robot["name"])
+        for robot in backend.native.identity["robots"]
+        if UUID(robot["robot_id"]).bytes in installed
+    }
+    if not workers or set(workers) != installed:
+        raise LaunchError("INSTALLED_WORKER_ROSTER_MISMATCH")
+    supervisor = backend.mission_tools("supervisor")
+
+    def retained(receipt):
+        retain(backend.native.workspace, f"fleet-model-{uuid7()}.json", encoded(receipt))
+
+    def require_runtime():
+        if backend.child.returncode is not None or backend.native.host.done():
+            raise LaunchError("RUNTIME_STOPPED")
+
+    async def runtime_guard():
+        while True:
+            require_runtime()
+            await asyncio.sleep(0.1)
+
+    require_runtime()
+    with LiveBudget.reserve(budget_path, total_seconds=1800, window_seconds=300) as budget:
+        driver = CodexDriver.live(binary=codex_binary, budget=budget, turn_seconds=60)
+        work = asyncio.create_task(
+            run_fleet(
+                goal=goal,
+                driver=driver,
+                supervisor=supervisor,
+                workers=workers,
+                max_seconds=budget.require_time() - 2,
+                record_receipt=retained,
+                activity=backend.model_activity,
+            )
+        )
+        guard = asyncio.create_task(runtime_guard())
+        try:
+            done, _ = await asyncio.wait({work, guard}, return_when=asyncio.FIRST_COMPLETED)
+            if guard in done:
+                guard.result()
+            result = await work
+        finally:
+            for task in (work, guard):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(work, guard, return_exceptions=True)
+            backend.model_activity(0)
+            elapsed = budget.finish()
+        result.update(schema_version="engram.swarm-demo/live-fleet-result.v1", live_seconds=elapsed)
+        retain(backend.native.workspace, f"fleet-result-{uuid7()}.json", encoded(result))
+        return result
+
+
+def private_document(path: Path, *, limit=65_536):
     """Read a bounded owned local config without following links."""
     if not path.is_absolute() or path.resolve() != path:
         raise LaunchError("ABSOLUTE_PRIVATE_CONFIG_REQUIRED")
@@ -530,10 +721,10 @@ def private_document(path: Path):
                 info.st_uid != os.getuid()
                 or stat.S_IMODE(info.st_mode) != 0o600
                 or info.st_nlink != 1
-                or not 0 < info.st_size <= 65_536
+                or not 0 < info.st_size <= limit
             ):
                 raise LaunchError("PRIVATE_CONFIG_REQUIRED")
-            return assets.strict_json(source.read(65_537))
+            return assets.strict_json(source.read(limit + 1))
 
 
 def operator_approval(path: Path, candidate: dict) -> str:
@@ -643,17 +834,38 @@ async def launch_config(config_path: Path, *, live: bool):
         "ui_root",
         "browser_cli",
     }
-    optional = {"codex_binary", "budget_path", "approval_path", "native_variant"}
+    optional = {
+        "codex_binary",
+        "budget_path",
+        "approval_path",
+        "native_variant",
+        "identity_path",
+        "material_path",
+    }
     if not required <= config.keys() or config.keys() - required - optional:
         raise LaunchError("INVALID_LAUNCH_CONFIGURATION")
     if live and not {"codex_binary", "budget_path", "approval_path"} <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     workspace = Path(config["workspace"])
-    identity = new_identity("swarm-construction-demo", valid_for_seconds=86_400 if live else 3600)
+    full = config.get("native_variant") == "construction-full"
+    if full:
+        if not {"identity_path", "material_path"} <= config.keys():
+            raise LaunchError("INSTALLED_MATERIAL_REQUIRED")
+        identity = private_document(Path(config["identity_path"]))
+        identity["installed_material"] = private_document(
+            Path(config["material_path"]), limit=2_097_152
+        )
+    else:
+        if "identity_path" in config or "material_path" in config:
+            raise LaunchError("INSTALLED_VARIANT_REQUIRED")
+        identity = new_identity(
+            "swarm-construction-demo", valid_for_seconds=86_400 if live else 3600
+        )
     if "native_variant" in config:
         if type(config["native_variant"]) is not str or config["native_variant"] not in {
             "g1",
             "construction-v1",
+            "construction-full",
         }:
             raise LaunchError("UNSUPPORTED_NATIVE_VARIANT")
         identity["native_variant"] = config["native_variant"]
@@ -701,10 +913,19 @@ async def launch_config(config_path: Path, *, live: bool):
             print(json.dumps(backend.ready), flush=True)
             async with BrowserRun(backend, Path(config["browser_cli"])):
                 if live:
-                    result = await run_live_g1(
+                    runner = run_live_fleet if full else run_live_g1
+                    arguments = (
+                        {
+                            "goal": "Complete the original 28-part construction goal with all 96 retained requirements, using the admitted plan catalogue, public observations and verified Outcomes. Preserve unknown work and exact recovery identities."
+                        }
+                        if full
+                        else {}
+                    )
+                    result = await runner(
                         backend,
                         codex_binary=Path(config["codex_binary"]),
                         budget_path=Path(config["budget_path"]),
+                        **arguments,
                     )
                     print(json.dumps(result), flush=True)
                 else:

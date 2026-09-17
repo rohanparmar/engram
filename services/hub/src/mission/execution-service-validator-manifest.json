@@ -1,0 +1,24 @@
+{
+  "accounting": "measured-pack-energy-history-and-physical-postcheck",
+  "descriptor": "0044-swarm-full-verification",
+  "execution": "swarm-mission-execution-v6",
+  "inspection_wall_ns": 60000000000,
+  "lift_wall_ns": 10000000000,
+  "manipulation_ticks": 30000,
+  "manipulation_wall_ns": 180000000000,
+  "maximum_bindings": 1024,
+  "maximum_bytes": 1048576,
+  "maximum_parent_stages": 32,
+  "navigation_ticks": 5000,
+  "navigation_wall_ns": 30000000000,
+  "observation_schema_versions": [
+    "swarm-robot-observation-v5",
+    "swarm-robot-observation-v6"
+  ],
+  "profile": "engram.swarm-demo/execution-profile.v6",
+  "service_ticks": 100000,
+  "service_wall_ns": 600000000000,
+  "status": "draft-local-simulated-only",
+  "verification_index": "existing VerificationResult protobuf; all signed observation ids, digests and canonical segment links retained",
+  "verification_observation_limit": 512
+}

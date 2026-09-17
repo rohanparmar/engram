@@ -39,7 +39,7 @@ from .native_material import (
     LIFT_TARGETS,
 )
 from .world import World
-from . import gateway_manipulation
+from . import gateway_manipulation, gateway_construction, gateway_service, gateway_inspection
 from .native_material import MANIPULATION_PROFILE
 
 
@@ -83,6 +83,7 @@ class GrantRecord:
     report: object = None
     stop_reason: str = ""
     uncertain: bool = False
+    native_accepted_tick: int | None = None
 
 
 class NativeOwner:
@@ -358,18 +359,35 @@ class NativeOwner:
         require(
             0
             < config.max_lease_duration_ns
-            <= profile.max_command_ticks
-            * profile.dt_numerator
-            * 1_000_000_000
-            // profile.dt_denominator
+            <= (
+                600_000_000_000
+                if config.execution_profile_version == gateway_service.PROFILE
+                else profile.max_command_ticks
+                * profile.dt_numerator
+                * 1_000_000_000
+                // profile.dt_denominator
+            )
         )
         require(
-            config.execution_profile_version in {"", gateway_manipulation.PROFILE},
+            config.execution_profile_version
+            in {
+                "",
+                gateway_manipulation.PROFILE,
+                gateway_manipulation.MIXED_PROFILE,
+                gateway_construction.PROFILE,
+                gateway_construction.FULL_PROFILE,
+            },
             "EXECUTION_PROFILE_VERSION",
         )
         if profile.sha256 == MANIPULATION_PROFILE:
             require(
-                config.execution_profile_version == gateway_manipulation.PROFILE,
+                config.execution_profile_version
+                in {
+                    gateway_manipulation.PROFILE,
+                    gateway_manipulation.MIXED_PROFILE,
+                    gateway_construction.PROFILE,
+                    gateway_construction.FULL_PROFILE,
+                },
                 "COMMISSIONING_V3_REQUIRED",
             )
         if config.execution_profile_version == gateway_manipulation.PROFILE:
@@ -387,14 +405,47 @@ class NativeOwner:
         for robot in config.robots:
             _uuid(robot.robot_id)
             require(robot.assignment_fence > 0)
+            if config.execution_profile_version in gateway_construction.PROFILES:
+                require(robot.assignment_fence == 1, "FRESH_CONSTRUCTION_FENCE_REQUIRED")
             robots[robot.robot_id] = robot
-        require(1 <= len(config.skills) <= 64)
+        require(
+            1
+            <= len(config.skills)
+            <= (
+                1024
+                if config.execution_profile_version == gateway_construction.FULL_PROFILE
+                else 512
+                if config.execution_profile_version == gateway_construction.PROFILE
+                else 64
+            )
+        )
         construction = registered_construction(profile)
         mechanisms = registered_mechanisms(config.mechanisms_profile_sha256)
         skills, zones = {}, {z.name: z for z in profile.zones}
         for rule in config.skills:
             binding = rule.binding
-            _skill(binding.request)
+            construction_profile = config.execution_profile_version in gateway_construction.PROFILES
+            full = config.execution_profile_version == gateway_construction.FULL_PROFILE
+            _skill(binding.request, construction=construction_profile, full=full)
+            kind = binding.request.WhichOneof("operation")
+            require(
+                full or not binding.HasField("service") and not binding.HasField("inspection"),
+                "FULL_PROFILE_REQUIRED",
+            )
+            require(
+                kind == "battery_exchange" or not binding.HasField("service"),
+                "SERVICE_QUALIFICATION_ON_OTHER_OPERATION",
+            )
+            require(
+                kind == "inspect" or not binding.HasField("inspection"),
+                "INSPECTION_QUALIFICATION_ON_OTHER_OPERATION",
+            )
+            require(
+                construction_profile
+                or not binding.HasField("stage")
+                and not binding.HasField("cooperative"),
+                "STAGED_PROFILE_REQUIRED",
+            )
             require(NAME.fullmatch(binding.task_name) is not None)
             require(
                 binding.robot_id in robots and robots[binding.robot_id].robot_name != "C3",
@@ -421,18 +472,59 @@ class NativeOwner:
                 "PROCEDURE_DIGEST_MISMATCH",
             )
             require(binding.manifest_activation_generation > 0)
-            require(0 < binding.max_duration_ticks <= profile.max_command_ticks)
+            require(
+                0
+                < binding.max_duration_ticks
+                <= (100000 if full and kind == "battery_exchange" else profile.max_command_ticks)
+            )
             require(
                 math.isfinite(binding.max_speed_m_s)
                 and 0 < binding.max_speed_m_s <= profile.max_speed_m_s
             )
             kind = binding.request.WhichOneof("operation")
+            if config.execution_profile_version in {
+                gateway_manipulation.MIXED_PROFILE,
+                gateway_construction.PROFILE,
+                gateway_construction.FULL_PROFILE,
+            }:
+                require(
+                    binding.max_duration_ticks
+                    <= (
+                        100000
+                        if kind == "battery_exchange" and full
+                        else 30000
+                        if kind in gateway_construction.MANIPULATION or kind == "inspect"
+                        else 5000
+                    ),
+                    "MIXED_OPERATION_LEASE_BOUND",
+                )
+                if kind == "lift":
+                    require(binding.HasField("lift"), "QUALIFIED_LIFT_REQUIRED")
             require(
-                kind in {"pickup", "place"} or not binding.HasField("manipulation"),
+                kind in gateway_construction.MANIPULATION or not binding.HasField("manipulation"),
                 "MANIPULATION_QUALIFICATION_ON_LEGACY",
             )
+            extra_resources = (
+                gateway_inspection.qualify(config, construction, binding, robots, require)
+                if kind == "inspect" and full
+                else gateway_service.qualify(config, binding, robots, require)
+                if kind == "battery_exchange" and full
+                else gateway_construction.qualify(
+                    config, construction, mechanisms, binding, robots, require
+                )
+                if construction_profile
+                else set()
+            )
             zone_name = None
-            if kind in {"pickup", "place"}:
+            if kind in {"battery_exchange", "inspect"} and full:
+                pass  # Exact installed service tuple was qualified above.
+            elif construction_profile and kind in gateway_construction.MANIPULATION:
+                if kind == "loaded_transport":
+                    require(
+                        binding.request.loaded_transport.destination_zone in zones,
+                        "NATIVE_ZONE_NOT_BOUND",
+                    )
+            elif kind in {"pickup", "place"}:
                 gateway_manipulation.qualify(
                     config,
                     construction,
@@ -522,18 +614,51 @@ class NativeOwner:
                     }
                 )
                 if kind == "place":
-                    required.add(f"mate.{binding.manipulation.destination_name}")
+                    q = binding.manipulation
+                    required.add(
+                        f"support.{q.support_target_name}"
+                        if q.support_target_name
+                        else f"mate.{q.destination_name}"
+                    )
+            if construction_profile and kind in gateway_construction.MANIPULATION | {
+                "battery_exchange",
+                "inspect",
+            }:
+                required.discard(f"mechanism.{robots[binding.robot_id].robot_name}.lift")
+            required.update(extra_resources)
             require(required <= set(rule.resources), "TASK_ROBOT_ZONE_RESOURCES_REQUIRED")
             skills[binding.binding_sha256] = rule
-        world = World(
-            str(UUID(bytes=config.scope.run_id)),
-            config.run_epoch,
-            profile,
+        components = dict(
+            profile=profile,
             static_scene_mjcf=config.static_scene_mjcf.decode(),
             static_scene_sha256=config.static_scene_sha256.hex(),
             construction=construction,
             mechanisms=mechanisms,
         )
+        from .composition import (
+            INSTALLED_TUPLES,
+            FULL_PROFILE_SHA256,
+            construction_service_components,
+        )
+
+        if profile.sha256 in INSTALLED_TUPLES:
+            require(
+                config.execution_profile_version in gateway_construction.PROFILES
+                and (
+                    profile.sha256 != FULL_PROFILE_SHA256
+                    or config.execution_profile_version == gateway_construction.FULL_PROFILE
+                ),
+                "COMBINED_EXECUTION_PROFILE_REQUIRED",
+            )
+            installed = construction_service_components(config.source_profile_sha256)
+            require(
+                installed["static_scene_mjcf"] == components["static_scene_mjcf"]
+                and installed["static_scene_sha256"] == components["static_scene_sha256"]
+                and installed["mechanisms"].sha256 == config.mechanisms_profile_sha256.hex(),
+                "COMBINED_MATERIAL_BINDING",
+            )
+            components = installed
+        world = World(str(UUID(bytes=config.scope.run_id)), config.run_epoch, **components)
         require(
             world.model_sha256 == config.model_sha256.hex(),
             "MODEL_DIGEST_MISMATCH",
@@ -576,7 +701,7 @@ class NativeOwner:
                 reports.append(self.cancel(record, "LEASE_REVOKED"))
         return self.reports(reports)
 
-    def checked_command(self, command, *, current=True):
+    def checked_command(self, command, *, current=True, advancement=False):
         command = decode_command_wire(canonical(command))
         require(
             command.scope == self.config.scope
@@ -595,17 +720,56 @@ class NativeOwner:
             "BINDING_SCOPE",
             wire.ERROR_CODE_SCOPE_DENIED,
         )
-        require(
-            (command.schema_version == gateway_manipulation.COMMAND)
-            == (self.config.execution_profile_version == gateway_manipulation.PROFILE),
-            "COMMAND_PROFILE_VERSION",
+        construction_profile = (
+            self.config.execution_profile_version in gateway_construction.PROFILES
         )
+        expected_version = (
+            gateway_construction.FULL_COMMAND
+            if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+            else gateway_construction.COMMAND
+            if construction_profile
+            else (
+                gateway_manipulation.COMMAND
+                if command.request.WhichOneof("operation") in {"pickup", "place"}
+                else "engram.swarm-demo/command.v1"
+            )
+        )
+        require(command.schema_version == expected_version, "COMMAND_PROFILE_VERSION")
+        if construction_profile and current:
+            gateway_construction.check_authority(
+                self, command, rule, require, advancement=advancement
+            )
         lease = command.lease
+        if self.config.execution_profile_version in {
+            gateway_manipulation.MIXED_PROFILE,
+            gateway_construction.PROFILE,
+            gateway_construction.FULL_PROFILE,
+        }:
+            require(
+                lease.duration_ns
+                <= (
+                    rule.binding.service.max_wall_duration_ns
+                    if command.request.WhichOneof("operation") == "battery_exchange"
+                    else gateway_construction.qualification(
+                        rule.binding, command.robot_id
+                    ).max_wall_duration_ns
+                    if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    and command.request.WhichOneof("operation") in gateway_construction.MANIPULATION
+                    else 60_000_000_000
+                    if command.request.WhichOneof("operation")
+                    in gateway_construction.MANIPULATION | {"inspect"}
+                    else 30_000_000_000
+                    if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    and command.request.WhichOneof("operation") in {"navigate", "park"}
+                    else 10_000_000_000
+                ),
+                "MIXED_OPERATION_LEASE_BOUND",
+            )
         require(
             lease.gateway_boot_id == self.boot_id
             and lease.coordinator_generation == self.config.coordinator_generation
             and lease.policy_epoch == self.config.policy_epoch
-            and lease.assignment_fence == robot.assignment_fence,
+            and (construction_profile or lease.assignment_fence == robot.assignment_fence),
             "STALE_AUTHORITY",
             wire.ERROR_CODE_SCOPE_DENIED,
         )
@@ -647,7 +811,7 @@ class NativeOwner:
                 )
                 self.checked_command(command, current=False)
                 return wire.GatewayReply(grant=old.command)
-        command = self.checked_command(command)
+        command = self.checked_command(command, advancement=True)
         require(len(self.grants) < 4096, "JOURNAL_CAPACITY", wire.ERROR_CODE_RATE_LIMITED)
         require(
             all(r.command.lease.lease_id != command.lease.lease_id for r in self.grants.values()),
@@ -699,12 +863,19 @@ class NativeOwner:
             )
             report = self.publish(record, "ACCEPTED", self.world.tick)
         record.accepted = True
+        record.native_accepted_tick = self.world.tick
         if self.clock() >= command.lease.expires_monotonic_ns:
             report = self.publish(record, "FAILED", self.world.tick, "LEASE_EXPIRED_BEFORE_CONTROL")
         else:
             kind = command.request.WhichOneof("operation")
             try:
-                if kind in {"pickup", "place"}:
+                if kind == "inspect":
+                    pass  # Read-only sensing; canonical verification decides the effect.
+                elif kind == "battery_exchange":
+                    gateway_service.submit(self, command)
+                elif kind in {"cooperative_pickup", "cooperative_place", "loaded_transport"}:
+                    gateway_construction.submit(self, command)
+                elif kind in {"pickup", "place"}:
                     from engram_swarm.controllers.manipulation import ManipulationCommand
 
                     q = self.skills[command.binding_sha256].binding.manipulation
@@ -717,6 +888,7 @@ class NativeOwner:
                             q.grasp_index,
                             q.destination_name or None,
                             command.max_duration_ticks,
+                            tuple(q.additional_mate_names),
                         )
                     )
                 elif kind == "lift":
@@ -740,7 +912,11 @@ class NativeOwner:
                         MotionCommand(
                             str(UUID(bytes=command.execution_id)),
                             self.robots[command.robot_id].robot_name,
-                            kind,
+                            "park"
+                            if kind == "navigate"
+                            and self.config.execution_profile_version
+                            == gateway_construction.FULL_PROFILE
+                            else kind,
                             zone,
                             command.max_duration_ticks,
                             command.max_speed_m_s,
@@ -816,6 +992,7 @@ class NativeOwner:
                     "grant_actor_id": str(UUID(bytes=record.actor_id)),
                     "accepted": record.accepted,
                     "submitted": record.submitted,
+                    "native_accepted_tick": record.native_accepted_tick,
                     "revoked": record.revoked,
                     "uncertain": record.uncertain,
                     "stop_reason": record.stop_reason,
@@ -898,13 +1075,24 @@ class NativeOwner:
 
     def native_status(self, record, *, cancel=False):
         execution = str(UUID(bytes=record.command.execution_id))
-        if record.command.request.WhichOneof("operation") in {"lift", "pickup", "place"}:
+        kind = record.command.request.WhichOneof("operation")
+        if kind == "battery_exchange":
+            return gateway_service.status(self, record, cancel=cancel)
+        if kind == "inspect":
+            return gateway_inspection.status(self, record, cancel=cancel)
+        if kind == "loaded_transport":
+            return (
+                self.world.cancel_transport(execution)
+                if cancel
+                else self.world.transport_status(execution)
+            )
+        if kind in {"lift", "pickup", "place", "cooperative_pickup", "cooperative_place"}:
             status = (
                 self.world.cancel_mechanism(execution)
                 if cancel
                 else self.world.mechanism_status(execution)
             )
-            if record.command.request.WhichOneof("operation") in {"pickup", "place"}:
+            if kind in {"pickup", "place", "cooperative_pickup", "cooperative_place"}:
                 phase = status.phase
                 if phase in {"HELD", "PLACED"}:
                     phase = "COMPLETED"
@@ -1006,9 +1194,12 @@ class NativeOwner:
                 joint_common = dict(common)
                 joint_common.pop("execution_id", None)
                 joint_common["source_profile_sha256"] = self.config.mechanisms_profile_sha256
-                if any(
-                    r.binding.robot_id == robot_id and r.binding.HasField("lift")
-                    for r in self.config.skills
+                if (
+                    self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    or any(
+                        r.binding.robot_id == robot_id and r.binding.HasField("lift")
+                        for r in self.config.skills
+                    )
                 ):
                     joint_common["schema_version"] = "engram.swarm-demo/observation.v2"
                 candidates = [
@@ -1036,6 +1227,12 @@ class NativeOwner:
             manipulation = gateway_manipulation.observation(self, robot_id, common)
             if manipulation is not None:
                 observed.append(manipulation)
+            service = gateway_service.observation(self, robot_id, common)
+            if service is not None:
+                observed.append(service)
+            inspection = gateway_inspection.observation(self, robot_id, common)
+            if inspection is not None:
+                observed.append(inspection)
             for reading in sample.proximity:
                 observed.append(
                     wire.RobotObservation(

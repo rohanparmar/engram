@@ -115,6 +115,16 @@ impl G1BootstrapCandidate {
                 &format!("g1-profile.{identity}"),
             )
             .await?;
+        if let Some((catalogue, _nominal)) = &self.planning {
+            store
+                .freeze_catalogue(
+                    &operator,
+                    scope.mission_id,
+                    catalogue,
+                    &format!("installed-catalogue.{identity}"),
+                )
+                .await?;
+        }
         Ok(ProvisionedMission {
             store,
             registrations,

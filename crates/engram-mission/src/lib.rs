@@ -4,6 +4,7 @@
 //! Authentication, source admission and atomic persistence belong to the Hub.
 
 pub mod plans;
+pub mod stages;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Formatter};
@@ -287,7 +288,12 @@ impl MissionSnapshot {
             format!("task.{}", task.task_name),
             format!("robot.{}", request.robot_id),
         ]);
+        resources.extend(self.resources.iter().filter_map(|(name, resource)| {
+            (name.starts_with("robot.") && resource.owner.as_deref() == Some(&request.task_name))
+                .then_some(name.clone())
+        }));
         resources.sort();
+        resources.dedup();
         Ok(resources)
     }
 
@@ -360,6 +366,59 @@ impl MissionSnapshot {
         Ok(assignment)
     }
 
+    /// Atomically reserve an explicitly consenting second worker for one parent.
+    /// Authentication and the exact frozen cooperative binding belong to the owner.
+    /// # Errors
+    /// Wrong responsibility, stale revisions, UNKNOWN work and busy peers refuse
+    /// without changing any reservation or revision.
+    pub fn reserve_participant(
+        &mut self,
+        name: &str,
+        primary: Uuid,
+        partner: Uuid,
+        expected_task_revision: u64,
+        expected_partner_revision: u64,
+    ) -> Result<(), MissionError> {
+        if primary == partner {
+            return Err(MissionError::InvalidArgument);
+        }
+        let task = self.tasks.get(name).ok_or(MissionError::ScopeDenied)?;
+        let partner_revision = self.robots.get(&partner).ok_or(MissionError::ScopeDenied)?;
+        if task.revision != expected_task_revision || *partner_revision != expected_partner_revision
+        {
+            return Err(MissionError::StaleRevision);
+        }
+        let key = format!("robot.{partner}");
+        let resource = self
+            .resources
+            .get(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        if task.robot_id != Some(primary)
+            || !matches!(task.status, TaskStatus::Reserved | TaskStatus::Running)
+            || resource.owner.as_deref().is_some_and(|owner| owner != name)
+        {
+            return Err(MissionError::ResourceBusy);
+        }
+        let next = |value: u64| value.checked_add(1).ok_or(MissionError::InvalidStoredState);
+        let task_revision = next(task.revision)?;
+        let robot_revision = next(*partner_revision)?;
+        let fence = next(resource.fence)?;
+        let sequence = next(self.mission_sequence)?;
+        self.tasks
+            .get_mut(name)
+            .ok_or(MissionError::InvalidStoredState)?
+            .revision = task_revision;
+        self.robots.insert(partner, robot_revision);
+        let resource = self
+            .resources
+            .get_mut(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        resource.owner = Some(name.into());
+        resource.fence = fence;
+        self.mission_sequence = sequence;
+        Ok(())
+    }
+
     /// Begin only a currently reserved task; the owner has separately committed authority.
     /// # Errors
     /// Stale revisions, wrong robot and already closed/running tasks refuse.
@@ -369,7 +428,7 @@ impl MissionSnapshot {
         robot: Uuid,
         expected_revision: u64,
     ) -> Result<(), MissionError> {
-        self.execution_transition(task, robot, expected_revision, TaskStatus::Running)
+        self.execution_transition(task, robot, expected_revision, TaskStatus::Running, false)
     }
 
     /// Apply an admitted observed result. UNKNOWN retains every reservation.
@@ -390,7 +449,46 @@ impl MissionSnapshot {
                 TaskConclusion::Unknown => TaskStatus::OutcomeUnknown,
                 TaskConclusion::VerifiedStopped => TaskStatus::Verified,
             },
+            false,
         )
+    }
+
+    /// Begin a separately admitted stage while retaining its parent assignment.
+    /// The owner must first validate the frozen DAG and absence of unresolved work.
+    /// # Errors
+    /// Stale responsibility, missing resources and exhausted counters refuse.
+    pub fn begin_stage_execution(
+        &mut self,
+        task: &str,
+        robot: Uuid,
+        revision: u64,
+    ) -> Result<(), MissionError> {
+        self.execution_transition(task, robot, revision, TaskStatus::Running, true)
+    }
+
+    /// Apply one admitted stage result; intermediate success keeps the parent RUNNING.
+    /// The stage reducer, never the requester, supplies complete-parent proof.
+    /// # Errors
+    /// Invalid closure, stale responsibility or missing reservations refuse.
+    pub fn conclude_stage_execution(
+        &mut self,
+        task: &str,
+        robot: Uuid,
+        revision: u64,
+        verified: bool,
+        parent_complete: bool,
+    ) -> Result<(), MissionError> {
+        if parent_complete && !verified {
+            return Err(MissionError::InvalidArgument);
+        }
+        let next = if parent_complete {
+            TaskStatus::Verified
+        } else if verified {
+            TaskStatus::Running
+        } else {
+            TaskStatus::OutcomeUnknown
+        };
+        self.execution_transition(task, robot, revision, next, true)
     }
 
     fn execution_transition(
@@ -399,13 +497,20 @@ impl MissionSnapshot {
         robot: Uuid,
         expected: u64,
         next: TaskStatus,
+        stage_progress: bool,
     ) -> Result<(), MissionError> {
         let task = self.tasks.get(name).ok_or(MissionError::ScopeDenied)?;
         if task.revision != expected {
             return Err(MissionError::StaleRevision);
         }
         if task.robot_id != Some(robot)
-            || (next == TaskStatus::Running && task.status != TaskStatus::Reserved)
+            || (next == TaskStatus::Running
+                && task.status != TaskStatus::Reserved
+                && !(stage_progress
+                    && matches!(
+                        task.status,
+                        TaskStatus::Running | TaskStatus::OutcomeUnknown
+                    )))
             || (next != TaskStatus::Running
                 && !matches!(
                     task.status,
@@ -441,6 +546,21 @@ impl MissionSnapshot {
         }) {
             return Err(MissionError::InvalidStoredState);
         }
+        let participant_revisions = self
+            .robots
+            .iter()
+            .filter_map(|(id, revision)| {
+                self.resources
+                    .get(&format!("robot.{id}"))
+                    .filter(|r| r.owner.as_deref() == Some(name))
+                    .map(|_| {
+                        revision
+                            .checked_add(1)
+                            .map(|next| (*id, next))
+                            .ok_or(MissionError::InvalidStoredState)
+                    })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let task = self
             .tasks
             .get_mut(name)
@@ -456,7 +576,7 @@ impl MissionSnapshot {
                     .owner = None;
             }
         }
-        self.robots.insert(robot, robot_revision);
+        self.robots.extend(participant_revisions);
         self.mission_sequence = sequence;
         Ok(())
     }

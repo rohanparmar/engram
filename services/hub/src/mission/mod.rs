@@ -10,7 +10,12 @@ mod driver_work;
 pub use custody::{CustodyStatus, PartCustody};
 mod execution;
 mod execution_artifacts;
+mod execution_construction;
+mod execution_cooperative;
 mod execution_decision;
+mod execution_inspection;
+mod execution_inspection_wire;
+pub use execution_inspection_wire::inspection_execution_schema_registrations;
 mod execution_lift;
 mod execution_manipulation;
 mod execution_observations;
@@ -18,6 +23,7 @@ mod execution_policy;
 mod execution_policy_owner;
 mod execution_postgres;
 mod execution_reports;
+mod execution_service;
 mod execution_verification;
 mod execution_wire;
 pub mod local_database;
@@ -29,17 +35,23 @@ mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
 pub use execution_wire::{
-    execution_schema_registrations, lift_execution_schema_registrations,
-    manipulation_execution_schema_registrations,
+    construction_execution_schema_registrations, execution_schema_registrations,
+    lift_execution_schema_registrations, manipulation_execution_schema_registrations,
+    mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
-pub use plan_wire::plan_schema_registration;
+pub use plan_wire::{ancillary_plan_schema_registration, plan_schema_registration};
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
 /// Exposing these bytes grants no policy admission or activation authority.
+pub const SIMULATION_CEDAR_SERVICE_SCHEMA: &str = execution_policy::SERVICE_SCHEMA;
 pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
 /// Separately selected construction context; does not broaden the v1 schema.
 pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;
+/// Explicit mixed-profile schema; existing action contexts are composed unchanged.
+pub const SIMULATION_CEDAR_MIXED_SCHEMA: &str = execution_policy::MIXED_SCHEMA;
+/// Draft construction schema requires explicit staged capability selection.
+pub const SIMULATION_CEDAR_CONSTRUCTION_SCHEMA: &str = execution_policy::CONSTRUCTION_SCHEMA;
 
 /// Validate a candidate using the execution owner's unchanged wire checks.
 ///

@@ -1,0 +1,10 @@
+test_collision_disable_and_relabelled_connector_cannot_preserve_cad_identity (tests.swarm.final_goal.test_native.NativeGoalTests.test_collision_disable_and_relabelled_connector_cannot_preserve_cad_identity) ... ok
+test_extra_native_construction_body_invalidates_frozen_inventory (tests.swarm.final_goal.test_native.NativeGoalTests.test_extra_native_construction_body_invalidates_frozen_inventory) ... ok
+test_original_loose_stock_cannot_be_a_completed_assembly (tests.swarm.final_goal.test_native.NativeGoalTests.test_original_loose_stock_cannot_be_a_completed_assembly) ... ok
+test_preassembled_fixture_requires_full_released_stability_window (tests.swarm.final_goal.test_native.NativeGoalTests.test_preassembled_fixture_requires_full_released_stability_window) ... ok
+test_same_named_same_mass_wrong_native_geometry_is_not_present (tests.swarm.final_goal.test_native.NativeGoalTests.test_same_named_same_mass_wrong_native_geometry_is_not_present) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 115.894s
+
+OK

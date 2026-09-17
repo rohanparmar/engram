@@ -1,0 +1,24 @@
+{
+  "schema_version": "engram.swarm.construction-service-tuple.v1",
+  "classification": "SYNTHETIC_NATIVE_UNCALIBRATED",
+  "files": {
+    "battery.json": "bd3c25292db2d5db9978010eacf7447765a43f187623b17641664b8cd8579a52",
+    "charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "profile.json": "1cee689f6be7de8c5049af65b580f60d52c17be148c5513668fdb014de6f3b7a",
+    "stock.json": "750b13203456f7a84d1e59383823f92f64f44537e03bb67dbad109529c31dffc"
+  },
+  "scene_sha256": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+  "mechanisms_sha256": "3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f",
+  "cad_manifest_sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7",
+  "inventory": {
+    "construction_parts": 28,
+    "robots": 7,
+    "packs": 10,
+    "spare_packs": 3,
+    "depleted_cradles": 2,
+    "robot_docks": 2,
+    "pack_chargers": 1,
+    "service_bays": 1
+  }
+}

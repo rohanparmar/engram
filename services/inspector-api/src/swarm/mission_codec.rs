@@ -16,6 +16,18 @@ use std::sync::LazyLock;
 
 static DESCRIPTORS: LazyLock<Result<DescriptorPool, ()>> = LazyLock::new(|| {
     let bytes = include_bytes!(
+        "../../../../proto/compatibility/draft-baselines/0044-swarm-full-verification.binpb"
+    );
+    if format!("{:x}", Sha256::digest(bytes))
+        != "37505c497d2bcd731ba6de7c411f46a7e89ca671c9cae9d8126e25a59577a20c"
+    {
+        return Err(());
+    }
+    DescriptorPool::decode(bytes.as_slice()).map_err(|_| ())
+});
+
+static LEGACY_DESCRIPTORS: LazyLock<Result<DescriptorPool, ()>> = LazyLock::new(|| {
+    let bytes = include_bytes!(
         "../../../../proto/compatibility/draft-baselines/0033-swarm-planning-http.binpb"
     );
     if format!("{:x}", Sha256::digest(bytes))
@@ -254,9 +266,20 @@ pub(super) fn encode<M: HttpMessage>(
         return Err(MissionApiError::budget());
     }
     let descriptor = descriptor::<M>()?;
-    let dynamic = DynamicMessage::decode(descriptor, message.encode_to_vec().as_slice())
+    let wire = message.encode_to_vec();
+    let dynamic = DynamicMessage::decode(descriptor, wire.as_slice())
         .map_err(|_| MissionApiError::unavailable())?;
     validate_output(&dynamic)?;
+    // Preserve the exact legacy JSON shape when all nondefault fields are
+    // representable there. New staged fields select the additive descriptor;
+    // no field may be silently discarded to force a legacy response.
+    let legacy = LEGACY_DESCRIPTORS
+        .as_ref()
+        .map_err(|()| MissionApiError::unavailable())?
+        .get_message_by_name(&format!("engram.demo.v1.{}", M::NAME))
+        .and_then(|descriptor| DynamicMessage::decode(descriptor, wire.as_slice()).ok())
+        .filter(|value| validate_output(value).is_ok());
+    let dynamic = legacy.unwrap_or(dynamic);
     let mut output = BoundedOutput {
         bytes: Vec::new(),
         limit,

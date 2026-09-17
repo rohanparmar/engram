@@ -18372,3 +18372,45 @@ Report: `docs/campaigns/swarm-demo/image-teaching-canonicalization.md`. Evidence
 ### Construction native/viewer/launcher integration
 
 Explicit construction variant connects 28 CAD parts and 49 native bodies through the canonical owner and headed viewer. Deterministic integration: five checks PASS25.025s, native COMPLETED and TASK_STATE_VERIFIED; same 10s lease/5000ticks/.65m/s. World stepping avoids unused observation snapshots. Original G1 remains selected by default. Failed attempts, copied-environment dyld diagnosis and qualified-environment retry retained. No LIVE/assembly acceptance claimed. Exact fmt PASS5.296s; full-root test deferred per operator batching instruction. See `docs/campaigns/swarm-demo/construction-integration.md`. Catalog/guard canonicalization reconciliation and three independent review reports are now committed at05285edd; original fixtures unchanged.
+
+## 2026-09-17 — SW-18 resumed fleet integration
+
+- **Status:** IN_PROGRESS on `task/SW-18-fleet-integration`, under the explicitly assigned complete-demo objective. Construction/service dependencies and full campaign acceptance remain open.
+- **Change:** Scoped six-worker scheduling, exact installed v4 bootstrap, bounded LIVE entry point and aggregate presentation. Candidate provisioning and replay are inert until exact policy activation. Existing G1 constraints and the cumulative LIVE allowance are preserved.
+- **Evidence:** [Resumed SW-18 report](task-reports/SW-18-fleet-integration-20260917.md) records red/green checks, 3 owned bootstrap tests, 14 client/scheduler/provider-fixture tests, focused presentation regression, targeted Clippy and formatting. Full integrated gates and new fixed-point review remain pending; no new LIVE execution is claimed.
+- **Safety and operations:** UNKNOWN remains blocked; provider children are cancelled and awaited before budget closure; operational verification is not CAD acceptance. Private journals remain scoped to worker identities. Roll back this code increment without deleting retained ledgers, budgets or evidence.
+
+## 2026-09-18 — SW-18 installed construction integration checkpoint
+
+- **Status:** IN_PROGRESS; original 28 parts, 34 construction/inspection parents and 96 requirements preserved, with 35 ancillary prerequisites/service tasks.
+- **Change:** Full-profile native commands, signed inspection/service streams, finite observation journals, scoped model tools, retained-material launcher and exact catalogue binding. Verification indexes now publish atomically and preserve every original evidence link.
+- **Evidence:** [Installed launcher report](task-reports/SW-18-installed-launcher-20260918.md), [native gateway report](task-reports/SW-18-full-native-gateway-20260918.md), and [model tool report](task-reports/SW-18-full-model-tools-20260918.md) distinguish actual component results, negative cases and remaining campaign work. Full native panel carry/release is component evidence; no full construction mission acceptance is claimed.
+- **Delivery:** Regular DCO checkpoints pushed to draft PR #264. Merge remains pending context/scene integration, current checks and independent review. Cumulative LIVE accounting and exact-approval boundaries are unchanged.
+
+
+## 2026-09-18 — SW-18 bounded launcher pipe correction
+
+Actual full preparation exposed a child-pipe deadlock at 966,760 output bytes.
+The regression failed at15.010s before the change; concurrent bounded drain and
+explicit cancellation/termination cleanup pass the four relevant real-process
+checks in0.379s. Command limits and policy authority are unchanged. The full
+startup now advances to candidate validation; material-shape fixes and full
+acceptance remain pending. See the installed launcher report above. Independent
+Standards review found no blocking issue; Spec review is recorded separately.
+
+
+## 2026-09-18 — SW-18 full scene startup qualification
+
+The real full-v5 native host, compiled candidate and owned canonical database now
+start together and expose all 89 tasks through bounded authenticated context
+pages. Three tests passed in41.302s; no policy activation or model call occurred.
+Missing stream directories and full-v6 C3 joint registration were corrected from
+actual failures. Public failed/successful evidence is retained; journal-mode
+assertions and final root gates require the frozen follow-up run. Full mission
+acceptance remains open, including the observed post-release arm contact on the
+second construction parent. See the installed launcher and native-first-parent
+reports for exact scope and remaining obligations.
+
+## 2026-09-18 — SW-18 immutable full scene formatter correction
+
+A frozen formatter rehearsal would rewrite15 content-addressed full-worksite JSON assets. Restore of those rehearsal edits preserved their qualified bytes; exact v3/v4/v5 paths now follow the existing authored-scene exclusion policy. No broad directory exclusion or asset modification is introduced. Clean-source actual full startup passed three tests in52.913 seconds at a1b3ab9a; final fmt/lint/test receipts remain pending.

@@ -16,6 +16,19 @@ from tools.swarm import import_assets as assets
 
 from .profiles import PhysicsError
 
+GRASP_CONNECTOR_V2 = {
+    "schema_version": "engram.swarm-demo/grasp-connector.v2",
+    "solref": [0.01, 1.0],
+    "solimp": [0.9999, 0.9999, 0.001, 0.5, 2.0],
+    "torquescale_m": 0.5,
+}
+
+GRASP_CONNECTOR_V3 = {
+    **GRASP_CONNECTOR_V2,
+    "schema_version": "engram.swarm-demo/grasp-connector.v3",
+    "tool_contact_preload_m": 0.0002,
+}
+
 if TYPE_CHECKING:
     from .construction import Construction
     from engram_swarm.cad.types import Part, Mate
@@ -68,6 +81,7 @@ class MechanismBindings:
     stable_release_ticks: int
     lift_clearance_m: float
     mates: tuple[Mate, ...] = ()
+    cooperative_lift_clearance_m: float = 0.2
 
 
 @dataclass(frozen=True)
@@ -106,14 +120,51 @@ class Mechanisms:
                     "arm",
                     "sensor_model",
                     "mechanical_abstraction",
-                },
+                }
+                | (
+                    {"grasp_connector"}
+                    if isinstance(value, dict)
+                    and value.get("schema_version")
+                    in {
+                        "engram.swarm-demo/actuated-mechanisms.v2",
+                        "engram.swarm-demo/actuated-mechanisms.v3",
+                        "engram.swarm-demo/actuated-mechanisms.v4",
+                    }
+                    else set()
+                )
+                | (
+                    {"cooperative_lift_clearance_m"}
+                    if isinstance(value, dict)
+                    and value.get("schema_version") == "engram.swarm-demo/actuated-mechanisms.v4"
+                    else set()
+                ),
                 "PROFILE_FIELDS",
             )
             require(
-                value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v1", "VERSION"
+                value["schema_version"]
+                in {
+                    "engram.swarm-demo/actuated-mechanisms.v1",
+                    "engram.swarm-demo/actuated-mechanisms.v2",
+                    "engram.swarm-demo/actuated-mechanisms.v3",
+                    "engram.swarm-demo/actuated-mechanisms.v4",
+                },
+                "VERSION",
             )
+            if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v2":
+                require(value["grasp_connector"] == GRASP_CONNECTOR_V2, "GRASP_CONNECTOR_PROFILE")
+            v3 = value["schema_version"] in {
+                "engram.swarm-demo/actuated-mechanisms.v3",
+                "engram.swarm-demo/actuated-mechanisms.v4",
+            }
+            if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v4":
+                require(
+                    value["cooperative_lift_clearance_m"] == 1.2, "COOPERATIVE_CLEARANCE_PROFILE"
+                )
+            if v3:
+                require(value["grasp_connector"] == GRASP_CONNECTOR_V3, "GRASP_CONNECTOR_PROFILE")
             require(
-                type(value["geometry_revision"]) is int and value["geometry_revision"] == 2,
+                type(value["geometry_revision"]) is int
+                and value["geometry_revision"] == (3 if v3 else 2),
                 "GEOMETRY_REVISION",
             )
             require(value["dt_s"] == 0.002 and value["stable_release_ticks"] == 1000, "CLOCK")
@@ -267,6 +318,7 @@ class Mechanisms:
                         and part.mass_kg <= 2 * record["payload_kg"]
                     ):
                         for i in range(len(part.grasp_frames)):
+                            grasp = self.configuration.get("grasp_connector")
                             ET.SubElement(
                                 equality,
                                 "weld",
@@ -274,8 +326,9 @@ class Mechanisms:
                                 site1=site,
                                 site2=f"part.{part.part_name}.grasp.{i}",
                                 active="false",
-                                solref=".01 1",
-                                torquescale=".1",
+                                solref=numbers(grasp["solref"]) if grasp else ".01 1",
+                                solimp=numbers(grasp["solimp"]) if grasp else ".9 .95 .001 .5 2",
+                                torquescale=str(grasp["torquescale_m"]) if grasp else ".1",
                             )
             robots.append(
                 RobotMechanism(
@@ -296,6 +349,7 @@ class Mechanisms:
             v["stable_release_ticks"],
             v["lift_clearance_m"],
             construction.mates if construction else (),
+            v.get("cooperative_lift_clearance_m", v["lift_clearance_m"]),
         )
 
     def _arm(self, base, name, motors, sensors, bodies):
@@ -354,7 +408,16 @@ class Mechanisms:
             name=tool,
             type="cylinder",
             size=".025 .015",
-            pos="0 0 -.04",
+            pos=numbers(
+                (
+                    0,
+                    0,
+                    -0.04
+                    - self.configuration.get("grasp_connector", {}).get(
+                        "tool_contact_preload_m", 0
+                    ),
+                )
+            ),
             mass=".5",
             friction=".8 .005 .0001",
             rgba=".12 .14 .16 1",

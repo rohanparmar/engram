@@ -39,6 +39,28 @@ pub(super) fn validate(binding: &demo::SimulationSkillBinding) -> Result<(), Mis
 }
 
 pub(super) fn effect(request: &demo::SkillRequest) -> &'static str {
+    match request.operation.as_ref() {
+        Some(demo::skill_request::Operation::BatteryExchange(_)) => {
+            return super::execution_service::EFFECT
+        }
+        Some(demo::skill_request::Operation::Inspect(_)) => {
+            return super::execution_inspection::EFFECT
+        }
+        Some(demo::skill_request::Operation::CooperativePickup(_)) => {
+            return "simulation.part-cooperatively-held-stopped"
+        }
+        Some(demo::skill_request::Operation::CooperativePlace(_)) => {
+            return "simulation.part-cooperatively-supported-released"
+        }
+        Some(demo::skill_request::Operation::LoadedTransport(p)) => {
+            return if p.partner_robot_id.is_empty() {
+                "simulation.part-carried-stopped"
+            } else {
+                "simulation.part-cooperatively-carried-stopped"
+            }
+        }
+        _ => {}
+    }
     if let Some((_, _, destination)) = super::execution_manipulation::names(request) {
         return if destination.is_empty() {
             super::execution_manipulation::PICKUP_EFFECT
@@ -67,10 +89,50 @@ pub(super) fn parameters(binding: &demo::SimulationSkillBinding) -> Result<Struc
         kind: Some(value::Kind::StringValue(v.into())),
     };
     let mut fields = std::collections::BTreeMap::new();
-    if let Some(q) = &binding.manipulation {
+    if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+        binding
+            .cooperative
+            .as_ref()
+            .and_then(|p| p.primary.as_ref())
+    }) {
         fields.insert("part_name".into(), text(&q.part_name));
         fields.insert("grasp_name".into(), text(&q.grasp_name));
         fields.insert("destination_name".into(), text(&q.destination_name));
+        if let Some(pair) = &binding.cooperative {
+            fields.insert(
+                "partner_robot_id".into(),
+                text(&super::wire::id(&pair.partner_robot_id)?.to_string()),
+            );
+            fields.insert(
+                "partner_grasp_name".into(),
+                text(
+                    &pair
+                        .partner
+                        .as_ref()
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .grasp_name,
+                ),
+            );
+        }
+        if binding
+            .request
+            .as_ref()
+            .is_some_and(super::execution_manipulation::is_transport)
+        {
+            fields.insert("destination_zone".into(), text(target));
+        }
+    } else if let Some(q) = &binding.service {
+        fields.insert(
+            "recipient_robot_id".into(),
+            text(&super::wire::id(&q.recipient_robot_id)?.to_string()),
+        );
+        fields.insert(
+            "replacement_pack_name".into(),
+            text(&q.replacement_pack_name),
+        );
+        fields.insert("depleted_cradle_name".into(), text(&q.depleted_cradle_name));
+    } else if let Some(q) = &binding.inspection {
+        fields.insert("assembly_name".into(), text(&q.assembly_name));
     } else if let Some(lift) = &binding.lift {
         fields.insert("target_name".into(), text(target));
         fields.insert("joint_name".into(), text(&lift.joint_name));
@@ -90,18 +152,99 @@ pub(super) fn source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
-    if sample.schema_version == super::execution_manipulation::OBSERVATION {
-        return profile.schema_version == super::execution_manipulation::PROFILE
+    if sample.schema_version == super::execution_inspection::OBSERVATION {
+        return profile.schema_version == super::execution_inspection::PROFILE
             && profile.skills.iter().any(|b| {
                 b.robot_id == sample.robot_id
-                    && b.manipulation.as_ref().is_some_and(|q| {
+                    && b.inspection.as_ref().is_some_and(|q| {
                         q.sensor_name == sample.sensor_name
                             && q.sensor_profile_sha256 == sample.source_profile_sha256
                     })
             });
     }
+    if sample.schema_version == super::execution_service::OBSERVATION {
+        return profile.schema_version == super::execution_service::PROFILE
+            && profile.skills.iter().any(|b| {
+                b.robot_id == sample.robot_id
+                    && b.service.as_ref().is_some_and(|q| {
+                        q.sensor_name == sample.sensor_name
+                            && q.sensor_profile_sha256 == sample.source_profile_sha256
+                    })
+            });
+    }
+    if sample.schema_version == super::execution_manipulation::FLOOR_OBSERVATION
+        && profile.schema_version != super::execution_service::PROFILE
+    {
+        return false;
+    }
+    if [
+        super::execution_manipulation::OBSERVATION,
+        super::execution_manipulation::MULTI_OBSERVATION,
+        super::execution_manipulation::FLOOR_OBSERVATION,
+    ]
+    .contains(&sample.schema_version.as_str())
+    {
+        if sample.schema_version == super::execution_manipulation::MULTI_OBSERVATION
+            && ![
+                super::execution_construction::PROFILE,
+                super::execution_service::PROFILE,
+            ]
+            .contains(&profile.schema_version.as_str())
+        {
+            return false;
+        }
+        return [
+            super::execution_manipulation::PROFILE,
+            super::execution_wire::MIXED_PROFILE,
+            super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
+            && profile.skills.iter().any(|b| {
+                let q = if b.robot_id == sample.robot_id {
+                    b.manipulation
+                        .as_ref()
+                        .or_else(|| b.cooperative.as_ref().and_then(|p| p.primary.as_ref()))
+                } else {
+                    b.cooperative
+                        .as_ref()
+                        .filter(|p| p.partner_robot_id == sample.robot_id)
+                        .and_then(|p| p.partner.as_ref())
+                };
+                q.is_some_and(|q| {
+                    q.sensor_name == sample.sensor_name
+                        && q.sensor_profile_sha256 == sample.source_profile_sha256
+                })
+            });
+    }
     if sample.schema_version == "engram.swarm-demo/observation.v2" {
-        profile.schema_version == PROFILE
+        joint_source_matches(profile, sample)
+    } else {
+        sample.source_profile_sha256 == profile.physics_profile_sha256
+    }
+}
+
+fn joint_source_matches(
+    profile: &demo::SimulationExecutionProfile,
+    sample: &demo::RobotObservation,
+) -> bool {
+    let ambient_recipient = profile.schema_version == super::execution_service::PROFILE
+        && sample.execution_id.is_empty()
+        && profile.skills.iter().any(|b| {
+            b.service.as_ref().is_some_and(|q| {
+                q.recipient_robot_id == sample.robot_id
+                    && sample.sensor_name == format!("{}.lift.joints", q.recipient_robot_name)
+                    && q.sensor_profile_sha256 == sample.source_profile_sha256
+            })
+        });
+    ambient_recipient
+        || [
+            PROFILE,
+            super::execution_wire::MIXED_PROFILE,
+            super::execution_construction::PROFILE,
+            super::execution_service::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
                 b.robot_id == sample.robot_id
                     && b.lift.as_ref().is_some_and(|l| {
@@ -109,9 +252,6 @@ pub(super) fn source_matches(
                             && l.sensor_profile_sha256 == sample.source_profile_sha256
                     })
             })
-    } else {
-        sample.source_profile_sha256 == profile.physics_profile_sha256
-    }
 }
 
 pub(super) fn passes(
@@ -151,4 +291,70 @@ pub(super) fn sensor_available(
                 && s.status == proto::CapabilityStatus::Available as i32
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn service_recipient_ambient_joints_require_exact_frozen_source() {
+        let recipient = vec![1; 16];
+        let pin = vec![2; 32];
+        let profile = demo::SimulationExecutionProfile {
+            schema_version: super::super::execution_service::PROFILE.into(),
+            skills: vec![demo::SimulationSkillBinding {
+                service: Some(demo::SimulationBatteryServiceQualification {
+                    recipient_robot_id: recipient.clone(),
+                    recipient_robot_name: "C1".into(),
+                    postcheck_joint_name: "C1.lift.z".into(),
+                    sensor_profile_sha256: pin.clone(),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let sample = demo::RobotObservation {
+            schema_version: "engram.swarm-demo/observation.v2".into(),
+            robot_id: recipient,
+            sensor_name: "C1.lift.joints".into(),
+            source_profile_sha256: pin,
+            ..Default::default()
+        };
+        assert!(source_matches(&profile, &sample));
+        assert!(!passes(&profile.skills[0], &sample));
+        for changed in [
+            demo::RobotObservation {
+                robot_id: vec![3; 16],
+                ..sample.clone()
+            },
+            demo::RobotObservation {
+                sensor_name: "C2.lift.joints".into(),
+                ..sample.clone()
+            },
+            demo::RobotObservation {
+                source_profile_sha256: vec![4; 32],
+                ..sample.clone()
+            },
+            demo::RobotObservation {
+                execution_id: vec![5; 16],
+                ..sample.clone()
+            },
+        ] {
+            assert!(!source_matches(&profile, &changed));
+        }
+        let mut legacy = profile.clone();
+        legacy.schema_version = super::super::execution_construction::PROFILE.into();
+        assert!(!source_matches(&legacy, &sample));
+        legacy.schema_version = PROFILE.into();
+        assert!(!source_matches(&legacy, &sample));
+        legacy.skills[0].lift = Some(demo::SimulationLiftQualification {
+            sensor_name: sample.sensor_name.clone(),
+            sensor_profile_sha256: sample.source_profile_sha256.clone(),
+            ..Default::default()
+        });
+        legacy.skills[0].robot_id.clone_from(&sample.robot_id);
+        assert!(source_matches(&legacy, &sample));
+    }
 }

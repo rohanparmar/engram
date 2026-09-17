@@ -1,0 +1,3250 @@
+{
+  "schema_version": "engram.swarm-demo/full-stock-stage-candidate.v1",
+  "classification": "DETERMINISTIC_QUALIFICATION_CANDIDATE_NOT_LIVE_AUTHORITY",
+  "goal_sha256": "af5f4b8acfd057ae400a10f231681ad2ec8ba89dac8a7854d49096b83bcabb55",
+  "design_sha256": "f1a8edda6aca373e8a0587aab85b6e36572a456f91a5d7bf872b5504b9d3d764",
+  "source_profile_sha256": "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26",
+  "anchors": {
+    "solar-01": {
+      "xyz_m": [-8, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    },
+    "solar-02": {
+      "xyz_m": [-5, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    },
+    "solar-03": {
+      "xyz_m": [-2, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    },
+    "solar-04": {
+      "xyz_m": [1, 7, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    },
+    "rack-01": {
+      "xyz_m": [-6, 3, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    },
+    "rack-02": {
+      "xyz_m": [-2, 3, 0],
+      "quaternion_xyzw": [0, 0, 0, 1]
+    }
+  },
+  "original_stock": [
+    {
+      "part_name": "rack-01.base",
+      "pose": {
+        "xyz_m": [-12.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-01.side-left",
+      "pose": {
+        "xyz_m": [-12.9, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "rack-01.side-right",
+      "pose": {
+        "xyz_m": [-11.5, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "rack-01.top-rail",
+      "pose": {
+        "xyz_m": [-9.65, 5.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-01.tray-lower",
+      "pose": {
+        "xyz_m": [-12.4, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-01.tray-upper",
+      "pose": {
+        "xyz_m": [-11.450000000000001, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-02.base",
+      "pose": {
+        "xyz_m": [-11.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-02.side-left",
+      "pose": {
+        "xyz_m": [-12.9, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "rack-02.side-right",
+      "pose": {
+        "xyz_m": [-11.5, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "rack-02.top-rail",
+      "pose": {
+        "xyz_m": [-9.65, 5.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-02.tray-lower",
+      "pose": {
+        "xyz_m": [-10.5, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "rack-02.tray-upper",
+      "pose": {
+        "xyz_m": [-9.55, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-01.base",
+      "pose": {
+        "xyz_m": [-12.4, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-01.mast",
+      "pose": {
+        "xyz_m": [-10.15, 3.2, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "solar-01.panel",
+      "pose": {
+        "xyz_m": [-12.3, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-01.rail",
+      "pose": {
+        "xyz_m": [-9.65, 4.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-02.base",
+      "pose": {
+        "xyz_m": [-11.5, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-02.mast",
+      "pose": {
+        "xyz_m": [-10.15, 3.5500000000000003, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "solar-02.panel",
+      "pose": {
+        "xyz_m": [-10.9, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-02.rail",
+      "pose": {
+        "xyz_m": [-9.65, 4.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-03.base",
+      "pose": {
+        "xyz_m": [-10.6, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-03.mast",
+      "pose": {
+        "xyz_m": [-10.15, 3.9000000000000004, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "solar-03.panel",
+      "pose": {
+        "xyz_m": [-12.3, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-03.rail",
+      "pose": {
+        "xyz_m": [-9.65, 5.1, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-04.base",
+      "pose": {
+        "xyz_m": [-9.7, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-04.mast",
+      "pose": {
+        "xyz_m": [-10.15, 4.25, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      }
+    },
+    {
+      "part_name": "solar-04.panel",
+      "pose": {
+        "xyz_m": [-10.9, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    },
+    {
+      "part_name": "solar-04.rail",
+      "pose": {
+        "xyz_m": [-9.65, 5.35, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "cad_element_name": "solar-01.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-01.base"
+    },
+    {
+      "cad_element_name": "solar-01.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-01.base"
+    },
+    {
+      "cad_element_name": "solar-01.mast",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-01.mast"
+    },
+    {
+      "cad_element_name": "solar-01.mast",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-01.mast"
+    },
+    {
+      "cad_element_name": "solar-01.rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-01.rail"
+    },
+    {
+      "cad_element_name": "solar-01.rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-01.rail"
+    },
+    {
+      "cad_element_name": "solar-01.panel",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-01.panel"
+    },
+    {
+      "cad_element_name": "solar-01.panel",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-01.panel"
+    },
+    {
+      "cad_element_name": "solar-02.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-02.base"
+    },
+    {
+      "cad_element_name": "solar-02.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-02.base"
+    },
+    {
+      "cad_element_name": "solar-02.mast",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-02.mast"
+    },
+    {
+      "cad_element_name": "solar-02.mast",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-02.mast"
+    },
+    {
+      "cad_element_name": "solar-02.rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-02.rail"
+    },
+    {
+      "cad_element_name": "solar-02.rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-02.rail"
+    },
+    {
+      "cad_element_name": "solar-02.panel",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-02.panel"
+    },
+    {
+      "cad_element_name": "solar-02.panel",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-02.panel"
+    },
+    {
+      "cad_element_name": "solar-03.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-03.base"
+    },
+    {
+      "cad_element_name": "solar-03.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-03.base"
+    },
+    {
+      "cad_element_name": "solar-03.mast",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-03.mast"
+    },
+    {
+      "cad_element_name": "solar-03.mast",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-03.mast"
+    },
+    {
+      "cad_element_name": "solar-03.rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-03.rail"
+    },
+    {
+      "cad_element_name": "solar-03.rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-03.rail"
+    },
+    {
+      "cad_element_name": "solar-03.panel",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-03.panel"
+    },
+    {
+      "cad_element_name": "solar-03.panel",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-03.panel"
+    },
+    {
+      "cad_element_name": "solar-04.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-04.base"
+    },
+    {
+      "cad_element_name": "solar-04.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-04.base"
+    },
+    {
+      "cad_element_name": "solar-04.mast",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-04.mast"
+    },
+    {
+      "cad_element_name": "solar-04.mast",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-04.mast"
+    },
+    {
+      "cad_element_name": "solar-04.rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-04.rail"
+    },
+    {
+      "cad_element_name": "solar-04.rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-04.rail"
+    },
+    {
+      "cad_element_name": "solar-04.panel",
+      "kind": "part-present",
+      "requirement_name": "part-present:solar-04.panel"
+    },
+    {
+      "cad_element_name": "solar-04.panel",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:solar-04.panel"
+    },
+    {
+      "cad_element_name": "rack-01.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.base"
+    },
+    {
+      "cad_element_name": "rack-01.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.base"
+    },
+    {
+      "cad_element_name": "rack-01.side-left",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.side-left"
+    },
+    {
+      "cad_element_name": "rack-01.side-left",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.side-left"
+    },
+    {
+      "cad_element_name": "rack-01.side-right",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.side-right"
+    },
+    {
+      "cad_element_name": "rack-01.side-right",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.side-right"
+    },
+    {
+      "cad_element_name": "rack-01.top-rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.top-rail"
+    },
+    {
+      "cad_element_name": "rack-01.top-rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.top-rail"
+    },
+    {
+      "cad_element_name": "rack-01.tray-lower",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.tray-lower"
+    },
+    {
+      "cad_element_name": "rack-01.tray-lower",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.tray-lower"
+    },
+    {
+      "cad_element_name": "rack-01.tray-upper",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-01.tray-upper"
+    },
+    {
+      "cad_element_name": "rack-01.tray-upper",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-01.tray-upper"
+    },
+    {
+      "cad_element_name": "rack-02.base",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.base"
+    },
+    {
+      "cad_element_name": "rack-02.base",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.base"
+    },
+    {
+      "cad_element_name": "rack-02.side-left",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.side-left"
+    },
+    {
+      "cad_element_name": "rack-02.side-left",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.side-left"
+    },
+    {
+      "cad_element_name": "rack-02.side-right",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.side-right"
+    },
+    {
+      "cad_element_name": "rack-02.side-right",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.side-right"
+    },
+    {
+      "cad_element_name": "rack-02.top-rail",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.top-rail"
+    },
+    {
+      "cad_element_name": "rack-02.top-rail",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.top-rail"
+    },
+    {
+      "cad_element_name": "rack-02.tray-lower",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.tray-lower"
+    },
+    {
+      "cad_element_name": "rack-02.tray-lower",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.tray-lower"
+    },
+    {
+      "cad_element_name": "rack-02.tray-upper",
+      "kind": "part-present",
+      "requirement_name": "part-present:rack-02.tray-upper"
+    },
+    {
+      "cad_element_name": "rack-02.tray-upper",
+      "kind": "part-pose",
+      "requirement_name": "part-pose:rack-02.tray-upper"
+    },
+    {
+      "cad_element_name": "solar-01.base-to-mast",
+      "kind": "mate",
+      "requirement_name": "mate:solar-01.base-to-mast"
+    },
+    {
+      "cad_element_name": "solar-01.mast-to-rail",
+      "kind": "mate",
+      "requirement_name": "mate:solar-01.mast-to-rail"
+    },
+    {
+      "cad_element_name": "solar-01.rail-to-panel",
+      "kind": "mate",
+      "requirement_name": "mate:solar-01.rail-to-panel"
+    },
+    {
+      "cad_element_name": "solar-02.base-to-mast",
+      "kind": "mate",
+      "requirement_name": "mate:solar-02.base-to-mast"
+    },
+    {
+      "cad_element_name": "solar-02.mast-to-rail",
+      "kind": "mate",
+      "requirement_name": "mate:solar-02.mast-to-rail"
+    },
+    {
+      "cad_element_name": "solar-02.rail-to-panel",
+      "kind": "mate",
+      "requirement_name": "mate:solar-02.rail-to-panel"
+    },
+    {
+      "cad_element_name": "solar-03.base-to-mast",
+      "kind": "mate",
+      "requirement_name": "mate:solar-03.base-to-mast"
+    },
+    {
+      "cad_element_name": "solar-03.mast-to-rail",
+      "kind": "mate",
+      "requirement_name": "mate:solar-03.mast-to-rail"
+    },
+    {
+      "cad_element_name": "solar-03.rail-to-panel",
+      "kind": "mate",
+      "requirement_name": "mate:solar-03.rail-to-panel"
+    },
+    {
+      "cad_element_name": "solar-04.base-to-mast",
+      "kind": "mate",
+      "requirement_name": "mate:solar-04.base-to-mast"
+    },
+    {
+      "cad_element_name": "solar-04.mast-to-rail",
+      "kind": "mate",
+      "requirement_name": "mate:solar-04.mast-to-rail"
+    },
+    {
+      "cad_element_name": "solar-04.rail-to-panel",
+      "kind": "mate",
+      "requirement_name": "mate:solar-04.rail-to-panel"
+    },
+    {
+      "cad_element_name": "rack-01.base-to-left",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.base-to-left"
+    },
+    {
+      "cad_element_name": "rack-01.base-to-right",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.base-to-right"
+    },
+    {
+      "cad_element_name": "rack-01.left-to-top",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.left-to-top"
+    },
+    {
+      "cad_element_name": "rack-01.right-to-top",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.right-to-top"
+    },
+    {
+      "cad_element_name": "rack-01.left-to-lower",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.left-to-lower"
+    },
+    {
+      "cad_element_name": "rack-01.right-to-lower",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.right-to-lower"
+    },
+    {
+      "cad_element_name": "rack-01.left-to-upper",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.left-to-upper"
+    },
+    {
+      "cad_element_name": "rack-01.right-to-upper",
+      "kind": "mate",
+      "requirement_name": "mate:rack-01.right-to-upper"
+    },
+    {
+      "cad_element_name": "rack-02.base-to-left",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.base-to-left"
+    },
+    {
+      "cad_element_name": "rack-02.base-to-right",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.base-to-right"
+    },
+    {
+      "cad_element_name": "rack-02.left-to-top",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.left-to-top"
+    },
+    {
+      "cad_element_name": "rack-02.right-to-top",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.right-to-top"
+    },
+    {
+      "cad_element_name": "rack-02.left-to-lower",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.left-to-lower"
+    },
+    {
+      "cad_element_name": "rack-02.right-to-lower",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.right-to-lower"
+    },
+    {
+      "cad_element_name": "rack-02.left-to-upper",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.left-to-upper"
+    },
+    {
+      "cad_element_name": "rack-02.right-to-upper",
+      "kind": "mate",
+      "requirement_name": "mate:rack-02.right-to-upper"
+    },
+    {
+      "cad_element_name": "solar-01",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:solar-01"
+    },
+    {
+      "cad_element_name": "solar-01",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:solar-01"
+    },
+    {
+      "cad_element_name": "solar-02",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:solar-02"
+    },
+    {
+      "cad_element_name": "solar-02",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:solar-02"
+    },
+    {
+      "cad_element_name": "solar-03",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:solar-03"
+    },
+    {
+      "cad_element_name": "solar-03",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:solar-03"
+    },
+    {
+      "cad_element_name": "solar-04",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:solar-04"
+    },
+    {
+      "cad_element_name": "solar-04",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:solar-04"
+    },
+    {
+      "cad_element_name": "rack-01",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:rack-01"
+    },
+    {
+      "cad_element_name": "rack-01",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:rack-01"
+    },
+    {
+      "cad_element_name": "rack-02",
+      "kind": "assembly-stable",
+      "requirement_name": "assembly-stable:rack-02"
+    },
+    {
+      "cad_element_name": "rack-02",
+      "kind": "assembly-inspected",
+      "requirement_name": "assembly-inspected:rack-02"
+    }
+  ],
+  "parents": [
+    {
+      "task_name": "rack-01.base",
+      "requirement_names": [
+        "part-pose:rack-01.base",
+        "part-present:rack-01.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.base",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-12.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-6.0, 3.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.3,
+          "y_m": 9.5,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.base",
+      "requirement_names": [
+        "part-pose:rack-02.base",
+        "part-present:rack-02.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.base",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-11.3, 8.55, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 3.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.3,
+          "y_m": 9.5,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-01.base",
+      "requirement_names": [
+        "part-pose:solar-01.base",
+        "part-present:solar-01.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-01.base",
+      "assembly_name": "solar-01",
+      "original_pose": {
+        "xyz_m": [-12.4, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-8.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-01.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.4,
+          "y_m": 8.7,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-02.base",
+      "requirement_names": [
+        "part-pose:solar-02.base",
+        "part-present:solar-02.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-02.base",
+      "assembly_name": "solar-02",
+      "original_pose": {
+        "xyz_m": [-11.5, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-5.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-02.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.5,
+          "y_m": 8.7,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -5,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-03.base",
+      "requirement_names": [
+        "part-pose:solar-03.base",
+        "part-present:solar-03.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-03.base",
+      "assembly_name": "solar-03",
+      "original_pose": {
+        "xyz_m": [-10.6, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-03.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -10.6,
+          "y_m": 8.7,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-04.base",
+      "requirement_names": [
+        "part-pose:solar-04.base",
+        "part-present:solar-04.base"
+      ],
+      "required_predecessors": [],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-04.base",
+      "assembly_name": "solar-04",
+      "original_pose": {
+        "xyz_m": [-9.7, 7.75, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [1.0, 7.0, 0.0],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-04.base.floor-goal",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -9.7,
+          "y_m": 8.7,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": 1,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-01.mast",
+      "requirement_names": [
+        "mate:solar-01.base-to-mast",
+        "part-pose:solar-01.mast",
+        "part-present:solar-01.mast"
+      ],
+      "required_predecessors": ["solar-01.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-01.mast",
+      "assembly_name": "solar-01",
+      "original_pose": {
+        "xyz_m": [-10.15, 3.2, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-8.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-01.base-to-mast",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 3.16,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-02.mast",
+      "requirement_names": [
+        "mate:solar-02.base-to-mast",
+        "part-pose:solar-02.mast",
+        "part-present:solar-02.mast"
+      ],
+      "required_predecessors": ["solar-02.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-02.mast",
+      "assembly_name": "solar-02",
+      "original_pose": {
+        "xyz_m": [-10.15, 3.5500000000000003, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-5.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-02.base-to-mast",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 3.5100000000000002,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -5,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-03.mast",
+      "requirement_names": [
+        "mate:solar-03.base-to-mast",
+        "part-pose:solar-03.mast",
+        "part-present:solar-03.mast"
+      ],
+      "required_predecessors": ["solar-03.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-03.mast",
+      "assembly_name": "solar-03",
+      "original_pose": {
+        "xyz_m": [-10.15, 3.9000000000000004, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-03.base-to-mast",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 3.8600000000000003,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-04.mast",
+      "requirement_names": [
+        "mate:solar-04.base-to-mast",
+        "part-pose:solar-04.mast",
+        "part-present:solar-04.mast"
+      ],
+      "required_predecessors": ["solar-04.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-04.mast",
+      "assembly_name": "solar-04",
+      "original_pose": {
+        "xyz_m": [-10.15, 4.25, 0.07],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [1.0, 7.0, 0.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-04.base-to-mast",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 4.21,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": 1,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-01.rail",
+      "requirement_names": [
+        "mate:solar-01.mast-to-rail",
+        "part-pose:solar-01.rail",
+        "part-present:solar-01.rail"
+      ],
+      "required_predecessors": ["solar-01.mast"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-01.rail",
+      "assembly_name": "solar-01",
+      "original_pose": {
+        "xyz_m": [-9.65, 4.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-8.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-01.mast-to-rail",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 4.56,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-02.rail",
+      "requirement_names": [
+        "mate:solar-02.mast-to-rail",
+        "part-pose:solar-02.rail",
+        "part-present:solar-02.rail"
+      ],
+      "required_predecessors": ["solar-02.mast"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-02.rail",
+      "assembly_name": "solar-02",
+      "original_pose": {
+        "xyz_m": [-9.65, 4.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-5.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-02.mast-to-rail",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 4.81,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -5,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-03.rail",
+      "requirement_names": [
+        "mate:solar-03.mast-to-rail",
+        "part-pose:solar-03.rail",
+        "part-present:solar-03.rail"
+      ],
+      "required_predecessors": ["solar-03.mast"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-03.rail",
+      "assembly_name": "solar-03",
+      "original_pose": {
+        "xyz_m": [-9.65, 5.1, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-03.mast-to-rail",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 5.06,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-04.rail",
+      "requirement_names": [
+        "mate:solar-04.mast-to-rail",
+        "part-pose:solar-04.rail",
+        "part-present:solar-04.rail"
+      ],
+      "required_predecessors": ["solar-04.mast"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-04.rail",
+      "assembly_name": "solar-04",
+      "original_pose": {
+        "xyz_m": [-9.65, 5.35, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [1.0, 7.0, 1.04],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "solar-04.mast-to-rail",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 5.31,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": 1,
+          "y_m": 6.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-01.panel",
+      "requirement_names": [
+        "mate:solar-01.rail-to-panel",
+        "part-pose:solar-01.panel",
+        "part-present:solar-01.panel"
+      ],
+      "required_predecessors": ["solar-01.rail"],
+      "worker_names": ["A1", "L1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-01.panel",
+      "assembly_name": "solar-01",
+      "original_pose": {
+        "xyz_m": [-12.3, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-8.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0, 1],
+      "destination_name": "solar-01.rail-to-panel",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.9,
+          "y_m": 2.6,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -11.700000000000001,
+          "y_m": 2.6,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -7.4,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-02.panel",
+      "requirement_names": [
+        "mate:solar-02.rail-to-panel",
+        "part-pose:solar-02.panel",
+        "part-present:solar-02.panel"
+      ],
+      "required_predecessors": ["solar-02.rail"],
+      "worker_names": ["A1", "L1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-02.panel",
+      "assembly_name": "solar-02",
+      "original_pose": {
+        "xyz_m": [-10.9, 3.5, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-5.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0, 1],
+      "destination_name": "solar-02.rail-to-panel",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.5,
+          "y_m": 2.6,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -10.3,
+          "y_m": 2.6,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -5.6,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -4.4,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-03.panel",
+      "requirement_names": [
+        "mate:solar-03.rail-to-panel",
+        "part-pose:solar-03.panel",
+        "part-present:solar-03.panel"
+      ],
+      "required_predecessors": ["solar-03.rail"],
+      "worker_names": ["A1", "L1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-03.panel",
+      "assembly_name": "solar-03",
+      "original_pose": {
+        "xyz_m": [-12.3, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0, 1],
+      "destination_name": "solar-03.rail-to-panel",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.9,
+          "y_m": 3.5000000000000004,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -11.700000000000001,
+          "y_m": 3.5000000000000004,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2.6,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -1.4,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-04.panel",
+      "requirement_names": [
+        "mate:solar-04.rail-to-panel",
+        "part-pose:solar-04.panel",
+        "part-present:solar-04.panel"
+      ],
+      "required_predecessors": ["solar-04.rail"],
+      "worker_names": ["A1", "L1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "solar-04.panel",
+      "assembly_name": "solar-04",
+      "original_pose": {
+        "xyz_m": [-10.9, 4.4, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [1.0, 7.0, 1.1],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0, 1],
+      "destination_name": "solar-04.rail-to-panel",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.5,
+          "y_m": 3.5000000000000004,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": -10.3,
+          "y_m": 3.5000000000000004,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": 0.4,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        },
+        {
+          "robot_name": "L1",
+          "x_m": 1.6,
+          "y_m": 5.75,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01.side-left",
+      "requirement_names": [
+        "mate:rack-01.base-to-left",
+        "part-pose:rack-01.side-left",
+        "part-present:rack-01.side-left"
+      ],
+      "required_predecessors": ["rack-01.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.side-left",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-12.9, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-6.435, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.base-to-left",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.9,
+          "y_m": 4.3999999999999995,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 1.9,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01.side-right",
+      "requirement_names": [
+        "mate:rack-01.base-to-right",
+        "part-pose:rack-01.side-right",
+        "part-present:rack-01.side-right"
+      ],
+      "required_predecessors": ["rack-01.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.side-right",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-11.5, 5.35, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-5.565, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.base-to-right",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.5,
+          "y_m": 4.3999999999999995,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 1.9,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.side-left",
+      "requirement_names": [
+        "mate:rack-02.base-to-left",
+        "part-pose:rack-02.side-left",
+        "part-present:rack-02.side-left"
+      ],
+      "required_predecessors": ["rack-02.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.side-left",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-12.9, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-2.435, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.base-to-left",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.9,
+          "y_m": 5.199999999999999,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 1.9,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.side-right",
+      "requirement_names": [
+        "mate:rack-02.base-to-right",
+        "part-pose:rack-02.side-right",
+        "part-present:rack-02.side-right"
+      ],
+      "required_predecessors": ["rack-02.base"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.side-right",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-11.5, 6.1499999999999995, 0.025],
+        "quaternion_xyzw": [0, 0.7071067811865476, 0, 0.7071067811865476]
+      },
+      "target_pose": {
+        "xyz_m": [-1.565, 3.0, 0.008],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.base-to-right",
+      "additional_mate_names": [],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.5,
+          "y_m": 5.199999999999999,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 1.9,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01.top-rail",
+      "requirement_names": [
+        "mate:rack-01.left-to-top",
+        "mate:rack-01.right-to-top",
+        "part-pose:rack-01.top-rail",
+        "part-present:rack-01.top-rail"
+      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.top-rail",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-9.65, 5.6, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-6.0, 3.0, 1.208],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.left-to-top",
+      "additional_mate_names": ["rack-01.right-to-top"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 5.25,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 2.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.top-rail",
+      "requirement_names": [
+        "mate:rack-02.left-to-top",
+        "mate:rack-02.right-to-top",
+        "part-pose:rack-02.top-rail",
+        "part-present:rack-02.top-rail"
+      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.top-rail",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-9.65, 5.85, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 3.0, 1.208],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.left-to-top",
+      "additional_mate_names": ["rack-02.right-to-top"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -8.6,
+          "y_m": 5.5,
+          "yaw_rad": 3.141592653589793
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 2.05,
+          "yaw_rad": 1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01.tray-lower",
+      "requirement_names": [
+        "mate:rack-01.left-to-lower",
+        "mate:rack-01.right-to-lower",
+        "part-pose:rack-01.tray-lower",
+        "part-present:rack-01.tray-lower"
+      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.tray-lower",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-12.4, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-6.0, 3.0, 0.358],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.left-to-lower",
+      "additional_mate_names": ["rack-01.right-to-lower"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -12.4,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01.tray-upper",
+      "requirement_names": [
+        "mate:rack-01.left-to-upper",
+        "mate:rack-01.right-to-upper",
+        "part-pose:rack-01.tray-upper",
+        "part-present:rack-01.tray-upper"
+      ],
+      "required_predecessors": ["rack-01.side-left", "rack-01.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-01.tray-upper",
+      "assembly_name": "rack-01",
+      "original_pose": {
+        "xyz_m": [-11.450000000000001, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-6.0, 3.0, 0.758],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-01.left-to-upper",
+      "additional_mate_names": ["rack-01.right-to-upper"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -11.450000000000001,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -6,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.tray-lower",
+      "requirement_names": [
+        "mate:rack-02.left-to-lower",
+        "mate:rack-02.right-to-lower",
+        "part-pose:rack-02.tray-lower",
+        "part-present:rack-02.tray-lower"
+      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.tray-lower",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-10.5, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 3.0, 0.358],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.left-to-lower",
+      "additional_mate_names": ["rack-02.right-to-lower"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -10.5,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02.tray-upper",
+      "requirement_names": [
+        "mate:rack-02.left-to-upper",
+        "mate:rack-02.right-to-upper",
+        "part-pose:rack-02.tray-upper",
+        "part-present:rack-02.tray-upper"
+      ],
+      "required_predecessors": ["rack-02.side-left", "rack-02.side-right"],
+      "worker_names": ["A1"],
+      "qualification": "NOT_QUALIFIED",
+      "part_name": "rack-02.tray-upper",
+      "assembly_name": "rack-02",
+      "original_pose": {
+        "xyz_m": [-9.55, 7.0, 0.01],
+        "quaternion_xyzw": [0, 0, 0, 1]
+      },
+      "target_pose": {
+        "xyz_m": [-2.0, 3.0, 0.758],
+        "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0]
+      },
+      "grasp_indices": [0],
+      "destination_name": "rack-02.left-to-upper",
+      "additional_mate_names": ["rack-02.right-to-upper"],
+      "pickup_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -9.55,
+          "y_m": 7.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "final_robot_poses": [
+        {
+          "robot_name": "A1",
+          "x_m": -2,
+          "y_m": 3.95,
+          "yaw_rad": -1.5707963267948966
+        }
+      ],
+      "stages": [
+        {
+          "name": "approach-stock",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "pickup",
+          "effect": "pickup",
+          "terminal": false
+        },
+        {
+          "name": "clear-stock",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "corridor",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "face-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "approach-worksite",
+          "effect": "carry",
+          "terminal": false
+        },
+        {
+          "name": "place",
+          "effect": "place",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-01",
+      "requirement_names": [
+        "assembly-inspected:solar-01",
+        "assembly-stable:solar-01"
+      ],
+      "required_predecessors": [
+        "solar-01.base",
+        "solar-01.mast",
+        "solar-01.panel",
+        "solar-01.rail"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-02",
+      "requirement_names": [
+        "assembly-inspected:solar-02",
+        "assembly-stable:solar-02"
+      ],
+      "required_predecessors": [
+        "solar-02.base",
+        "solar-02.mast",
+        "solar-02.panel",
+        "solar-02.rail"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-03",
+      "requirement_names": [
+        "assembly-inspected:solar-03",
+        "assembly-stable:solar-03"
+      ],
+      "required_predecessors": [
+        "solar-03.base",
+        "solar-03.mast",
+        "solar-03.panel",
+        "solar-03.rail"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "solar-04",
+      "requirement_names": [
+        "assembly-inspected:solar-04",
+        "assembly-stable:solar-04"
+      ],
+      "required_predecessors": [
+        "solar-04.base",
+        "solar-04.mast",
+        "solar-04.panel",
+        "solar-04.rail"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-01",
+      "requirement_names": [
+        "assembly-inspected:rack-01",
+        "assembly-stable:rack-01"
+      ],
+      "required_predecessors": [
+        "rack-01.base",
+        "rack-01.side-left",
+        "rack-01.side-right",
+        "rack-01.top-rail",
+        "rack-01.tray-lower",
+        "rack-01.tray-upper"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "task_name": "rack-02",
+      "requirement_names": [
+        "assembly-inspected:rack-02",
+        "assembly-stable:rack-02"
+      ],
+      "required_predecessors": [
+        "rack-02.base",
+        "rack-02.side-left",
+        "rack-02.side-right",
+        "rack-02.top-rail",
+        "rack-02.tray-lower",
+        "rack-02.tray-upper"
+      ],
+      "worker_names": ["I1"],
+      "qualification": "NOT_QUALIFIED",
+      "stages": [
+        {
+          "name": "approach-inspect",
+          "effect": "navigate",
+          "terminal": false
+        },
+        {
+          "name": "inspect",
+          "effect": "inspect",
+          "terminal": true
+        }
+      ]
+    }
+  ],
+  "finite_limits": {
+    "loaded_max_speed_m_s": 0.12,
+    "loaded_max_duration_ticks": 30000,
+    "unladen_max_speed_m_s": 0.45,
+    "unladen_max_duration_ticks": 5000,
+    "manipulation_max_duration_ticks": 30000
+  },
+  "route_corridors": {
+    "north_stock_y_m": 9.5,
+    "east_stock_x_m": -7.6,
+    "south_stock_y_m": 1.6,
+    "worksite_front_y_m": 5.4
+  },
+  "route_constraints": [
+    "All28 original loose-stock poses remain unchanged. Only robot approach commissioning fixtures have been tested.",
+    "Loaded translation stages must be expanded into exact named zones at most5m apart; empty navigation stages at most2.5m apart. Explicit orientation-only stages separate turns from translations.",
+    "All34 original CAD parent prerequisites and96 requirements remain exact. Pickup/carry stages never complete parents.",
+    "Panel pickup retains the qualified0.9m SOUTH approach and NORTH-facing grasp assignment. Full-only mechanisms-v4 raises both arms to actual1.2m clearance before loaded movement; complete high route and installation remain unqualified.",
+    "The rail EAST pickup with mast04 still present stops on observed wrist-mast contact. Installing all four masts first is required by this candidate physical order; that sequential clearance remains to qualify.",
+    "Final CAD assembly, default-start approaches, complete routes, six operational inspections and LIVE canonical execution are NOT_QUALIFIED."
+  ],
+  "observed_component_evidence": [
+    "tests/swarm/final_goal/evidence/resume-20260917/transport-route-entry.json",
+    "tests/swarm/final_goal/evidence/resume-20260917/stock-access-first.json"
+  ]
+}

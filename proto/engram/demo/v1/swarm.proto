@@ -162,6 +162,41 @@ message Place {
   string destination_name = 3;
 }
 
+// Ordered installed grasp roles; a partner identifier is a proposal, never
+// consent, a reservation or authority. v5 requires both authenticated workers.
+message CooperativePickup {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+}
+message CooperativePlace {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+  string destination_name = 5;
+}
+
+// Named finite base motion with an already held part. Partner fields are empty
+// for one holder; two-holder transport binds the same ordered cooperative grasps.
+message LoadedTransport {
+  string part_name = 1;
+  string grasp_name = 2;
+  bytes partner_robot_id = 3;
+  string partner_grasp_name = 4;
+  string destination_zone = 5;
+  bool reverse = 6;
+}
+
+// Named finite exchange intent. Authority, old installed pack and bay are
+// supplied separately by the trusted v6 service qualification.
+message BatteryExchange {
+  bytes recipient_robot_id = 1;
+  string replacement_pack_name = 2;
+  string depleted_cradle_name = 3;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
@@ -169,7 +204,17 @@ message SkillRequest {
     Lift lift = 3;
     Pickup pickup = 4;
     Place place = 5;
+    CooperativePickup cooperative_pickup = 6;
+    CooperativePlace cooperative_place = 7;
+    LoadedTransport loaded_transport = 8;
+    BatteryExchange battery_exchange = 9;
+    Inspect inspect = 10;
   }
+}
+
+// Read-only sensor operation; no model-supplied completion assertions.
+message Inspect {
+  string assembly_name = 1;
 }
 
 message AssignmentIntent {
@@ -182,6 +227,17 @@ message SkillIntent {
   string task_name = 1;
   bytes robot_id = 2;
   SkillRequest request = 3;
+  // Empty for v1-v4. v5 selects one operator-frozen stage under this parent task.
+  string stage_name = 4;
+}
+
+// Authenticated partner proposal. The owner derives every current fence,
+// policy epoch, actor and consent Event identity; models cannot provide them.
+message CooperativeConsentIntent {
+  string task_name = 1;
+  string stage_name = 2;
+  bytes primary_robot_id = 3;
+  bytes partner_robot_id = 4;
 }
 
 message CancelIntent {
@@ -200,6 +256,7 @@ message WorkerIntent {
     AssignmentIntent assignment = 5;
     SkillIntent skill = 6;
     CancelIntent cancel = 7;
+    CooperativeConsentIntent cooperative_consent = 8;
   }
 }
 
@@ -240,6 +297,10 @@ message SkillCommand {
   double max_speed_m_s = 13;
   // Must equal SIMULATED. No physical endpoint or executable path is accepted.
   string evidence_class = 14;
+  // v5+: exactly one primary, or ordered primary + partner authority bindings.
+  // Empty remains legacy v1-v4. One execution retains all reservations on UNKNOWN.
+  repeated SimulationParticipantAuthority participants = 15;
+  string stage_name = 16;
 }
 
 message Odometry {
@@ -294,6 +355,21 @@ message ManipulationReadings {
   bool support_latch_fault = 24;
   double relative_angular_speed_rad_s = 25;
   double part_angular_speed_rad_s = 26;
+  // Explicit additional installed mates, only in observation.v4.
+  repeated AssemblyMateReadings additional_mates = 27;
+}
+
+message AssemblyMateReadings {
+  string mate_name = 1;
+  bool connector_active = 2;
+  bool connector_binding_valid = 3;
+  double position_error_m = 4;
+  double orientation_error_rad = 5;
+  double contact_force_n = 6;
+  double relative_speed_m_s = 7;
+  double relative_angular_speed_rad_s = 8;
+  bool observed = 9;
+  bool latch_fault = 10;
 }
 
 message RobotObservation {
@@ -316,6 +392,8 @@ message RobotObservation {
     Proximity proximity = 14;
     JointReadings joints = 15;
     ManipulationReadings manipulation = 16;
+    BatteryServiceReadings battery_service = 17;
+    ConstructionInspectionReadings construction_inspection = 18;
   }
 }
 
@@ -496,6 +574,7 @@ message MissionExecutionEvent {
     SimulationExecutionReported reported = 10;
     SimulationExecutionVerified verified = 11;
     SimulationCedarPolicy policy_configured = 12;
+    SimulationCooperativeConsent cooperative_consent = 13;
   }
 }
 message SimulationWorkerBinding {
@@ -537,6 +616,55 @@ message SimulationManipulationQualification {
   double min_support_force_n = 13;
   uint64 stable_duration_ticks = 14;
   double stopped_angular_velocity_rad_s = 15;
+  // Sorted unique exact additional installed mates; v5 place only.
+  // The existing destination_name remains the primary mate.
+  repeated string additional_mate_names = 16;
+  // Explicit installed floor support, absent for legacy CAD-mate placement.
+  // Must equal destination_name and an immutable installed SupportTarget.
+  string support_target_name = 17;
+  Pose support_target_pose = 18;
+  // Explicit v6 finite wall deadline; zero preserves older tick-derived leases.
+  // Full-world manipulation permits at most180 seconds; simulation ticks remain bounded separately.
+  uint64 max_wall_duration_ns = 19;
+}
+
+// Stages refine work beneath the unchanged parent task catalogue. Completing
+// a pickup stage is progress only; only a frozen final physical predicate can
+// complete the parent. All predecessors refer to stages of that same parent.
+message SimulationTaskStage {
+  string stage_name = 1;
+  repeated string required_predecessors = 2;
+  string expected_predicate = 3;
+  bool completes_task = 4;
+}
+
+message SimulationCooperativeQualification {
+  bytes partner_robot_id = 1;
+  SimulationManipulationQualification primary = 2;
+  SimulationManipulationQualification partner = 3;
+  string partner_manifest_version = 4;
+  uint64 partner_manifest_activation_generation = 5;
+  bytes partner_manifest_sha256 = 6;
+}
+
+message SimulationParticipantAuthority {
+  bytes robot_id = 1;
+  bytes actor_id = 2;
+  uint64 robot_revision = 3;
+  uint64 resource_fence = 4;
+  uint64 manifest_activation_generation = 5;
+  bytes manifest_sha256 = 6;
+  // Empty for the requesting primary; partner identifies its admitted consent.
+  bytes consent_event_id = 7;
+}
+
+message SimulationCooperativeConsent {
+  WorkerIntent intent = 1;
+  bytes binding_sha256 = 2;
+  uint64 assignment_fence = 3;
+  uint64 policy_epoch = 4;
+  uint64 partner_robot_revision = 5;
+  uint64 partner_resource_fence = 6;
 }
 
 message SimulationSkillBinding {
@@ -558,7 +686,146 @@ message SimulationSkillBinding {
   SimulationLiftQualification lift = 13;
   // Absent for legacy v1/v2. A new field never grants new dispatch authority.
   SimulationManipulationQualification manipulation = 14;
+  // Both fields are admitted only by the separate draft construction v5 profile.
+  SimulationTaskStage stage = 15;
+  SimulationCooperativeQualification cooperative = 16;
+  // Explicit v6 service only; never widens v1-v5 operation/lease semantics.
+  SimulationBatteryServiceQualification service = 17;
+  SimulationInspectionQualification inspection = 18;
 }
+// Frozen sensor-only inspection tuple. Public measurements do not replace the
+// separately scoped independent final evaluator.
+message SimulationInspectionQualification {
+  string assembly_name = 1;
+  string robot_name = 2;
+  string sensor_name = 3;
+  bytes sensor_profile_sha256 = 4;
+  bytes goal_sha256 = 5;
+  bytes design_sha256 = 6;
+  repeated InspectionPartTarget parts = 7;
+  repeated string mate_names = 8;
+  double position_tolerance_m = 9;
+  double orientation_tolerance_rad = 10;
+  double stopped_velocity_m_s = 11;
+  double stopped_angular_velocity_rad_s = 12;
+  double maximum_view_range_m = 13;
+  uint64 stable_duration_ticks = 14;
+  repeated string requirement_names = 15;
+}
+message InspectionPartTarget {
+  string part_name = 1;
+  Pose target_pose = 2;
+  // Only a floor-supported base requires direct floor force. Higher parts are
+  // supported by the independently observed exact declared CAD mate set.
+  double minimum_floor_support_force_n = 3;
+}
+message ConstructionInspectionReadings {
+  string assembly_name = 1;
+  Pose sensor_pose = 2;
+  repeated InspectionPartReadings parts = 3;
+  repeated AssemblyMateReadings mates = 4;
+}
+message InspectionPartReadings {
+  string part_name = 1;
+  Pose pose = 2;
+  double speed_m_s = 3;
+  double angular_speed_rad_s = 4;
+  double floor_support_force_n = 5;
+  bool grasp_released = 6;
+  // Direct named sensor ray/range observations, never evaluator verdicts.
+  bool visible = 7;
+  double view_range_m = 8;
+}
+
+// Trusted named mobile service tuple, separate from model intent and results.
+// v6 service uses <=100000 ticks (200 simulated seconds) and a separately
+// bounded <=600 second monotonic lease; neither extends any earlier profile.
+message SimulationBatteryServiceQualification {
+  bytes recipient_robot_id = 1;
+  string recipient_robot_name = 2;
+  string service_worker_name = 3;
+  string old_pack_name = 4;
+  string replacement_pack_name = 5;
+  string depleted_cradle_name = 6;
+  string service_bay_name = 7;
+  bytes layout_sha256 = 8;
+  string sensor_name = 9;
+  bytes sensor_profile_sha256 = 10;
+  double position_tolerance_m = 11;
+  double orientation_tolerance_rad = 12;
+  double stopped_velocity_m_s = 13;
+  double stopped_angular_velocity_rad_s = 14;
+  double min_old_pack_support_force_n = 15;
+  double min_connector_contact_force_n = 16;
+  string postcheck_joint_name = 17;
+  double postcheck_min_peak_position_m = 18;
+  double postcheck_return_position_m = 19;
+  double postcheck_position_tolerance_m = 20;
+  double min_departure_distance_m = 21;
+  uint64 stable_duration_ticks = 22;
+  string recipient_manifest_version = 23;
+  uint64 recipient_manifest_activation_generation = 24;
+  bytes recipient_manifest_sha256 = 25;
+  // Explicit server-monotonic limit, independent of max_duration_ticks.
+  uint64 max_wall_duration_ns = 26;
+}
+
+// Monotonic physical pack accounting from the declared simulator source. Values
+// retain the same physical pack identity through removal and installation.
+message ServicePackAccounting {
+  string pack_name = 1;
+  double energy_wh = 2;
+  double draw_wh = 3;
+  double charge_input_wh = 4;
+  double charge_loss_wh = 5;
+  double spill_wh = 6;
+  double unserved_wh = 7;
+}
+
+// Fresh contact/pose/load plus retained measured postcheck history, never an
+// adapter success flag. Generic RobotObservation supplies execution/run/time.
+message BatteryServiceReadings {
+  bytes recipient_robot_id = 1;
+  string old_pack_name = 2;
+  string replacement_pack_name = 3;
+  string depleted_cradle_name = 4;
+  string service_bay_name = 5;
+  bool old_pack_cradle_binding_valid = 6;
+  double old_pack_support_force_n = 7;
+  double old_pack_position_error_m = 8;
+  double old_pack_orientation_error_rad = 9;
+  double old_pack_speed_m_s = 10;
+  double old_pack_angular_speed_rad_s = 11;
+  bool old_pack_grasp_connector_active = 12;
+  bool old_pack_bay_connector_active = 13;
+  bool replacement_bay_binding_valid = 14;
+  bool replacement_bay_latch_active = 15;
+  double replacement_contact_force_n = 16;
+  double replacement_position_error_m = 17;
+  double replacement_orientation_error_rad = 18;
+  double replacement_relative_speed_m_s = 19;
+  double replacement_relative_angular_speed_rad_s = 20;
+  bool replacement_grasp_connector_active = 21;
+  bool stand_latch_active = 22;
+  double recipient_departure_distance_m = 23;
+  double recipient_speed_m_s = 24;
+  double recipient_angular_speed_rad_s = 25;
+  string postcheck_joint_name = 26;
+  uint64 postcheck_start_tick = 27;
+  uint64 postcheck_peak_tick = 28;
+  uint64 postcheck_return_tick = 29;
+  double postcheck_peak_position_m = 30;
+  double postcheck_return_position_m = 31;
+  double postcheck_joint_speed_m_s = 32;
+  ServicePackAccounting old_pack_at_isolation = 33;
+  ServicePackAccounting old_pack_current = 34;
+  ServicePackAccounting replacement_before = 35;
+  ServicePackAccounting replacement_current = 36;
+  // Current measured installed association, distinct from controller completion.
+  string installed_pack_name = 37;
+  bool recipient_isolated = 38;
+}
+
 message SimulationVerificationProfile {
   bytes verifier_profile_sha256 = 1;
   double position_tolerance_m = 2;
@@ -609,6 +876,8 @@ message SimulationDecisionSnapshot {
   // Gateway-observed current cut; verification must observe a later effect.
   uint64 run_tick = 16;
   SimulationCedarEvaluation policy_evaluation = 17;
+  string stage_name = 18;
+  repeated SimulationParticipantAuthority participants = 19;
 }
 // Operator-admitted immutable simulation policy. Never supplied by a model.
 // No implicit default or operative activation from the presence of this message.
@@ -659,6 +928,12 @@ message SimulationExecutionVerified {
   bytes outcome_event_id = 3;
   // Each observation ID resolves to admitted source/robot/run/execution data.
   repeated bytes observation_event_ids = 4;
+  // Nonempty only for explicit construction v5 stage progress.
+  string stage_name = 5;
+  // Explicit full-profile verification identity, including UNKNOWN results.
+  // v6 must name execution-profile.v6 and permits at most 512 correlated
+  // observations; older histories leave this empty and retain their 128 limit.
+  string execution_profile_version = 6;
 }
 
 // Private authenticated local transport. Never exposed as model/HTTP tool input.
@@ -795,8 +1070,8 @@ message MissionContext {
   bytes profile_sha256 = 6;
   uint64 mission_sequence = 7;
   uint64 coordinator_generation = 8;
-  // Supervisor: bounded mission tasks. Worker: currently assigned tasks only,
-  // and only its current registered actor/robot binding and generation.
+  // Supervisor: bounded mission tasks. Worker: assigned tasks and exact frozen
+  // partner consent contexts, under its current registered actor and generation.
   repeated MissionTaskContext tasks = 9;
   // Last returned task name for the next request; empty when no further page.
   string next_task_name = 10;
@@ -813,6 +1088,19 @@ message MissionTaskContext {
   // Latest request with a nonempty original execution ID. A later denied
   // attempt cannot hide a running or uncertain original execution.
   MissionExecutionSummary latest_execution = 7;
+  repeated MissionTaskStageContext stages = 8;
+}
+// Read-only projection of one immutable canonical cut; grants no authority.
+message MissionTaskStageContext {
+  SimulationTaskStage definition = 1;
+  string status = 2; // exactly READY, RUNNING, UNKNOWN or VERIFIED
+  bytes execution_id = 3;
+  uint64 revision = 4;
+  bytes primary_robot_id = 5;
+  bytes partner_robot_id = 6;
+  bool partner_consent_current = 7;
+  uint64 primary_robot_revision = 8;
+  uint64 partner_robot_revision = 9;
 }
 message MissionTaskSkill {
   bytes robot_id = 1;
@@ -822,6 +1110,11 @@ message MissionTaskSkill {
   SkillRequest request = 3;
   // Reservation availability only, not health/capability/actuator eligibility.
   bool robot_available = 4;
+  string stage_name = 5;
+  // Also populated for standalone service; never grants peer authority.
+  bytes partner_robot_id = 6;
+  uint64 partner_robot_revision = 7;
+  bool partner_consent_current = 8;
 }
 message MissionTaskResource {
   string resource_name = 1;
@@ -927,6 +1220,15 @@ message ConstructionPlanCatalogue {
   bytes design_sha256 = 3;
   repeated string requirement_names = 4;
   repeated ConstructionPlanTaskDefinition tasks = 5;
+  // Exact standalone service tasks; never contribute to CAD requirement credit.
+  repeated string ancillary_task_names = 6;
+  repeated ConstructionPlanAncillaryTaskDefinition ancillary_tasks = 7;
+}
+
+message ConstructionPlanAncillaryTaskDefinition {
+  string task_name = 1;
+  // Frozen required predecessors may be goal or ancillary tasks.
+  repeated string required_predecessors = 2;
 }
 
 message ConstructionPlanTaskDefinition {

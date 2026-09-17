@@ -15,12 +15,14 @@ from harness import EVIDENCE, ROOT, cleanup, run, setup
 sources = []
 for relative in [
     "services/inspector-api/src/swarm/bootstrap.rs",
+    "services/inspector-api/src/swarm/bootstrap_fleet.rs",
     "services/inspector-api/src/swarm/authored_g1.rs",
     "services/inspector-api/src/swarm/bootstrap_postgres.rs",
     "services/inspector-api/tests/swarm_bootstrap.rs",
     "services/hub/src/mission/mod.rs",
     "services/hub/src/robots/mod.rs",
     "tests/swarm/bootstrap/candidate.rs",
+    "tests/swarm/bootstrap/fleet.rs",
     "tests/swarm/bootstrap/cold_process.rs",
     "tests/swarm/bootstrap/authored.rs",
     "tests/swarm/bootstrap/native_probe.py",
@@ -64,7 +66,9 @@ try:
         "ENGRAM_MISE_NO_DOWNLOAD": "1",
         "ENGRAM_CONFORMANCE_OFFLINE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "CARGO_TARGET_DIR": str(ROOT / ".cache/swarm-cargo-target"),
+        "CARGO_TARGET_DIR": str(
+            Path(os.environ.get("CARGO_TARGET_DIR", ROOT / ".cache/swarm-cargo-target")).resolve()
+        ),
         "CARGO_BUILD_JOBS": "2",
         "ENGRAM_SWARM_TEST_URL": f"postgresql://swarm_test:synthetic-swarm-only@127.0.0.1:{record['port']}/engram",
         "ENGRAM_SWARM_TEST_ADMIN_URL": f"postgresql://postgres:postgres@127.0.0.1:{record['port']}/engram",

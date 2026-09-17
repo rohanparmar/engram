@@ -1,0 +1,32 @@
+[
+  {
+    "path": "sw21-public-service-red.log.gz",
+    "raw_sha256": "8b3f4d7bebc805b6b37adfeb7d8a1572aaf2ef7679b9e6355a1552517f03bd05",
+    "gzip_sha256": "10cd562f59a2050c4f2f4a4948710036fe2a5c6495365ad5d96f6fe70494ed78"
+  },
+  {
+    "path": "sw21-public-service-green.log.gz",
+    "raw_sha256": "fa772ec3eee01f3959242faca67defda875c60fca31b500d13f0c157b6929a93",
+    "gzip_sha256": "55b28551bef01b5dac8e09302e177bd58428bd5b43892339eb3fd44cf6956b5e"
+  },
+  {
+    "path": "sw21-postcheck-detent-red.log.gz",
+    "raw_sha256": "91bb87afcc3bacdc38193d7f390fee74dbd77c140e8647b08bcb9124eba024fa",
+    "gzip_sha256": "8b701559bc95c4a41e9227acd7b743d1a9778628641c5ed5446125338e28b202"
+  },
+  {
+    "path": "sw21-public-service-detent-green.log.gz",
+    "raw_sha256": "a27d291ec215cb43d63430795d6aa66a3770352770ec0e7397112f9519af8432",
+    "gzip_sha256": "a9ebc101931b1a1872b284dc8982a632a1e432d38a69611b8d0c5d1196a254f2"
+  },
+  {
+    "path": "sw21-service-capture-regressions.log.gz",
+    "raw_sha256": "4a160235c0add54f7a5997815d0e01a072210439de4899c702c94dd3cd814662",
+    "gzip_sha256": "95e216d1b11f84120e2fb5c33ee044d0a9d2663de7fe10cf790b9cd9ea382ce7"
+  },
+  {
+    "path": "sw21-service-verifier-detent.log.gz",
+    "raw_sha256": "610a0ef7178f9f9114b068951ca233ed775910ab95586a8d734cc1924e8d384f",
+    "gzip_sha256": "5e604618d3cc48b2d5a138b95f99f3ac8f2bb96b7b8e0ab609ea75571ffdae4d"
+  }
+]

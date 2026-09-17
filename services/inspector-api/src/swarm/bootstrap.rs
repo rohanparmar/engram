@@ -30,6 +30,7 @@ mod postgres;
 pub use postgres::ProvisionedMission;
 
 /// Trusted launcher material. Deliberately neither serializable nor printable.
+#[derive(Clone)]
 pub struct SignerInput {
     pub actor_id: Uuid,
     pub signing_key: SigningKey,
@@ -38,6 +39,7 @@ pub struct SignerInput {
 /// Supplied, already validated declaration, with separate local provenance.
 /// `artifact.content_hash` is the local known-field storage SHA-256. It never
 /// certifies the manifest's opaque declared hash or an undefined signature.
+#[derive(Clone)]
 pub struct ManifestInput {
     pub worker: demo::SimulationWorkerBinding,
     pub manifest: ValidatedRobotManifest,
@@ -68,6 +70,57 @@ pub struct G1BootstrapInput {
     pub not_before: Timestamp,
     pub not_after: Timestamp,
 }
+
+/// Retained source identities and imported native material shared by launchers.
+/// This contains no task plan, policy approval or model-provided declaration.
+pub struct BootstrapSourceInput {
+    pub native: demo::GatewayInitialize,
+    pub boot_id: Uuid,
+    pub operator_actor_id: Uuid,
+    pub supervisor_actor_id: Uuid,
+    pub source: SignerInput,
+    pub driver: SignerInput,
+    pub verifier: SignerInput,
+    pub robots: Vec<ManifestInput>,
+    pub goal_preimage: Vec<u8>,
+    pub design_preimage: Vec<u8>,
+    pub authority_grant_id: Uuid,
+    pub not_before: Timestamp,
+    pub not_after: Timestamp,
+}
+
+impl From<&G1BootstrapInput> for BootstrapSourceInput {
+    fn from(input: &G1BootstrapInput) -> Self {
+        Self {
+            native: input.native.clone(),
+            boot_id: input.boot_id,
+            operator_actor_id: input.operator_actor_id,
+            supervisor_actor_id: input.supervisor_actor_id,
+            source: input.source.clone(),
+            driver: input.driver.clone(),
+            verifier: input.verifier.clone(),
+            robots: input.robots.clone(),
+            goal_preimage: input.goal_preimage.clone(),
+            design_preimage: input.design_preimage.clone(),
+            authority_grant_id: input.authority_grant_id,
+            not_before: input.not_before,
+            not_after: input.not_after,
+        }
+    }
+}
+
+/// Trusted installed task effects; the model may only propose their named use.
+/// Task verification here is operational evidence, not independent final CAD acceptance.
+pub struct InstalledMissionInput {
+    pub source: BootstrapSourceInput,
+    pub tasks: Vec<TaskDefinition>,
+    pub skills: Vec<demo::SimulationSkillBinding>,
+    pub verification: demo::SimulationVerificationProfile,
+}
+
+#[path = "bootstrap_fleet.rs"]
+mod fleet;
+pub use fleet::prepare_installed_native_initialize;
 
 #[derive(Debug)]
 pub enum BootstrapError {
@@ -115,6 +168,10 @@ pub struct G1BootstrapCandidate {
     source_actor_id: Uuid,
     signing_key: SigningKey,
     validity: KeyValidity,
+    planning: Option<(
+        demo::ConstructionPlanCatalogue,
+        demo::ConstructionPlanNominalInputs,
+    )>,
 }
 
 impl G1BootstrapCandidate {
@@ -123,14 +180,34 @@ impl G1BootstrapCandidate {
     /// # Errors
     /// Rejects mismatched identities, declarations, bounds and native mappings.
     pub fn build(input: &G1BootstrapInput) -> Result<Self, BootstrapError> {
-        validate_inputs(input)?;
-        let scope = scope(input.native.scope.as_ref().ok_or(invalid("scope"))?)?;
+        let source = BootstrapSourceInput::from(input);
+        validate_inputs(&source)?;
         let native =
             prepare_native_initialize(&input.native, &input.task, &input.skill, &input.robots)?;
+        Self::from_prepared(
+            &source,
+            native,
+            vec![input.task.clone()],
+            &input.verification,
+            false,
+        )
+    }
+
+    fn from_prepared(
+        input: &BootstrapSourceInput,
+        native: demo::GatewayInitialize,
+        tasks: Vec<TaskDefinition>,
+        verification: &demo::SimulationVerificationProfile,
+        installed: bool,
+    ) -> Result<Self, BootstrapError> {
+        let scope = scope(input.native.scope.as_ref().ok_or(invalid("scope"))?)?;
         let rule = &native.skills[0];
-        let binding = rule.binding.as_ref().ok_or(invalid("prepared binding"))?;
         let profile = demo::SimulationExecutionProfile {
-            schema_version: "engram.swarm-demo/execution-profile.v1".into(),
+            schema_version: if installed {
+                native.execution_profile_version.clone()
+            } else {
+                "engram.swarm-demo/execution-profile.v1".into()
+            },
             scene_sha256: input.native.scene_sha256.clone(),
             physics_profile_sha256: input.native.source_profile_sha256.clone(),
             driver_actor_id: input.driver.actor_id.as_bytes().to_vec(),
@@ -141,8 +218,12 @@ impl G1BootstrapCandidate {
             authority_epoch: 1,
             max_lease_duration_ns: input.native.max_lease_duration_ns,
             workers: input.robots.iter().map(|r| r.worker.clone()).collect(),
-            skills: vec![binding.clone()],
-            verification: Some(input.verification.clone()),
+            skills: native
+                .skills
+                .iter()
+                .map(|rule| rule.binding.clone().ok_or(invalid("prepared binding")))
+                .collect::<Result<_, _>>()?,
+            verification: Some(verification.clone()),
         };
         validate_simulation_execution_profile(&profile)?;
         let definition = MissionDefinition {
@@ -153,7 +234,7 @@ impl G1BootstrapCandidate {
             profile_sha256: hash32(&input.native.source_profile_sha256)?,
             operator_actor_id: input.operator_actor_id,
             supervisor_actor_id: input.supervisor_actor_id,
-            tasks: vec![input.task.clone()],
+            tasks,
             robot_ids: input
                 .robots
                 .iter()
@@ -161,7 +242,11 @@ impl G1BootstrapCandidate {
                 .collect::<Result<_, _>>()?,
         };
         MissionSnapshot::create(definition.clone())?;
-        let policy = candidate_policy(&definition, &profile, &rule.resources)?;
+        let policy = if installed {
+            fleet::candidate_policy(&definition, &profile, &native)?
+        } else {
+            candidate_policy(&definition, &profile, &rule.resources)?
+        };
         validate_simulation_cedar_policy(&policy)?;
         Ok(Self {
             definition,
@@ -177,6 +262,7 @@ impl G1BootstrapCandidate {
             source_actor_id: input.source.actor_id,
             signing_key: input.source.signing_key.clone(),
             validity: validity(input)?,
+            planning: None,
         })
     }
 
@@ -227,6 +313,11 @@ impl G1BootstrapCandidate {
         for (manifest, artifact) in &self.manifests {
             field(&manifest.storage_bytes());
             field(&artifact.encode_to_vec());
+        }
+        if let Some((catalogue, nominal)) = &self.planning {
+            field(b"engram.swarm-demo/installed-plan.v1");
+            field(&catalogue.encode_to_vec());
+            field(&nominal.encode_to_vec());
         }
         hash.finalize().into()
     }
@@ -326,7 +417,7 @@ pub fn prepare_native_initialize(
     Ok(prepared)
 }
 
-fn validate_inputs(input: &G1BootstrapInput) -> Result<(), BootstrapError> {
+fn validate_inputs(input: &BootstrapSourceInput) -> Result<(), BootstrapError> {
     let n = &input.native;
     if n.coordinator_generation != 1
         || n.policy_epoch != 1
@@ -340,11 +431,6 @@ fn validate_inputs(input: &G1BootstrapInput) -> Result<(), BootstrapError> {
         || input.goal_preimage.len() > 16_384
         || input.design_preimage.is_empty()
         || input.design_preimage.len() > 1_048_576
-        || !input.skill.procedure_sha256.is_empty()
-        || !input.skill.binding_sha256.is_empty()
-        || !input.skill.manifest_sha256.is_empty()
-        || !input.skill.manifest_version.is_empty()
-        || input.skill.manifest_activation_generation != 0
     {
         return Err(invalid("fresh bounded candidate"));
     }
@@ -440,7 +526,7 @@ fn has_public_sensors(manifest: &ValidatedRobotManifest, robot_name: &str) -> bo
 }
 
 fn source_policy(
-    input: &G1BootstrapInput,
+    input: &BootstrapSourceInput,
 ) -> Result<SourceAdmissionPolicySnapshot, BootstrapError> {
     let scope = input.native.scope.as_ref().ok_or(invalid("scope"))?;
     let source = |actor: Uuid, key: &SigningKey, types: Vec<&str>, robot: Option<&[u8]>| {
@@ -454,11 +540,23 @@ fn source_policy(
         source(
             input.source.actor_id,
             &input.source.signing_key,
-            vec![
-                "engram.action.outcome.recorded",
-                "engram.swarm.execution.changed",
-                "engram.swarm.mission.changed",
-            ],
+            if matches!(
+                input.native.execution_profile_version.as_str(),
+                "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+            ) {
+                vec![
+                    "engram.action.outcome.recorded",
+                    "engram.swarm.execution.changed",
+                    "engram.swarm.mission.changed",
+                    "engram.swarm.plan.changed",
+                ]
+            } else {
+                vec![
+                    "engram.action.outcome.recorded",
+                    "engram.swarm.execution.changed",
+                    "engram.swarm.mission.changed",
+                ]
+            },
             None,
         ),
         source(
@@ -536,7 +634,7 @@ fn candidate_policy(
     })
 }
 
-fn validity(input: &G1BootstrapInput) -> Result<KeyValidity, BootstrapError> {
+fn validity(input: &BootstrapSourceInput) -> Result<KeyValidity, BootstrapError> {
     KeyValidity::new(
         input.not_before.seconds,
         u32::try_from(input.not_before.nanos).map_err(|_| invalid("key interval"))?,
@@ -563,7 +661,14 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         demo::skill_request::Operation::Park(p) => Ok(("park", &p.parking_zone)),
         demo::skill_request::Operation::Lift(_)
         | demo::skill_request::Operation::Pickup(_)
-        | demo::skill_request::Operation::Place(_) => Err(invalid("unsupported G1 skill")),
+        | demo::skill_request::Operation::Place(_)
+        | demo::skill_request::Operation::CooperativePickup(_)
+        | demo::skill_request::Operation::CooperativePlace(_)
+        | demo::skill_request::Operation::LoadedTransport(_)
+        | demo::skill_request::Operation::Inspect(_)
+        | demo::skill_request::Operation::BatteryExchange(_) => {
+            Err(invalid("unsupported G1 skill"))
+        }
     }
 }
 fn invalid(reason: &'static str) -> BootstrapError {

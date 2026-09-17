@@ -9,6 +9,7 @@ import math
 import re
 
 import mujoco
+import numpy as np
 
 from .profiles import PhysicsError
 
@@ -67,6 +68,17 @@ class ChargerSpec:
 
 
 @dataclass(frozen=True)
+class PackChargePort:
+    """Physical uninstalled pack connector bound to one finite charger."""
+
+    pack_id: str
+    connector_geom: str
+    charger_id: str
+    max_connected_speed_m_s: float = 0.02
+    max_connected_angular_speed_rad_s: float = 0.05
+
+
+@dataclass(frozen=True)
 class ChargeConnection:
     """Trusted local controller request, never proof of physical contact."""
 
@@ -95,14 +107,36 @@ class EnergyProfile:
     energy_multiplier: float = 1.0
     chargers: tuple[ChargerSpec, ...] = ()
     telemetry: TelemetryError = TelemetryError()
+    service_stand_actuator: str | None = None
+    service_stand_efficiency: float = 0.8
+    service_stand_max_power_w: float = 500.0
+    pack_charge_ports: tuple[PackChargePort, ...] = ()
 
     @cached_property
     def sha256(self) -> str:
-        raw = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        material = asdict(self)
+        if not self.pack_charge_ports:
+            material.pop("pack_charge_ports")
+        if self.service_stand_actuator is None:
+            for field in (
+                "service_stand_actuator",
+                "service_stand_efficiency",
+                "service_stand_max_power_w",
+            ):
+                material.pop(field)
+        raw = json.dumps(material, sort_keys=True, separators=(",", ":"), allow_nan=False)
         return hashlib.sha256(raw.encode()).hexdigest()
 
     def validate(self) -> None:
         _require(_name(self.profile_id), "PROFILE_ID")
+        _require(
+            self.service_stand_actuator in {None, "service-stand.lift"}, "SERVICE_STAND_BINDING"
+        )
+        _require(
+            _number(self.service_stand_efficiency, 0.001, 1)
+            and _number(self.service_stand_max_power_w, 0.001, 500),
+            "SERVICE_STAND_POWER_BOUNDS",
+        )
         _require(_number(self.energy_multiplier, 0.001, 1000), "ENERGY_MULTIPLIER")
         _require(isinstance(self.telemetry, TelemetryError), "TELEMETRY_TYPE")
         for bias, error, maximum in (
@@ -122,9 +156,46 @@ class EnergyProfile:
         _require(all(isinstance(c, ChargerSpec) for c in self.chargers), "CHARGER_TYPE")
         _require(all(isinstance(p, PackSpec) for p in self.packs), "PACK_TYPE")
         _require(all(isinstance(r, RobotPower) for r in self.robots), "ROBOT_TYPE")
-        connectors = [r.connector_geom for r in self.robots if r.connector_geom is not None] + [
-            c.connector_geom for c in self.chargers
-        ]
+        _require(
+            type(self.pack_charge_ports) is tuple and len(self.pack_charge_ports) <= 64,
+            "PACK_CHARGE_PORT_COUNT",
+        )
+        _require(
+            all(isinstance(p, PackChargePort) for p in self.pack_charge_ports),
+            "PACK_CHARGE_PORT_TYPE",
+        )
+        _require(
+            all(_name(p.pack_id) for p in self.packs)
+            and all(_name(c.charger_id) for c in self.chargers)
+            and all(
+                _name(value)
+                for port in self.pack_charge_ports
+                for value in (port.pack_id, port.charger_id, port.connector_geom)
+            ),
+            "PACK_CHARGER_ID",
+        )
+        _require(
+            len({p.pack_id for p in self.pack_charge_ports}) == len(self.pack_charge_ports),
+            "DUPLICATE_PACK_CHARGE_PORT",
+        )
+        packs = {p.pack_id: p for p in self.packs}
+        chargers = {c.charger_id: c for c in self.chargers}
+        for port in self.pack_charge_ports:
+            _require(
+                _number(port.max_connected_speed_m_s, 0.001, 0.02)
+                and _number(port.max_connected_angular_speed_rad_s, 0.001, 0.05),
+                "PACK_CHARGE_SPEED_BOUND",
+            )
+            _require(port.pack_id in packs and port.charger_id in chargers, "PACK_CHARGER_BINDING")
+            _require(
+                packs[port.pack_id].compatibility == chargers[port.charger_id].compatibility,
+                "INCOMPATIBLE_PACK",
+            )
+        connectors = (
+            [r.connector_geom for r in self.robots if r.connector_geom is not None]
+            + [c.connector_geom for c in self.chargers]
+            + [p.connector_geom for p in self.pack_charge_ports]
+        )
         _require(all(_name(name) for name in connectors), "CONNECTOR_NAME")
         _require(len(set(connectors)) == len(connectors), "DUPLICATE_CONNECTOR")
         for pack in self.packs:
@@ -269,15 +340,21 @@ class _EnergySample:
     forces: tuple[float, ...]
     velocities: tuple[float, ...]
     contacts: frozenset[tuple[int, int]]
+    stopped_pack_ports: frozenset[str]
 
 
-def _contacts(data) -> frozenset[tuple[int, int]]:
-    result = set()
-    for contact in data.contact:
-        _require(math.isfinite(contact.dist), "NONFINITE_CONTACT")
-        if contact.dist <= 0 and contact.efc_address >= 0:
-            result.add(tuple(sorted((int(contact.geom1), int(contact.geom2)))))
-    return frozenset(result)
+def _contacts(data, connector_mask=None) -> frozenset[tuple[int, int]]:
+    # Validate every physical distance even when only charging connector pairs
+    # matter. Native vector views avoid constructing millions of unrelated pairs.
+    contacts = data.contact
+    _require(bool(np.isfinite(contacts.dist).all()), "NONFINITE_CONTACT")
+    active = (contacts.dist <= 0) & (contacts.efc_address >= 0)
+    if connector_mask is not None:
+        active &= connector_mask[contacts.geom1] & connector_mask[contacts.geom2]
+    return frozenset(
+        tuple(sorted((int(first), int(second))))
+        for first, second in zip(contacts.geom1[active], contacts.geom2[active], strict=True)
+    )
 
 
 class EnergySystem:
@@ -295,12 +372,23 @@ class EnergySystem:
         self._last_current = {r.robot_name: 0.0 for r in profile.robots}
         self._outputs = {}
         self._connectors = {}
-        for item in (*profile.robots, *profile.chargers):
+        for item in (*profile.robots, *profile.chargers, *profile.pack_charge_ports):
             if item.connector_geom is None:
                 continue
             geom = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, item.connector_geom)
             _require(geom >= 0, "CONNECTOR_BINDING")
             self._connectors[item.connector_geom] = geom
+        self._connector_mask = np.zeros(model.ngeom, dtype=bool)
+        self._connector_mask[list(self._connectors.values())] = True
+        for port in profile.pack_charge_ports:
+            geom = self._connectors[port.connector_geom]
+            body = int(model.geom_bodyid[geom])
+            _require(
+                model.body(body).name == "part." + port.pack_id
+                and model.body_rootid[body] == body
+                and model.body_mass[body] > 0,
+                "PACK_CHARGER_BODY_BINDING",
+            )
         owned = set()
         for robot in profile.robots:
             outputs = []
@@ -324,6 +412,27 @@ class EnergySystem:
                 )
                 outputs.append(int(model.actuator_outadr[actuator]))
             self._outputs[robot.robot_name] = tuple(outputs)
+        self._stand_output = None
+        self._stand_supplied_wh = 0.0
+        if profile.service_stand_actuator is not None:
+            stand = mujoco.mj_name2id(
+                model, mujoco.mjtObj.mjOBJ_ACTUATOR, profile.service_stand_actuator
+            )
+            _require(stand >= 0 and stand not in owned, "SERVICE_STAND_BINDING")
+            joint = int(model.actuator_trnid[stand, 0])
+            _require(
+                model.actuator_trntype[stand] == mujoco.mjtTrn.mjTRN_JOINT
+                and model.actuator_outnum[stand] == 1
+                and model.actuator_ctrlnum[stand] == 1
+                and model.joint(joint).name == "service-stand.lift"
+                and model.jnt_type[joint] == mujoco.mjtJoint.mjJNT_SLIDE
+                and model.body(int(model.jnt_bodyid[joint])).name == "service-stand"
+                and not model.jnt_actfrclimited[joint]
+                and not model.jnt_actgravcomp[joint],
+                "SERVICE_STAND_BINDING",
+            )
+            self._stand_output = int(model.actuator_outadr[stand])
+            owned.add(stand)
         _require(len(owned) == model.nactuator, "UNACCOUNTED_ACTUATOR")
         self._packs = {
             pack.pack_id: PackState(
@@ -410,6 +519,7 @@ class EnergySystem:
         return {
             "isolated": dict(self._service),
             "supplied_wh": dict(self._service_supplied_wh),
+            "stand_supplied_wh": self._stand_supplied_wh,
             "installed": {r.robot_name: r.pack_id for r in self._robots.values()},
         }
 
@@ -428,8 +538,23 @@ class EnergySystem:
             end_tick,
             tuple(map(float, data.actuator_force)),
             tuple(map(float, data.actuator_velocity)),
-            _contacts(data),
+            _contacts(data, self._connector_mask),
+            self._stopped_pack_ports(data),
         )
+
+    def _stopped_pack_ports(self, data):
+        stopped = set()
+        for port in self._profile.pack_charge_ports:
+            body = int(self._model.geom_bodyid[self._connectors[port.connector_geom]])
+            velocity = data.cvel[body]
+            angular = math.sqrt(sum(float(v) ** 2 for v in velocity[:3]))
+            linear = math.sqrt(sum(float(v) ** 2 for v in velocity[3:]))
+            if (
+                linear <= port.max_connected_speed_m_s
+                and angular <= port.max_connected_angular_speed_rad_s
+            ):
+                stopped.add(port.pack_id)
+        return frozenset(stopped)
 
     def advance(
         self,
@@ -469,6 +594,7 @@ class EnergySystem:
         forces = data.actuator_force if sample is None else sample.forces
         velocities = data.actuator_velocity if sample is None else sample.velocities
         charge = {}
+        end_contacts = _contacts(data, self._connector_mask)
         used_chargers = set()
         for connection in connections:
             _require(isinstance(connection, ChargeConnection), "CONNECTION_TYPE")
@@ -482,7 +608,7 @@ class EnergySystem:
             charger = self._chargers[connection.charger_id]
             _require(robot.connector_geom is not None, "CONNECTOR_NOT_MODELED")
             _require(
-                robot.robot_name not in charge and charger.charger_id not in used_chargers,
+                robot.pack_id not in charge and charger.charger_id not in used_chargers,
                 "CONNECTION_EXCLUSIVE",
             )
             _require(
@@ -500,47 +626,58 @@ class EnergySystem:
                     )
                 )
             )
-            contacting = pair in sample.contacts and pair in _contacts(data)
-            state = self._packs[robot.pack_id]
-            spec = self._specs[robot.pack_id]
-            soc = state.energy_wh / (spec.capacity_wh * spec.health_fraction)
-            taper = min(1.0, max(0.0, (1 - soc) / (1 - charger.taper_start_soc)))
-            cooling_fraction = min(
-                1.0,
-                spec.cooling_w_per_k
-                * self._dt
-                * self._profile.energy_multiplier
-                / spec.thermal_capacity_j_per_k,
+            contacting = pair in sample.contacts and pair in end_contacts
+            charge[robot.pack_id] = self._charging_power(
+                robot.pack_id, charger, connection.power_w, contacting
             )
-            passive_temperature = (
-                state.temperature_c
-                + (spec.ambient_temperature_c - state.temperature_c) * cooling_fraction
-            )
-            upper_temperature = max(state.temperature_c, passive_temperature)
-            thermal = min(
-                1.0,
-                max(
-                    0.0,
-                    (charger.max_temperature_c - upper_temperature)
-                    / (charger.max_temperature_c - charger.derate_temperature_c),
-                ),
-            )
-            if min(state.temperature_c, passive_temperature) < charger.min_temperature_c:
-                thermal = 0.0
-            power = connection.power_w * taper * thermal if contacting else 0.0
-            # Conservatively reject power that would cross the thermal ceiling
-            # within this accelerated energy interval; cooling cannot grant power.
-            if charger.efficiency < 1:
-                headroom = (
-                    max(0.0, charger.max_temperature_c - upper_temperature)
-                    * spec.thermal_capacity_j_per_k
+        # One physical pack at a time per finite charger; installed packs cannot
+        # draw from this path. Both native contact boundaries must agree.
+        spare_candidates = {}
+        installed = {robot.pack_id for robot in self._robots.values()}
+        end_stopped = self._stopped_pack_ports(data)
+        for port in self._profile.pack_charge_ports:
+            if port.pack_id in installed or port.charger_id in used_chargers:
+                continue
+            charger = self._chargers[port.charger_id]
+            pair = tuple(
+                sorted(
+                    (
+                        self._connectors[port.connector_geom],
+                        self._connectors[charger.connector_geom],
+                    )
                 )
-                power = min(
-                    power,
-                    headroom
-                    / ((1 - charger.efficiency) * self._dt * self._profile.energy_multiplier),
+            )
+            if (
+                sample is not None
+                and pair in sample.contacts
+                and pair in end_contacts
+                and port.pack_id in sample.stopped_pack_ports
+                and port.pack_id in end_stopped
+            ):
+                spare_candidates.setdefault(port.charger_id, []).append(port.pack_id)
+        for charger_id, packs in spare_candidates.items():
+            if len(packs) == 1:
+                charger = self._chargers[charger_id]
+                charge[packs[0]] = self._charging_power(
+                    packs[0], charger, charger.max_power_w, True
                 )
-            charge[robot.robot_name] = (power, charger.efficiency)
+        stand_supplied = self._stand_supplied_wh
+        if self._stand_output is not None:
+            i = self._stand_output
+            _require(
+                math.isfinite(float(forces[i])) and math.isfinite(float(velocities[i])),
+                "NONFINITE_STAND_ACTUATOR",
+            )
+            power = (
+                max(float(forces[i]) * float(velocities[i]), 0.0)
+                / self._profile.service_stand_efficiency
+            )
+            _require(
+                _number(power, 0, self._profile.service_stand_max_power_w),
+                "SERVICE_STAND_SUPPLY_EXCEEDED",
+            )
+            stand_supplied += power * self._dt * self._profile.energy_multiplier / 3600
+            _require(math.isfinite(stand_supplied), "NONFINITE_STAND_ENERGY")
         next_packs = dict(self._packs)
         next_service = dict(self._service_supplied_wh)
         next_current = {}
@@ -576,64 +713,27 @@ class EnergySystem:
                     EnergyFlow(pack.pack_id, 0, 0, 0, 0, 0, 0, pack.energy_wh, pack.energy_wh)
                 )
                 continue
-            power, efficiency = charge.get(robot.robot_name, (0.0, 1.0))
-            incoming = power * scale
-            stored = efficiency * incoming
-            loss = incoming - stored
-            capacity = (
-                self._specs[robot.pack_id].capacity_wh * self._specs[robot.pack_id].health_fraction
+            power, efficiency = charge.get(robot.pack_id, (0.0, 1.0))
+            next_packs[robot.pack_id], flow = self._integrate_pack(
+                pack, draw, power, efficiency, scale
             )
-            raw = pack.energy_wh + stored - draw
-            energy = min(capacity, max(0.0, raw))
-            supplied = min(pack.energy_wh + stored, draw)
-            unserved = draw - supplied
-            spill = max(0.0, raw - capacity)
-            totals = (
-                energy,
-                pack.draw_wh + supplied,
-                pack.charge_input_wh + incoming,
-                pack.unserved_wh + unserved,
-                pack.charge_loss_wh + loss,
-                pack.spill_wh + spill,
-            )
-            _require(all(math.isfinite(value) for value in totals), "NONFINITE_ENERGY")
-            spec = self._specs[robot.pack_id]
-            cooling_fraction = min(
-                1.0,
-                spec.cooling_w_per_k
-                * self._dt
-                * self._profile.energy_multiplier
-                / spec.thermal_capacity_j_per_k,
-            )
-            temperature = (
-                pack.temperature_c
-                + (spec.ambient_temperature_c - pack.temperature_c) * cooling_fraction
-                + loss * 3600 / spec.thermal_capacity_j_per_k
-            )
-            _require(math.isfinite(temperature), "NONFINITE_TEMPERATURE")
-            next_packs[robot.pack_id] = PackState(pack.pack_id, pack.custody, *totals, temperature)
-            flows.append(
-                EnergyFlow(
-                    pack.pack_id,
-                    draw,
-                    supplied,
-                    incoming,
-                    loss,
-                    spill,
-                    unserved,
-                    pack.energy_wh,
-                    energy,
-                )
-            )
+            flows.append(flow)
             # Signed pack current: positive discharge. The accelerated multiplier
             # is already in the energy flow; voltage is the declared nominal model.
             next_current[robot.robot_name] = (
-                (supplied - stored + spill)
+                (flow.draw_wh - (flow.charge_input_wh - flow.charge_loss_wh) + flow.spill_wh)
                 * 3600
                 / self._dt
                 / self._specs[robot.pack_id].nominal_voltage_v
             )
             _require(math.isfinite(next_current[robot.robot_name]), "NONFINITE_CURRENT")
+        for pack_id in set(charge) - installed:
+            power, efficiency = charge[pack_id]
+            next_packs[pack_id], flow = self._integrate_pack(
+                self._packs[pack_id], 0.0, power, efficiency, scale
+            )
+            flows.append(flow)
+        self._stand_supplied_wh = stand_supplied
         self._service_supplied_wh = next_service
         self._packs = next_packs
         self._last_current = next_current
@@ -649,6 +749,94 @@ class EnergySystem:
             ),
             tuple(flows),
         )
+
+    def _charging_power(self, pack_id, charger, requested_power, contacting):
+        state = self._packs[pack_id]
+        spec = self._specs[pack_id]
+        soc = state.energy_wh / (spec.capacity_wh * spec.health_fraction)
+        taper = min(1.0, max(0.0, (1 - soc) / (1 - charger.taper_start_soc)))
+        cooling_fraction = min(
+            1.0,
+            spec.cooling_w_per_k
+            * self._dt
+            * self._profile.energy_multiplier
+            / spec.thermal_capacity_j_per_k,
+        )
+        passive_temperature = (
+            state.temperature_c
+            + (spec.ambient_temperature_c - state.temperature_c) * cooling_fraction
+        )
+        upper_temperature = max(state.temperature_c, passive_temperature)
+        thermal = min(
+            1.0,
+            max(
+                0.0,
+                (charger.max_temperature_c - upper_temperature)
+                / (charger.max_temperature_c - charger.derate_temperature_c),
+            ),
+        )
+        if min(state.temperature_c, passive_temperature) < charger.min_temperature_c:
+            thermal = 0.0
+        power = requested_power * taper * thermal if contacting else 0.0
+        # Conservatively reject power that would cross the thermal ceiling
+        # within this accelerated energy interval; cooling cannot grant power.
+        if charger.efficiency < 1:
+            headroom = (
+                max(0.0, charger.max_temperature_c - upper_temperature)
+                * spec.thermal_capacity_j_per_k
+            )
+            power = min(
+                power,
+                headroom / ((1 - charger.efficiency) * self._dt * self._profile.energy_multiplier),
+            )
+        return power, charger.efficiency
+
+    def _integrate_pack(self, pack, draw, power, efficiency, scale):
+        incoming = power * scale
+        stored = efficiency * incoming
+        loss = incoming - stored
+        capacity = self._specs[pack.pack_id].capacity_wh * self._specs[pack.pack_id].health_fraction
+        raw = pack.energy_wh + stored - draw
+        energy = min(capacity, max(0.0, raw))
+        supplied = min(pack.energy_wh + stored, draw)
+        unserved = draw - supplied
+        spill = max(0.0, raw - capacity)
+        totals = (
+            energy,
+            pack.draw_wh + supplied,
+            pack.charge_input_wh + incoming,
+            pack.unserved_wh + unserved,
+            pack.charge_loss_wh + loss,
+            pack.spill_wh + spill,
+        )
+        _require(all(math.isfinite(value) for value in totals), "NONFINITE_ENERGY")
+        spec = self._specs[pack.pack_id]
+        cooling_fraction = min(
+            1.0,
+            spec.cooling_w_per_k
+            * self._dt
+            * self._profile.energy_multiplier
+            / spec.thermal_capacity_j_per_k,
+        )
+        temperature = (
+            pack.temperature_c
+            + (spec.ambient_temperature_c - pack.temperature_c) * cooling_fraction
+            + loss * 3600 / spec.thermal_capacity_j_per_k
+        )
+        _require(math.isfinite(temperature), "NONFINITE_TEMPERATURE")
+        updated = PackState(pack.pack_id, pack.custody, *totals, temperature)
+        flow = EnergyFlow(
+            pack.pack_id,
+            draw,
+            supplied,
+            incoming,
+            loss,
+            spill,
+            unserved,
+            pack.energy_wh,
+            energy,
+        )
+        return updated, flow
 
     def snapshot(self) -> EnergySnapshot:
         return EnergySnapshot(
@@ -709,6 +897,9 @@ def load_energy_profile(raw: bytes) -> EnergyProfile:
             if name == "robots":
                 rows = [dict(row, actuator_names=tuple(row["actuator_names"])) for row in rows]
             values[name] = tuple(cls(**row) for row in rows)
+        values["pack_charge_ports"] = tuple(
+            PackChargePort(**row) for row in values.get("pack_charge_ports", ())
+        )
         values["telemetry"] = TelemetryError(**values["telemetry"])
         profile = EnergyProfile(**values)
         profile.validate()

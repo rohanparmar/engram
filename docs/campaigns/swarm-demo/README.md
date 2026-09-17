@@ -30,12 +30,16 @@ requires installed `jsonschema`. They do not install dependencies or call a
 model. Tests create uniquely named temporary workspaces under
 `.cache/swarm-foundation/`, and remove only those workspaces afterward.
 
-SW-00 and the initial SW-01 contract slice are registered in `tools/swarm/task_test.py`. Every other
-known task returns `NOT_IMPLEMENTED` with exit 3. An unknown target returns
-`UNKNOWN_TARGET` with exit 2. The dispatcher executes the registered suite and
-preserves its terminal exit status. Passing a task's development suite does
-not mark the task or an acceptance case complete. The remaining RUNBOOK
-commands are not yet implemented by this foundation slice.
+The dispatcher `tools/swarm/task_test.py` registers SW-00 foundation, SW-01
+contracts, SW-06 native components, SW-11 agent tools and SW-18 fleet scheduling.
+Other known task targets return `NOT_IMPLEMENTED` with exit3; their component
+tests and reports may exist without a complete registered task suite. Unknown
+targets return `UNKNOWN_TARGET` with exit2. The dispatcher preserves each suite's
+terminal exit status. A component test does not mark a task or campaign acceptance
+complete. See the [current integration report](../../task-reports/SW-18-installed-launcher-20260918.md)
+and [fixed-point review](../../task-reports/SW-18-checkpoint-review-20260918.md)
+for actual startup, canonical component and browser evidence and the remaining
+full-demo obligations.
 
 ## Protection and evidence
 

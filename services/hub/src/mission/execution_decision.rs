@@ -27,7 +27,15 @@ pub(super) fn request(
             .as_ref()
             .ok_or(MissionError::InvalidArgument)?,
     )?;
+    if (skill.stage_name.is_empty() && intent.schema_version != "engram.swarm-demo/intent.v1")
+        || (!skill.stage_name.is_empty()
+            && (intent.schema_version != super::execution_construction::INTENT
+                || !engram_mission::valid_name(&skill.stage_name)))
+    {
+        return Err(MissionError::InvalidArgument);
+    }
     let mut assignment = intent.clone();
+    assignment.schema_version = "engram.swarm-demo/intent.v1".into();
     assignment.operation = Some(demo::worker_intent::Operation::Assignment(
         demo::AssignmentIntent {
             task_name: skill.task_name.clone(),
@@ -51,6 +59,7 @@ pub(super) fn prepare(
     gateway: &GatewaySession,
     hash: [u8; 32],
     evaluated: &EvaluatedPolicy,
+    participants: Vec<demo::SimulationParticipantAuthority>,
 ) -> Result<PreparedRequest, MissionError> {
     let (_, request) = request(intent)?;
     let task = state
@@ -66,16 +75,18 @@ pub(super) fn prepare(
     let millis = policy::UnixMillis::new(
         u64::try_from(now.timestamp_millis()).map_err(|_| MissionError::InvalidArgument)?,
     );
-    let duration = binding
-        .max_duration_ticks
-        .checked_mul(2_000_000)
-        .ok_or(MissionError::InvalidArgument)?;
+    let duration = super::execution_service::duration(binding, &profile.schema_version)?;
     let expires = gateway
         .monotonic_ns
         .checked_add(duration)
         .ok_or(MissionError::InvalidArgument)?;
     let profile_hash = execution_wire::digest(profile);
     let mut snapshot = demo::SimulationDecisionSnapshot {
+        stage_name: binding
+            .stage
+            .as_ref()
+            .map_or_else(String::new, |s| s.stage_name.clone()),
+        participants,
         execution_profile_sha256: profile_hash.to_vec(),
         authenticated_actor_id: actor.actor_id.as_bytes().to_vec(),
         task_name: request.task_name.clone(),
@@ -95,7 +106,18 @@ pub(super) fn prepare(
         authority_epoch: profile.authority_epoch,
         gateway_monotonic_ns: gateway.monotonic_ns,
         expires_monotonic_ns: expires,
-        policy_logic_version: swarm::LOGIC_VERSION.into(),
+        policy_logic_version: if binding.service.is_some() {
+            swarm::SERVICE_LOGIC_VERSION
+        } else if profile.schema_version == super::execution_service::PROFILE {
+            swarm::COMPOSED_LOGIC_VERSION
+        } else if binding.stage.is_some() {
+            swarm::CONSTRUCTION_LOGIC_VERSION
+        } else if binding.manipulation.is_some() {
+            swarm::MANIPULATION_LOGIC_VERSION
+        } else {
+            swarm::LOGIC_VERSION
+        }
+        .into(),
         current_state_sha256: vec![],
         run_tick: gateway.tick,
         policy_evaluation: Some(evaluated.receipt.clone()),
@@ -152,7 +174,8 @@ pub(super) fn prepare(
         policy: evaluated.input.clone(),
         grant: Some(grant),
         memory_stage: Some(swarm::SimulationMemoryStage::MemoryIndependent),
-        eligibility: if task.status == TaskStatus::Reserved
+        eligibility: if (task.status == TaskStatus::Reserved
+            || (binding.stage.is_some() && task.status == TaskStatus::Running))
             && task.robot_id == Some(request.robot_id)
             && task.revision == request.expected_task_revision
             && robot_revision == request.expected_robot_revision
@@ -167,7 +190,18 @@ pub(super) fn prepare(
     };
     let proposal_id = Uuid::now_v7();
     let decision_id = Uuid::now_v7();
-    let trace = swarm::evaluate(swarm::SimulationDecisionInput {
+    let evaluate = if binding.service.is_some() {
+        swarm::evaluate_service
+    } else if profile.schema_version == super::execution_service::PROFILE {
+        swarm::evaluate_composed
+    } else if binding.stage.is_some() {
+        swarm::evaluate_construction
+    } else if binding.manipulation.is_some() {
+        swarm::evaluate_manipulation
+    } else {
+        swarm::evaluate
+    };
+    let trace = evaluate(swarm::SimulationDecisionInput {
         proposal_id: id(proposal_id)?,
         decision_id: id(decision_id)?,
         now: millis,
@@ -202,7 +236,16 @@ pub(super) fn prepare(
             return Err(MissionError::InvalidStoredState);
         }
         Some(demo::SkillCommand {
-            schema_version: if profile.schema_version == super::execution_manipulation::PROFILE {
+            stage_name: binding
+                .stage
+                .as_ref()
+                .map_or_else(String::new, |s| s.stage_name.clone()),
+            participants: snapshot.participants.clone(),
+            schema_version: if profile.schema_version == super::execution_service::PROFILE {
+                super::execution_service::COMMAND
+            } else if binding.stage.is_some() {
+                super::execution_construction::COMMAND
+            } else if binding.manipulation.is_some() {
                 super::execution_manipulation::COMMAND
             } else {
                 "engram.swarm-demo/command.v1"

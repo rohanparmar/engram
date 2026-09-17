@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use engram_core::demo;
 use engram_mission::plans::{
-    validate_catalogue, AcceptedPlan, NominalPlanInputs, PlanCatalogue, PlanNode, PlanProposal,
-    PlanTaskDefinition, WorkerBinding,
+    validate_catalogue, AcceptedPlan, NominalPlanInputs, PlanAncillaryTaskDefinition,
+    PlanCatalogue, PlanNode, PlanProposal, PlanTaskDefinition, WorkerBinding,
 };
 use engram_mission::{valid_name, MissionError, MissionSnapshot};
 use prost::Message;
@@ -41,6 +41,15 @@ pub(super) fn catalogue_from_proto(
         return Err(MissionError::InvalidArgument);
     }
     let catalogue = PlanCatalogue {
+        ancillary_task_names: raw.ancillary_task_names.clone(),
+        ancillary_tasks: raw
+            .ancillary_tasks
+            .iter()
+            .map(|task| PlanAncillaryTaskDefinition {
+                task_name: task.task_name.clone(),
+                required_predecessors: task.required_predecessors.clone(),
+            })
+            .collect(),
         catalogue_sha256: hash,
         goal_sha256: digest(&raw.goal_sha256)?,
         design_sha256: digest(&raw.design_sha256)?,
@@ -63,6 +72,15 @@ pub(super) fn catalogue_from_proto(
 
 pub(super) fn catalogue_to_proto(catalogue: &PlanCatalogue) -> demo::ConstructionPlanCatalogue {
     demo::ConstructionPlanCatalogue {
+        ancillary_task_names: catalogue.ancillary_task_names.clone(),
+        ancillary_tasks: catalogue
+            .ancillary_tasks
+            .iter()
+            .map(|task| demo::ConstructionPlanAncillaryTaskDefinition {
+                task_name: task.task_name.clone(),
+                required_predecessors: task.required_predecessors.clone(),
+            })
+            .collect(),
         catalogue_sha256: catalogue.catalogue_sha256.to_vec(),
         goal_sha256: catalogue.goal_sha256.to_vec(),
         design_sha256: catalogue.design_sha256.to_vec(),
@@ -330,6 +348,8 @@ mod tests {
         })
         .unwrap();
         let mut catalogue = demo::ConstructionPlanCatalogue {
+            ancillary_task_names: Vec::new(),
+            ancillary_tasks: Vec::new(),
             goal_sha256: vec![1; 32],
             design_sha256: vec![2; 32],
             requirement_names: vec!["part-present:base".into()],

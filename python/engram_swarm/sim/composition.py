@@ -1,0 +1,141 @@
+"""Installed hash-bound construction/service/charging tuples; no caller paths."""
+
+import hashlib
+from pathlib import Path
+
+from tools.swarm import import_assets as assets
+from .batteries import MobileBatteryLayout
+from .chargers import load_charging_layout
+from .energy import load_energy_profile
+from .mechanisms import Mechanisms
+from .profiles import PhysicsError, load_profile_bytes
+
+ROOT = Path(__file__).resolve().parents[3]
+PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
+MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
+DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
+FULL_V1_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a89574fa3cf7a5"
+FULL_V2_PROFILE_SHA256 = "02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e"
+FULL_V3_PROFILE_SHA256 = "86f466dadccd412a7217fdff074c739c93ee044521f76fd645aa969f50f84cb5"
+FULL_V4_PROFILE_SHA256 = "b032312ba9335eac151ced41210acada37e0bf912fb8db7a5f3bc5e70278f693"
+FULL_PROFILE_SHA256 = "df6ad818f8d6192f48cf0ca8f766adedda9de2c3b748f0a20c641924c5460a31"
+FULL_MANIFEST_SHA256 = "076dbf4acb49ff2e66a94bcef99e968f6c93f3529fbb37bf64695f42dc55f492"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v5"
+FULL_PROFILES = {
+    FULL_V1_PROFILE_SHA256,
+    FULL_V2_PROFILE_SHA256,
+    FULL_V3_PROFILE_SHA256,
+    FULL_V4_PROFILE_SHA256,
+    FULL_PROFILE_SHA256,
+}
+INSTALLED_TUPLES = {
+    PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
+    FULL_V1_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v1",
+        "3603082882c92ad39f5c282d318c0c89448a57764743d7296e903a571b1fa019",
+    ),
+    FULL_V2_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v2",
+        "427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341",
+    ),
+    FULL_V3_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v3",
+        "69bc535fbaceeda07a023cbd618e0a76b54e871967d2ae9d8bd7415090bc2f3e",
+    ),
+    FULL_V4_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v4",
+        "5ba380e07eb71ea7e66ec4b8416ab561295eaeb11e16cad6c63c9475ab6bb1b9",
+    ),
+    FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
+}
+
+
+def _read(directory, name, digest, limit=65536):
+    try:
+        with assets.directory(directory) as parent, assets.local_file(parent, name) as source:
+            raw = source.read(limit + 1)
+    except (OSError, assets.ImportFailure):
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_MATERIAL_UNAVAILABLE") from None
+    if len(raw) > limit or hashlib.sha256(raw).hexdigest() != digest:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_MATERIAL_MISMATCH")
+    return raw
+
+
+def construction_service_components(profile_digest: bytes):
+    """Return trusted World constructor inputs for an exact installed tuple.
+
+    Original CAD stock poses/shapes remain unchanged. These inputs contain no
+    command, execution grant, verified effect or hidden preassembled result.
+    """
+    if not isinstance(profile_digest, bytes) or profile_digest.hex() not in INSTALLED_TUPLES:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
+    directory, manifest_digest = INSTALLED_TUPLES[profile_digest.hex()]
+    manifest = assets.strict_json(_read(directory, "manifest.json", manifest_digest))
+    raw = {
+        name: _read(directory, name, manifest["files"][name])
+        for name in ("profile.json", "stock.json", "battery.json", "energy.json", "charging.json")
+    }
+    profile = load_profile_bytes(raw["profile.json"])
+    if profile.sha256 != profile_digest.hex():
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
+    scene = _read(
+        ROOT / "demo/swarm/assets/authored-worksite-v1", "scene.xml", manifest["scene_sha256"]
+    )
+    mechanism = _read(
+        ROOT / "demo/swarm/robots",
+        "mechanisms-v4.json" if profile.sha256 in FULL_PROFILES else "mechanisms-v3.json",
+        manifest["mechanisms_sha256"],
+    )
+    from .construction import Construction
+
+    construction = Construction.load(
+        ROOT / "demo/swarm/cad/design-v1/export",
+        manifest_sha256=manifest["cad_manifest_sha256"],
+        stock=raw["stock.json"],
+        stock_sha256=manifest["files"]["stock.json"],
+    )
+    components = dict(
+        profile=profile,
+        static_scene_mjcf=scene.decode(),
+        static_scene_sha256=manifest["scene_sha256"],
+        construction=construction,
+        mechanisms=Mechanisms.load(mechanism, expected_sha256=manifest["mechanisms_sha256"]),
+        battery_layout=MobileBatteryLayout.load(
+            raw["battery.json"], expected_sha256=manifest["files"]["battery.json"]
+        ),
+        energy_profile=load_energy_profile(raw["energy.json"]),
+        charging_layout=load_charging_layout(raw["charging.json"]),
+    )
+
+    if profile.sha256 in FULL_PROFILES:
+        from engram_swarm.cad.types import Pose
+        from engram_swarm.controllers.manipulation import SupportTarget
+
+        routes = installed_full_routes(profile.sha256)
+        components["loaded_single_yaw_rate_rad_s"] = routes.get(
+            "loaded_single_yaw_rate_rad_s", 0.15
+        )
+        components["support_targets"] = tuple(
+            SupportTarget(
+                parent["destination_name"],
+                parent["part_name"],
+                Pose(
+                    tuple(parent["target_pose"]["xyz_m"]),
+                    tuple(parent["target_pose"]["quaternion_xyzw"]),
+                ),
+                "floor",
+            )
+            for parent in routes["parents"]
+            if parent.get("part_name", "").endswith(".base")
+        )
+    return components
+
+
+def installed_full_routes(profile_digest=FULL_PROFILE_SHA256):
+    if profile_digest not in FULL_PROFILES:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
+    directory, digest = INSTALLED_TUPLES[profile_digest]
+    manifest = assets.strict_json(_read(directory, "manifest.json", digest))
+    return assets.strict_json(
+        _read(directory, "routes.json", manifest["files"]["routes.json"], 1048576)
+    )

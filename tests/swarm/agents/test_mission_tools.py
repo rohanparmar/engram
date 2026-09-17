@@ -21,6 +21,7 @@ from uuid import UUID
 
 from google.protobuf import json_format
 from engram.demo.v1 import swarm_pb2 as wire
+from engram.v1 import authorization_pb2
 from engram_swarm.agents.codex import CodexDriver, ToolCall, _closed_schema
 from engram_swarm.agents import mission_tools
 from engram_swarm.agents.mission_tools import MissionToolError, MissionTools
@@ -159,6 +160,169 @@ class MissionToolsTests(unittest.IsolatedAsyncioTestCase):
         tool = next(t for t in adapter.tools() if t.name == name)
         _closed_schema(tool.input_schema)
         return await tool.handler(ToolCall("thread-one", "turn-one", call_id, arguments))
+
+    async def test_full_large_result_projects_explicit_evidence_refs_after_actual_http(self):
+        outcome = wire.MissionOutcomeContext(
+            outcome_id=uid(40),
+            verification_id=uid(41),
+            status=authorization_pb2.ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN,
+            verdict=wire.EFFECT_VERDICT_UNKNOWN,
+            observation_ids=[uid(1000 + i) for i in range(512)],
+            task_revision=7,
+        )
+        result = wire.MissionResult(
+            schema_version="engram.swarm-demo/result.v1",
+            scope=SCOPE,
+            found=True,
+            mission_sequence=20,
+            summary=wire.MissionExecutionSummary(
+                decision=wire.MissionDecisionContext(execution_id=uid(9)),
+                latest_outcome=outcome,
+            ),
+            history=[
+                wire.MissionExecutionEntry(
+                    mission_sequence=19,
+                    event_id=uid(42),
+                    outcome=outcome,
+                )
+            ],
+            next_after_mission_sequence=19,
+            has_more=True,
+        )
+        original = result.SerializeToString(deterministic=True)
+        self.assertGreater(len(encoded(result)), 8192)
+        arguments = {
+            "selector": {"executionId": base64.b64encode(uid(9)).decode()},
+            "afterMissionSequence": "0",
+            "maxItems": 16,
+        }
+        with endpoint(lambda _request: (200, encoded(result))) as (server, origin):
+            adapter = self.adapter(origin, full=True, staged=True)
+            reply = await self.call(adapter, "get_execution", arguments)
+            self.assertNotIn("error", reply, reply)
+            query = parse_qs(urlsplit(server.requests[0]["path"]).query)
+            self.assertEqual(query["maxResponseBytes"], ["65536"])
+            self.assertEqual(query["maxItems"], ["1"])
+        self.assertLessEqual(len(mission_tools._json(reply)), 8192)
+        self.assertEqual(result.SerializeToString(deterministic=True), original)
+        projected = reply["result"]
+        self.assertEqual(
+            projected["summary"]["decision"]["executionId"], base64.b64encode(uid(9)).decode()
+        )
+        self.assertEqual(projected["summary"]["latestOutcome"]["verdict"], "EFFECT_VERDICT_UNKNOWN")
+        self.assertEqual(projected["history"][0]["eventId"], base64.b64encode(uid(42)).decode())
+        self.assertTrue(projected["hasMore"])
+        self.assertEqual(projected["nextAfterMissionSequence"], "19")
+        projection = reply["evidenceProjection"]
+        self.assertEqual(
+            projection["fullResultProtobufSha256"],
+            mission_tools.hashlib.sha256(original).hexdigest(),
+        )
+        self.assertEqual(len(projection["omittedObservationLists"]), 2)
+        digest = mission_tools.hashlib.sha256(b"engram.swarm-demo/ordered-observation-ids.v1\0")
+        for ident in outcome.observation_ids:
+            digest.update(ident)
+        for item in projection["omittedObservationLists"]:
+            self.assertEqual(item["count"], 512)
+            self.assertEqual(item["orderedIdsSha256"], digest.hexdigest())
+            self.assertEqual(item["verificationId"], base64.b64encode(uid(41)).decode())
+        self.assertNotIn("observationIds", projected["summary"]["latestOutcome"])
+        self.assertNotIn("observationIds", projected["history"][0]["outcome"])
+
+    async def test_full_compact_retry_still_checks_exact_original_intent_before_projection(self):
+        original = wire.WorkerIntent()
+        changed = False
+
+        def reply(request):
+            if request["method"] == "POST":
+                json_format.Parse(request["body"], original)
+                return 202, encoded(
+                    wire.IntentReceipt(
+                        idempotency_key=original.idempotency_key,
+                        mission_id=SCOPE.mission_id,
+                        intent_sha256=b"i" * 32,
+                        execution_id=uid(20),
+                    )
+                )
+            result = wire.MissionResult(
+                schema_version="engram.swarm-demo/result.v1",
+                scope=SCOPE,
+                found=True,
+                original_intent=original,
+                original_receipt=wire.IntentReceipt(
+                    idempotency_key=original.idempotency_key,
+                    mission_id=SCOPE.mission_id,
+                    intent_sha256=b"i" * 32,
+                    execution_id=uid(20),
+                ),
+                summary=wire.MissionExecutionSummary(
+                    decision=wire.MissionDecisionContext(execution_id=uid(20)),
+                    latest_outcome=wire.MissionOutcomeContext(
+                        outcome_id=uid(40),
+                        verification_id=uid(41),
+                        observation_ids=[uid(1000 + i) for i in range(512)],
+                    ),
+                ),
+            )
+            if changed:
+                result.original_intent.skill.request.navigate.destination_zone = "other-zone"
+            return 200, encoded(result)
+
+        with endpoint(reply) as (server, origin):
+            adapter = self.adapter(origin, full=True, staged=True)
+            admitted = await self.call(
+                adapter,
+                "request_skill",
+                {
+                    "taskName": "approach",
+                    "taskRevision": "1",
+                    "robotRevision": "1",
+                    "stageName": "",
+                    "request": {"navigate": {"destinationZone": "work-c1"}},
+                },
+            )
+            key = admitted["operationKey"]
+            recovered = await self.call(adapter, "retry_operation", {"idempotencyKey": key})
+            self.assertIn("evidenceProjection", recovered)
+            self.assertEqual(recovered["operationKey"], key)
+            self.assertEqual(
+                recovered["result"]["originalReceipt"]["executionId"],
+                base64.b64encode(uid(20)).decode(),
+            )
+            changed = True
+            refused = await self.call(adapter, "retry_operation", {"idempotencyKey": key})
+            self.assertEqual(refused["error"], "ORIGINAL_REQUEST_MISMATCH")
+            self.assertEqual([r["method"] for r in server.requests], ["POST", "GET", "GET"])
+
+    async def test_legacy_large_result_limit_and_full_scope_check_are_preserved(self):
+        result = wire.MissionResult(
+            schema_version="engram.swarm-demo/result.v1",
+            scope=SCOPE,
+            found=True,
+            summary=wire.MissionExecutionSummary(
+                decision=wire.MissionDecisionContext(execution_id=uid(9)),
+                latest_outcome=wire.MissionOutcomeContext(
+                    observation_ids=[uid(1000 + i) for i in range(512)]
+                ),
+            ),
+        )
+        arguments = {
+            "selector": {"executionId": base64.b64encode(uid(9)).decode()},
+            "afterMissionSequence": "0",
+            "maxItems": 1,
+        }
+        with endpoint(lambda _request: (200, encoded(result))) as (server, origin):
+            reply = await self.call(self.adapter(origin), "get_execution", arguments)
+            self.assertEqual(reply["error"], "HTTP_RESPONSE_LIMIT")
+            self.assertEqual(
+                parse_qs(urlsplit(server.requests[0]["path"]).query)["maxResponseBytes"], ["7168"]
+            )
+        result.scope.mission_id = uid(90)
+        with endpoint(lambda _request: (200, encoded(result))) as (_, origin):
+            reply = await self.call(
+                self.adapter(origin, full=True, staged=True), "get_execution", arguments
+            )
+            self.assertEqual(reply["error"], "HTTP_SCOPE_MISMATCH")
 
     async def test_context_uses_private_auth_generated_query_and_bounded_public_reply(self):
         with endpoint(lambda _request: (200, encoded(context()))) as (server, origin):

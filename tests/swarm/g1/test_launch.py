@@ -7,6 +7,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -22,6 +24,66 @@ from tools.swarm.launch import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+class CompiledPipeTest(unittest.TestCase):
+    def test_large_private_exchange_drains_output_and_reaps_overflow(self):
+        # An outer process deadline catches cleanup deadlocks as well as timeouts.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            child = root / "compiled.py"
+            child.write_text(
+                "import json,sys,time,os\nfrom pathlib import Path\n"
+                "request=json.load(sys.stdin)\n"
+                "Path(sys.argv[0]+'.pid').write_text(str(os.getpid()))\n"
+                "if request.get('wait'):\n"
+                " while True: time.sleep(1)\n"
+                "if request.get('overflow'):\n"
+                " while True: sys.stdout.write('x'*65536); sys.stdout.flush()\n"
+                "else: print(json.dumps({'payload':'x'*request.get('size',950000)}))\n"
+            )
+            probe = root / "probe.py"
+            probe.write_text(
+                "import asyncio,sys,os\nfrom pathlib import Path\n"
+                "from tools.swarm.launch import run_cli,LaunchError\n"
+                "async def main():\n"
+                " binary=Path(sys.executable).resolve()\n"
+                " result=await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','input':'i'*600000})\n"
+                " assert len(result['payload'])==950000\n"
+                " result=await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','size':1500000})\n"
+                " assert len(result['payload'])==1500000\n"
+                " try: await run_cli(binary,sys.argv[1],{'size':1500000})\n"
+                " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
+                " else: raise AssertionError('legacy output limit widened')\n"
+                " try: await run_cli(binary,sys.argv[1],{'native_variant':'construction-full','overflow':True})\n"
+                " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
+                " else: raise AssertionError('full output overflow accepted')\n"
+                " try: await run_cli(binary,sys.argv[1],{'overflow':True})\n"
+                " except LaunchError as error: assert str(error)=='COMPILED_LAUNCHER_REFUSED'\n"
+                " else: raise AssertionError('overflow accepted')\n"
+                " pid=Path(sys.argv[1]+'.pid')\n"
+                " try: os.kill(int(pid.read_text()),0)\n"
+                " except ProcessLookupError: pass\n"
+                " else: raise AssertionError('overflow child survived')\n"
+                " pid.unlink()\n"
+                " task=asyncio.create_task(run_cli(binary,sys.argv[1],{'wait':True}))\n"
+                " while not pid.exists(): await asyncio.sleep(.01)\n"
+                " task.cancel()\n"
+                " try: await task\n"
+                " except asyncio.CancelledError: pass\n"
+                " else: raise AssertionError('cancellation swallowed')\n"
+                " try: os.kill(int(pid.read_text()),0)\n"
+                " except ProcessLookupError: pass\n"
+                " else: raise AssertionError('cancelled child survived')\n"
+                "asyncio.run(main())\n"
+            )
+            result = subprocess.run(
+                [sys.executable, str(probe), str(child)],
+                capture_output=True,
+                timeout=15,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
 
 
 class BrowserCommandTest(unittest.IsolatedAsyncioTestCase):

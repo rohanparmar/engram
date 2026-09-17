@@ -1,0 +1,8 @@
+{
+  "descriptor": "0041-swarm-goal-inspection",
+  "maximum_bytes": 1048576,
+  "observation_schema_version": "swarm-robot-observation-v7",
+  "profile": "engram.swarm-public-inspection/v7",
+  "sensor": "I1.construction.inspection",
+  "status": "draft-local-simulated-only"
+}

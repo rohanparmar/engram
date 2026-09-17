@@ -13,6 +13,13 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const SERVICE_MAPPING: &str = "engram-simulation-cedar-context-v6";
+pub(super) const SERVICE_SCHEMA: &str = include_str!("execution_policy_service_schema.json");
+pub(super) const CONSTRUCTION_MAPPING: &str = "engram-simulation-cedar-context-v5";
+pub(super) const CONSTRUCTION_SCHEMA: &str =
+    include_str!("execution_policy_construction_schema.json");
+pub(super) const MIXED_MAPPING: &str = "engram-simulation-cedar-context-v4";
+pub(super) const MIXED_SCHEMA: &str = include_str!("execution_policy_mixed_schema.json");
 pub(super) const MANIPULATION_MAPPING: &str = "engram-simulation-cedar-context-v3";
 pub(super) const MANIPULATION_SCHEMA: &str =
     include_str!("execution_policy_manipulation_schema.json");
@@ -38,20 +45,38 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     let invalid = |_| MissionError::InvalidArgument;
     if bundle.schema_version != VERSION
         || bundle.engine_version != ENGINE
-        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING]
-            .contains(&bundle.context_mapping_version.as_str())
+        || ![
+            MAPPING,
+            LIFT_MAPPING,
+            MANIPULATION_MAPPING,
+            MIXED_MAPPING,
+            CONSTRUCTION_MAPPING,
+            SERVICE_MAPPING,
+        ]
+        .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
         || bundle.execution_profile_sha256.len() != 32
         || !engram_mission::valid_name(&bundle.policy_name)
         || !engram_mission::valid_name(&bundle.policy_version)
-        || bundle.cedar_schema_json.len() > 16_384
+        || bundle.cedar_schema_json.len()
+            > if bundle.context_mapping_version == SERVICE_MAPPING {
+                32768
+            } else {
+                16384
+            }
         || bundle.cedar_policy_text.len() > 65_536
     {
         return Err(MissionError::InvalidArgument);
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
     let expected: Value =
-        serde_json::from_str(if bundle.context_mapping_version == MANIPULATION_MAPPING {
+        serde_json::from_str(if bundle.context_mapping_version == SERVICE_MAPPING {
+            SERVICE_SCHEMA
+        } else if bundle.context_mapping_version == CONSTRUCTION_MAPPING {
+            CONSTRUCTION_SCHEMA
+        } else if bundle.context_mapping_version == MIXED_MAPPING {
+            MIXED_SCHEMA
+        } else if bundle.context_mapping_version == MANIPULATION_MAPPING {
             MANIPULATION_SCHEMA
         } else if bundle.context_mapping_version == LIFT_MAPPING {
             LIFT_SCHEMA
@@ -148,7 +173,19 @@ pub(super) fn request(
             "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
         }
     });
-    if let Some(q) = &binding.manipulation {
+    if let Some(stage) = &binding.stage {
+        request["context"]["stage_name"] = json!(stage.stage_name);
+    } else if profile.schema_version == super::execution_service::PROFILE
+        && binding.service.is_none()
+    {
+        request["context"]["stage_name"] = json!("");
+    }
+    if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+        binding
+            .cooperative
+            .as_ref()
+            .and_then(|p| p.primary.as_ref())
+    }) {
         let context = request["context"]
             .as_object_mut()
             .ok_or(MissionError::InvalidStoredState)?;
@@ -162,6 +199,7 @@ pub(super) fn request(
             json!(execution_wire::hex(&q.sensor_profile_sha256)),
         );
     }
+    construction_context(state, profile, binding, &mut request)?;
     if let Some(lift) = &binding.lift {
         let context = request["context"]
             .as_object_mut()
@@ -179,7 +217,150 @@ pub(super) fn request(
             json!(execution_wire::hex(&lift.sensor_profile_sha256)),
         );
     }
+    qualification_context(state, profile, binding, &mut request)?;
     canonical_json(&request)
+}
+
+fn qualification_context(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    request: &mut Value,
+) -> Result<(), MissionError> {
+    if let Some(q) = &binding.service {
+        let peer = wire::id(&q.recipient_robot_id)?;
+        let worker = profile
+            .workers
+            .iter()
+            .find(|w| w.robot_id == q.recipient_robot_id)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let context = request["context"]
+            .as_object_mut()
+            .ok_or(MissionError::InvalidStoredState)?;
+        context.remove("zone");
+        for (name, value) in [
+            ("recipient_robot_id", peer.to_string()),
+            (
+                "recipient_actor_id",
+                wire::id(&worker.actor_id)?.to_string(),
+            ),
+            (
+                "recipient_manifest_sha256",
+                execution_wire::hex(&q.recipient_manifest_sha256),
+            ),
+            (
+                "recipient_manifest_activation_generation",
+                q.recipient_manifest_activation_generation.to_string(),
+            ),
+            ("recipient_robot_revision", state.robots[&peer].to_string()),
+            (
+                "recipient_resource_fence",
+                state.resources[&format!("robot.{peer}")].fence.to_string(),
+            ),
+            ("old_pack_name", q.old_pack_name.clone()),
+            ("replacement_pack_name", q.replacement_pack_name.clone()),
+            ("depleted_cradle_name", q.depleted_cradle_name.clone()),
+            ("service_bay_name", q.service_bay_name.clone()),
+            ("layout_sha256", execution_wire::hex(&q.layout_sha256)),
+            ("sensor_name", q.sensor_name.clone()),
+            (
+                "sensor_profile_sha256",
+                execution_wire::hex(&q.sensor_profile_sha256),
+            ),
+            ("max_wall_duration_ns", q.max_wall_duration_ns.to_string()),
+        ] {
+            context.insert(name.into(), json!(value));
+        }
+    }
+    if let Some(q) = &binding.inspection {
+        let context = request["context"]
+            .as_object_mut()
+            .ok_or(MissionError::InvalidStoredState)?;
+        context.remove("zone");
+        for (name, value) in [
+            ("assembly_name", q.assembly_name.clone()),
+            ("sensor_name", q.sensor_name.clone()),
+            (
+                "sensor_profile_sha256",
+                execution_wire::hex(&q.sensor_profile_sha256),
+            ),
+            ("goal_sha256", execution_wire::hex(&q.goal_sha256)),
+            ("design_sha256", execution_wire::hex(&q.design_sha256)),
+        ] {
+            context.insert(name.into(), json!(value));
+        }
+        context.insert(
+            "part_names".into(),
+            json!(q
+                .parts
+                .iter()
+                .map(|p| p.part_name.as_str())
+                .collect::<Vec<_>>()),
+        );
+        context.insert("mate_names".into(), json!(q.mate_names));
+        context.insert("requirement_names".into(), json!(q.requirement_names));
+    }
+    Ok(())
+}
+
+fn construction_context(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    request: &mut Value,
+) -> Result<(), MissionError> {
+    if binding.stage.is_some() {
+        if let Some(q) = binding.manipulation.as_ref().or_else(|| {
+            binding
+                .cooperative
+                .as_ref()
+                .and_then(|p| p.primary.as_ref())
+        }) {
+            request["context"]["additional_mate_names"] = json!(q.additional_mate_names);
+        }
+        if let Some(pair) = &binding.cooperative {
+            let robot = wire::id(&pair.partner_robot_id)?;
+            let worker = profile
+                .workers
+                .iter()
+                .find(|w| w.robot_id == pair.partner_robot_id)
+                .ok_or(MissionError::InvalidStoredState)?;
+            let peer = pair
+                .partner
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?;
+            request["context"]["partner_robot_id"] = json!(robot.to_string());
+            request["context"]["partner_actor_id"] = json!(wire::id(&worker.actor_id)?.to_string());
+            request["context"]["partner_grasp_name"] = json!(peer.grasp_name);
+            request["context"]["partner_manifest_sha256"] =
+                json!(execution_wire::hex(&pair.partner_manifest_sha256));
+            request["context"]["partner_manifest_activation_generation"] =
+                json!(pair.partner_manifest_activation_generation.to_string());
+            request["context"]["partner_robot_revision"] = json!(state.robots[&robot].to_string());
+            request["context"]["partner_resource_fence"] =
+                json!(state.resources[&format!("robot.{robot}")].fence.to_string());
+        }
+        if let Some(demo::skill_request::Operation::LoadedTransport(carry)) =
+            binding.request.as_ref().and_then(|r| r.operation.as_ref())
+        {
+            request["context"]["destination_zone"] = json!(carry.destination_zone);
+            request["context"]["reverse"] = json!(carry.reverse);
+            if binding.cooperative.is_none() {
+                for name in [
+                    "partner_robot_id",
+                    "partner_actor_id",
+                    "partner_grasp_name",
+                    "partner_manifest_sha256",
+                    "partner_manifest_activation_generation",
+                    "partner_robot_revision",
+                    "partner_resource_fence",
+                ] {
+                    request["context"][name] = json!("");
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn evaluate(
@@ -289,6 +470,7 @@ fn decode_request(
 
 pub(super) fn validate_receipt(
     receipt: &demo::SimulationCedarEvaluation,
+    history_version: &str,
 ) -> Result<(), MissionError> {
     if receipt.policy_epoch == 0
         || receipt.policy_bundle_sha256.len() != 32
@@ -317,7 +499,11 @@ pub(super) fn validate_receipt(
     let action = request["action"]["id"]
         .as_str()
         .ok_or(MissionError::InvalidArgument)?;
-    let source = if ["pickup", "place"].contains(&action) {
+    let source = if history_version == super::execution_service::VERSION {
+        SERVICE_SCHEMA
+    } else if history_version == super::execution_construction::VERSION {
+        CONSTRUCTION_SCHEMA
+    } else if ["pickup", "place"].contains(&action) {
         MANIPULATION_SCHEMA
     } else if action == "lift" {
         LIFT_SCHEMA

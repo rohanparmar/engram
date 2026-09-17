@@ -9,11 +9,12 @@ use engram_core::{
     demo::{self, ProcessRole},
     proto,
 };
-use engram_hub::mission::CustodyStatus;
 use engram_hub::mission::{
-    execution_schema_registrations, manipulation_execution_schema_registrations,
-    mission_schema_registration,
+    construction_execution_schema_registrations, execution_schema_registrations,
+    manipulation_execution_schema_registrations, mission_schema_registration,
+    mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
+use engram_hub::mission::{CustodyStatus, GatewaySession};
 use engram_inspector_api::swarm::{
     driver::{DriverReportSource, NativeMissionDriver, NativeOdometryCollector, OdometrySource},
     gateway::{GatewayBinding, GatewayClient, GatewayCredentials},
@@ -54,7 +55,12 @@ fn intent(
 ) -> demo::WorkerIntent {
     let robot = f.definition.robot_ids[0];
     demo::WorkerIntent {
-        schema_version: "engram.swarm-demo/intent.v1".into(),
+        schema_version: if !assignment && b.stage.is_some() {
+            "engram.swarm-demo/intent.v2"
+        } else {
+            "engram.swarm-demo/intent.v1"
+        }
+        .into(),
         mission_id: f.definition.scope.mission_id.as_bytes().to_vec(),
         idempotency_key: key.into(),
         expected_revisions: vec![
@@ -74,6 +80,10 @@ fn intent(
             })
         } else {
             demo::worker_intent::Operation::Skill(demo::SkillIntent {
+                stage_name: b
+                    .stage
+                    .as_ref()
+                    .map_or_else(String::new, |s| s.stage_name.clone()),
                 task_name: b.task_name.clone(),
                 robot_id: robot.as_bytes().to_vec(),
                 request: b.request.clone(),
@@ -84,16 +94,44 @@ fn intent(
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native single-arm world"]
+async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
+    Box::pin(qualify(3)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native mixed-profile world"]
+async fn mixed_profile_preserves_canonical_pickup_place_custody_and_replay() {
+    Box::pin(qualify(4)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native staged world"]
+async fn stages_keep_parent_running_until_verified_placement() {
+    Box::pin(qualify(5)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native full-contract world"]
+async fn full_contract_preserves_original_staged_custody_and_v6_replay() {
+    Box::pin(qualify(6)).await;
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one public owner to native grasp evidence and canonical custody scenario"
 )]
-async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
+async fn qualify(version: u32) {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
-    let evidence = Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join("native");
+    let evidence =
+        Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join(match version {
+            6 => "full-contract",
+            5 => "staged",
+            4 => "mixed",
+            _ => "native",
+        });
     std::fs::create_dir_all(&evidence).unwrap();
     let mut f = fixture::Fixture::new();
     f.definition.tasks = vec![
@@ -110,8 +148,18 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
             ],
         },
     ];
-    let directory = workspace.join(".cache/gw").join(format!(
-        "manip-{}",
+    if version >= 5 {
+        f.definition.tasks = vec![TaskDefinition {
+            task_name: "install-mast".into(),
+            resources: vec![
+                "asset.solar-01.mast".into(),
+                "mate.solar-01.base-to-mast".into(),
+                "mechanism.A1.arm".into(),
+            ],
+        }];
+    }
+    let directory = Path::new("/tmp").canonicalize().unwrap().join(format!(
+        "engram-manip-{}",
         &Uuid::now_v7().simple().to_string()[16..]
     ));
     let mut native = gateway::Capture::start_script(
@@ -131,7 +179,38 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
     let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
     f.setup(&admin).await;
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
-    let profile = owner_fixture::profile(&f, &url).await;
+    let mut profile = owner_fixture::profile(&f, &url).await;
+    if version >= 4 {
+        profile.schema_version = format!("engram.swarm-demo/execution-profile.v{version}");
+    }
+    if version == 6 {
+        profile.max_lease_duration_ns = 180_000_000_000;
+        for binding in &mut profile.skills {
+            binding.manipulation.as_mut().unwrap().max_wall_duration_ns = 180_000_000_000;
+        }
+    }
+    if version >= 5 {
+        for (index, binding) in profile.skills.iter_mut().enumerate() {
+            binding.stage = Some(demo::SimulationTaskStage {
+                stage_name: binding.task_name.clone(),
+                required_predecessors: if index == 0 {
+                    vec![]
+                } else {
+                    vec!["pickup".into()]
+                },
+                expected_predicate: if index == 0 {
+                    "simulation.part-held-stopped"
+                } else {
+                    "simulation.part-supported-released"
+                }
+                .into(),
+                completes_task: index == 1,
+            });
+            binding.task_name = "install-mast".into();
+            binding.binding_sha256.clear();
+            binding.binding_sha256 = Sha256::digest(binding.encode_to_vec()).to_vec();
+        }
+    }
     let robot = f.definition.robot_ids[0];
     let s = &f.definition.scope;
     let mission = s.mission_id;
@@ -197,6 +276,15 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
     ];
     registry.extend(execution_schema_registrations());
     registry.extend(manipulation_execution_schema_registrations());
+    if version >= 4 {
+        registry.extend(mixed_execution_schema_registrations());
+        if version >= 5 {
+            registry.extend(construction_execution_schema_registrations());
+        }
+    }
+    if version == 6 {
+        registry.extend(service_execution_schema_registrations());
+    }
     let mut store = f.open(&url, &registry).await;
     let operator = f.actor(ProcessRole::Operator);
     store
@@ -258,33 +346,64 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
     };
     let mut collector = open_collector().unwrap();
     let initial = store.read(&operator, mission).await.unwrap();
-    assert_eq!(
-        store
-            .assign(
-                &f.actor(ProcessRole::Supervisor),
-                &intent(
-                    &f,
-                    &initial,
-                    &profile.skills[1],
-                    true,
-                    "place-before-custody"
+    if version < 5 {
+        assert_eq!(
+            store
+                .assign(
+                    &f.actor(ProcessRole::Supervisor),
+                    &intent(
+                        &f,
+                        &initial,
+                        &profile.skills[1],
+                        true,
+                        "place-before-custody"
+                    )
                 )
-            )
-            .await,
-        Err(MissionError::ResourceBusy)
-    );
+                .await,
+            Err(MissionError::ResourceBusy)
+        );
+    }
     let mut results = vec![];
-    for b in &profile.skills {
+    let mut prior_observations = vec![];
+    for (index, b) in profile.skills.iter().enumerate() {
+        let label = b
+            .stage
+            .as_ref()
+            .map_or(b.task_name.as_str(), |s| s.stage_name.as_str());
         let before = store.read(&operator, mission).await.unwrap();
-        store
-            .assign(
-                &f.actor(ProcessRole::Supervisor),
-                &intent(&f, &before, b, true, &format!("assign-{}", b.task_name)),
-            )
-            .await
-            .unwrap();
+        if version == 6 {
+            let context = store
+                .read_context(
+                    &f.actor(ProcessRole::Supervisor),
+                    &demo::MissionContextRequest {
+                        mission_id: mission.as_bytes().to_vec(),
+                        max_tasks: 1,
+                        max_response_bytes: 7168,
+                        expected_mission_sequence: before.mission_sequence,
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(context.tasks.len(), 1);
+            assert_eq!(context.tasks[0].skills.len(), 1);
+            assert_eq!(context.tasks[0].skills[0].stage_name, label);
+            assert_eq!(context.tasks[0].stages.len(), index + 1);
+            if index == 1 {
+                assert_eq!(context.tasks[0].stages[0].status, "VERIFIED");
+            }
+        }
+        if version < 5 || index == 0 {
+            store
+                .assign(
+                    &f.actor(ProcessRole::Supervisor),
+                    &intent(&f, &before, b, true, &format!("assign-{label}")),
+                )
+                .await
+                .unwrap();
+        }
         let assigned = store.read(&operator, mission).await.unwrap();
-        let input = intent(&f, &assigned, b, false, &format!("request-{}", b.task_name));
+        let input = intent(&f, &assigned, b, false, &format!("request-{label}"));
         let (mut client, _) = GatewayClient::connect(&credentials("driver"))
             .await
             .unwrap();
@@ -302,6 +421,29 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
             receipt
         );
         let execution = Uuid::from_slice(&receipt.execution_id).unwrap();
+        if version >= 5 && index == 1 {
+            // A completed intermediate stage belongs to a still-running parent.
+            // The next original execution remains discoverable on the next page.
+            let driver = f.actor(ProcessRole::Driver);
+            let first = store
+                .read_driver_work(&driver, mission, 0, 1)
+                .await
+                .unwrap();
+            assert!(first.has_more);
+            assert_eq!(first.items.len(), 1);
+            assert_ne!(first.items[0].execution_id, execution);
+            assert!(first.items[0].last_report_cursor > 0);
+            let next = store
+                .read_driver_work(&driver, mission, first.next_after_request_sequence, 1)
+                .await
+                .unwrap();
+            assert!(!next.has_more);
+            assert_eq!(next.items.len(), 1);
+            assert_eq!(next.items[0].execution_id, execution);
+            assert_eq!(next.items[0].robot_id, robot);
+            assert_eq!(next.items[0].requested_sequence, receipt.event_cursor);
+            assert_eq!(next.items[0].last_report_cursor, 0);
+        }
         assert_eq!(
             store.read_custody(&operator, mission).await.unwrap().1[0].status,
             CustodyStatus::Unresolved
@@ -311,7 +453,47 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
             .dispatch_command(&f.actor(ProcessRole::Driver), mission, execution, &clock)
             .await
             .unwrap();
-        let command_path = directory.join(format!("{}.pb", b.task_name));
+        // Malformed or stale capabilities are rejected by the actual native
+        // gateway before the original command receives its first grant.
+        let (mut owner, _) = GatewayClient::connect(&credentials("operator"))
+            .await
+            .unwrap();
+        for case in ["binding", "boot", "fence", "epoch"] {
+            let mut denied = command.clone();
+            match case {
+                "binding" => denied.binding_sha256 = vec![0; 32],
+                "boot" => {
+                    denied.lease.as_mut().unwrap().gateway_boot_id =
+                        Uuid::now_v7().as_bytes().to_vec();
+                }
+                "fence" => {
+                    if version >= 5 {
+                        // Trusted operator grants may advance v5/v6 authority;
+                        // only a stale/lower assignment fence is a negative.
+                        denied.lease.as_mut().unwrap().assignment_fence -= 1;
+                    } else {
+                        denied.lease.as_mut().unwrap().assignment_fence += 1;
+                    }
+                }
+                "epoch" => denied.lease.as_mut().unwrap().policy_epoch += 1,
+                _ => unreachable!(),
+            }
+            assert!(
+                matches!(
+                    owner
+                        .request(demo::gateway_frame::Payload::Grant(demo::GatewayGrant {
+                            command: Some(denied)
+                        }))
+                        .await
+                        .unwrap()
+                        .result,
+                    Some(demo::gateway_reply::Result::Error(_))
+                ),
+                "{case}"
+            );
+        }
+        drop(owner);
+        let command_path = directory.join(format!("{label}.pb"));
         std::fs::write(&command_path, command.encode_to_vec()).unwrap();
         assert_eq!(
             native.request("lose-ack", Some(&command_path))["lost_ack"],
@@ -345,44 +527,99 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
                 &[],
                 &window.session,
                 &directory,
-                &format!("missing-{}", b.task_name),
+                &format!("missing-{label}"),
             )
             .await
             .unwrap();
         assert_eq!(unknown.verdict, demo::EffectVerdict::Unknown as i32);
+        if !prior_observations.is_empty() {
+            assert_eq!(
+                store
+                    .verify_execution(
+                        &f.actor(ProcessRole::Verifier),
+                        mission,
+                        execution,
+                        &prior_observations,
+                        &window.session,
+                        &directory,
+                        "wrong-execution",
+                    )
+                    .await,
+                Err(MissionError::ScopeDenied)
+            );
+        }
         assert_eq!(
             store.read_custody(&operator, mission).await.unwrap().1[0].status,
             CustodyStatus::Unresolved
         );
         drop(collector);
         collector = open_collector().unwrap();
-        for _ in 0..140 {
-            window = collector
-                .poll(&mut store, robot, execution, &directory)
+        let settle_deadline = std::time::Instant::now() + Duration::from_mins(1);
+        let mut attempt = 0;
+        let result = loop {
+            for _ in 0..35 {
+                window = collector
+                    .poll(&mut store, robot, execution, &directory)
+                    .await
+                    .unwrap();
+                tokio::time::sleep(Duration::from_millis(35)).await;
+            }
+            // Explicit negative clock fixture ages the same originals that the
+            // fresh session below must independently verify; no physics edit.
+            let captured = native.request("clock", None);
+            let aged = GatewaySession::from_authenticated_driver(
+                f.boot,
+                1,
+                captured["monotonic_ns"].as_u64().unwrap() + 1_000_000_000,
+                captured["tick"].as_u64().unwrap() + 251,
+                false,
+            )
+            .unwrap();
+            assert_eq!(
+                store
+                    .verify_execution(
+                        &f.actor(ProcessRole::Verifier),
+                        mission,
+                        execution,
+                        &window.observation_ids,
+                        &aged,
+                        &directory,
+                        &format!("stale-{label}-{attempt}"),
+                    )
+                    .await
+                    .unwrap()
+                    .verdict,
+                demo::EffectVerdict::Unknown as i32
+            );
+            let result = store
+                .verify_execution(
+                    &f.actor(ProcessRole::Verifier),
+                    mission,
+                    execution,
+                    &window.observation_ids,
+                    &window.session,
+                    &directory,
+                    &format!("verify-{label}-{attempt}"),
+                )
                 .await
                 .unwrap();
-            tokio::time::sleep(Duration::from_millis(35)).await;
-        }
-        let result = store
-            .verify_execution(
-                &f.actor(ProcessRole::Verifier),
-                mission,
-                execution,
-                &window.observation_ids,
-                &window.session,
-                &directory,
-                &format!("verify-{}", b.task_name),
-            )
-            .await
-            .unwrap();
-        assert_eq!(
-            result.verdict,
-            demo::EffectVerdict::Verified as i32,
-            "{result:?}"
-        );
+            if result.verdict == demo::EffectVerdict::Verified as i32 {
+                break result;
+            }
+            assert!(
+                std::time::Instant::now() < settle_deadline,
+                "{label} did not produce a complete stable evidence interval"
+            );
+            assert_eq!(
+                store.read_custody(&operator, mission).await.unwrap().1[0].status,
+                CustodyStatus::Unresolved
+            );
+            attempt += 1;
+        };
+        prior_observations.clone_from(&window.observation_ids);
         assert_eq!(
             result.predicate,
-            if b.task_name == "pickup" {
+            if label == "pickup" {
                 "simulation.part-held-stopped"
             } else {
                 "simulation.part-supported-released"
@@ -394,7 +631,7 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
         assert!(custody[0].outcome_event_id.is_some());
         assert_eq!(
             custody[0].status,
-            if b.task_name == "pickup" {
+            if label == "pickup" {
                 CustodyStatus::Held
             } else {
                 CustodyStatus::Placed
@@ -402,17 +639,25 @@ async fn native_pickup_place_proves_exclusive_custody_from_original_public_evide
         );
         assert_eq!(
             custody[0].holder_robot_id,
-            if b.task_name == "pickup" {
-                Some(robot)
-            } else {
-                None
-            }
+            if label == "pickup" { Some(robot) } else { None }
         );
         let snapshot = store.read(&operator, mission).await.unwrap();
+        if version >= 5 && index == 0 {
+            assert_eq!(
+                snapshot.tasks[&b.task_name].status,
+                engram_mission::TaskStatus::Running
+            );
+            assert_eq!(
+                snapshot.resources["asset.solar-01.mast"].owner.as_deref(),
+                Some("install-mast")
+            );
+        } else {
+            assert!(snapshot.resources.values().all(|r| r.owner.is_none()));
+        }
         assert_eq!(store.rebuild(&operator, mission).await.unwrap(), snapshot);
-        results.push(json!({"task":b.task_name,"execution_id":execution,"predicate":result.predicate,"observations":window.observation_ids.len()}));
+        results.push(json!({"task":label,"execution_id":execution,"predicate":result.predicate,"observations":window.observation_ids.len()}));
         std::fs::write(
-            evidence.join(format!("{}-verification.pb", b.task_name)),
+            evidence.join(format!("{label}-verification.pb")),
             result.encode_to_vec(),
         )
         .unwrap();

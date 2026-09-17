@@ -68,6 +68,8 @@ class BatteryService:
         self.accepted_tick = None
         self.journal = []
         self.old_pack_at_isolation = None
+        self.replacement_before = None
+        self.postcheck_measurements = {}
 
     def status(self):
         return ExchangeStatus(
@@ -182,6 +184,8 @@ class BatteryService:
         self.command = command
         self.accepted_tick = self.tick
         self.old_pack_at_isolation = asdict(packs["pack-C1"])
+        if self.replacement_before is None:
+            self.replacement_before = asdict(packs["pack-spare-1"])
         self.energy.isolate_for_service("C1", command.execution_id, 500)
         self._transition("ISOLATED")
         self.data.eq_active[self._latch_id("pack-C1")] = 0
@@ -216,6 +220,7 @@ class BatteryService:
         self.energy.transfer_service_pack(self.command.execution_id, "C1", pack, old, new)
 
     def _advance_service(self):
+        self._observe_powered_postcheck()
         if self.phase in {"IDLE", "COMPLETED", "UNKNOWN"}:
             return
         self._require(self.tick - self.accepted_tick <= 70000, "SERVICE_DEADLINE")
@@ -269,11 +274,7 @@ class BatteryService:
             reading = self.connector_observation("pack-spare-1")
             self._require(reading["aligned_contact"] and reading["supported"], "NEW_PACK_CONNECTOR")
             self.data.eq_active[self._latch_id("pack-spare-1")] = 1
-            self._transfer("pack-spare-1", "pending-bay-C1", "C1")
-            self.energy.connect_service_pack("C1", self.command.execution_id, "pack-spare-1")
-            self._transition("CONNECTED_POSTCHECK")
-            self.current = self.command.execution_id + ":lift-test"
-            self.manipulation.submit(LiftCommand(self.current, "C1", 0.05, 4000), self.tick)
+            self._replacement_latched()
         elif self.phase == "CONNECTED_POSTCHECK" and status.phase == "COMPLETED":
             self._require(
                 self.connector_observation("pack-spare-1")["aligned_contact"]
@@ -290,6 +291,42 @@ class BatteryService:
                 "POSTCHECK_LATCH_LOST",
             )
             self._transition("COMPLETED")
+
+    def _observe_powered_postcheck(self):
+        # Evidence only: actual joint coordinates, not adapter phase as success.
+        if self.phase not in {"CONNECTED_POSTCHECK", "POSTCHECK_RETURN"}:
+            return
+        joint = self.model.joint("C1.lift.z")
+        position = float(self.data.qpos[int(joint.qposadr[0])])
+        speed = abs(float(self.data.qvel[int(joint.dofadr[0])]))
+        self._require(math.isfinite(position) and math.isfinite(speed), "POSTCHECK_NONFINITE")
+        measured = self.postcheck_measurements
+        if self.phase == "CONNECTED_POSTCHECK":
+            if (
+                abs(position - 0.05) <= 0.005
+                and speed <= 0.02
+                and self.tick > measured.get("start_tick", self.tick)
+                and "peak_tick" not in measured
+            ):
+                measured.update(peak_position_m=position, peak_tick=self.tick)
+        elif (
+            abs(position) <= 0.005
+            and speed <= 0.02
+            and self.tick > measured.get("peak_tick", self.tick)
+            and "return_tick" not in measured
+        ):
+            measured.update(return_position_m=position, return_tick=self.tick)
+
+    def _replacement_latched(self):
+        self._connect_replacement()
+
+    def _connect_replacement(self):
+        self._transfer("pack-spare-1", "pending-bay-C1", "C1")
+        self.energy.connect_service_pack("C1", self.command.execution_id, "pack-spare-1")
+        self.postcheck_measurements = {"start_tick": self.tick}
+        self._transition("CONNECTED_POSTCHECK")
+        self.current = self.command.execution_id + ":lift-test"
+        self.manipulation.submit(LiftCommand(self.current, "C1", 0.05, 4000), self.tick)
 
     def step(self):
         self._require(self.phase != "UNKNOWN", "RECOVERY_REQUIRED")
@@ -329,6 +366,8 @@ class BatteryService:
             "service_energy": self.energy.service_snapshot(),
             "journal": copy.deepcopy(self.journal),
             "old_pack_at_isolation": copy.deepcopy(self.old_pack_at_isolation),
+            "replacement_before": copy.deepcopy(self.replacement_before),
+            "postcheck_measurements": copy.deepcopy(self.postcheck_measurements),
             "manipulation": self.manipulation.checkpoint_state(),
         }
 
@@ -358,6 +397,11 @@ class MobileBatteryService(BatteryService):
         self.stand = self.model.equality("C1.service-stand").id
         self.drive = world._actuators["C1"]
         self.body = self.model.body("C1.base").id
+        self.stand_actuator = (
+            self.model.actuator("service-stand.lift").id
+            if "stand_lift_travel_m" in self.config
+            else None
+        )
 
     def _stage(self, value):
         self.stage = value
@@ -368,7 +412,13 @@ class MobileBatteryService(BatteryService):
 
     def status(self):
         if self.stage == "EXCHANGE":
-            return super().status()
+            status = super().status()
+            return ExchangeStatus(
+                status.execution_id,
+                "POSTCHECK_PASSED" if status.phase == "COMPLETED" else status.phase,
+                status.tick,
+                status.reason,
+            )
         return ExchangeStatus(
             None if self.mobile_command is None else self.mobile_command.execution_id,
             "COMPLETED" if self.stage == "RELEASED" else self.stage,
@@ -390,7 +440,22 @@ class MobileBatteryService(BatteryService):
             isinstance(command.execution_id, str) and 1 <= len(command.execution_id) <= 90,
             "EXECUTION_ID",
         )
+        self._require(tick is None or tick == self.world.tick, "CLOCK")
+        self._require(
+            self.energy.service_pack_compatible("C1", "pack-spare-1"), "INCOMPATIBLE_PACK"
+        )
+        packs = {p.pack_id: p for p in self.energy.snapshot().packs}
+        self._require(
+            packs["pack-spare-1"].custody == "cradle-pack-spare-1"
+            and packs["pack-spare-1"].energy_wh > 50,
+            "CHARGED_SPARE_REQUIRED",
+        )
+        self._require(
+            not any(p.custody == command.depleted_cradle for p in packs.values()),
+            "DEPLETED_CRADLE_OCCUPIED",
+        )
         self.tick = self.world.tick
+        self.replacement_before = asdict(packs["pack-spare-1"])
         self.mobile_command = command
         self.mobile_accepted_tick = self.tick
         self.fork_key = command.execution_id + ":approach-clearance"
@@ -398,6 +463,22 @@ class MobileBatteryService(BatteryService):
             LiftCommand(self.fork_key, "C1", self.config["approach_fork_height_m"], 4000), self.tick
         )
         self._stage("CLEAR_FORK")
+        return self.status()
+
+    def cancel(self, execution_id):
+        self._require(
+            self.mobile_command is not None and self.mobile_command.execution_id == execution_id,
+            "EXECUTION_IDENTITY",
+        )
+        self.tick = self.world.tick
+        if self.stage in {"UNKNOWN", "RELEASED"}:
+            return self.status()
+        if self.stage == "EXCHANGE" and self.phase not in {"UNKNOWN", "COMPLETED"}:
+            super().cancel(execution_id)
+            if self.phase == "UNKNOWN":
+                self._stage("UNKNOWN")
+        else:
+            self.fail_closed("CANCELLED_RECOVERY_REQUIRED")
         return self.status()
 
     def stand_observation(self):
@@ -412,7 +493,7 @@ class MobileBatteryService(BatteryService):
         force = sum(
             max(0.0, float(world_force[2]))
             for other, _, world_force in self.manipulation._body_contacts(self.body)
-            if self.model.geom(other).name == "service-stand-support"
+            if self.model.geom(other).name.startswith("service-stand-support")
         )
         error = float(np.linalg.norm(position - target))
         speed = float(np.linalg.norm(velocity[3:]))
@@ -434,6 +515,45 @@ class MobileBatteryService(BatteryService):
             and force >= self.config["stand_min_support_n"],
         }
 
+    def connector_observation(self, pack):
+        reading = super().connector_observation(pack)
+        velocities = []
+        for site in ("bay-connector.C1", "pack-connector." + pack):
+            velocity = np.zeros(6)
+            mujoco.mj_objectVelocity(
+                self.model,
+                self.data,
+                mujoco.mjtObj.mjOBJ_SITE,
+                self.model.site(site).id,
+                velocity,
+                0,
+            )
+            velocities.append(velocity)
+        relative = velocities[1] - velocities[0]
+        bay_force = sum(
+            float(force[0])
+            for other, force, _ in self.manipulation._body_contacts(
+                self.model.body("part." + pack).id
+            )
+            if self.model.geom(other).name == "bay-bracket.C1"
+        )
+        reading["shelf_contact_force_n"] = reading["contact_force_n"]
+        reading["bay_contact_force_n"] = bay_force
+        if reading["latch_active"]:
+            reading["contact_force_n"] = bay_force
+        reading["speed_m_s"] = float(np.linalg.norm(relative[3:]))
+        reading["angular_speed_rad_s"] = float(np.linalg.norm(relative[:3]))
+        reading["aligned_contact"] = bool(
+            np.isfinite(relative).all()
+            and math.isfinite(bay_force)
+            and reading["position_error_m"] <= 0.02
+            and reading["orientation_error_rad"] <= math.pi / 60
+            and reading["speed_m_s"] <= 0.02
+            and reading["angular_speed_rad_s"] <= 0.02
+            and reading["contact_force_n"] > 0.05
+        )
+        return reading
+
     def recipient_supported(self):
         observation = self.stand_observation()
         return observation["ready"] and observation["latch_active"]
@@ -449,31 +569,60 @@ class MobileBatteryService(BatteryService):
         desired = max(
             -0.08 if departure else 0, min(self.config["approach_speed_m_s"], delta * 1.2)
         )
-        if abs(delta) < 0.004:
+        if abs(delta) < 0.0002:
             desired = 0
         increment = self.world.profile.max_acceleration_m_s2 * self.world.profile.dt
         self.linear += max(-increment, min(increment, desired - self.linear))
-        angular = max(-0.3, min(0.3, -sample.pose.yaw_rad * 2.5))
+        angular = max(
+            -0.3,
+            min(
+                0.3,
+                -sample.pose.yaw_rad * 2.5
+                - (sample.pose.y_m - self.config["recipient_target_xyz_m"][1])
+                * (2 if not departure else -2),
+            ),
+        )
         r = self.world.profile.wheel_radius_m
         track = self.world.profile.track_width_m
         self.data.ctrl[list(self.drive)] = (
             (self.linear - angular * track / 2) / r,
             (self.linear + angular * track / 2) / r,
         )
-        return abs(delta) < 0.01 and sample.speed_m_s < 0.01 and abs(sample.yaw_rate_rad_s) < 0.02
+        return (
+            abs(delta) < (0.01 if departure else 0.0005)
+            and sample.speed_m_s < 0.005
+            and abs(sample.yaw_rate_rad_s) < 0.02
+        )
 
     def before_control(self):
         self.tick = self.world.tick
         if self.stage in {"IDLE", "RELEASED", "UNKNOWN"}:
             return
         self._require(self.tick - self.mobile_accepted_tick < 100000, "MOBILE_SERVICE_DEADLINE")
+        if self.phase == "COMPLETED":
+            reading = self.connector_observation("pack-spare-1")
+            self._require(
+                reading["aligned_contact"] and reading["latch_active"],
+                "REPLACEMENT_CONNECTION_LOST",
+            )
         if self.stage == "CLEAR_FORK":
             status = self.manipulation.status(self.fork_key)
             self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
             if status.phase == "COMPLETED":
                 self._stage("APPROACH_STAND")
         if self.stage == "APPROACH_STAND":
-            self._controls()
+            parked = self._controls()
+            if parked and self.stand_actuator is not None:
+                self.data.ctrl[list(self.drive)] = 0
+                self.linear = 0
+                self._stage("DEPLOY_STAND")
+        if self.stage in {"APPROACH_STAND", "DEPLOY_STAND"}:
+            if self.stage == "DEPLOY_STAND":
+                self.data.ctrl[self.stand_actuator] = min(
+                    self.config["stand_lift_target_m"],
+                    self.data.ctrl[self.stand_actuator]
+                    + self.config["stand_lift_speed_m_s"] * self.world.profile.dt,
+                )
             observation = self.stand_observation()
             if observation["ready"]:
                 self.stable_since = self.tick if self.stable_since is None else self.stable_since
@@ -488,8 +637,12 @@ class MobileBatteryService(BatteryService):
         elif self.stage == "STAND_HELD":
             # Fresh native contacts after constraint activation are required.
             if self.recipient_supported():
-                super().submit(self.mobile_command, self.tick)
-                self._stage("EXCHANGE")
+                self.stable_since = self.tick if self.stable_since is None else self.stable_since
+                if self.tick - self.stable_since >= self.config["stand_dwell_ticks"]:
+                    super().submit(self.mobile_command, self.tick)
+                    self._stage("EXCHANGE")
+            else:
+                self.stable_since = None
         elif self.stage == "EXCHANGE":
             self._require(
                 self.data.eq_active[self.stand] and self.stand_observation()["ready"],
@@ -504,7 +657,10 @@ class MobileBatteryService(BatteryService):
                 )
                 self._stage("DEPARTURE_CLEARANCE")
         elif self.stage == "DEPARTURE_CLEARANCE":
-            self._require(self.data.eq_active[self.stand], "SERVICE_STAND_LOST")
+            self._require(
+                self.data.eq_active[self.stand] and self.stand_observation()["ready"],
+                "SERVICE_STAND_LOST",
+            )
             status = self.manipulation.status(self.fork_key)
             self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
             if status.phase == "COMPLETED":
@@ -514,6 +670,17 @@ class MobileBatteryService(BatteryService):
                 )
                 self.data.eq_active[self.stand] = 0
                 self.world._forward_controls = None
+                self._stage("LOWER_STAND" if self.stand_actuator is not None else "DEPART_STAND")
+        elif self.stage == "LOWER_STAND":
+            self.data.ctrl[self.stand_actuator] = max(
+                0.0,
+                self.data.ctrl[self.stand_actuator]
+                - self.config["stand_lift_speed_m_s"] * self.world.profile.dt,
+            )
+            if (
+                self.data.ctrl[self.stand_actuator] == 0
+                and self.stand_observation()["support_force_n"] < 1
+            ):
                 self._stage("DEPART_STAND")
         elif self.stage == "DEPART_STAND":
             stopped = self._controls(departure=True)
@@ -525,13 +692,34 @@ class MobileBatteryService(BatteryService):
             else:
                 self.stable_since = None
 
+    def _replacement_latched(self):
+        self.stable_since = None
+        self._transition("LATCH_NEW")
+
+    def _advance_service(self):
+        if self.phase != "LATCH_NEW":
+            return super()._advance_service()
+        self._require(self.tick - self.accepted_tick <= 70000, "SERVICE_DEADLINE")
+        self._require(self.data.eq_active[self._latch_id("pack-spare-1")], "NEW_PACK_LATCH_LOST")
+        if self.connector_observation("pack-spare-1")["aligned_contact"]:
+            self.stable_since = self.tick if self.stable_since is None else self.stable_since
+            if self.tick - self.stable_since >= 100:
+                self._connect_replacement()
+        else:
+            self.stable_since = None
+
     def after_control(self):
         if self.stage == "EXCHANGE":
             self._advance_service()
 
     def fail_closed(self, reason):
         self.reason = reason
+        self.tick = self.world.tick
         self.data.ctrl[list(self.drive)] = 0
+        for name in ("C1", "S1"):
+            key = self.manipulation.active.get(name)
+            if key is not None:
+                self.manipulation.cancel(key, self.tick)
         if self.command is not None:
             self.energy.isolate_for_service("C1", self.command.execution_id, 500)
         self._stage("UNKNOWN")

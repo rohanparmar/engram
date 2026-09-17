@@ -168,4 +168,5 @@ python3 scripts/property_test_report.py require-pass --report-dir .cache/ci/prop
 printf 'Foundation test gate completed.\n'
 
 # Native construction/energy/control regressions; never selects LIVE.
-uv run --frozen --group swarm python -B tests/swarm/native/run.py
+uv run --frozen --group swarm --group conformance python -B tests/swarm/native/run.py
+uv run --frozen --group swarm --group conformance python -B tests/swarm/fleet/run.py

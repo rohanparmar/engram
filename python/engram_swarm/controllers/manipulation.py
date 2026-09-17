@@ -35,6 +35,7 @@ class ManipulationCommand:
     grasp_index: int
     destination_name: str | None
     max_duration_ticks: int
+    additional_mate_names: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class CooperativeManipulationCommand:
     grasp_indices: tuple[int, int]
     destination_name: str | None
     max_duration_ticks: int
+    additional_mate_names: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -109,7 +111,7 @@ class _Execution:
 class ManipulationController:
     """Owns only mechanism controls and predeclared lifting-connector gates."""
 
-    TRAJECTORY_VERSION = "engram.swarm-demo/in-grasp-reorientation.v1"
+    TRAJECTORY_VERSION = "engram.swarm-demo/in-grasp-reorientation.v2"
     CLEARANCE_MARGIN_M = 0.05
     ROTATION_SAMPLE_RAD = 0.02
     TRANSFER_SPEED_M_S = 0.05
@@ -286,6 +288,7 @@ class ManipulationController:
                 grasp,
                 command.destination_name,
                 command.max_duration_ticks,
+                command.additional_mate_names,
             )
             execution = _Execution(
                 single, tick, updated_tick=tick, load_share=0.5, cooperative_id=command.execution_id
@@ -342,7 +345,10 @@ class ManipulationController:
             target_pose = None
             if all(e.phase in {"LIFT", "PLACE_APPROACH"} for e in members):
                 target_pose = offset_pose(
-                    members[0].original_support.pose, self.bindings.lift_clearance_m
+                    members[0].original_support.pose,
+                    self.bindings.cooperative_lift_clearance_m
+                    if all(e.phase == "LIFT" for e in members)
+                    else self.bindings.lift_clearance_m,
                 )
             elif all(
                 e.phase in {"LOWER", "STOP_REQUESTED", "RELEASE_READY"} for e in members
@@ -427,8 +433,29 @@ class ManipulationController:
             if phase != master.phase:
                 master.transition(phase, tick, next((e.reason for e in members if e.reason), None))
 
+    @staticmethod
+    def _mate_names(execution):
+        return (
+            (execution.mate_name, *execution.command.additional_mate_names)
+            if execution.mate_name
+            else ()
+        )
+
     def _admit_manipulation(self, execution, robot):
         command = execution.command
+        extras = command.additional_mate_names
+        if (
+            not isinstance(extras, tuple)
+            or len(extras) > 3
+            or any(not isinstance(name, str) or not 1 <= len(name) <= 128 for name in extras)
+            or extras != tuple(sorted(set(extras)))
+            or command.destination_name in extras
+            or (
+                extras
+                and (command.kind != "place" or command.destination_name not in self.assembly.mates)
+            )
+        ):
+            raise PhysicsError("INVALID_COMMAND", "ADDITIONAL_MATES")
         part = self.parts.get(command.part_name)
         if part is None or robot.kind != "cartesian_arm":
             raise PhysicsError("INVALID_COMMAND", "UNSUPPORTED_GRASP")
@@ -469,10 +496,18 @@ class ManipulationController:
             if command.destination_name in self.assembly.mates:
                 mate = self.assembly.mates[command.destination_name]
                 pose = self.assembly.target(mate.mate_name, command.part_name)
-                if not self.assembly.supported(mate.support_part_name):
-                    raise PhysicsError("INVALID_COMMAND", "MATE_SUPPORT_REQUIRED")
-                if self.assembly.observe(mate.mate_name).latch_active:
-                    raise PhysicsError("INVALID_COMMAND", "MATE_ALREADY_LATCHED")
+                for name in (mate.mate_name, *extras):
+                    other_pose = self.assembly.target(name, command.part_name)
+                    other = self.assembly.mates[name]
+                    if other.assembly_name != mate.assembly_name:
+                        raise PhysicsError("INVALID_COMMAND", "MATE_ASSEMBLY_MISMATCH")
+                    position, angle = pose_distance(pose, other_pose)
+                    if position > self.assembly.POSITION_M or angle > self.assembly.ANGLE_RAD:
+                        raise PhysicsError("INVALID_COMMAND", "INCONSISTENT_MATE_TARGETS")
+                    if not self.assembly.supported(other.support_part_name):
+                        raise PhysicsError("INVALID_COMMAND", "MATE_SUPPORT_REQUIRED")
+                    if self.assembly.observe(name).latch_active:
+                        raise PhysicsError("INVALID_COMMAND", "MATE_ALREADY_LATCHED")
                 execution.mate_name = mate.mate_name
                 destination = SupportTarget(
                     mate.mate_name, command.part_name, pose, "mate:" + mate.mate_name
@@ -498,7 +533,10 @@ class ManipulationController:
         current = self.observe(robot.name).tool_pose
         execution.reorientation_waypoints = ()
         execution.reorientation_index = 0
-        if pose_distance(current, execution.goal)[1] <= self.bindings.orientation_tolerance_rad:
+        if (
+            not execution.mate_name
+            and pose_distance(current, execution.goal)[1] <= self.bindings.orientation_tolerance_rad
+        ):
             return
         part = self.parts[execution.command.part_name]
         frame = part.grasp_frames[execution.command.grasp_index]
@@ -684,12 +722,13 @@ class ManipulationController:
     def _return_to_support(self, e):
         robot = e.command.robot_name
         if e.mate_name:
-            if self.assembly.observe(e.mate_name).latch_active:
+            if any(self.assembly.observe(name).latch_active for name in self._mate_names(e)):
                 e.transition("UNKNOWN", e.updated_tick, "ASSEMBLY_EFFECT_REQUIRES_RECONCILIATION")
                 self.targets[robot] = self.data.qpos[self.qadr[robot]].copy()
                 self.velocities[robot].fill(0)
                 return
-            self.assembly.stable_since.pop(e.mate_name, None)
+            for name in self._mate_names(e):
+                self.assembly.stable_since.pop(name, None)
             e.mate_name = None
         if robot in self.attachments:
             e.original_support = self.attachments[robot].original_support
@@ -799,7 +838,7 @@ class ManipulationController:
     def _runtime_guard(self, e, robot, tick):
         if e.phase == "UNKNOWN":
             return
-        if e.mate_name and self.assembly.observe(e.mate_name).latch_fault:
+        if any(self.assembly.observe(name).latch_fault for name in self._mate_names(e)):
             e.transition("UNKNOWN", tick, "ASSEMBLY_LATCH_LOST")
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             self.velocities[robot.name].fill(0)
@@ -988,7 +1027,12 @@ class ManipulationController:
         if e.phase == "PLACE_READY":
             return self._cooperative_goal(e)
         if e.phase == "LIFT":
-            final_goal = offset_pose(e.goal, self.bindings.lift_clearance_m)
+            final_goal = offset_pose(
+                e.goal,
+                self.bindings.cooperative_lift_clearance_m
+                if e.cooperative_id
+                else self.bindings.lift_clearance_m,
+            )
             goal = self._cooperative_goal(e) if e.cooperative_id else final_goal
             part_z = self.data.body(f"part.{e.command.part_name}").xpos[2]
             if self._stable(
@@ -1013,9 +1057,10 @@ class ManipulationController:
                     if e.cooperative_id
                     else (robot.name,)
                 )
-                self.assembly.update(e.mate_name, e.command.part_name, workers)
+                for name in self._mate_names(e):
+                    self.assembly.update(name, e.command.part_name, workers)
             contact_force = (
-                self.assembly.observe(e.mate_name).contact_force_n
+                min(self.assembly.observe(name).contact_force_n for name in self._mate_names(e))
                 if e.mate_name
                 else self._support_force(e.command.part_name, e.original_support.support_geometry)
             )
@@ -1075,12 +1120,12 @@ class ManipulationController:
 
     def _support_ready(self, execution):
         if execution.mate_name:
-            sample = self.assembly.observe(execution.mate_name)
-            return (
+            return all(
                 sample.latch_active
                 and not sample.latch_fault
                 and sample.aligned
                 and sample.support_observed
+                for sample in (self.assembly.observe(name) for name in self._mate_names(execution))
             )
         return (
             self._support(execution.command.part_name)

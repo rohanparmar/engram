@@ -43,7 +43,69 @@ class ManipulationObservation:
     physical_effect_verified: bool = False
 
 
-def observe(controller, robot_name, part_name, grasp_name, destination_name=""):
+def observe_cooperative(controller, robot_names, part_name, grasp_names, destination_name=""):
+    """Two independently measured bindings; neither half grants canonical custody."""
+    part = controller.parts.get(part_name) if isinstance(part_name, str) else None
+    if (
+        not isinstance(robot_names, tuple)
+        or len(robot_names) != 2
+        or not all(isinstance(name, str) for name in robot_names)
+        or set(robot_names) != {"A1", "L1"}
+        or not isinstance(grasp_names, tuple)
+        or len(grasp_names) != 2
+        or not all(isinstance(name, str) for name in grasp_names)
+        or len(set(grasp_names)) != 2
+        or part is None
+        or part.minimum_manipulators != 2
+        or any(
+            name not in {f"{part_name}.grasp.{i}" for i in range(len(part.grasp_frames))}
+            for name in grasp_names
+        )
+    ):
+        raise PhysicsError("INVALID_MANIPULATION", "COOPERATIVE_BINDING_REQUIRED")
+    return tuple(
+        observe(
+            controller,
+            robot,
+            part_name,
+            grasp_names[i],
+            destination_name,
+            peer=(robot_names[1 - i], grasp_names[1 - i]),
+        )
+        for i, robot in enumerate(robot_names)
+    )
+
+
+def observe_mate(controller, mate_name):
+    """Fresh named connector measurements with independently checked binding."""
+    sample = controller.assembly.observe(mate_name)
+    mate = controller.assembly.mates[mate_name]
+    model = controller.model
+    eq = model.equality(f"assembly.{mate_name}")
+    values = dict(
+        mate_name=mate_name,
+        connector_active=sample.latch_active,
+        connector_binding_valid=bool(
+            eq.type[0] == mujoco.mjtEq.mjEQ_WELD
+            and model.eq_objtype[eq.id] == mujoco.mjtObj.mjOBJ_SITE
+            and eq.obj1id[0] == model.site(f"part.{mate.support_connector_name}").id
+            and eq.obj2id[0] == model.site(f"part.{mate.installed_connector_name}").id
+            and not eq.active0[0]
+        ),
+        position_error_m=sample.position_error_m,
+        orientation_error_rad=sample.orientation_error_rad,
+        contact_force_n=sample.contact_force_n,
+        relative_speed_m_s=sample.relative_speed_m_s,
+        relative_angular_speed_rad_s=sample.relative_angular_speed_rad_s,
+        observed=sample.support_observed,
+        latch_fault=sample.latch_fault,
+    )
+    if any(isinstance(value, float) and not math.isfinite(value) for value in values.values()):
+        raise PhysicsError("NATIVE_FAULT", "NONFINITE_MATE_OBSERVATION")
+    return values
+
+
+def observe(controller, robot_name, part_name, grasp_name, destination_name="", *, peer=None):
     """Read actual compiled sites, constraints, contacts and solver load at one tick.
 
     No attachment dictionary is consulted. Equality force is the norm of the
@@ -57,7 +119,12 @@ def observe(controller, robot_name, part_name, grasp_name, destination_name=""):
         raise PhysicsError("INVALID_MANIPULATION", "NAMED_BINDING_REQUIRED")
     robot = controller.robots.get(robot_name)
     part = controller.parts.get(part_name)
-    if robot is None or part is None or robot.tool_site is None or part.minimum_manipulators != 1:
+    if (
+        robot is None
+        or part is None
+        or robot.tool_site is None
+        or part.minimum_manipulators != (1 if peer is None else 2)
+    ):
         raise PhysicsError("INVALID_MANIPULATION", "SINGLE_ARM_BINDING_REQUIRED")
     names = [f"{part_name}.grasp.{i}" for i in range(len(part.grasp_frames))]
     if grasp_name not in names:
@@ -103,7 +170,17 @@ def observe(controller, robot_name, part_name, grasp_name, destination_name=""):
         and i != eq.id
         and bool(data.eq_active[i])
     ]
-    valid = valid and not other_grasps and (not active or len(rows) == 6)
+    permitted = set()
+    if peer is not None:
+        peer_robot, peer_grasp = peer
+        peer_eq, peer_valid = binding(
+            connector_name(peer_robot, part_name, names.index(peer_grasp)),
+            model.site(controller.robots[peer_robot].tool_site).id,
+            model.site(f"part.{peer_grasp}").id,
+        )
+        permitted.add(peer_eq.id)
+        valid = valid and peer_valid and bool(data.eq_active[peer_eq.id]) == active
+    valid = valid and not (set(other_grasps) - permitted) and (not active or len(rows) == 6)
     tool_pose = site_pose(tool)
     error, angle = pose_distance(tool_pose, site_pose(grasp))
     relative = velocity(mujoco.mjtObj.mjOBJ_SITE, tool) - velocity(mujoco.mjtObj.mjOBJ_SITE, grasp)
