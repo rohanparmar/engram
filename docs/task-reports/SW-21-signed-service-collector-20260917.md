@@ -30,3 +30,20 @@ missing binding.service and the new operation match. That check is not claimed
 passing. Actual paired/native/database integration and v6 service signing await
 the independently owned service registry/owner integration. Root fmt/lint/test
 and independent review remain coordinator-owned.
+
+## Explicit v6 service delivery
+
+`open_service` signs only `S1.battery-service` using observation.v6 and the new
+`swarm-robot-observation-v6` registry, with its own journal domain and ordinal 3.
+Four focused tests now pass, including actual v4 and v6 signed original journal
+roundtrips, schema/sequence rejection and incompatible journal reopen. Library
+Clippy with warnings denied passes after exact retained-accounting comparisons
+were made bit-preserving in the shared service predicate (7479d99a).
+
+Two existing legacy private-journal tests additionally pass after local mechanical
+fixture compatibility edits: absent service field and explicit rejection of the
+new operation in legacy fixture matches. Those shared fixture edits are excluded
+from this collector commit. Their earlier compilation failures remain in evidence.
+Service schema export prerequisite is canonical commit 463dcec6. The exact logs
+and hashes are in `service-receipts.json`; this closes the earlier constructor
+regression blocker but does not claim native/database canonical service acceptance.
