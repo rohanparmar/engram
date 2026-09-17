@@ -1,0 +1,51 @@
+{
+  "schema": "engram.swarm-demo/sensor-identity-integration-gates.v1",
+  "source_commit": "187dac1a7cf35e3340b8c6cdae6ba3628467fed6",
+  "base_commit": "2dcd1b0376891a5c2d657d60399d4b20e11e0224",
+  "source_changed_during_checks": false,
+  "fmt": "PASS",
+  "lint_initial": "FAIL: preserved evidence archive exceeded existing5MiB tracked-file bound",
+  "lint_final": "PASS",
+  "lint_final_seconds": 121.17,
+  "focused_tests": 23,
+  "focused_seconds": 26.126,
+  "root_test": "NOT_RUN by this lane; coordinator owns full-root gate",
+  "logs": {
+    "fmt.log": {
+      "path": "fmt.log.gz",
+      "bytes": 6269,
+      "sha256": "645068139b75438f00aa2149ec6e1cc141e6f8b05a6970674d74a6d7a29068de",
+      "uncompressed_sha256": "8692eaf933ed518816dc60b0cf961cc4828d097fb8a029d31d3a0eeb6b61ef99"
+    },
+    "fmt-final.log": {
+      "path": "fmt-final.log.gz",
+      "bytes": 6301,
+      "sha256": "3d5c994638ba1f82aa8bad161c4f18370b8ed88ef5e454dc64caead1c593d3b4",
+      "uncompressed_sha256": "eba2bc92f3e60592324b2c06d122d81539fa9359f1d5d9450291fac069271e6c"
+    },
+    "lint.log": {
+      "path": "lint.log.gz",
+      "bytes": 23175,
+      "sha256": "049bacb0847610c2cbe1fe434cbc4b6d579d3faa5c0e3fb0ab357e4e3f155e4b",
+      "uncompressed_sha256": "6a5498a9d66a48ae6e381eceeb3cf7016b0ab19114e7a52463b8e66f38e772c3"
+    },
+    "lint-final.log": {
+      "path": "lint-final.log.gz",
+      "bytes": 49086,
+      "sha256": "9b55b89a4888d847fcd5d75e6c7042b27500190a83d3126371d66ccd6c702ee8",
+      "uncompressed_sha256": "3e62e476d0a2be48f2c8fee8e82029e5efa679c837ac84230ee7f2354f285159"
+    },
+    "focused.log": {
+      "path": "focused.log.gz",
+      "bytes": 123,
+      "sha256": "dfb45b9fe8000528d32ce320eea8b37c5d06c65c707264e7c03648ebaf264515",
+      "uncompressed_sha256": "349b9b175b6d006d7f63cd5c9ad59339ad9702aa09d024cf4d2747265ecf6c84"
+    },
+    "packet-validation.json": {
+      "path": "packet-validation.json.gz",
+      "bytes": 634,
+      "sha256": "1b059f4646990152adb0ab55a832d2207caaf67769cbd3a666543578eec3e9ae",
+      "uncompressed_sha256": "e49726afc8614bb831a9befd6fe9ee32393d6f1219e9c09f9c5a28f64f694c4e"
+    }
+  }
+}

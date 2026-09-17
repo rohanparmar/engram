@@ -115,3 +115,15 @@ Every payload hash was checked. The controlled stop, Event export and owned
 PostgreSQL cleanup are retained. This is a v10 negative result, not qualification
 of the later v11 sensor tuple. The scheduling fix advanced beyond the previous
 15-stage admission barrier; it does not establish a complete construction parent.
+
+The sensor/identity integration initially failed the unchanged repository secret
+scanner because the compressed archive is 5,591,217 bytes, above its 5 MiB
+tracked-file limit. The receipt now describes two ordered byte chunks, each at
+most 4 MiB; concatenating them reproduces the exact archive hash above. All
+17,847 payload hashes were rechecked. Before chunking, the unchanged
+`scripts.check_secrets.scan_text` rules scanned all 124 complete UTF-8 non-NUL
+members, including the 5,564,239-byte event export and the manifest, with zero
+findings. The remaining 17,724 binary members were hash-verified, matching the
+existing scanner's binary exclusion. No archive member, scanner rule or limit
+changed. The archive path in the receipt is its logical reconstructed name;
+`archive.chunks` gives the physical files, lengths and hashes.

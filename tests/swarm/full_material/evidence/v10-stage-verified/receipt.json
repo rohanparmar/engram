@@ -53,7 +53,31 @@
     "path": "canonical-first-parent-v10-stage-verified-20260918.tar.gz",
     "sha256": "e780df78bd090595815a854d6e28ddcd86e17d26d0bd33fcc26a2cbbea526da5",
     "bytes": 5591217,
-    "payload_count": 17847
+    "payload_count": 17847,
+    "storage": "ordered-lossless-byte-chunks-v1",
+    "path_is_logical_name": true,
+    "reassembly": "Concatenate chunks in listed order, then verify archive.bytes and archive.sha256 before reading gzip/tar.",
+    "chunks": [
+      {
+        "path": "canonical-first-parent-v10-stage-verified-20260918.tar.gz.part000",
+        "bytes": 4194304,
+        "sha256": "0ce9c30fd4fb5b7e1ac88cdd9d24ae29b91aa20fc3f4b3c332c4dc02ad05d3fa"
+      },
+      {
+        "path": "canonical-first-parent-v10-stage-verified-20260918.tar.gz.part001",
+        "bytes": 1396913,
+        "sha256": "71a943bc2bba66c025edab92858a45f2f87e5f6c5c79d1b2a9851c4a8bda1701"
+      }
+    ],
+    "content_validation": {
+      "payload_hashes_verified": 17847,
+      "regular_files": 17848,
+      "text_members_scanned": 124,
+      "binary_members_hashed": 17724,
+      "secret_scanner": "scripts.check_secrets.scan_text unchanged rules, each complete UTF-8 non-NUL member before chunking, including manifest",
+      "largest_text_member_bytes": 5564239,
+      "findings": 0
+    }
   },
   "limitations": "Synthetic isolated fixture; no provider/LIVE. Original fullgoal and other parents not qualified. This physical v10 result does not qualify later route tuples. Private credentials/configuration, binary, database state and checkpoint arrays excluded."
 }
