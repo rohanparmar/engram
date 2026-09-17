@@ -57,6 +57,7 @@ def qualify(config, construction, binding, robots, require):
         "INSPECTION_TARGET_SET",
     )
     for part in q.parts:
+        original = next(p.part for p in construction.parts if p.part.part_name == part.part_name)
         raw = expected[part.part_name]["target_pose"]
         pose = part.target_pose
         require(
@@ -67,7 +68,7 @@ def qualify(config, construction, binding, robots, require):
         require(
             math.isfinite(part.minimum_floor_support_force_n)
             and (
-                part.minimum_floor_support_force_n > 0
+                part.minimum_floor_support_force_n >= original.mass_kg * 9.81 / 2
                 if part.part_name.endswith(".base")
                 else part.minimum_floor_support_force_n == 0
             ),
