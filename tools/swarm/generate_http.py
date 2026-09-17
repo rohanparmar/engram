@@ -10,6 +10,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "gen/python"))
 from engram.demo.v1 import swarm_pb2 as wire  # noqa: E402
@@ -32,6 +34,15 @@ SERVER_ONLY_MESSAGES = {
     "SimulationExecutionVerified",
 }
 REQUIRED = {
+    "ConstructionPlanIntent": [
+        "schemaVersion",
+        "missionId",
+        "idempotencyKey",
+        "expectedRevision",
+        "nodes",
+    ],
+    "ConstructionPlanNode": ["taskName", "dependsOn", "preferredWorkerNames"],
+    "ConstructionPlanContextRequest": ["missionId"],
     "WorkerIntent": ["schemaVersion", "missionId", "idempotencyKey", "expectedRevisions"],
     "AggregateRevision": ["aggregate", "revision"],
     "AssignmentIntent": ["taskName", "robotId"],
@@ -83,6 +94,8 @@ REQUIRED = {
     "PresentationEvent": ["kind", "summary"],
 }
 VERSIONS = {
+    "ConstructionPlanIntent": "engram.swarm-demo/construction-plan-intent.v1",
+    "ConstructionPlanContext": "engram.swarm-demo/construction-plan-context.v1",
     "WorkerIntent": "engram.swarm-demo/intent.v1",
     "SkillCommand": "engram.swarm-demo/command.v1",
     "RobotObservation": "engram.swarm-demo/observation.v1",
@@ -122,7 +135,13 @@ def field_schema(field):
 
 
 def message_schema(message):
-    properties = {field.json_name: field_schema(field) for field in message.fields}
+    # Native-only lift is not installed canonical HTTP execution capability.
+    fields = [
+        field
+        for field in message.fields
+        if message.name != "SkillRequest" or field.name in {"navigate", "park"}
+    ]
+    properties = {field.json_name: field_schema(field) for field in fields}
     schema = {"type": "object", "additionalProperties": False, "properties": properties}
     if message.name in REQUIRED:
         schema["required"] = REQUIRED[message.name]
@@ -134,7 +153,7 @@ def message_schema(message):
     if message.name == "AdapterReport":
         properties["producedMonotonicNs"]["pattern"] = r"^[1-9][0-9]{0,19}$"
     for oneof in message.oneofs:
-        choices = [{"required": [field.json_name]} for field in oneof.fields]
+        choices = [{"required": [field.json_name]} for field in oneof.fields if field in fields]
         if message.name == "RobotObservation":
             schema.update(
                 {
@@ -156,6 +175,8 @@ def message_schema(message):
             "type": "integer",
             "anyOf": [{"const": 0}, {"minimum": 4096, "maximum": 65536}],
         }
+    if message.name == "ConstructionPlanContextRequest":
+        properties["maxNodes"] = {"type": "integer", "minimum": 0, "maximum": 32}
     if message.name == "MissionContext":
         properties["evidenceClass"] = {"const": "SIMULATED"}
     return schema
@@ -164,6 +185,12 @@ def message_schema(message):
 def document():
     paths = {}
     for suffix, operation, request_name, response_name in (
+        (
+            "plans/context",
+            "plan_context",
+            "ConstructionPlanContextRequest",
+            "ConstructionPlanContext",
+        ),
         ("context", "context", "MissionContextRequest", "MissionContext"),
         ("results", "result", "MissionResultRequest", "MissionResult"),
     ):
@@ -274,6 +301,64 @@ def document():
                 },
             }
         }
+    for suffix, operation, code, response_name in (
+        ("plans:propose", "plan_propose", "200", "ConstructionPlanCandidate"),
+        ("plans/{intent_sha256}:accept", "plan_accept", "202", "IntentReceipt"),
+    ):
+        parameters = [
+            {
+                "in": "path",
+                "name": "mission_id",
+                "required": True,
+                "schema": {"type": "string", "format": "uuid"},
+            },
+            {
+                "in": "header",
+                "name": "Idempotency-Key",
+                "required": True,
+                "schema": {"type": "string", "minLength": 1, "maxLength": 128},
+            },
+        ]
+        if operation == "plan_accept":
+            parameters.append(
+                {
+                    "in": "path",
+                    "name": "intent_sha256",
+                    "required": True,
+                    "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                }
+            )
+        paths["/v0/swarm/missions/{mission_id}/" + suffix] = {
+            "post": {
+                "operationId": "swarm_" + operation,
+                "description": "Supervisor same-goal plan. Preview is stateless; acceptance rechecks frozen catalogue, trusted qualification, active manifests and revision. The path digest is SHA256 of canonical protobuf intent bytes. A receipt grants no execution authority.",
+                "parameters": parameters,
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/ConstructionPlanIntent"}
+                        }
+                    },
+                },
+                "responses": {
+                    code: {
+                        "description": "Qualified candidate or retained acceptance receipt",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/" + response_name}
+                            }
+                        },
+                    },
+                    "default": {
+                        "description": "Typed rejection",
+                        "content": {
+                            "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+                        },
+                    },
+                },
+            }
+        }
     return {
         "openapi": "3.1.0",
         "info": {
@@ -315,6 +400,8 @@ def main():
         check=True,
         timeout=30,
     ).stdout
+    # Refuse package-manager diagnostics on stdout instead of committing them.
+    yaml.safe_load(expected)
     if sys.argv[1:] == ["--write"]:
         OUTPUT.write_text(expected)
     elif sys.argv[1:] == ["--check"]:

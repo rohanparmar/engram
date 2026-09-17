@@ -50,3 +50,21 @@ def registered_construction(profile):
         stock=stock,
         stock_sha256=CONSTRUCTION_STOCK,
     )
+
+
+MECHANISM_PROFILE = "3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8"
+LIFT_TARGETS = {"travel": 0.25, "load": 0.0}
+
+
+def registered_mechanisms(digest: bytes):
+    if not digest:
+        return None
+    if digest.hex() != MECHANISM_PROFILE:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_MISMATCH")
+    from .mechanisms import Mechanisms
+
+    try:
+        raw = (ROOT / "demo/swarm/robots/mechanisms-v1.json").read_bytes()
+    except OSError:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "MECHANISM_PROFILE_UNAVAILABLE") from None
+    return Mechanisms.load(raw, expected_sha256=MECHANISM_PROFILE)

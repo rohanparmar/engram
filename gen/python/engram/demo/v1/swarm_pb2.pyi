@@ -277,13 +277,21 @@ class Park(_message.Message):
     parking_zone: str
     def __init__(self, parking_zone: _Optional[str] = ...) -> None: ...
 
+class Lift(_message.Message):
+    __slots__ = ("target_name",)
+    TARGET_NAME_FIELD_NUMBER: _ClassVar[int]
+    target_name: str
+    def __init__(self, target_name: _Optional[str] = ...) -> None: ...
+
 class SkillRequest(_message.Message):
-    __slots__ = ("navigate", "park")
+    __slots__ = ("navigate", "park", "lift")
     NAVIGATE_FIELD_NUMBER: _ClassVar[int]
     PARK_FIELD_NUMBER: _ClassVar[int]
+    LIFT_FIELD_NUMBER: _ClassVar[int]
     navigate: Navigate
     park: Park
-    def __init__(self, navigate: _Optional[_Union[Navigate, _Mapping]] = ..., park: _Optional[_Union[Park, _Mapping]] = ...) -> None: ...
+    lift: Lift
+    def __init__(self, navigate: _Optional[_Union[Navigate, _Mapping]] = ..., park: _Optional[_Union[Park, _Mapping]] = ..., lift: _Optional[_Union[Lift, _Mapping]] = ...) -> None: ...
 
 class AssignmentIntent(_message.Message):
     __slots__ = ("task_name", "robot_id")
@@ -417,8 +425,20 @@ class Proximity(_message.Message):
     frame_name: str
     def __init__(self, range_m: _Optional[float] = ..., max_range_m: _Optional[float] = ..., frame_name: _Optional[str] = ...) -> None: ...
 
+class JointReadings(_message.Message):
+    __slots__ = ("joint_names", "positions", "velocities", "efforts")
+    JOINT_NAMES_FIELD_NUMBER: _ClassVar[int]
+    POSITIONS_FIELD_NUMBER: _ClassVar[int]
+    VELOCITIES_FIELD_NUMBER: _ClassVar[int]
+    EFFORTS_FIELD_NUMBER: _ClassVar[int]
+    joint_names: _containers.RepeatedScalarFieldContainer[str]
+    positions: _containers.RepeatedScalarFieldContainer[float]
+    velocities: _containers.RepeatedScalarFieldContainer[float]
+    efforts: _containers.RepeatedScalarFieldContainer[float]
+    def __init__(self, joint_names: _Optional[_Iterable[str]] = ..., positions: _Optional[_Iterable[float]] = ..., velocities: _Optional[_Iterable[float]] = ..., efforts: _Optional[_Iterable[float]] = ...) -> None: ...
+
 class RobotObservation(_message.Message):
-    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity")
+    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     OBSERVATION_ID_FIELD_NUMBER: _ClassVar[int]
@@ -433,6 +453,7 @@ class RobotObservation(_message.Message):
     EVIDENCE_CLASS_FIELD_NUMBER: _ClassVar[int]
     ODOMETRY_FIELD_NUMBER: _ClassVar[int]
     PROXIMITY_FIELD_NUMBER: _ClassVar[int]
+    JOINTS_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     scope: Scope
     observation_id: bytes
@@ -447,7 +468,8 @@ class RobotObservation(_message.Message):
     evidence_class: str
     odometry: Odometry
     proximity: Proximity
-    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ...) -> None: ...
+    joints: JointReadings
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ..., joints: _Optional[_Union[JointReadings, _Mapping]] = ...) -> None: ...
 
 class AdapterReport(_message.Message):
     __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error", "produced_at", "produced_monotonic_ns")
@@ -956,7 +978,7 @@ class GatewaySkillBinding(_message.Message):
     def __init__(self, binding: _Optional[_Union[SimulationSkillBinding, _Mapping]] = ..., resources: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class GatewayInitialize(_message.Message):
-    __slots__ = ("scope", "run_epoch", "scene_sha256", "source_profile_sha256", "model_sha256", "static_scene_sha256", "static_scene_mjcf", "coordinator_generation", "policy_epoch", "robots", "skills", "max_lease_duration_ns")
+    __slots__ = ("scope", "run_epoch", "scene_sha256", "source_profile_sha256", "model_sha256", "static_scene_sha256", "static_scene_mjcf", "coordinator_generation", "policy_epoch", "robots", "skills", "max_lease_duration_ns", "mechanisms_profile_sha256")
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     RUN_EPOCH_FIELD_NUMBER: _ClassVar[int]
     SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
@@ -969,6 +991,7 @@ class GatewayInitialize(_message.Message):
     ROBOTS_FIELD_NUMBER: _ClassVar[int]
     SKILLS_FIELD_NUMBER: _ClassVar[int]
     MAX_LEASE_DURATION_NS_FIELD_NUMBER: _ClassVar[int]
+    MECHANISMS_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
     scope: Scope
     run_epoch: int
     scene_sha256: bytes
@@ -981,7 +1004,8 @@ class GatewayInitialize(_message.Message):
     robots: _containers.RepeatedCompositeFieldContainer[GatewayRobotBinding]
     skills: _containers.RepeatedCompositeFieldContainer[GatewaySkillBinding]
     max_lease_duration_ns: int
-    def __init__(self, scope: _Optional[_Union[Scope, _Mapping]] = ..., run_epoch: _Optional[int] = ..., scene_sha256: _Optional[bytes] = ..., source_profile_sha256: _Optional[bytes] = ..., model_sha256: _Optional[bytes] = ..., static_scene_sha256: _Optional[bytes] = ..., static_scene_mjcf: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., robots: _Optional[_Iterable[_Union[GatewayRobotBinding, _Mapping]]] = ..., skills: _Optional[_Iterable[_Union[GatewaySkillBinding, _Mapping]]] = ..., max_lease_duration_ns: _Optional[int] = ...) -> None: ...
+    mechanisms_profile_sha256: bytes
+    def __init__(self, scope: _Optional[_Union[Scope, _Mapping]] = ..., run_epoch: _Optional[int] = ..., scene_sha256: _Optional[bytes] = ..., source_profile_sha256: _Optional[bytes] = ..., model_sha256: _Optional[bytes] = ..., static_scene_sha256: _Optional[bytes] = ..., static_scene_mjcf: _Optional[bytes] = ..., coordinator_generation: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., robots: _Optional[_Iterable[_Union[GatewayRobotBinding, _Mapping]]] = ..., skills: _Optional[_Iterable[_Union[GatewaySkillBinding, _Mapping]]] = ..., max_lease_duration_ns: _Optional[int] = ..., mechanisms_profile_sha256: _Optional[bytes] = ...) -> None: ...
 
 class GatewayGrant(_message.Message):
     __slots__ = ("command",)
@@ -1418,3 +1442,53 @@ class MissionPlanHistoryEvent(_message.Message):
     catalogue_frozen: ConstructionPlanCatalogue
     plan_accepted: ConstructionPlanAccepted
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., coordinator_generation: _Optional[int] = ..., actor_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., catalogue_frozen: _Optional[_Union[ConstructionPlanCatalogue, _Mapping]] = ..., plan_accepted: _Optional[_Union[ConstructionPlanAccepted, _Mapping]] = ...) -> None: ...
+
+class ConstructionPlanContextRequest(_message.Message):
+    __slots__ = ("mission_id", "expected_revision", "after_task_name", "max_nodes")
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_REVISION_FIELD_NUMBER: _ClassVar[int]
+    AFTER_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    MAX_NODES_FIELD_NUMBER: _ClassVar[int]
+    mission_id: bytes
+    expected_revision: int
+    after_task_name: str
+    max_nodes: int
+    def __init__(self, mission_id: _Optional[bytes] = ..., expected_revision: _Optional[int] = ..., after_task_name: _Optional[str] = ..., max_nodes: _Optional[int] = ...) -> None: ...
+
+class ConstructionPlanContext(_message.Message):
+    __slots__ = ("schema_version", "scope", "mission_sequence", "catalogue_sha256", "goal_sha256", "design_sha256", "revision", "required_count", "task_count", "nodes", "next_task_name", "has_more")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    CATALOGUE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    REQUIRED_COUNT_FIELD_NUMBER: _ClassVar[int]
+    TASK_COUNT_FIELD_NUMBER: _ClassVar[int]
+    NODES_FIELD_NUMBER: _ClassVar[int]
+    NEXT_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    HAS_MORE_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    mission_sequence: int
+    catalogue_sha256: bytes
+    goal_sha256: bytes
+    design_sha256: bytes
+    revision: int
+    required_count: int
+    task_count: int
+    nodes: _containers.RepeatedCompositeFieldContainer[ConstructionPlanNode]
+    next_task_name: str
+    has_more: bool
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., catalogue_sha256: _Optional[bytes] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., revision: _Optional[int] = ..., required_count: _Optional[int] = ..., task_count: _Optional[int] = ..., nodes: _Optional[_Iterable[_Union[ConstructionPlanNode, _Mapping]]] = ..., next_task_name: _Optional[str] = ..., has_more: _Optional[bool] = ...) -> None: ...
+
+class ConstructionPlanCandidate(_message.Message):
+    __slots__ = ("scope", "intent_sha256", "proposed_plan")
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    INTENT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PROPOSED_PLAN_FIELD_NUMBER: _ClassVar[int]
+    scope: Scope
+    intent_sha256: bytes
+    proposed_plan: ConstructionPlanAccepted
+    def __init__(self, scope: _Optional[_Union[Scope, _Mapping]] = ..., intent_sha256: _Optional[bytes] = ..., proposed_plan: _Optional[_Union[ConstructionPlanAccepted, _Mapping]] = ...) -> None: ...

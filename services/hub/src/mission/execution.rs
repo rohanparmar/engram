@@ -159,6 +159,23 @@ impl MissionStore<'_> {
         if binding.request != skill.request {
             return Err(MissionError::ScopeDenied);
         }
+        let (_, planning) = postgres::history_with_plans(
+            &tx,
+            &state,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            self.configuration.source_actor_id,
+        )
+        .await?;
+        planning
+            .check_current_task(
+                &tx,
+                &self.configuration,
+                &state,
+                &request.task_name,
+                request.robot_id,
+            )
+            .await?;
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&tx, &state, &resources).await?;
         let prepared = execution_decision::prepare(

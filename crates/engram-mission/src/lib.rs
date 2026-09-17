@@ -3,6 +3,8 @@
 //! This module grants no actuator permission and asserts no custody or Outcome.
 //! Authentication, source admission and atomic persistence belong to the Hub.
 
+pub mod plans;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Formatter};
 use uuid::Uuid;

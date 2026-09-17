@@ -85,7 +85,7 @@ class NativeEnergyTests(unittest.TestCase):
         before = system.snapshot()
         data.contact[0].dist = float("nan")  # explicit native contact corruption
         with self.assertRaisesRegex(PhysicsError, "NONFINITE_CONTACT"):
-            system.advance(data, end_tick=1, connections=(ChargeConnection("dock", "C1", 100),))
+            system.sample_step(data, end_tick=1)
         self.assertEqual(system.snapshot(), before)
 
     def test_common_integrator_hook_accounts_full_split_and_cached_native_steps(self):
@@ -304,7 +304,7 @@ class NativeEnergyTests(unittest.TestCase):
                 epoch=1,
             )
 
-    def test_charge_requires_native_connector_contact_and_conserves_clamped_energy(self):
+    def test_charge_requires_both_contacts_tapers_near_capacity_and_conserves_energy(self):
         profile = energy_profile()
         profile = replace(
             profile,
@@ -321,23 +321,27 @@ class NativeEnergyTests(unittest.TestCase):
         request = (ChargeConnection("dock", "C1", 3600),)
         mujoco.mj_step(model, data)
         self.assertGreater(data.ncon, 0)
-        step = system.advance(data, end_tick=1, connections=request)
+        sample = system.sample_step(data, end_tick=1)
+        mujoco.mj_forward(model, data)
+        step = system.advance(data, end_tick=1, connections=request, sample=sample)
         pack = system.snapshot().packs[0]
-        self.assertEqual(pack.energy_wh, 100)
-        self.assertAlmostEqual(pack.charge_input_wh, 0.002, places=12)
-        self.assertAlmostEqual(pack.charge_loss_wh, 0.0004, places=12)
-        self.assertAlmostEqual(pack.spill_wh, 0.0005933333333333333, places=12)
+        self.assertLess(pack.energy_wh, 100)
+        self.assertAlmostEqual(pack.charge_input_wh, 0.0000001, places=12)
+        self.assertAlmostEqual(pack.charge_loss_wh, 0.00000002, places=12)
+        self.assertAlmostEqual(pack.spill_wh, 0, places=12)
         self.assertAlmostEqual(
             99.999 + pack.charge_input_wh,
             pack.energy_wh + pack.draw_wh + pack.charge_loss_wh + pack.spill_wh,
             places=12,
         )
-        self.assertEqual(step.flows[0].charge_input_wh, 0.002)
+        self.assertAlmostEqual(step.flows[0].charge_input_wh, 0.0000001)
         # Original native fixture: move the physical connector, not its energy.
         data.qpos[0] = 1
         mujoco.mj_step(model, data)
         self.assertEqual(data.ncon, 0)
-        system.advance(data, end_tick=2, connections=request)
+        sample = system.sample_step(data, end_tick=2)
+        mujoco.mj_forward(model, data)
+        system.advance(data, end_tick=2, connections=request, sample=sample)
         disconnected = system.snapshot().packs[0]
         self.assertEqual(disconnected.charge_input_wh, pack.charge_input_wh)
         self.assertLess(disconnected.energy_wh, pack.energy_wh)

@@ -144,10 +144,16 @@ message Park {
   string parking_zone = 1;
 }
 
+// Named installed lift detent. No model-supplied height or actuator values.
+message Lift {
+  string target_name = 1;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
     Park park = 2;
+    Lift lift = 3;
   }
 }
 
@@ -235,6 +241,14 @@ message Proximity {
   string frame_name = 3;
 }
 
+// Declared mechanism joint sensors; units follow the frozen mechanism profile.
+message JointReadings {
+  repeated string joint_names = 1;
+  repeated double positions = 2;
+  repeated double velocities = 3;
+  repeated double efforts = 4;
+}
+
 message RobotObservation {
   string schema_version = 1;
   Scope scope = 2;
@@ -253,6 +267,7 @@ message RobotObservation {
   oneof reading {
     Odometry odometry = 13;
     Proximity proximity = 14;
+    JointReadings joints = 15;
   }
 }
 
@@ -608,6 +623,8 @@ message GatewayInitialize {
   repeated GatewayRobotBinding robots = 10;
   repeated GatewaySkillBinding skills = 11;
   uint64 max_lease_duration_ns = 12;
+  // Optional exact installed mechanism tuple; absent preserves the drive-only world.
+  bytes mechanisms_profile_sha256 = 13;
 }
 message GatewayGrant {
   // Exact already committed canonical command; deadline is positive and based
@@ -896,4 +913,37 @@ message MissionPlanHistoryEvent {
     ConstructionPlanCatalogue catalogue_frozen = 8;
     ConstructionPlanAccepted plan_accepted = 9;
   }
+}
+
+// Read-only, supervisor-scoped plan page. Zero expected_revision starts a read;
+// subsequent pages retain the returned revision and refuse a changed plan.
+message ConstructionPlanContextRequest {
+  bytes mission_id = 1;
+  uint64 expected_revision = 2;
+  string after_task_name = 3;
+  uint32 max_nodes = 4;
+}
+
+message ConstructionPlanContext {
+  string schema_version = 1;
+  Scope scope = 2;
+  uint64 mission_sequence = 3;
+  bytes catalogue_sha256 = 4;
+  bytes goal_sha256 = 5;
+  bytes design_sha256 = 6;
+  uint64 revision = 7;
+  uint32 required_count = 8;
+  uint32 task_count = 9;
+  repeated ConstructionPlanNode nodes = 10;
+  string next_task_name = 11;
+  bool has_more = 12;
+}
+
+// Stateless qualification of the exact model intent. This is not acceptance,
+// assignment, authorization or a physical Outcome. Accept revalidates all
+// current inputs and requires SHA256 of the exact canonical intent bytes.
+message ConstructionPlanCandidate {
+  Scope scope = 1;
+  bytes intent_sha256 = 2;
+  ConstructionPlanAccepted proposed_plan = 3;
 }

@@ -69,6 +69,7 @@ impl Fixture {
             let (skill, zone) = match binding.request.as_ref().unwrap().operation.as_ref().unwrap() {
                 demo::skill_request::Operation::Park(p) => ("park", &p.parking_zone),
                 demo::skill_request::Operation::Navigate(n) => ("navigate", &n.destination_zone),
+                demo::skill_request::Operation::Lift(_) => panic!("drive-only fixture"),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
@@ -310,6 +311,7 @@ impl Fixture {
         {
             demo::skill_request::Operation::Park(_) => "park",
             demo::skill_request::Operation::Navigate(_) => "navigate",
+            demo::skill_request::Operation::Lift(_) => panic!("drive-only fixture"),
         };
         let robot = self.definition.robot_ids[0];
         let procedure_id = Uuid::now_v7();

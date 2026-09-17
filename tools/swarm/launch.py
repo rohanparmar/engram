@@ -649,7 +649,7 @@ async def launch_config(config_path: Path, *, live: bool):
     if live and not {"codex_binary", "budget_path", "approval_path"} <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     workspace = Path(config["workspace"])
-    identity = new_identity("swarm-construction-demo", valid_for_seconds=3600)
+    identity = new_identity("swarm-construction-demo", valid_for_seconds=86_400 if live else 3600)
     if "native_variant" in config:
         if type(config["native_variant"]) is not str or config["native_variant"] not in {
             "g1",
@@ -667,6 +667,7 @@ async def launch_config(config_path: Path, *, live: bool):
                     "candidate_sha256": native.candidate["candidate_sha256"],
                     "cedar_policy_sha256": native.candidate["cedar_policy_sha256"],
                     "status": "AWAITING_OPERATOR_POLICY_APPROVAL" if live else "PREPARED",
+                    "candidate_not_after_unix_seconds": identity["not_after"],
                 }
             ),
             flush=True,
@@ -675,13 +676,14 @@ async def launch_config(config_path: Path, *, live: bool):
         if live:
             # Keep this exact native boot alive while the operator reviews it.
             # The launcher never creates this approval record itself.
-            deadline = time.monotonic() + 1800
+            # Review consumes no LIVE budget. Source validity remains bounded;
+            # expiry requires a new candidate and a new exact approval.
             approval_path = Path(config["approval_path"])
             while True:
                 if native.host.done():
                     raise LaunchError("NATIVE_STOPPED")
-                if time.monotonic() >= deadline:
-                    raise LaunchError("OPERATOR_APPROVAL_WAIT_EXPIRED")
+                if time.time() >= identity["not_after"]:
+                    raise LaunchError("OPERATOR_APPROVAL_CANDIDATE_EXPIRED")
                 try:
                     approved = operator_approval(approval_path, native.candidate)
                 except FileNotFoundError:

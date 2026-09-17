@@ -283,8 +283,27 @@ pub(super) async fn history(
     candidate: &SourceAdmissionPolicySnapshot,
     source: Uuid,
 ) -> Result<MissionSnapshot, MissionError> {
+    Ok(
+        history_with_plans(tx, current, admission, candidate, source)
+            .await?
+            .0,
+    )
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered replay verifies all admitted mission event variants together"
+)]
+pub(super) async fn history_with_plans(
+    tx: &Transaction<'_>,
+    current: &MissionSnapshot,
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    source: Uuid,
+) -> Result<(MissionSnapshot, super::plans::PlanReplay), MissionError> {
     let s = &current.definition.scope;
     let mut state = None;
+    let mut planning = super::plans::PlanReplay::default();
     let mut cursor = 0_u64;
     let mut execution_profile = super::execution_wire::ExecutionReplay::default();
     loop {
@@ -301,8 +320,12 @@ pub(super) async fn history(
             if envelope.tenant_id != s.tenant_id.as_bytes()
                 || envelope.site_id != s.site_id.as_bytes()
                 || envelope.source_actor_id != source.as_bytes()
-                || ![wire::EVENT_TYPE, super::execution_wire::EVENT_TYPE]
-                    .contains(&envelope.event_type.as_str())
+                || ![
+                    wire::EVENT_TYPE,
+                    super::execution_wire::EVENT_TYPE,
+                    super::plan_wire::EVENT_TYPE,
+                ]
+                .contains(&envelope.event_type.as_str())
             {
                 return Err(MissionError::InvalidStoredState);
             }
@@ -322,7 +345,28 @@ pub(super) async fn history(
                 candidate
                     .evaluate(validated)
                     .map_err(|_| MissionError::AdmissionDenied)?;
+                if let Some(demo::mission_history_event::Operation::Assigned(assigned)) =
+                    &event.operation
+                {
+                    planning.check_task(
+                        state.as_ref().ok_or(MissionError::InvalidStoredState)?,
+                        &assigned.task_name,
+                        wire::id(&assigned.robot_id)?,
+                    )?;
+                }
                 wire::replay_event(&mut state, &event)?;
+            } else if envelope.event_type == super::plan_wire::EVENT_TYPE {
+                let event = demo::MissionPlanHistoryEvent::decode(payload.value.as_slice())
+                    .map_err(|_| MissionError::InvalidStoredState)?;
+                if event.mission_sequence != sequence
+                    || event.scope.as_ref() != Some(&wire::scope_proto(s))
+                {
+                    return Err(MissionError::InvalidStoredState);
+                }
+                candidate
+                    .evaluate(validated)
+                    .map_err(|_| MissionError::AdmissionDenied)?;
+                planning.replay(&mut state, &event)?;
             } else {
                 let event = demo::MissionExecutionEvent::decode(payload.value.as_slice())
                     .map_err(|_| MissionError::InvalidStoredState)?;
@@ -334,10 +378,32 @@ pub(super) async fn history(
                 candidate
                     .evaluate(validated)
                     .map_err(|_| MissionError::AdmissionDenied)?;
+                if let Some(demo::mission_execution_event::Operation::Requested(requested)) =
+                    &event.operation
+                {
+                    let intent = requested
+                        .intent
+                        .as_ref()
+                        .ok_or(MissionError::InvalidStoredState)?;
+                    let (_, request) = super::execution_decision::request(intent)?;
+                    planning.check_task(
+                        state.as_ref().ok_or(MissionError::InvalidStoredState)?,
+                        &request.task_name,
+                        request.robot_id,
+                    )?;
+                }
                 super::execution_wire::replay(&mut state, &mut execution_profile, &event)?;
             }
             cursor = sequence;
         }
     }
-    state.ok_or(MissionError::InvalidStoredState)
+    let state = state.ok_or(MissionError::InvalidStoredState)?;
+    if state.definition != current.definition
+        || state.mission_sequence != current.mission_sequence
+        || state.coordinator_generation != current.coordinator_generation
+        || state.supervisor_actor_id != current.supervisor_actor_id
+    {
+        return Err(MissionError::InvalidStoredState);
+    }
+    Ok((state, planning))
 }

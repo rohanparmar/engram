@@ -1,0 +1,16 @@
+{
+  "profile": "engram.swarm-plan-history/initial-v1",
+  "status": "draft-local-simulated-only",
+  "schema_version": "swarm-plan-history-v1",
+  "validator": "services/hub/src/mission/plan_wire.rs::validate_payload",
+  "canonical_wire": "known-fields-only-prost-exact-reencoding",
+  "digest_preimage": "sha256-prost-message-with-own-digest-field-empty",
+  "envelope_max_bytes": 1048576,
+  "maximum_tasks": 128,
+  "maximum_requirements": 1024,
+  "maximum_workers": 128,
+  "maximum_stock_parts": 128,
+  "maximum_qualified_combinations": 1024,
+  "admission_limits": "caller-depth-and-collection-limits",
+  "authority": "admitted-plan-history-is-not-execution-or-outcome"
+}

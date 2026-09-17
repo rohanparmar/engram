@@ -1,0 +1,15 @@
+test_disconnect_during_step_cannot_receive_charge_from_stale_contact (tests.swarm.charging.test_boundaries.ContactBoundaryTests.test_disconnect_during_step_cannot_receive_charge_from_stale_contact) ... ERROR
+
+======================================================================
+ERROR: test_disconnect_during_step_cannot_receive_charge_from_stale_contact (tests.swarm.charging.test_boundaries.ContactBoundaryTests.test_disconnect_during_step_cannot_receive_charge_from_stale_contact)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-charging/tests/swarm/charging/test_boundaries.py", line 18, in test_disconnect_during_step_cannot_receive_charge_from_stale_contact
+    sample = system.sample_step(data, end_tick=1)
+             ^^^^^^^^^^^^^^^^^^
+AttributeError: 'EnergySystem' object has no attribute 'sample_step'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

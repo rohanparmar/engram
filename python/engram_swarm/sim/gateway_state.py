@@ -32,7 +32,12 @@ from .gateway_checkpoint import (
 )
 from .gateway_wire import canonical, uuid7
 from .profiles import PhysicsError
-from .native_material import registered_construction, registered_profile
+from .native_material import (
+    registered_construction,
+    registered_profile,
+    registered_mechanisms,
+    LIFT_TARGETS,
+)
 from .world import World
 
 
@@ -234,7 +239,7 @@ class NativeOwner:
                     for record in self.grants.values():
                         if record.submitted:
                             # Request stopping even when public outcome is UNKNOWN.
-                            self.world.cancel(str(UUID(bytes=record.command.execution_id)))
+                            self.native_status(record, cancel=True)
                             record.stop_reason = "CHECKPOINT_UNAVAILABLE"
                     self.fault_stops_requested = True
                 if self.world is not None and self.failure is None:
@@ -250,8 +255,7 @@ class NativeOwner:
                     or all(
                         not r.accepted
                         or not r.submitted
-                        or self.world.command_status(str(UUID(bytes=r.command.execution_id))).phase
-                        in {"COMPLETED", "STOPPED", "FAILED"}
+                        or self.native_status(r).phase in {"COMPLETED", "STOPPED", "FAILED"}
                         for r in self.grants.values()
                     )
                 ):
@@ -401,29 +405,40 @@ class NativeOwner:
                 and 0 < binding.max_speed_m_s <= profile.max_speed_m_s
             )
             kind = binding.request.WhichOneof("operation")
-            zone_name = (
-                binding.request.navigate.destination_zone
-                if kind == "navigate"
-                else binding.request.park.parking_zone
-            )
-            require(
-                zone_name in zones, "NATIVE_ZONE_NOT_BOUND", wire.ERROR_CODE_UNSUPPORTED_PROFILE
-            )
-            zone, pose = zones[zone_name], binding.target_pose
-            values = (pose.x_m, pose.y_m, pose.z_m, pose.qx, pose.qy, pose.qz, pose.qw)
-            require(all(math.isfinite(v) for v in values))
-            require(
-                abs(pose.x_m - zone.x_m) < 1e-8
-                and abs(pose.y_m - zone.y_m) < 1e-8
-                and abs(sum(v * v for v in values[3:]) - 1) < 1e-8
-                and abs(
-                    abs(pose.qz * math.sin(zone.yaw_rad / 2) + pose.qw * math.cos(zone.yaw_rad / 2))
-                    - 1
+            zone_name = None
+            if kind == "lift":
+                require(bool(config.mechanisms_profile_sha256), "MECHANISM_PROFILE_REQUIRED")
+                require(
+                    robots[binding.robot_id].robot_name in {"C1", "C2"}, "LIFT_CAPABILITY_REQUIRED"
                 )
-                < 1e-8,
-                "NATIVE_TARGET_MISMATCH",
-                wire.ERROR_CODE_UNSUPPORTED_PROFILE,
-            )
+                require(binding.request.lift.target_name in LIFT_TARGETS, "LIFT_TARGET_NOT_BOUND")
+            else:
+                zone_name = (
+                    binding.request.navigate.destination_zone
+                    if kind == "navigate"
+                    else binding.request.park.parking_zone
+                )
+                require(
+                    zone_name in zones, "NATIVE_ZONE_NOT_BOUND", wire.ERROR_CODE_UNSUPPORTED_PROFILE
+                )
+                zone, pose = zones[zone_name], binding.target_pose
+                values = (pose.x_m, pose.y_m, pose.z_m, pose.qx, pose.qy, pose.qz, pose.qw)
+                require(all(math.isfinite(v) for v in values))
+                require(
+                    abs(pose.x_m - zone.x_m) < 1e-8
+                    and abs(pose.y_m - zone.y_m) < 1e-8
+                    and abs(sum(v * v for v in values[3:]) - 1) < 1e-8
+                    and abs(
+                        abs(
+                            pose.qz * math.sin(zone.yaw_rad / 2)
+                            + pose.qw * math.cos(zone.yaw_rad / 2)
+                        )
+                        - 1
+                    )
+                    < 1e-8,
+                    "NATIVE_TARGET_MISMATCH",
+                    wire.ERROR_CODE_UNSUPPORTED_PROFILE,
+                )
             require(binding.binding_sha256 not in skills and 1 <= len(rule.resources) <= 64)
             require(
                 list(rule.resources) == sorted(set(rule.resources))
@@ -432,7 +447,11 @@ class NativeOwner:
             required = {
                 f"task.{binding.task_name}",
                 f"robot.{UUID(bytes=binding.robot_id)}",
-                f"zone.{zone_name}",
+                (
+                    f"zone.{zone_name}"
+                    if zone_name is not None
+                    else f"mechanism.{robots[binding.robot_id].robot_name}.lift"
+                ),
             }
             require(required <= set(rule.resources), "TASK_ROBOT_ZONE_RESOURCES_REQUIRED")
             skills[binding.binding_sha256] = rule
@@ -443,6 +462,7 @@ class NativeOwner:
             static_scene_mjcf=config.static_scene_mjcf.decode(),
             static_scene_sha256=config.static_scene_sha256.hex(),
             construction=registered_construction(profile),
+            mechanisms=registered_mechanisms(config.mechanisms_profile_sha256),
         )
         require(
             world.model_sha256 == config.model_sha256.hex(),
@@ -608,22 +628,34 @@ class NativeOwner:
             report = self.publish(record, "FAILED", self.world.tick, "LEASE_EXPIRED_BEFORE_CONTROL")
         else:
             kind = command.request.WhichOneof("operation")
-            zone = (
-                command.request.navigate.destination_zone
-                if kind == "navigate"
-                else command.request.park.parking_zone
-            )
             try:
-                self.world.submit(
-                    MotionCommand(
-                        str(UUID(bytes=command.execution_id)),
-                        self.robots[command.robot_id].robot_name,
-                        kind,
-                        zone,
-                        command.max_duration_ticks,
-                        command.max_speed_m_s,
+                if kind == "lift":
+                    from engram_swarm.controllers.manipulation import LiftCommand
+
+                    self.world.submit_mechanism(
+                        LiftCommand(
+                            str(UUID(bytes=command.execution_id)),
+                            self.robots[command.robot_id].robot_name,
+                            LIFT_TARGETS[command.request.lift.target_name],
+                            command.max_duration_ticks,
+                        )
                     )
-                )
+                else:
+                    zone = (
+                        command.request.navigate.destination_zone
+                        if kind == "navigate"
+                        else command.request.park.parking_zone
+                    )
+                    self.world.submit(
+                        MotionCommand(
+                            str(UUID(bytes=command.execution_id)),
+                            self.robots[command.robot_id].robot_name,
+                            kind,
+                            zone,
+                            command.max_duration_ticks,
+                            command.max_speed_m_s,
+                        )
+                    )
                 record.submitted = True
             except PhysicsError:
                 report = self.publish(
@@ -774,13 +806,23 @@ class NativeOwner:
             record.uncertain = True
         return report
 
+    def native_status(self, record, *, cancel=False):
+        execution = str(UUID(bytes=record.command.execution_id))
+        if record.command.request.WhichOneof("operation") == "lift":
+            return (
+                self.world.cancel_mechanism(execution)
+                if cancel
+                else self.world.mechanism_status(execution)
+            )
+        return self.world.cancel(execution) if cancel else self.world.command_status(execution)
+
     def cancel(self, record, reason=""):
         if (
             record.submitted
             and record.report.phase not in TERMINAL
             and record.report.phase != wire.ADAPTER_PHASE_UNKNOWN
         ):
-            status = self.world.cancel(str(UUID(bytes=record.command.execution_id)))
+            status = self.native_status(record, cancel=True)
             record.stop_reason = reason
             if record.report.phase != getattr(wire, "ADAPTER_PHASE_" + status.phase):
                 return self.publish(record, status.phase, status.updated_tick, reason)
@@ -800,7 +842,7 @@ class NativeOwner:
     def refresh(self):
         for record in self.grants.values():
             if record.submitted and not record.uncertain:
-                status = self.world.command_status(str(UUID(bytes=record.command.execution_id)))
+                status = self.native_status(record)
                 if record.report.phase != getattr(wire, "ADAPTER_PHASE_" + status.phase):
                     reason = record.stop_reason or (
                         status.reason if status.reason != "CANCELLED" else ""
@@ -859,6 +901,33 @@ class NativeOwner:
                     ),
                 )
             )
+            if self.config.mechanisms_profile_sha256 and sample.robot_name in {"C1", "C2", "C3"}:
+                measured = self.world.mechanism_observation(sample.robot_name)
+                joint_common = dict(common)
+                joint_common.pop("execution_id", None)
+                joint_common["source_profile_sha256"] = self.config.mechanisms_profile_sha256
+                candidates = [
+                    r
+                    for r in self.grants.values()
+                    if r.submitted
+                    and r.command.robot_id == robot_id
+                    and r.command.request.WhichOneof("operation") == "lift"
+                ]
+                if candidates:
+                    joint_common["execution_id"] = candidates[-1].command.execution_id
+                observed.append(
+                    wire.RobotObservation(
+                        **joint_common,
+                        observation_id=uuid7().bytes,
+                        sensor_name=f"{sample.robot_name}.lift.joints",
+                        joints=wire.JointReadings(
+                            joint_names=[f"{sample.robot_name}.lift.z"],
+                            positions=measured.joint_positions,
+                            velocities=measured.joint_velocities,
+                            efforts=measured.actuator_efforts,
+                        ),
+                    )
+                )
             for reading in sample.proximity:
                 observed.append(
                     wire.RobotObservation(
