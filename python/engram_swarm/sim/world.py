@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
+from typing import TYPE_CHECKING
 import xml.etree.ElementTree as ET
 
 import mujoco
@@ -17,6 +18,9 @@ import numpy as np
 
 from .controllers import CommandStatus, DriveController, MotionCommand
 from .profiles import PhysicsError, WorldProfile, load_profile
+
+if TYPE_CHECKING:
+    from .construction import Construction
 
 
 @dataclass(frozen=True)
@@ -92,6 +96,18 @@ class VisualGeometry:
     body_name: str
     kind: str
     size_m: tuple[float, float, float]
+    local_pose: Pose
+    rgba: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class VisualMesh:
+    """Actual compiled mesh, in its geom frame; presentation audience only."""
+
+    name: str
+    body_name: str
+    vertices_m: tuple[tuple[float, float, float], ...]
+    triangles: tuple[tuple[int, int, int], ...]
     local_pose: Pose
     rgba: tuple[float, float, float, float]
 
@@ -367,6 +383,7 @@ class World:
         *,
         static_scene_mjcf: str | None = None,
         static_scene_sha256: str | None = None,
+        construction: Construction | None = None,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -389,6 +406,17 @@ class World:
         )
         self.static_scene_sha256 = static_scene_sha256
         self.mjcf = _model_xml(self.profile, static_world)
+        self.construction_sha256 = None
+        self._construction = construction
+        if construction is not None:
+            from .construction import Construction
+
+            if not isinstance(construction, Construction):
+                raise PhysicsError("INVALID_CONSTRUCTION", "TRUSTED_CONSTRUCTION_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            construction.compose(root, self.profile.sha256, self.static_scene_sha256)
+            self.mjcf = ET.tostring(root, encoding="unicode")
+            self.construction_sha256 = construction.sha256
         self.model_sha256 = hashlib.sha256(self.mjcf.encode()).hexdigest()
         self._model = mujoco.MjModel.from_xml_string(self.mjcf)
         self._data = mujoco.MjData(self._model)
@@ -413,6 +441,14 @@ class World:
         self._fault_reason: str | None = None
         mujoco.mj_forward(self._model, self._data)
         self._check_native_state()
+        if construction is not None:
+            part_bodies = {self._model.body(item.body_name).id for item in construction.parts}
+            if any(
+                int(self._model.geom_bodyid[g]) in part_bodies
+                for contact in self._data.contact
+                for g in contact.geom
+            ):
+                raise PhysicsError("INVALID_CONSTRUCTION", "INITIAL_PART_CONTACT")
 
     @property
     def sim_time_s(self) -> float:
@@ -515,11 +551,11 @@ class World:
             )
         contact_count = non_support = 0
         normal_force = 0.0
-        for index in range(self._data.ncon):
-            contact = self._data.contact[index]
-            roots = tuple(self._model.body_rootid[self._model.geom_bodyid[g]] for g in contact.geom)
-            if body_id not in roots:
-                continue
+        contacts = self._data.contact
+        roots = self._model.body_rootid[self._model.geom_bodyid[contacts.geom]]
+        for native_index in np.flatnonzero(np.any(roots == body_id, axis=1)):
+            index = int(native_index)
+            contact = contacts[index]
             contact_count += 1
             non_support += int(self._floor_id not in contact.geom)
             force = np.zeros(6)
@@ -716,6 +752,10 @@ class World:
             "plugins": [],
             "external_callbacks": [],
         }
+        if self._construction is not None:
+            metadata["construction_sha256"] = self._construction.sha256
+            metadata["construction_stock_sha256"] = self._construction.stock_sha256
+            metadata["construction_source_sha256"] = self._construction.source_sha256
         return NativeCheckpoint(
             model.tobytes(),
             state.astype("<f8").tobytes(),
@@ -729,6 +769,7 @@ class World:
 
         MuJoCo boxes use half extents; spheres use radius at size[0]; cylinders
         use radius and half length at size[0:2], with intrinsic axis +Z.
+        CAD meshes are returned separately by visual_meshes(), never as boxes.
         """
         return tuple(
             VisualGeometry(
@@ -740,4 +781,31 @@ class World:
                 tuple(map(float, self._model.geom_rgba[i])),
             )
             for i in range(self._model.ngeom)
+            if self._model.geom_type[i] != mujoco.mjtGeom.mjGEOM_MESH
         )
+
+    def visual_meshes(self) -> tuple[VisualMesh, ...]:
+        """Copy visible native mesh vertices and local transforms, excluding colliders."""
+        result = []
+        for i in range(self._model.ngeom):
+            if (
+                self._model.geom_type[i] != mujoco.mjtGeom.mjGEOM_MESH
+                or self._model.geom_rgba[i][3] == 0
+            ):
+                continue
+            mesh_id = int(self._model.geom_dataid[i])
+            start = int(self._model.mesh_vertadr[mesh_id])
+            end = start + int(self._model.mesh_vertnum[mesh_id])
+            face = int(self._model.mesh_faceadr[mesh_id])
+            face_end = face + int(self._model.mesh_facenum[mesh_id])
+            result.append(
+                VisualMesh(
+                    self._model.geom(i).name,
+                    self._model.body(int(self._model.geom_bodyid[i])).name,
+                    tuple(tuple(map(float, point)) for point in self._model.mesh_vert[start:end]),
+                    tuple(tuple(map(int, tri)) for tri in self._model.mesh_face[face:face_end]),
+                    self._pose(self._model.geom_pos[i], self._model.geom_quat[i]),
+                    tuple(map(float, self._model.geom_rgba[i])),
+                )
+            )
+        return tuple(result)

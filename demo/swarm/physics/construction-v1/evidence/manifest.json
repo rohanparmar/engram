@@ -1,0 +1,173 @@
+{
+  "acceptance": {
+    "G2": false,
+    "LIVE": false,
+    "canonical_outcome": false,
+    "realtime_target_0_9": false
+  },
+  "archive": {
+    "bytes": 62678680,
+    "files": 684,
+    "path": "demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz",
+    "sha256": "ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1"
+  },
+  "archive_manifest_sha256": "4506dd0dac0780deab9d3e18897a05728e5e7393f0f6c46e11f6dfd21969c5ec",
+  "base": "06574061e7c01008293d9fc2396fefb2f86113a2",
+  "evidence_class": "DETERMINISTIC_NATIVE_CONSTRUCTION_STOCK",
+  "file_bytes": 347008347,
+  "final_source_sha256": {
+    "demo/swarm/physics/construction-v1/profile.json": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c",
+    "demo/swarm/physics/construction-v1/qualify.py": "fffc4359fa001b84ffd4258e89cb4a56373dff5b7fff19c84029fe314c922b72",
+    "demo/swarm/physics/construction-v1/stock.json": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b",
+    "docs/campaigns/swarm-demo/construction-qualification.md": "b689b2eab39153272be5545efa990f5132b815d0ac08cd53ff3d2c659439e760",
+    "python/engram_swarm/sim/construction.py": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f",
+    "python/engram_swarm/sim/world.py": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c",
+    "tests/swarm/physics/test_construction.py": "22aae46dd078622d39ec84a9fd5a8e3ca7a4e8a90d17f2eade63410efc230139"
+  },
+  "limits": [
+    "Early receipt 06 has no contemporaneous construction profile file copy; stock preimage binds its typed hash.",
+    "The observed shell-glob failure preceded the receipt runner and has no source capture.",
+    "Development receipts are not fixed-commit or full-campaign acceptance.",
+    "Private synthetic native arrays and CAD fixtures are evidence, never worker context.",
+    "Root gates and independent review belong to coordinator integration."
+  ],
+  "receipts": [
+    {
+      "duration_seconds": 0.272,
+      "exit_code": 1,
+      "label": "01-native-stock-red"
+    },
+    {
+      "duration_seconds": 4.837,
+      "exit_code": 1,
+      "label": "02-native-stock-attempt"
+    },
+    {
+      "duration_seconds": 2.806,
+      "exit_code": 1,
+      "label": "03-collision-diagnostic"
+    },
+    {
+      "duration_seconds": 6.776,
+      "exit_code": 0,
+      "label": "04-native-stock-attempt"
+    },
+    {
+      "duration_seconds": 30.243,
+      "exit_code": 0,
+      "label": "05-native-geometry-attempt"
+    },
+    {
+      "duration_seconds": 3.978,
+      "exit_code": 1,
+      "label": "06-initial-contact-red"
+    },
+    {
+      "duration_seconds": 4.012,
+      "exit_code": 0,
+      "label": "07-initial-contact-green"
+    },
+    {
+      "duration_seconds": 0.03,
+      "exit_code": 0,
+      "label": "08-format"
+    },
+    {
+      "duration_seconds": 0.032,
+      "exit_code": 0,
+      "label": "09-lint"
+    },
+    {
+      "duration_seconds": 3.034,
+      "exit_code": 1,
+      "label": "10-native-frames-red"
+    },
+    {
+      "duration_seconds": 3.321,
+      "exit_code": 0,
+      "label": "11-native-frames-green"
+    },
+    {
+      "duration_seconds": 0.025,
+      "exit_code": 0,
+      "label": "12-format"
+    },
+    {
+      "duration_seconds": 38.435,
+      "exit_code": 0,
+      "label": "13-physics-regressions"
+    },
+    {
+      "duration_seconds": 3.866,
+      "exit_code": 0,
+      "label": "14-cad-regressions"
+    },
+    {
+      "duration_seconds": 0.026,
+      "exit_code": 0,
+      "label": "15-lint"
+    },
+    {
+      "duration_seconds": 43.422,
+      "exit_code": 0,
+      "label": "16-native-qualification"
+    },
+    {
+      "duration_seconds": 17.683,
+      "exit_code": 0,
+      "label": "17-native-tick-cost"
+    },
+    {
+      "duration_seconds": 8.901,
+      "exit_code": 0,
+      "label": "18-tick-call-profile"
+    },
+    {
+      "duration_seconds": 8.747,
+      "exit_code": 0,
+      "label": "19-public-contact-baseline"
+    },
+    {
+      "duration_seconds": 6.901,
+      "exit_code": 0,
+      "label": "20-public-contact-vectorized"
+    },
+    {
+      "duration_seconds": 0.035,
+      "exit_code": 0,
+      "label": "21-public-contact-byte-equivalence"
+    },
+    {
+      "duration_seconds": 8.746,
+      "exit_code": 0,
+      "label": "22-native-tick-cost-vectorized"
+    },
+    {
+      "duration_seconds": 0.025,
+      "exit_code": 0,
+      "label": "23-final-format"
+    },
+    {
+      "duration_seconds": 33.671,
+      "exit_code": 0,
+      "label": "25-final-physics"
+    },
+    {
+      "duration_seconds": 0.024,
+      "exit_code": 0,
+      "label": "26-final-lint"
+    },
+    {
+      "duration_seconds": 28.056,
+      "exit_code": 0,
+      "label": "27-final-native-qualification"
+    },
+    {
+      "duration_seconds": 1.343,
+      "exit_code": 0,
+      "label": "28-installed-sources"
+    }
+  ],
+  "schema_version": "engram.swarm-demo/construction-evidence.v1",
+  "verified": "all archive entries, receipt source preimages, stdout and stderr hashes"
+}
