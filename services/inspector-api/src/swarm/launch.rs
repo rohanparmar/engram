@@ -201,6 +201,7 @@ impl PreparedRun {
                 })
                 .collect(),
             skills: vec![],
+            mechanisms_profile_sha256: vec![],
         };
         let workers = identity
             .robots

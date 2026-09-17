@@ -62,9 +62,15 @@ pub struct Park {
     #[prost(string, tag="1")]
     pub parking_zone: ::prost::alloc::string::String,
 }
+/// Named installed lift detent. No model-supplied height or actuator values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Lift {
+    #[prost(string, tag="1")]
+    pub target_name: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SkillRequest {
-    #[prost(oneof="skill_request::Operation", tags="1, 2")]
+    #[prost(oneof="skill_request::Operation", tags="1, 2, 3")]
     pub operation: ::core::option::Option<skill_request::Operation>,
 }
 /// Nested message and enum types in `SkillRequest`.
@@ -75,6 +81,8 @@ pub mod skill_request {
         Navigate(super::Navigate),
         #[prost(message, tag="2")]
         Park(super::Park),
+        #[prost(message, tag="3")]
+        Lift(super::Lift),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -215,6 +223,18 @@ pub struct Proximity {
     #[prost(string, tag="3")]
     pub frame_name: ::prost::alloc::string::String,
 }
+/// Declared mechanism joint sensors; units follow the frozen mechanism profile.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct JointReadings {
+    #[prost(string, repeated, tag="1")]
+    pub joint_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(double, repeated, tag="2")]
+    pub positions: ::prost::alloc::vec::Vec<f64>,
+    #[prost(double, repeated, tag="3")]
+    pub velocities: ::prost::alloc::vec::Vec<f64>,
+    #[prost(double, repeated, tag="4")]
+    pub efforts: ::prost::alloc::vec::Vec<f64>,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RobotObservation {
     #[prost(string, tag="1")]
@@ -243,7 +263,7 @@ pub struct RobotObservation {
     pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(string, tag="12")]
     pub evidence_class: ::prost::alloc::string::String,
-    #[prost(oneof="robot_observation::Reading", tags="13, 14")]
+    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15")]
     pub reading: ::core::option::Option<robot_observation::Reading>,
 }
 /// Nested message and enum types in `RobotObservation`.
@@ -254,6 +274,8 @@ pub mod robot_observation {
         Odometry(super::Odometry),
         #[prost(message, tag="14")]
         Proximity(super::Proximity),
+        #[prost(message, tag="15")]
+        Joints(super::JointReadings),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -850,6 +872,9 @@ pub struct GatewayInitialize {
     pub skills: ::prost::alloc::vec::Vec<GatewaySkillBinding>,
     #[prost(uint64, tag="12")]
     pub max_lease_duration_ns: u64,
+    /// Optional exact installed mechanism tuple; absent preserves the drive-only world.
+    #[prost(bytes="vec", tag="13")]
+    pub mechanisms_profile_sha256: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GatewayGrant {

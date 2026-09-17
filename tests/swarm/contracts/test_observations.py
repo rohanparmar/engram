@@ -26,6 +26,27 @@ class TrustedMessageValidation(unittest.TestCase):
         with self.assertRaises(ContractError):
             decode_command_wire(observed.SerializeToString())
 
+    def test_joint_readings_require_matching_finite_named_vectors(self):
+        observed = golden("odometry-observation", wire.RobotObservation)
+        observed.joints.CopyFrom(
+            wire.JointReadings(
+                joint_names=["C1.lift.z"], positions=[0.25], velocities=[0], efforts=[20]
+            )
+        )
+        self.assertEqual(decode_observation_wire(observed.SerializeToString()), observed)
+        for mutation in (
+            lambda o: o.joints.positions.append(0.25),
+            lambda o: o.joints.joint_names.append("C1.lift.z"),
+            lambda o: o.joints.efforts.__setitem__(0, float("nan")),
+            lambda o: o.joints.ClearField("velocities"),
+            lambda o: o.joints.joint_names.__setitem__(0, "../private"),
+        ):
+            invalid = wire.RobotObservation()
+            invalid.CopyFrom(observed)
+            mutation(invalid)
+            with self.assertRaises(ContractError):
+                decode_observation_wire(invalid.SerializeToString())
+
     def test_ambient_sensor_report_does_not_invent_an_execution(self):
         observed = golden("odometry-observation", wire.RobotObservation)
         observed.ClearField("execution_id")

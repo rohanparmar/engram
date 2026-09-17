@@ -1549,6 +1549,7 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     ];
     resources.sort();
     let config = demo::GatewayInitialize {
+        mechanisms_profile_sha256: vec![],
         scope: Some(scope),
         run_epoch: 1,
         scene_sha256: profile.scene_sha256.clone(),
