@@ -95,38 +95,45 @@ fn intent(
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native single-arm world"]
 async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
-    Box::pin(qualify(3)).await;
+    Box::pin(qualify(3, false)).await;
 }
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native mixed-profile world"]
 async fn mixed_profile_preserves_canonical_pickup_place_custody_and_replay() {
-    Box::pin(qualify(4)).await;
+    Box::pin(qualify(4, false)).await;
 }
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native staged world"]
 async fn stages_keep_parent_running_until_verified_placement() {
-    Box::pin(qualify(5)).await;
+    Box::pin(qualify(5, false)).await;
 }
 
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and actual authenticated native full-contract world"]
 async fn full_contract_preserves_original_staged_custody_and_v6_replay() {
-    Box::pin(qualify(6)).await;
+    Box::pin(qualify(6, false)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and an actual native retained-cut fault"]
+async fn verified_stage_still_reconciles_lost_cut_and_refuses_new_native_authority() {
+    Box::pin(qualify(6, true)).await;
 }
 
 #[allow(
     clippy::too_many_lines,
     reason = "one public owner to native grasp evidence and canonical custody scenario"
 )]
-async fn qualify(version: u32) {
+async fn qualify(version: u32, lose_verified_cut: bool) {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
     let evidence =
         Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join(match version {
+            6 if lose_verified_cut => "full-contract-cut-loss",
             6 => "full-contract",
             5 => "staged",
             4 => "mixed",
@@ -433,6 +440,7 @@ async fn qualify(version: u32) {
             assert_eq!(first.items.len(), 1);
             assert_ne!(first.items[0].execution_id, execution);
             assert!(first.items[0].last_report_cursor > 0);
+            assert_eq!(first.items[0].stage_verified, version == 6);
             let next = store
                 .read_driver_work(&driver, mission, first.next_after_request_sequence, 1)
                 .await
@@ -443,6 +451,7 @@ async fn qualify(version: u32) {
             assert_eq!(next.items[0].robot_id, robot);
             assert_eq!(next.items[0].requested_sequence, receipt.event_cursor);
             assert_eq!(next.items[0].last_report_cursor, 0);
+            assert!(!next.items[0].stage_verified);
         }
         assert_eq!(
             store.read_custody(&operator, mission).await.unwrap().1[0].status,
@@ -532,6 +541,18 @@ async fn qualify(version: u32) {
             .await
             .unwrap();
         assert_eq!(unknown.verdict, demo::EffectVerdict::Unknown as i32);
+        let unresolved = store
+            .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 64)
+            .await
+            .unwrap();
+        assert!(
+            !unresolved
+                .items
+                .iter()
+                .find(|work| work.execution_id == execution)
+                .unwrap()
+                .stage_verified
+        );
         if !prior_observations.is_empty() {
             assert_eq!(
                 store
@@ -557,11 +578,23 @@ async fn qualify(version: u32) {
         let settle_deadline = std::time::Instant::now() + Duration::from_mins(1);
         let mut attempt = 0;
         let result = loop {
-            for _ in 0..35 {
+            let mut capture_start = None;
+            for _ in 0..128 {
                 window = collector
                     .poll(&mut store, robot, execution, &directory)
                     .await
                     .unwrap();
+                let tick = window.session.observed_tick();
+                let start = *capture_start.get_or_insert(tick);
+                // Verification itself takes real native time. Capture the
+                // frozen dwell before that gap, within the retained window;
+                // the owner still checks every actual interval and reading.
+                if tick.saturating_sub(start)
+                    >= b.manipulation.as_ref().unwrap().stable_duration_ticks
+                    || std::time::Instant::now() >= settle_deadline
+                {
+                    break;
+                }
                 tokio::time::sleep(Duration::from_millis(35)).await;
             }
             // Explicit negative clock fixture ages the same originals that the
@@ -661,6 +694,111 @@ async fn qualify(version: u32) {
             result.encode_to_vec(),
         )
         .unwrap();
+        if lose_verified_cut {
+            let before_loss = store
+                .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 64)
+                .await
+                .unwrap();
+            assert!(
+                before_loss
+                    .items
+                    .iter()
+                    .find(|work| work.execution_id == execution)
+                    .unwrap()
+                    .stage_verified
+            );
+            let (mut driver, _) = GatewayClient::connect(&credentials("driver"))
+                .await
+                .unwrap();
+            let retained = driver
+                .request(demo::gateway_frame::Payload::Reconcile(
+                    demo::GatewayReconcile {
+                        execution_ids: vec![execution.as_bytes().to_vec()],
+                    },
+                ))
+                .await
+                .unwrap();
+            let Some(demo::gateway_reply::Result::Reports(retained)) = retained.result else {
+                panic!("retained reports required")
+            };
+            let terminal = retained.reports.last().unwrap();
+            assert_eq!(terminal.phase, demo::AdapterPhase::Completed as i32);
+            assert_eq!(terminal.effect_checkpoint_sha256.len(), 32);
+            let mut digest = String::with_capacity(64);
+            for byte in &terminal.effect_checkpoint_sha256 {
+                use std::fmt::Write as _;
+                write!(&mut digest, "{byte:02x}").unwrap();
+            }
+            let checkpoint = directory.join("checkpoints").join(format!("{digest}.bin"));
+            // Preserve the exact private fixture bytes while simulating loss
+            // of only this original execution's admissible CAS address.
+            std::fs::rename(&checkpoint, checkpoint.with_extension("retained-negative")).unwrap();
+            let reconciled = reports.poll(&mut store).await.unwrap();
+            assert!(reconciled.admitted_reports > 0);
+            let after_loss = store
+                .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 64)
+                .await
+                .unwrap();
+            let finalized = after_loss
+                .items
+                .iter()
+                .find(|work| work.execution_id == execution)
+                .unwrap();
+            assert!(finalized.stage_verified);
+            assert_eq!(finalized.delivery, demo::CommandDeliveryState::Unknown);
+            let original = store
+                .read_result(
+                    &f.actor(ProcessRole::Supervisor),
+                    &demo::MissionResultRequest {
+                        mission_id: mission.as_bytes().to_vec(),
+                        selector: Some(demo::mission_result_request::Selector::ExecutionId(
+                            execution.as_bytes().to_vec(),
+                        )),
+                        after_mission_sequence: 0,
+                        max_items: 1,
+                        max_response_bytes: 65_536,
+                    },
+                )
+                .await
+                .unwrap()
+                .summary
+                .unwrap();
+            assert_eq!(
+                original.latest_report.unwrap().phase,
+                demo::AdapterPhase::Unknown as i32
+            );
+            assert_eq!(
+                original.latest_outcome.unwrap().verdict,
+                demo::EffectVerdict::Verified as i32
+            );
+            let mut denied = command.clone();
+            denied.execution_id = Uuid::now_v7().as_bytes().to_vec();
+            let (mut owner, _) = GatewayClient::connect(&credentials("operator"))
+                .await
+                .unwrap();
+            let denied_grant = owner
+                .request(demo::gateway_frame::Payload::Grant(demo::GatewayGrant {
+                    command: Some(denied.clone()),
+                }))
+                .await
+                .unwrap();
+            let denied_execute = driver
+                .request(demo::gateway_frame::Payload::Execute(denied))
+                .await
+                .unwrap();
+            for reply in [denied_grant, denied_execute] {
+                let Some(demo::gateway_reply::Result::Error(error)) = reply.result else {
+                    panic!("lost cut must refuse new authority")
+                };
+                assert_eq!(error.reason, "CHECKPOINT_UNAVAILABLE");
+                assert_eq!(error.code, demo::ErrorCode::UnknownEffect as i32);
+            }
+            assert_eq!(
+                store.read(&operator, mission).await.unwrap().tasks[&b.task_name].status,
+                engram_mission::TaskStatus::Running
+            );
+            break;
+        }
     }
     let row = admin
         .query_one(
@@ -669,7 +807,7 @@ async fn qualify(version: u32) {
         )
         .await
         .unwrap();
-    assert_eq!(row.get::<_, i64>(0), 2);
+    assert_eq!(row.get::<_, i64>(0), if lose_verified_cut { 1 } else { 2 });
     std::fs::write(
         evidence.join("results.json"),
         serde_json::to_vec_pretty(&results).unwrap(),
