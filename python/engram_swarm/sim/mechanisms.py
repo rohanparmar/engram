@@ -18,7 +18,7 @@ from .profiles import PhysicsError
 
 if TYPE_CHECKING:
     from .construction import Construction
-    from engram_swarm.cad.types import Part
+    from engram_swarm.cad.types import Part, Mate
 
 
 def require(condition, reason):
@@ -67,6 +67,7 @@ class MechanismBindings:
     contact_force_min_n: float
     stable_release_ticks: int
     lift_clearance_m: float
+    mates: tuple[Mate, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,7 @@ class Mechanisms:
                 and set(value)
                 == {
                     "schema_version",
+                    "geometry_revision",
                     "classification",
                     "dt_s",
                     "position_tolerance_m",
@@ -109,6 +111,10 @@ class Mechanisms:
             )
             require(
                 value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v1", "VERSION"
+            )
+            require(
+                type(value["geometry_revision"]) is int and value["geometry_revision"] == 2,
+                "GEOMETRY_REVISION",
             )
             require(value["dt_s"] == 0.002 and value["stable_release_ticks"] == 1000, "CLOCK")
             require(
@@ -181,7 +187,7 @@ class Mechanisms:
                 ("lift", "range_m", 0, 1),
                 ("arm", "x_range_m", 0, 0.65),
                 ("arm", "y_range_m", -0.4, 0.4),
-                ("arm", "z_range_m", -0.8, 0.9),
+                ("arm", "z_range_m", -1.4, 0.9),
                 ("arm", "angle_range_rad", -math.pi, math.pi),
             ):
                 limits = value[block][key]
@@ -289,14 +295,15 @@ class Mechanisms:
             v["contact_force_min_n"],
             v["stable_release_ticks"],
             v["lift_clearance_m"],
+            construction.mates if construction else (),
         )
 
     def _arm(self, base, name, motors, sensors, bodies):
         cfg = self.configuration["arm"]
-        geom(base, f"{name}.arm.mast", (0.025, 0.18, 0.5), (0.1, 0, 0.65), 4)
+        geom(base, f"{name}.arm.mast", (0.025, 0.18, 0.8), (0.1, 0, 0.95), 6.4)
         parent, axes = base, []
         positions = (
-            (0.1, 0, 0.9),
+            (0.1, 0, 1.5),
             (0.45, 0, -0.07),
             (0.1, 0, -0.15),
             (0, 0, -0.1),

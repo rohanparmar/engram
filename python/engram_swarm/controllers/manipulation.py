@@ -96,6 +96,7 @@ class _Execution:
     load_share: float = 1.0
     stop_tick: int | None = None
     cooperative_id: str | None = None
+    mate_name: str | None = None
 
     def transition(self, phase, tick, reason=None):
         self.phase, self.updated_tick, self.reason = phase, tick, reason
@@ -121,6 +122,9 @@ class ManipulationController:
             support = model.geom(target.support_geometry)
             if model.body_rootid[support.bodyid[0]] != 0:
                 raise PhysicsError("INVALID_MECHANISM", "STATIC_SUPPORT_REQUIRED")
+        from .assembly import AssemblyController
+
+        self.assembly = AssemblyController(model, data, bindings.parts, bindings.mates)
         self.executions, self.active, self.attachments = {}, {}, {}
         self.latest = {}
         self.cooperatives, self.cooperative_poses = {}, {}
@@ -335,6 +339,31 @@ class ManipulationController:
                 target_pose = offset_pose(members[0].original_support.pose, -0.001)
             if target_pose is not None:
                 current = self.cooperative_poses[key]
+                if (
+                    all(e.phase == "PLACE_APPROACH" and e.mate_name for e in members)
+                    and current.xyz_m[2] < target_pose.xyz_m[2] - 0.005
+                ):
+                    # Clear the installed support height before lateral carry.
+                    target_pose = Pose(
+                        (current.xyz_m[0], current.xyz_m[1], target_pose.xyz_m[2]),
+                        current.quaternion_xyzw,
+                    )
+                elif (
+                    all(e.phase == "STOP_REQUESTED" for e in members)
+                    and np.linalg.norm(np.array(current.xyz_m[:2]) - target_pose.xyz_m[:2]) > 0.005
+                ):
+                    # Return above the original support before descending.
+                    target_pose = Pose(
+                        (
+                            target_pose.xyz_m[0],
+                            target_pose.xyz_m[1],
+                            max(
+                                current.xyz_m[2],
+                                target_pose.xyz_m[2] + self.bindings.lift_clearance_m,
+                            ),
+                        ),
+                        target_pose.quaternion_xyzw,
+                    )
                 frames = [
                     self.parts[e.command.part_name].grasp_frames[e.command.grasp_index]
                     for e in members
@@ -367,8 +396,7 @@ class ManipulationController:
                     )
             if all(e.phase == "RELEASE_READY" for e in members):
                 if all(
-                    self._support(e.command.part_name) == e.original_support.support_geometry
-                    and self._part_speed(e.command.part_name) <= 0.02
+                    self._support_ready(e) and self._part_speed(e.command.part_name) <= 0.02
                     for e in members
                 ):
                     for r, e in zip(robots, members):
@@ -427,6 +455,18 @@ class ManipulationController:
             if held is not None and bool(held.cooperative_id) != bool(execution.cooperative_id):
                 raise PhysicsError("INVALID_COMMAND", "COOPERATIVE_CUSTODY_REQUIRED")
             destination = self.destinations.get(command.destination_name)
+            if command.destination_name in self.assembly.mates:
+                mate = self.assembly.mates[command.destination_name]
+                pose = self.assembly.target(mate.mate_name, command.part_name)
+                if not self.assembly.supported(mate.support_part_name):
+                    raise PhysicsError("INVALID_COMMAND", "MATE_SUPPORT_REQUIRED")
+                if self.assembly.observe(mate.mate_name).latch_active:
+                    raise PhysicsError("INVALID_COMMAND", "MATE_ALREADY_LATCHED")
+                execution.mate_name = mate.mate_name
+                destination = SupportTarget(
+                    mate.mate_name, command.part_name, pose, "mate:" + mate.mate_name
+                )
+
             if (
                 held is None
                 or held.command.part_name != command.part_name
@@ -470,6 +510,7 @@ class ManipulationController:
             "profile_sha256": self.bindings.profile_sha256,
             "bindings": asdict(self.bindings),
             "source_sha256": self.source_sha256,
+            "assembly": self.assembly.checkpoint_state(),
             "executions": {key: asdict(value) for key, value in sorted(self.executions.items())},
             "active": dict(sorted(self.active.items())),
             "latest": dict(sorted(self.latest.items())),
@@ -515,7 +556,10 @@ class ManipulationController:
                 raise PhysicsError("STALE_EXECUTION", "LATER_EXECUTION_ACTIVE")
             for member in members:
                 self.cancel(member, tick)
-            e.transition("STOP_REQUESTED", tick, "CANCELLED")
+            if any(self.executions[member].phase == "UNKNOWN" for member in members):
+                e.transition("UNKNOWN", tick, "ASSEMBLY_EFFECT_REQUIRES_RECONCILIATION")
+            else:
+                e.transition("STOP_REQUESTED", tick, "CANCELLED")
             return self.status(key)
         robot = e.command.robot_name
         if e.phase in {"STOPPED", "PLACED", "FAILED", "UNKNOWN", "COMPLETED"}:
@@ -531,6 +575,14 @@ class ManipulationController:
 
     def _return_to_support(self, e):
         robot = e.command.robot_name
+        if e.mate_name:
+            if self.assembly.observe(e.mate_name).latch_active:
+                e.transition("UNKNOWN", e.updated_tick, "ASSEMBLY_EFFECT_REQUIRES_RECONCILIATION")
+                self.targets[robot] = self.data.qpos[self.qadr[robot]].copy()
+                self.velocities[robot].fill(0)
+                return
+            self.assembly.stable_since.pop(e.mate_name, None)
+            e.mate_name = None
         if robot in self.attachments:
             e.original_support = self.attachments[robot].original_support
             e.goal = compose_pose(
@@ -632,6 +684,11 @@ class ManipulationController:
     def _runtime_guard(self, e, robot, tick):
         if e.phase == "UNKNOWN":
             return
+        if e.mate_name and self.assembly.observe(e.mate_name).latch_fault:
+            e.transition("UNKNOWN", tick, "ASSEMBLY_LATCH_LOST")
+            self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
+            self.velocities[robot.name].fill(0)
+            return
         velocity = np.abs(self.data.qvel[self.dadr[robot.name]])
         speeds = self.axis_limits[robot.name][2]
         base = self.data.body(f"{robot.name}.base")
@@ -729,6 +786,14 @@ class ManipulationController:
             e.transition("UNKNOWN", tick, "SUPPORT_NOT_REESTABLISHED")
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             return None
+        if e.mate_name and not e.cancel_requested:
+            pose = self.assembly.target(e.mate_name, e.command.part_name)
+            e.original_support = SupportTarget(
+                e.mate_name, e.command.part_name, pose, "mate:" + e.mate_name
+            )
+            e.goal = compose_pose(
+                pose, self.parts[e.command.part_name].grasp_frames[e.command.grasp_index]
+            )
         if e.phase == "ACCEPTED":
             e.transition("APPROACH" if e.command.kind == "pickup" else "PLACE_APPROACH", tick)
         if e.phase == "STOP_REQUESTED" and robot.name not in self.attachments:
@@ -811,14 +876,23 @@ class ManipulationController:
             return goal
         if e.phase in {"LOWER", "STOP_REQUESTED"}:
             goal = self._cooperative_goal(e) if e.cooperative_id else offset_pose(e.goal, -0.001)
-            if (
-                self._support_force(e.command.part_name, e.original_support.support_geometry)
-                > self.bindings.contact_force_min_n
-            ):
+            if e.mate_name:
+                workers = (
+                    self.executions[e.cooperative_id].command.robot_names
+                    if e.cooperative_id
+                    else (robot.name,)
+                )
+                self.assembly.update(e.mate_name, e.command.part_name, workers)
+            contact_force = (
+                self.assembly.observe(e.mate_name).contact_force_n
+                if e.mate_name
+                else self._support_force(e.command.part_name, e.original_support.support_geometry)
+            )
+            if contact_force > self.bindings.contact_force_min_n:
                 # Transfer actual load onto the observed support before release.
                 # A connector carrying all weight is not support evidence.
                 e.load_share = max(0.0, e.load_share - self.bindings.dt_s / 0.2)
-            supported = self._support(e.command.part_name) == e.original_support.support_geometry
+            supported = self._support_ready(e)
             part = self.data.body(f"part.{e.command.part_name}")
             pose_ok = (
                 pose_distance(native_pose(part.xpos, part.xquat), e.original_support.pose)[0]
@@ -850,7 +924,7 @@ class ManipulationController:
                 native_pose(part.xpos, part.xquat), e.original_support.pose
             )
             stable = (
-                self._support(e.command.part_name) == e.original_support.support_geometry
+                self._support_ready(e)
                 and position <= 0.02
                 and angle <= self.bindings.orientation_tolerance_rad
                 and self._part_speed(e.command.part_name) <= 0.02
@@ -867,6 +941,20 @@ class ManipulationController:
                 )
             return goal
         return None
+
+    def _support_ready(self, execution):
+        if execution.mate_name:
+            sample = self.assembly.observe(execution.mate_name)
+            return (
+                sample.latch_active
+                and not sample.latch_fault
+                and sample.aligned
+                and sample.support_observed
+            )
+        return (
+            self._support(execution.command.part_name)
+            == execution.original_support.support_geometry
+        )
 
     def _cooperative_goal(self, execution):
         frame = self.parts[execution.command.part_name].grasp_frames[execution.command.grasp_index]
