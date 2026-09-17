@@ -1,6 +1,0 @@
-test_both_native_service_fault_boundaries_preserve_machine_reason (tests.swarm.full_material.test_service_fault.ServiceFaultTests.test_both_native_service_fault_boundaries_preserve_machine_reason) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 6.154s
-
-OK

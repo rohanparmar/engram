@@ -238,13 +238,7 @@
   {
     "label": "next-root-fmt",
     "receipt": {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
       "source_head": "67a19161c875892b76f731e2e8e9728c4a3f43ea",
       "working_tree": false,
@@ -263,13 +257,7 @@
   {
     "label": "next-frozen-root-fmt",
     "receipt": {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
       "source_head": "6390b26e4bf490bb7ecf6ce3c59a0a1b9d83a21f",
       "working_tree": false,
