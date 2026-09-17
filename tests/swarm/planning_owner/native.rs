@@ -104,6 +104,7 @@ async fn canonical_verified_native_outcome_unlocks_plan_dependency() {
     ];
     resources.sort();
     let config = demo::GatewayInitialize {
+        execution_profile_version: String::new(),
         mechanisms_profile_sha256: vec![],
         scope: Some(scope),
         run_epoch: 1,

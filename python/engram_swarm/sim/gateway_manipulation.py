@@ -1,0 +1,65 @@
+"""Explicit v3 single-arm qualification and public native observation encoding."""
+
+from dataclasses import asdict
+import math
+
+from engram.demo.v1 import swarm_pb2 as wire
+from .gateway_wire import uuid7
+
+PROFILE = "engram.swarm-demo/execution-profile.v3"
+COMMAND = "engram.swarm-demo/command.v3"
+OBSERVATION = "engram.swarm-demo/observation.v3"
+
+
+def qualify(config, construction, mechanisms, binding, robot_name, require):
+    q = binding.manipulation
+    kind = binding.request.WhichOneof("operation")
+    request = getattr(binding.request, kind)
+    require(config.execution_profile_version == PROFILE and binding.HasField("manipulation"), "MANIPULATION_VERSION_REQUIRED")
+    require(not binding.HasField("lift") and not binding.HasField("target_pose"), "MANIPULATION_POSE_FORBIDDEN")
+    require(construction is not None and mechanisms is not None, "MANIPULATION_NATIVE_BINDING")
+    parts = {part.part.part_name: part.part for part in construction.parts}
+    robots = {robot["name"]: robot for robot in mechanisms.configuration["robots"]}
+    require(q.robot_name == robot_name and robot_name in {"A1", "L1", "S1"}, "SINGLE_ARM_REQUIRED")
+    part = parts.get(request.part_name)
+    require(part is not None and part.minimum_manipulators == 1 and part.mass_kg <= robots[robot_name]["payload_kg"], "SINGLE_ARM_PAYLOAD")
+    require(q.part_name == request.part_name and q.grasp_name == request.grasp_name
+            and q.grasp_index < len(part.grasp_frames)
+            and q.grasp_name == f"{part.part_name}.grasp.{q.grasp_index}"
+            and q.part_mass_kg == part.mass_kg
+            and q.sensor_name == f"{robot_name}.arm.manipulation"
+            and q.sensor_profile_sha256 == config.mechanisms_profile_sha256, "MANIPULATION_QUALIFICATION_BINDING")
+    destination = request.destination_name if kind == "place" else ""
+    require(q.destination_name == destination, "MANIPULATION_DESTINATION_BINDING")
+    if kind == "place":
+        require(any(m.mate_name == destination and m.installed_part_name == part.part_name for m in construction.mates), "APPROVED_MATE_REQUIRED")
+    require(all(math.isfinite(v) and 0 < v <= cap for v,cap in (
+        (q.position_tolerance_m,.02),(q.orientation_tolerance_rad,math.pi/60),
+        (q.stopped_velocity_m_s,.02),(q.stopped_angular_velocity_rad_s,.02),(q.max_tool_force_n,600))), "MANIPULATION_BOUNDS")
+    require(math.isfinite(q.min_support_force_n) and .05 <= q.min_support_force_n <= part.mass_kg*9.81
+            and 1000 <= q.stable_duration_ticks <= 5000, "MANIPULATION_SUPPORT_BOUNDS")
+
+
+def observation(owner, robot_id, common):
+    bindings=[r.binding for r in owner.config.skills if r.binding.robot_id == robot_id and r.binding.HasField("manipulation")]
+    if not bindings:
+        return None
+    records=[r for r in owner.grants.values() if r.submitted and r.command.robot_id == robot_id and r.command.request.WhichOneof("operation") in {"pickup","place"}]
+    execution = b""
+    binding = bindings[0]
+    if records:
+        execution = records[-1].command.execution_id
+        binding = owner.skills[records[-1].command.binding_sha256].binding
+    q=binding.manipulation
+    sample=owner.world.manipulation_observation(q.robot_name,q.part_name,q.grasp_name,q.destination_name)
+    values=asdict(sample)
+    values.pop("physical_effect_verified")
+    for name in ("tool_pose","part_pose"):
+        pose=getattr(sample,name)
+        x,y,z=pose.xyz_m
+        qx,qy,qz,qw=pose.quaternion_xyzw
+        values[name]=wire.Pose(x_m=x,y_m=y,z_m=z,qx=qx,qy=qy,qz=qz,qw=qw)
+    fields={**common,"schema_version":OBSERVATION,"execution_id":execution,
+            "source_profile_sha256":q.sensor_profile_sha256}
+    return wire.RobotObservation(**fields,observation_id=uuid7().bytes,sensor_name=q.sensor_name,
+                                 manipulation=wire.ManipulationReadings(**values))

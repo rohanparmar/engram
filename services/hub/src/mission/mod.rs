@@ -6,10 +6,13 @@
 mod context;
 mod context_history;
 mod driver_work;
+mod custody;
+pub use custody::{CustodyStatus, PartCustody};
 mod execution;
 mod execution_artifacts;
 mod execution_decision;
 mod execution_lift;
+mod execution_manipulation;
 mod execution_observations;
 mod execution_policy;
 mod execution_policy_owner;
@@ -25,7 +28,7 @@ mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
-pub use execution_wire::{execution_schema_registrations, lift_execution_schema_registrations};
+pub use execution_wire::{execution_schema_registrations, lift_execution_schema_registrations, manipulation_execution_schema_registrations};
 pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
 
@@ -331,7 +334,7 @@ impl<'registry> MissionStore<'registry> {
         {
             return receipt_result(receipt);
         }
-        let (_, planning) = postgres::history_with_plans(
+        let (_, planning, executions) = postgres::history_with_execution(
             &transaction,
             &state,
             &self.ledger.schema_admission,
@@ -348,6 +351,7 @@ impl<'registry> MissionStore<'registry> {
                 request.robot_id,
             )
             .await?;
+        executions.check_assignment(&request.task_name,request.robot_id)?;
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&transaction, &state, &resources).await?;
         let assignment = match state.assign(&request) {
@@ -724,3 +728,6 @@ async fn append(
         _ => Err(MissionError::AdmissionDenied),
     }
 }
+
+/// Separate offline single-arm Cedar context; requires explicit profile v3.
+pub const SIMULATION_CEDAR_MANIPULATION_SCHEMA: &str = execution_policy::MANIPULATION_SCHEMA;

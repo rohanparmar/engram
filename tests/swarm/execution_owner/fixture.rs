@@ -61,7 +61,10 @@ impl Fixture {
         profile: &demo::SimulationExecutionProfile,
     ) -> demo::SimulationCedarPolicy {
         let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
-        let schema: serde_json::Value = serde_json::from_str(if lift_profile {
+        let manipulation_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v3";
+        let schema: serde_json::Value = serde_json::from_str(if manipulation_profile {
+            include_str!("../../../services/hub/src/mission/execution_policy_manipulation_schema.json")
+        } else if lift_profile {
             include_str!("../../../services/hub/src/mission/execution_policy_lift_schema.json")
         } else {
             include_str!("../../../services/hub/src/mission/execution_policy_schema.json")
@@ -73,6 +76,8 @@ impl Fixture {
                 demo::skill_request::Operation::Park(p) => ("park", &p.parking_zone),
                 demo::skill_request::Operation::Navigate(n) => ("navigate", &n.destination_zone),
                 demo::skill_request::Operation::Lift(l) => ("lift", &l.target_name),
+                demo::skill_request::Operation::Pickup(p) => ("pickup",&p.part_name),
+                demo::skill_request::Operation::Place(p) => ("place",&p.destination_name),
             };
             let procedure = binding.procedure.as_ref().unwrap();
             let robot = Uuid::from_slice(&binding.robot_id).unwrap();
@@ -90,6 +95,10 @@ impl Fixture {
                 "run_epoch":profile.run_epoch.to_string(),"resources":resources,"evidence_class":"SIMULATED","safety_clear":true,
                 "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
             });
+            if let Some(q)=&binding.manipulation {
+                let context=fixed.as_object_mut().unwrap();context.remove("zone");
+                context.insert("part_name".into(),json!(q.part_name));context.insert("grasp_name".into(),json!(q.grasp_name));context.insert("destination_name".into(),json!(q.destination_name));context.insert("sensor_name".into(),json!(q.sensor_name));context.insert("sensor_profile_sha256".into(),json!(hex(&q.sensor_profile_sha256)));
+            }
             if let Some(lift)=&binding.lift {
                 let context=fixed.as_object_mut().unwrap();context.remove("zone");
                 context.insert("target_name".into(),json!(zone));
@@ -111,7 +120,9 @@ impl Fixture {
             cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
             cedar_policy_text: clauses,
             engine_version: "cedar-policy/4.12.0".into(),
-            context_mapping_version: if lift_profile {
+            context_mapping_version: if manipulation_profile {
+                "engram-simulation-cedar-context-v3"
+            } else if lift_profile {
                 "engram-simulation-cedar-context-v2"
             } else {
                 "engram-simulation-cedar-context-v1"
@@ -328,6 +339,7 @@ impl Fixture {
             demo::skill_request::Operation::Park(_) => "park",
             demo::skill_request::Operation::Navigate(_) => "navigate",
             demo::skill_request::Operation::Lift(_) => "lift",
+            demo::skill_request::Operation::Pickup(_) | demo::skill_request::Operation::Place(_) => panic!("use dedicated manipulation owner fixture"),
         };
         let robot = self.definition.robot_ids[0];
         let procedure_id = Uuid::now_v7();
@@ -419,6 +431,7 @@ impl Fixture {
             ..Default::default()
         };
         let mut binding = demo::SimulationSkillBinding {
+            manipulation: None,
             lift: None,
             task_name: "park-first".into(),
             robot_id: robot.as_bytes().to_vec(),
@@ -633,7 +646,9 @@ impl Fixture {
                 ..Default::default()
             }),
             event_type: "engram.swarm.robot.observed".into(),
-            schema_version: if observed.schema_version == "engram.swarm-demo/observation.v2" {
+            schema_version: if observed.schema_version == "engram.swarm-demo/observation.v3" {
+                "swarm-robot-observation-v3"
+            } else if observed.schema_version == "engram.swarm-demo/observation.v2" {
                 "swarm-robot-observation-v2"
             } else {
                 "swarm-robot-observation-v1"

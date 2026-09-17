@@ -67,7 +67,36 @@ pub fn lift_execution_schema_registrations() -> [EventSchemaRegistration<'static
     })
 }
 
+pub(super) const MANIPULATION_VERSION: &str = "swarm-mission-execution-v3";
+/// Explicit opt-in single-arm registry; v1 and v2 retain their descriptor pins.
+#[must_use]
+pub fn manipulation_execution_schema_registrations() -> [EventSchemaRegistration<'static>; 2] {
+    [(EVENT_TYPE,TYPE_URL,MANIPULATION_VERSION,validate_manipulation_payload as engram_core::event::PayloadValidator),
+     (OBSERVATION_EVENT_TYPE,OBSERVATION_TYPE_URL,"swarm-robot-observation-v3",validate_manipulation_observation_payload as engram_core::event::PayloadValidator)]
+    .map(|(event_type,payload_type_url,schema_version,validator)|EventSchemaRegistration{event_type,payload_type_url,schema_version,validator,
+        descriptor_sha256:Sha256::digest(include_bytes!("../../../../proto/compatibility/draft-baselines/0036-swarm-manipulation-qualification.binpb")).into(),
+        validator_manifest_sha256:Sha256::digest(include_bytes!("execution-manipulation-validator-manifest.json")).into()})
+}
+fn validate_manipulation_payload(bytes:&[u8],limits:PayloadResourceLimits)->Result<(),PayloadValidationError>{validate_history(bytes,limits,MANIPULATION_VERSION)}
+fn validate_manipulation_observation_payload(bytes:&[u8],limits:PayloadResourceLimits)->Result<(),PayloadValidationError>{
+    let invalid=||PayloadValidationError::SchemaViolation("invalid_swarm_manipulation_observation");
+    if bytes.len()>1_048_576 || limits.max_nesting_depth<4 {return Err(invalid());}
+    let observed=demo::RobotObservation::decode(bytes).map_err(|_|PayloadValidationError::Malformed)?;
+    if observed.encode_to_vec()!=bytes || observed.schema_version!=super::execution_manipulation::OBSERVATION
+        || observed.reading.as_ref().is_some_and(|r|!matches!(r,demo::robot_observation::Reading::Manipulation(_)))
+        || validate_observation(&observed).is_err() {return Err(invalid());}
+    Ok(())
+}
+
 pub(super) fn history_version(operation: &Operation) -> &'static str {
+    let manipulation = match operation {
+        Operation::Configured(p)=>p.schema_version==super::execution_manipulation::PROFILE,
+        Operation::PolicyConfigured(p)=>p.context_mapping_version==super::execution_policy::MANIPULATION_MAPPING,
+        Operation::Requested(r)=>r.command.as_ref().is_some_and(|c|c.schema_version==super::execution_manipulation::COMMAND) || r.intent.as_ref().and_then(|i|i.operation.as_ref()).is_some_and(|op|matches!(op,demo::worker_intent::Operation::Skill(s) if s.request.as_ref().is_some_and(|r|super::execution_manipulation::names(r).is_some()))),
+        Operation::Verified(r)=>r.verification.as_ref().is_some_and(|v|[super::execution_manipulation::PICKUP_EFFECT,super::execution_manipulation::PLACE_EFFECT].contains(&v.predicate.as_str())),
+        Operation::Reported(_)=>false,
+    };
+    if manipulation {return MANIPULATION_VERSION;}
     let lift = match operation {
         Operation::Configured(profile)=>profile.schema_version==super::execution_lift::PROFILE,
         Operation::PolicyConfigured(policy)=>policy.context_mapping_version==super::execution_policy::LIFT_MAPPING,
@@ -155,7 +184,9 @@ pub(super) fn payload(event: &demo::MissionExecutionEvent) -> EventPayload {
     EventPayload {
         event_type: EVENT_TYPE,
         type_url: TYPE_URL,
-        schema_version: if event.schema_version == LIFT_VERSION {
+        schema_version: if event.schema_version == MANIPULATION_VERSION {
+            MANIPULATION_VERSION
+        } else if event.schema_version == LIFT_VERSION {
             LIFT_VERSION
         } else {
             VERSION
@@ -177,6 +208,8 @@ pub(super) fn skill(request: &demo::SkillRequest) -> Result<(&'static str, &str)
         {
             ("lift", value.target_name.as_str())
         }
+        Some(demo::skill_request::Operation::Pickup(value)) => ("pickup", value.part_name.as_str()),
+        Some(demo::skill_request::Operation::Place(value)) => ("place", value.destination_name.as_str()),
         Some(demo::skill_request::Operation::Lift(_)) | None => {
             return Err(MissionError::InvalidArgument)
         }
@@ -197,6 +230,7 @@ pub(super) fn validate_profile(
     if ![
         "engram.swarm-demo/execution-profile.v1",
         super::execution_lift::PROFILE,
+        super::execution_manipulation::PROFILE,
     ]
     .contains(&profile.schema_version.as_str())
         || profile.scene_sha256.len() != 32
@@ -204,7 +238,7 @@ pub(super) fn validate_profile(
         || profile.run_epoch == 0
         || profile.authority_epoch == 0
         || profile.max_lease_duration_ns == 0
-        || profile.max_lease_duration_ns > 10_000_000_000
+        || profile.max_lease_duration_ns > if profile.schema_version == super::execution_manipulation::PROFILE {60_000_000_000} else {10_000_000_000}
         || profile.workers.is_empty()
         || profile.workers.len() > 128
         || profile.skills.is_empty()
@@ -285,6 +319,13 @@ pub(super) fn validate_profile(
         if digest(&preimage).as_slice() != binding.binding_sha256 {
             return Err(invalid);
         }
+        if profile.schema_version == super::execution_manipulation::PROFILE && !["pickup", "place"].contains(&name) {return Err(invalid);}
+        if ["pickup", "place"].contains(&name) {
+            if profile.schema_version != super::execution_manipulation::PROFILE {return Err(invalid);}
+            super::execution_manipulation::validate(binding)?;
+            continue;
+        }
+        if binding.manipulation.is_some() {return Err(invalid);}
         if name == "lift" {
             if profile.schema_version != super::execution_lift::PROFILE {
                 return Err(invalid);
@@ -330,11 +371,18 @@ pub(super) fn validate_profile(
 }
 #[derive(Default)]
 pub(super) struct ExecutionReplay {
+    pub custody:super::custody::CustodyReplay,
     profile: Option<demo::SimulationExecutionProfile>,
     policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
     reports: std::collections::BTreeMap<uuid::Uuid, demo::AdapterReport>,
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
+}
+impl ExecutionReplay {
+    pub fn check_assignment(&self, task:&str, robot:uuid::Uuid)->Result<(),MissionError>{
+        let request=self.profile.as_ref().and_then(|p|p.skills.iter().find(|b|b.task_name==task)).and_then(|b|b.request.as_ref());
+        self.custody.check(robot, request.unwrap_or(&demo::SkillRequest{operation:None}))
+    }
 }
 #[allow(
     clippy::too_many_lines,
@@ -492,6 +540,7 @@ pub(super) fn replay(
                 {
                     return Err(MissionError::InvalidStoredState);
                 }
+                replay.custody.requested(command,event.mission_sequence)?;
                 current.begin_execution(
                     &assignment.task_name,
                     assignment.robot_id,
@@ -616,6 +665,7 @@ pub(super) fn replay(
             {
                 return Err(MissionError::InvalidStoredState);
             }
+            replay.custody.verified(command,verified,event.mission_sequence)?;
             current.conclude_execution(
                 &input.task_name,
                 wire::id(&command.robot_id)?,
@@ -737,7 +787,7 @@ fn validate_requested(
                 .reason_codes
                 .iter()
                 .any(|reason| reason == "MEMORY_INDEPENDENT_SIMULATION_PROFILE")
-            || command.schema_version != "engram.swarm-demo/command.v1"
+            || command.schema_version != if super::execution_manipulation::names(command.request.as_ref().ok_or(invalid)?).is_some() {super::execution_manipulation::COMMAND} else {"engram.swarm-demo/command.v1"}
             || command.scope.as_ref() != Some(scope)
             || command.decision_id != decision.decision_id
             || command.robot_id != skill.robot_id
@@ -748,7 +798,7 @@ fn validate_requested(
             || command.binding_sha256.len() != 32
             || command.run_epoch == 0
             || command.max_duration_ticks.checked_mul(2_000_000) != Some(lease.duration_ns)
-            || lease.duration_ns > 10_000_000_000
+            || lease.duration_ns > if command.schema_version == super::execution_manipulation::COMMAND {60_000_000_000} else {10_000_000_000}
             || lease.expires_monotonic_ns != input.expires_monotonic_ns
             || lease.expires_monotonic_ns - input.gateway_monotonic_ns != lease.duration_ns
             || lease.coordinator_generation != event.coordinator_generation
@@ -797,7 +847,7 @@ fn validate_observation_version(
     let observed =
         demo::RobotObservation::decode(bytes).map_err(|_| PayloadValidationError::Malformed)?;
     if observed.encode_to_vec() != bytes
-        || (observed.schema_version == "engram.swarm-demo/observation.v2") != joints
+        || observed.schema_version != if joints {"engram.swarm-demo/observation.v2"} else {"engram.swarm-demo/observation.v1"}
         || if joints {
             observed.reading.is_some()
                 && !matches!(
@@ -828,6 +878,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
     if ![
         "engram.swarm-demo/observation.v1",
         "engram.swarm-demo/observation.v2",
+        super::execution_manipulation::OBSERVATION,
     ]
     .contains(&observed.schema_version.as_str())
         || !valid_name(&observed.sensor_name)
@@ -902,6 +953,9 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
                 return Err(invalid);
             }
         }
+        Some(demo::robot_observation::Reading::Manipulation(m)) => {
+            if observed.schema_version != super::execution_manipulation::OBSERVATION || !observed.sensor_name.ends_with(".arm.manipulation") || !super::execution_manipulation::valid_reading(m) {return Err(invalid);}
+        },
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())
@@ -1002,7 +1056,7 @@ fn validate_verified(
         || result.evidence_sha256.len() != result.observation_ids.len() + usize::from(success)
         || result.evidence_sha256.iter().any(|hash| hash.len() != 32)
         || if success {
-            !["simulation.at-zone-stopped", super::execution_lift::EFFECT]
+            !["simulation.at-zone-stopped", super::execution_lift::EFFECT,super::execution_manipulation::PICKUP_EFFECT,super::execution_manipulation::PLACE_EFFECT]
                 .contains(&result.predicate.as_str())
                 || outcome
                     .observed_effects

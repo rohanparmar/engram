@@ -290,10 +290,6 @@ pub(super) async fn history(
     )
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one ordered replay verifies all admitted mission event variants together"
-)]
 pub(super) async fn history_with_plans(
     tx: &Transaction<'_>,
     current: &MissionSnapshot,
@@ -301,6 +297,21 @@ pub(super) async fn history_with_plans(
     candidate: &SourceAdmissionPolicySnapshot,
     source: Uuid,
 ) -> Result<(MissionSnapshot, super::plans::PlanReplay), MissionError> {
+    let (state,plans,_)=history_with_execution(tx,current,admission,candidate,source).await?;
+    Ok((state,plans))
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one ordered replay verifies all admitted mission event variants together"
+)]
+pub(super) async fn history_with_execution(
+    tx: &Transaction<'_>,
+    current: &MissionSnapshot,
+    admission: &SchemaAdmission<'_>,
+    candidate: &SourceAdmissionPolicySnapshot,
+    source: Uuid,
+) -> Result<(MissionSnapshot, super::plans::PlanReplay, super::execution_wire::ExecutionReplay), MissionError> {
     let s = &current.definition.scope;
     let mut state = None;
     let mut planning = super::plans::PlanReplay::default();
@@ -348,6 +359,7 @@ pub(super) async fn history_with_plans(
                 if let Some(demo::mission_history_event::Operation::Assigned(assigned)) =
                     &event.operation
                 {
+                    execution_profile.check_assignment(&assigned.task_name,wire::id(&assigned.robot_id)?)?;
                     planning.check_task(
                         state.as_ref().ok_or(MissionError::InvalidStoredState)?,
                         &assigned.task_name,
@@ -405,5 +417,5 @@ pub(super) async fn history_with_plans(
     {
         return Err(MissionError::InvalidStoredState);
     }
-    Ok((state, planning))
+    Ok((state, planning, execution_profile))
 }

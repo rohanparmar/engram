@@ -43,13 +43,16 @@ struct Original {
 
 /// One private journal for up to seven declared robot sources. Source ticks
 /// deduplicate native observations even though each Observe returns new IDs.
+#[derive(Clone, Copy)]
+enum SensorKind { Odometry, Joints, Manipulation }
+
 pub struct NativeOdometryCollector {
     binding: GatewayBinding,
     driver: GatewayCredentials,
     sources: BTreeMap<Uuid, OdometrySource>,
     files: EventJournal,
     originals: BTreeMap<(Uuid, u64), Original>,
-    joints: bool,
+    kind: SensorKind,
 }
 
 impl NativeOdometryCollector {
@@ -66,7 +69,7 @@ impl NativeOdometryCollector {
         sources: Vec<OdometrySource>,
         directory: &Path,
     ) -> Result<Self, MissionError> {
-        Self::open_kind(binding, driver, sources, directory, false)
+        Self::open_kind(binding, driver, sources, directory, SensorKind::Odometry)
     }
 
     /// Opt in to exact named linear lift joint sensors with a separate journal identity.
@@ -79,7 +82,14 @@ impl NativeOdometryCollector {
         sources: Vec<OdometrySource>,
         directory: &Path,
     ) -> Result<Self, MissionError> {
-        Self::open_kind(binding, driver, sources, directory, true)
+        Self::open_kind(binding, driver, sources, directory, SensorKind::Joints)
+    }
+
+    /// Opt in to declared single-arm contact/connector sensors and a v3 journal.
+    /// # Errors
+    /// Invalid sources or an incompatible existing private journal fail closed.
+    pub fn open_manipulation(binding:GatewayBinding,driver:GatewayCredentials,sources:Vec<OdometrySource>,directory:&Path)->Result<Self,MissionError>{
+        Self::open_kind(binding,driver,sources,directory,SensorKind::Manipulation)
     }
 
     fn open_kind(
@@ -87,7 +97,7 @@ impl NativeOdometryCollector {
         driver: GatewayCredentials,
         sources: Vec<OdometrySource>,
         directory: &Path,
-        joints: bool,
+        kind: SensorKind,
     ) -> Result<Self, MissionError> {
         if sources.is_empty()
             || sources.len() > 7
@@ -105,7 +115,9 @@ impl NativeOdometryCollector {
         for source in sources {
             if !valid_id(source.robot_id)
                 || !valid_id(source.source.actor_id)
-                || !(if joints {
+                || !(if matches!(kind, SensorKind::Manipulation) {
+                    &["A1.arm.manipulation","L1.arm.manipulation","S1.arm.manipulation"][..]
+                } else if matches!(kind, SensorKind::Joints) {
                     &["C1.lift.joints", "C2.lift.joints"][..]
                 } else {
                     &[
@@ -127,7 +139,9 @@ impl NativeOdometryCollector {
             }
         }
         let mut digest = Sha256::new();
-        digest.update(if joints {
+        digest.update(if matches!(kind, SensorKind::Manipulation) {
+            &b"engram.swarm-demo/manipulation-delivery.v3\0"[..]
+        } else if matches!(kind, SensorKind::Joints) {
             &b"engram.swarm-demo/joint-delivery.v2\0"[..]
         } else {
             &b"engram.swarm-demo/odometry-delivery.v1\0"[..]
@@ -152,7 +166,7 @@ impl NativeOdometryCollector {
             sources: robots,
             files,
             originals: BTreeMap::new(),
-            joints,
+            kind,
         };
         for name in result.files.names() {
             if name == "binding.bin" {
@@ -246,7 +260,9 @@ impl NativeOdometryCollector {
                 seconds: now.timestamp(),
                 nanos: i32::try_from(now.timestamp_subsec_nanos()).map_err(invalid)?,
             };
-            let sign = if self.joints {
+            let sign = if matches!(self.kind, SensorKind::Manipulation) {
+                journal::sign_manipulation
+            } else if matches!(self.kind, SensorKind::Joints) {
                 journal::sign_joint
             } else {
                 journal::sign
@@ -338,14 +354,18 @@ impl NativeOdometryCollector {
     }
 
     fn schema_version(&self) -> &'static str {
-        if self.joints {
+        if matches!(self.kind, SensorKind::Manipulation) {
+            "swarm-robot-observation-v3"
+        } else if matches!(self.kind, SensorKind::Joints) {
             "swarm-robot-observation-v2"
         } else {
             "swarm-robot-observation-v1"
         }
     }
     fn accepts(&self, sample: &demo::RobotObservation) -> bool {
-        if self.joints {
+        if matches!(self.kind, SensorKind::Manipulation) {
+            sample.schema_version=="engram.swarm-demo/observation.v3" && (matches!(sample.reading,Some(demo::robot_observation::Reading::Manipulation(_))) || (!sample.available && sample.reading.is_none()))
+        } else if matches!(self.kind, SensorKind::Joints) {
             sample.schema_version == "engram.swarm-demo/observation.v2"
                 && (matches!(
                     sample.reading,
@@ -365,7 +385,9 @@ impl NativeOdometryCollector {
         wire: &[u8],
     ) -> Result<((Uuid, u64), demo::RobotObservation), MissionError> {
         let mut registry = execution_schema_registrations().to_vec();
-        if self.joints {
+        if matches!(self.kind, SensorKind::Manipulation) {
+            registry.extend(engram_hub::mission::manipulation_execution_schema_registrations());
+        } else if matches!(self.kind, SensorKind::Joints) {
             registry.extend(engram_hub::mission::lift_execution_schema_registrations());
         }
         let validated = SchemaAdmission::new(&registry)
