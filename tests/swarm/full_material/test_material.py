@@ -25,6 +25,24 @@ class FullMaterialTests(unittest.TestCase):
         catalogue = wire.ConstructionPlanCatalogue.FromString(
             base64.b64decode(material["catalogue"])
         )
+        nominal = wire.ConstructionPlanNominalInputs.FromString(
+            base64.b64decode(material["nominal"])
+        )
+        self.assertEqual(
+            [w.worker_name for w in nominal.workers],
+            sorted(w.worker_name for w in nominal.workers),
+        )
+        self.assertEqual(
+            [t.task_name for t in nominal.task_qualifications],
+            sorted(t.task_name for t in nominal.task_qualifications),
+        )
+        digest = nominal.inputs_sha256
+        nominal.ClearField("inputs_sha256")
+        self.assertEqual(
+            hashlib.sha256(nominal.SerializeToString(deterministic=True)).digest(), digest
+        )
+        service = next(t for t in nominal.task_qualifications if t.task_name == "service-battery")
+        self.assertEqual(list(service.allowed_combinations[0].worker_names), ["S1", "C1"])
         self.assertEqual(len(catalogue.tasks), 34)
         self.assertEqual(len(catalogue.requirement_names), 96)
         self.assertEqual(

@@ -621,6 +621,8 @@ def prepare_material(identity):
         worker_names=["S1", "C1"]
     )
     catalogue.ancillary_task_names.sort()
+    nominal.workers.sort(key=lambda worker: worker.worker_name)
+    nominal.task_qualifications.sort(key=lambda task: task.task_name)
     for message, field in ((catalogue, "catalogue_sha256"), (nominal, "inputs_sha256")):
         message.ClearField(field)
         setattr(message, field, hashlib.sha256(_raw(message)).digest())
