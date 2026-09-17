@@ -1,0 +1,502 @@
+{
+  "acceptance": "Candidate design. Trusted operator must bind goal and worksite anchors.",
+  "artifacts": [
+    {
+      "bytes": 43805,
+      "cad_element_name": "solar-01.base",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-01.base.step",
+      "sha256": "17c38f24a8dc2ffaf7dcc7d4c5aac6f5e71c1ac8a6b44933ff01d58277b486d7"
+    },
+    {
+      "bytes": 59978,
+      "cad_element_name": "solar-01.mast",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-01.mast.step",
+      "sha256": "7297103648f40cf3b99ee180ba69c24d574d8b61b36f0a6faddae7023090be48"
+    },
+    {
+      "bytes": 29544,
+      "cad_element_name": "solar-01.rail",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-01.rail.step",
+      "sha256": "4a22991eb5d1ef9f33caf9c08043ef410f1886847ff6b92110e4137889401733"
+    },
+    {
+      "bytes": 29348,
+      "cad_element_name": "solar-01.panel",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-01.panel.step",
+      "sha256": "74daa519aba44e3164795d47975af515dbcb6591613bfc19a7ad56fb69934e3a"
+    },
+    {
+      "bytes": 43805,
+      "cad_element_name": "solar-02.base",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-02.base.step",
+      "sha256": "0fb2e128732958979eb6e5be4b65041e25a3a94d0d12c9ef0626a91d5bdf7394"
+    },
+    {
+      "bytes": 59978,
+      "cad_element_name": "solar-02.mast",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-02.mast.step",
+      "sha256": "7e221a7753dc7a3304cc327ac456c81eaf20e89d0716fdf33e4ed25f835b08bb"
+    },
+    {
+      "bytes": 29544,
+      "cad_element_name": "solar-02.rail",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-02.rail.step",
+      "sha256": "e543cc3cc90761ad2e4708870b30f784d24dfbcbd3b4600a931e8afc1190bc3e"
+    },
+    {
+      "bytes": 29348,
+      "cad_element_name": "solar-02.panel",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-02.panel.step",
+      "sha256": "87de95abdce3cb2e3e993d4561e04f3e9a70528dd6c30a0313c7302216a2caaf"
+    },
+    {
+      "bytes": 43805,
+      "cad_element_name": "solar-03.base",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-03.base.step",
+      "sha256": "e025795ff0b49cf36e624fb20a7b8688fa821c8e0caed5a7bdb8b5593b449a5f"
+    },
+    {
+      "bytes": 59980,
+      "cad_element_name": "solar-03.mast",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-03.mast.step",
+      "sha256": "751f666304d3bc2150b201ced8238a5b3fec16290496bbde697183815b47110c"
+    },
+    {
+      "bytes": 29546,
+      "cad_element_name": "solar-03.rail",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-03.rail.step",
+      "sha256": "0946e15a7ee737f30f2a480c258e2fd6999498f77c15f267c226d6d67c9e895b"
+    },
+    {
+      "bytes": 29350,
+      "cad_element_name": "solar-03.panel",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-03.panel.step",
+      "sha256": "dd4b11c7ba6340ae47bb892892d2ccf17aafc98ef3a4f4e2f2e77daf788808f9"
+    },
+    {
+      "bytes": 43807,
+      "cad_element_name": "solar-04.base",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-04.base.step",
+      "sha256": "d38d08a55a0c1801897fb00ff0bd94cb2955ebfb02bc3e5d60ef6cf617474551"
+    },
+    {
+      "bytes": 59980,
+      "cad_element_name": "solar-04.mast",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-04.mast.step",
+      "sha256": "910f7d648ebbd5b41931635530ba78bfb77f869e9eb45f9d4e9e3b5a3f98b13a"
+    },
+    {
+      "bytes": 29546,
+      "cad_element_name": "solar-04.rail",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-04.rail.step",
+      "sha256": "f494f4244fd7cabeecdcb7c3038c5337d41d69f45daebf6ef97967714cabd949"
+    },
+    {
+      "bytes": 29350,
+      "cad_element_name": "solar-04.panel",
+      "media_type": "model/step",
+      "relative_path": "parts/solar-04.panel.step",
+      "sha256": "fae85f19a4b30121070fa6444b8aed2455f833c3c9ae684b2353229a97f534ab"
+    },
+    {
+      "bytes": 29052,
+      "cad_element_name": "rack-01.base",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.base.step",
+      "sha256": "d4e1739e7bebcbd2e0742e53a3b3c771a083a1152332ef937027bea42ec12e1d"
+    },
+    {
+      "bytes": 29147,
+      "cad_element_name": "rack-01.side-left",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.side-left.step",
+      "sha256": "df8b2d88e60b72f807c7433a8bb1be0f717f9dce4e00674695e37acea5547d02"
+    },
+    {
+      "bytes": 29147,
+      "cad_element_name": "rack-01.side-right",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.side-right.step",
+      "sha256": "ad3b41dd5b1afc284dfe7a3929ed4d425aaacc3693182e1cbb1c0c61c3ca026c"
+    },
+    {
+      "bytes": 29514,
+      "cad_element_name": "rack-01.top-rail",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.top-rail.step",
+      "sha256": "c7db973426a12194838332065f8aab153afc37b48764b7dd032d61765e67961f"
+    },
+    {
+      "bytes": 29293,
+      "cad_element_name": "rack-01.tray-lower",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.tray-lower.step",
+      "sha256": "e393a8bf2034230c34d1c3079a94c66892366e2f2f1753b6af1915a9e1d374a4"
+    },
+    {
+      "bytes": 29293,
+      "cad_element_name": "rack-01.tray-upper",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-01.tray-upper.step",
+      "sha256": "43d7b249d45a11433307a6b6c53406eaa5bc777b0d40da45bf24de42d4798ab8"
+    },
+    {
+      "bytes": 29052,
+      "cad_element_name": "rack-02.base",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.base.step",
+      "sha256": "24c166ddbfb940a561bce6174ff2bb236a882ac9e16ae80c44dae67a1d5aa821"
+    },
+    {
+      "bytes": 29147,
+      "cad_element_name": "rack-02.side-left",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.side-left.step",
+      "sha256": "686d311a1c3f22fb840d39b7ebc43019bbdc1e07d7b1af42424135a4c471c991"
+    },
+    {
+      "bytes": 29147,
+      "cad_element_name": "rack-02.side-right",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.side-right.step",
+      "sha256": "2ced760a0981ab03b9ff68450bbb9c6177422d276c61cdced74a368a70a533ab"
+    },
+    {
+      "bytes": 29514,
+      "cad_element_name": "rack-02.top-rail",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.top-rail.step",
+      "sha256": "10deb28f98c7d34b98545e685abf9ffaed09319c119d1f31f3336cb9d1bb1590"
+    },
+    {
+      "bytes": 29293,
+      "cad_element_name": "rack-02.tray-lower",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.tray-lower.step",
+      "sha256": "bc47892ad4c2b3b62066cf1a28a1bc2336076d08d3ebd6cc742673594f0a6adf"
+    },
+    {
+      "bytes": 29293,
+      "cad_element_name": "rack-02.tray-upper",
+      "media_type": "model/step",
+      "relative_path": "parts/rack-02.tray-upper.step",
+      "sha256": "3a6673d30ce61f25b06e3fca81cf5bfa0df7d9127bba606299e6ceaf4df4aa44"
+    },
+    {
+      "bytes": 308537,
+      "cad_element_name": "design",
+      "media_type": "model/step",
+      "relative_path": "construction.step",
+      "sha256": "114e65bfc1ca3df8aa06ae4b64d3f20a68fce36861af4b7ebb6b7f35da66a072"
+    },
+    {
+      "bytes": 493684,
+      "cad_element_name": "design",
+      "media_type": "model/gltf-binary",
+      "relative_path": "construction.glb",
+      "sha256": "815ddabbc3b83868732ad31e382acd8cdf825b3d3f59dd3b16aa151196eb5f79"
+    },
+    {
+      "bytes": 1824,
+      "cad_element_name": "design",
+      "media_type": "application/json",
+      "relative_path": "recipe.json",
+      "sha256": "735379dcef13082dd174c6bb217965c8b7aba15cba84e8e689cc2403cc7878fb"
+    },
+    {
+      "bytes": 272156,
+      "cad_element_name": "design",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/design.svg",
+      "sha256": "931e8442eae14196e90679ebba8e115cb4137fc1734475d3c5c13b27defa4546"
+    },
+    {
+      "bytes": 64590,
+      "cad_element_name": "solar-01",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/solar-01.svg",
+      "sha256": "cd90b53a6bb3a10cfc6377532089a10a852fd49bc11634fab7755add5a0b00b0"
+    },
+    {
+      "bytes": 64590,
+      "cad_element_name": "solar-02",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/solar-02.svg",
+      "sha256": "cd90b53a6bb3a10cfc6377532089a10a852fd49bc11634fab7755add5a0b00b0"
+    },
+    {
+      "bytes": 64590,
+      "cad_element_name": "solar-03",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/solar-03.svg",
+      "sha256": "cd90b53a6bb3a10cfc6377532089a10a852fd49bc11634fab7755add5a0b00b0"
+    },
+    {
+      "bytes": 64590,
+      "cad_element_name": "solar-04",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/solar-04.svg",
+      "sha256": "cd90b53a6bb3a10cfc6377532089a10a852fd49bc11634fab7755add5a0b00b0"
+    },
+    {
+      "bytes": 9528,
+      "cad_element_name": "rack-01",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/rack-01.svg",
+      "sha256": "16592fe4838f810ae949fdc114fc1c28f9d42be9f9b73536755de244cc06c1a1"
+    },
+    {
+      "bytes": 9528,
+      "cad_element_name": "rack-02",
+      "media_type": "image/svg+xml",
+      "relative_path": "views/rack-02.svg",
+      "sha256": "16592fe4838f810ae949fdc114fc1c28f9d42be9f9b73536755de244cc06c1a1"
+    },
+    {
+      "bytes": 62701,
+      "cad_element_name": "design",
+      "media_type": "application/json",
+      "relative_path": "bom.json",
+      "sha256": "8419ca277abf393818ad1174b4a2f82d44eb5364b14862873ab30911187902a4"
+    },
+    {
+      "bytes": 13731,
+      "cad_element_name": "design",
+      "media_type": "application/json",
+      "relative_path": "goal.json",
+      "sha256": "b2c4c0b6eb01542ef3ec9944551799cba94ed06bc495a598be68b3e3152979cc"
+    },
+    {
+      "bytes": 26017,
+      "cad_element_name": "design",
+      "media_type": "application/json",
+      "relative_path": "connectors.json",
+      "sha256": "4174bf6b9dd5e419327701eac84326520f6e0eb7f04f6fa9dd1ae02046691926"
+    }
+  ],
+  "assemblies": [
+    {
+      "assembly_name": "solar-01",
+      "mate_names": [
+        "solar-01.base-to-mast",
+        "solar-01.mast-to-rail",
+        "solar-01.rail-to-panel"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          -1.3,
+          0
+        ]
+      },
+      "part_names": [
+        "solar-01.base",
+        "solar-01.mast",
+        "solar-01.rail",
+        "solar-01.panel"
+      ]
+    },
+    {
+      "assembly_name": "solar-02",
+      "mate_names": [
+        "solar-02.base-to-mast",
+        "solar-02.mast-to-rail",
+        "solar-02.rail-to-panel"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          1.8,
+          -1.3,
+          0
+        ]
+      },
+      "part_names": [
+        "solar-02.base",
+        "solar-02.mast",
+        "solar-02.rail",
+        "solar-02.panel"
+      ]
+    },
+    {
+      "assembly_name": "solar-03",
+      "mate_names": [
+        "solar-03.base-to-mast",
+        "solar-03.mast-to-rail",
+        "solar-03.rail-to-panel"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          3.6,
+          -1.3,
+          0
+        ]
+      },
+      "part_names": [
+        "solar-03.base",
+        "solar-03.mast",
+        "solar-03.rail",
+        "solar-03.panel"
+      ]
+    },
+    {
+      "assembly_name": "solar-04",
+      "mate_names": [
+        "solar-04.base-to-mast",
+        "solar-04.mast-to-rail",
+        "solar-04.rail-to-panel"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          5.4,
+          -1.3,
+          0
+        ]
+      },
+      "part_names": [
+        "solar-04.base",
+        "solar-04.mast",
+        "solar-04.rail",
+        "solar-04.panel"
+      ]
+    },
+    {
+      "assembly_name": "rack-01",
+      "mate_names": [
+        "rack-01.base-to-left",
+        "rack-01.base-to-right",
+        "rack-01.left-to-top",
+        "rack-01.right-to-top",
+        "rack-01.left-to-lower",
+        "rack-01.right-to-lower",
+        "rack-01.left-to-upper",
+        "rack-01.right-to-upper"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          0.0,
+          1.2,
+          0
+        ]
+      },
+      "part_names": [
+        "rack-01.base",
+        "rack-01.side-left",
+        "rack-01.side-right",
+        "rack-01.top-rail",
+        "rack-01.tray-lower",
+        "rack-01.tray-upper"
+      ]
+    },
+    {
+      "assembly_name": "rack-02",
+      "mate_names": [
+        "rack-02.base-to-left",
+        "rack-02.base-to-right",
+        "rack-02.left-to-top",
+        "rack-02.right-to-top",
+        "rack-02.left-to-lower",
+        "rack-02.right-to-lower",
+        "rack-02.left-to-upper",
+        "rack-02.right-to-upper"
+      ],
+      "overview_pose": {
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "xyz_m": [
+          1.8,
+          1.2,
+          0
+        ]
+      },
+      "part_names": [
+        "rack-02.base",
+        "rack-02.side-left",
+        "rack-02.side-right",
+        "rack-02.top-rail",
+        "rack-02.tray-lower",
+        "rack-02.tray-upper"
+      ]
+    }
+  ],
+  "asset_license": "Apache-2.0",
+  "glb_frame": "metres, right-handed Y-up; scene(x,y,z) -> glb(x,z,-y)",
+  "overview_is_physical_state": false,
+  "parts_count": 28,
+  "public_frame": "metres, right-handed Z-up, quaternion xyzw",
+  "recipe_sha256": "735379dcef13082dd174c6bb217965c8b7aba15cba84e8e689cc2403cc7878fb",
+  "reference": {
+    "cad_element_name": "design",
+    "design_sha256": "f1a8edda6aca373e8a0587aab85b6e36572a456f91a5d7bf872b5504b9d3d764",
+    "goal_sha256": "af5f4b8acfd057ae400a10f231681ad2ec8ba89dac8a7854d49096b83bcabb55"
+  },
+  "schema_version": 1,
+  "source_kind": "AUTHORED",
+  "source_sha256": {
+    "__init__.py": "3e4691cabe0e04a37d46aed1113eb4517b422f097108464ec240cec7226020de",
+    "design.py": "f3629e6a4e095f5f30b3bd3a2819570313c74fc12cdad6886762938090776102",
+    "types.py": "10da4ce293574d14cff3290ec8fe5966467e6c5256081fd450751654889f6f1c"
+  },
+  "step_units": "mm",
+  "tolerances": {
+    "geometric_contact_m": 1e-05,
+    "max_overlap_m3": 1e-09,
+    "non_mate_clearance_m": 0.005,
+    "orientation_rad": 0.05235987755982989,
+    "position_m": 0.02,
+    "relative_speed_m_s": 0.02,
+    "stable_after_release_s": 2.0
+  },
+  "toolchain": {
+    "cadquery": "2.8.0",
+    "cadquery-ocp": "7.9.3.1.1"
+  }
+}

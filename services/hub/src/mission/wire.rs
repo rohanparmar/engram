@@ -302,3 +302,12 @@ pub(super) fn replay_event(
     }
     Ok(())
 }
+
+pub(super) fn payload(event: &demo::MissionHistoryEvent) -> super::EventPayload {
+    super::EventPayload {
+        event_type: EVENT_TYPE,
+        type_url: TYPE_URL,
+        schema_version: VERSION,
+        bytes: event.encode_to_vec(),
+    }
+}

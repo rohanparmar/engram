@@ -1,7 +1,9 @@
 use engram_core::demo;
 use engram_core::event::SchemaAdmission;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
-use engram_mission::{Assignment, MissionError, MissionSnapshot, Resource, Scope, Task};
+use engram_mission::{
+    Assignment, MissionError, MissionSnapshot, Resource, Scope, Task, TaskStatus,
+};
 use prost::Message;
 use tokio_postgres::Transaction;
 use uuid::Uuid;
@@ -85,7 +87,7 @@ pub(super) async fn load(
         return Ok(None);
     };
     let expected_counts = (state.tasks.len(), state.robots.len(), state.resources.len());
-    let tasks = tx.query("SELECT task_name,revision::text,assignment_fence::text,robot_id FROM engram.swarm_tasks WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND mission_id=$4", &[&config.tenant_id,&config.site_id,&config.purpose,&mission]).await.map_err(database)?;
+    let tasks = tx.query("SELECT task_name,revision::text,assignment_fence::text,robot_id,state FROM engram.swarm_tasks WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND mission_id=$4", &[&config.tenant_id,&config.site_id,&config.purpose,&mission]).await.map_err(database)?;
     let robots = tx.query("SELECT robot_id,revision::text FROM engram.swarm_robots WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND mission_id=$4", &[&config.tenant_id,&config.site_id,&config.purpose,&mission]).await.map_err(database)?;
     let resources = tx.query("SELECT resource_name,fence::text,task_name FROM engram.swarm_resources WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND mission_id=$4", &[&config.tenant_id,&config.site_id,&config.purpose,&mission]).await.map_err(database)?;
     if (tasks.len(), robots.len(), resources.len()) != expected_counts {
@@ -99,6 +101,7 @@ pub(super) async fn load(
         state.tasks.insert(
             name,
             Task {
+                status: TaskStatus::try_from(row.get::<_, String>(4).as_str())?,
                 revision: number(&row, 1)?,
                 assignment_fence: number(&row, 2)?,
                 robot_id: row.get(3),
@@ -178,11 +181,7 @@ pub(super) async fn replace_projections(
         tx.execute(&format!("DELETE FROM engram.{table} WHERE tenant_id=$1 AND site_id=$2 AND purpose=$3 AND mission_id=$4"), &[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id]).await.map_err(database)?;
     }
     for (name, task) in &state.tasks {
-        let status = if task.robot_id.is_some() {
-            "RESERVED"
-        } else {
-            "READY"
-        };
+        let status = task.status.as_str();
         tx.execute("INSERT INTO engram.swarm_tasks(tenant_id,site_id,purpose,purpose_scope,mission_id,task_name,revision,assignment_fence,robot_id,state,last_event_id) VALUES($1,$2,$3,ARRAY[$3],$4,$5,$6::text::numeric,$7::text::numeric,$8,$9,$10)",
             &[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id,&name,&task.revision.to_string(),&task.assignment_fence.to_string(),&task.robot_id,&status,&event]).await.map_err(database)?;
     }
@@ -287,6 +286,7 @@ pub(super) async fn history(
     let s = &current.definition.scope;
     let mut state = None;
     let mut cursor = 0_u64;
+    let mut execution_profile = super::execution_wire::ExecutionReplay::default();
     loop {
         let rows = tx.query("SELECT h.mission_sequence::text,a.protobuf FROM engram.swarm_mission_history h JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) WHERE h.tenant_id=$1 AND h.site_id=$2 AND h.purpose=$3 AND h.mission_id=$4 AND h.mission_sequence > $5::text::numeric ORDER BY h.mission_sequence LIMIT 64", &[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id,&cursor.to_string()]).await.map_err(database)?;
         if rows.is_empty() {
@@ -301,7 +301,8 @@ pub(super) async fn history(
             if envelope.tenant_id != s.tenant_id.as_bytes()
                 || envelope.site_id != s.site_id.as_bytes()
                 || envelope.source_actor_id != source.as_bytes()
-                || envelope.event_type != wire::EVENT_TYPE
+                || ![wire::EVENT_TYPE, super::execution_wire::EVENT_TYPE]
+                    .contains(&envelope.event_type.as_str())
             {
                 return Err(MissionError::InvalidStoredState);
             }
@@ -309,18 +310,33 @@ pub(super) async fn history(
                 .payload
                 .as_ref()
                 .ok_or(MissionError::InvalidStoredState)?;
-            let event = demo::MissionHistoryEvent::decode(payload.value.as_slice())
-                .map_err(|_| MissionError::InvalidStoredState)?;
-            if event.mission_sequence != number(&row, 0)?
-                || event.scope.as_ref() != Some(&wire::scope_proto(s))
-            {
-                return Err(MissionError::InvalidStoredState);
+            let sequence = number(&row, 0)?;
+            if envelope.event_type == wire::EVENT_TYPE {
+                let event = demo::MissionHistoryEvent::decode(payload.value.as_slice())
+                    .map_err(|_| MissionError::InvalidStoredState)?;
+                if event.mission_sequence != sequence
+                    || event.scope.as_ref() != Some(&wire::scope_proto(s))
+                {
+                    return Err(MissionError::InvalidStoredState);
+                }
+                candidate
+                    .evaluate(validated)
+                    .map_err(|_| MissionError::AdmissionDenied)?;
+                wire::replay_event(&mut state, &event)?;
+            } else {
+                let event = demo::MissionExecutionEvent::decode(payload.value.as_slice())
+                    .map_err(|_| MissionError::InvalidStoredState)?;
+                if event.mission_sequence != sequence
+                    || event.scope.as_ref() != Some(&wire::scope_proto(s))
+                {
+                    return Err(MissionError::InvalidStoredState);
+                }
+                candidate
+                    .evaluate(validated)
+                    .map_err(|_| MissionError::AdmissionDenied)?;
+                super::execution_wire::replay(&mut state, &mut execution_profile, &event)?;
             }
-            candidate
-                .evaluate(validated)
-                .map_err(|_| MissionError::AdmissionDenied)?;
-            wire::replay_event(&mut state, &event)?;
-            cursor = event.mission_sequence;
+            cursor = sequence;
         }
     }
     state.ok_or(MissionError::InvalidStoredState)

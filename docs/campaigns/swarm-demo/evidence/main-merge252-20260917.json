@@ -1,0 +1,66 @@
+{
+  "schema_version": "engram.swarm.merge-receipt.v1",
+  "captured_at": "2026-09-16T23:21:18.180001+00:00",
+  "pr_url": "https://github.com/rohanparmar/engram/pull/252",
+  "merge_commit": "e4c53310a19cef9275d8dad0fb0807226c265f44",
+  "merged_at": "2026-09-16T23:19:22Z",
+  "base_before": "5d808cbf78b883e404950777531360502812a8f4",
+  "reviewed_head": "62e38abbd4988755864c5b4e20d916393e32be04",
+  "merged_tree": "f55ed7c4e8831487f7cd4e7d517d6fae1146b20e",
+  "reviewed_tree": "f55ed7c4e8831487f7cd4e7d517d6fae1146b20e",
+  "operator_instruction": "Just merge anyway, and we can reconcile if the cases failed.",
+  "checks_at_receipt": {
+    "fmt": {
+      "argv": [
+        "just",
+        "fmt"
+      ],
+      "state": "TERMINAL",
+      "source_before": {
+        "commit": "62e38abbd4988755864c5b4e20d916393e32be04",
+        "status": "",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exit_code": 0,
+      "duration_seconds": 5.098,
+      "source_after": {
+        "commit": "62e38abbd4988755864c5b4e20d916393e32be04",
+        "status": "",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "lint": {
+      "argv": [
+        "just",
+        "lint"
+      ],
+      "state": "TERMINAL",
+      "source_before": {
+        "commit": "62e38abbd4988755864c5b4e20d916393e32be04",
+        "status": "",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exit_code": 0,
+      "duration_seconds": 51.712,
+      "source_after": {
+        "commit": "62e38abbd4988755864c5b4e20d916393e32be04",
+        "status": "",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "test": {
+      "argv": [
+        "just",
+        "test"
+      ],
+      "state": "RUNNING",
+      "source_before": {
+        "commit": "62e38abbd4988755864c5b4e20d916393e32be04",
+        "status": "",
+        "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "full_campaign_acceptance": "NOT_RUN",
+  "live_time_consumed_seconds": 0
+}

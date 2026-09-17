@@ -8,10 +8,181 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "83f90b80d7bd4da84af8ffae40a409fdc0ada051fb2d1ae5805c17ee54811797",
+  "x-descriptor-sha256": "32d6abcc9c52cb98249d7033f002351df7d423d2b85f6423eb63940a5435c7dd",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {
+      "/v0/swarm/missions/{mission_id}/context":
+        {
+          "get":
+            {
+              "operationId": "swarm_context",
+              "description": "Current scoped owner projection. Identity and generation come only from the authenticated session. Results require exactly one original idempotencyKey or executionId. History cursors cover admitted events; command delivery is read fresh and never establishes a verified effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "afterTaskName",
+                    "required": false,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "expectedMissionSequence",
+                    "required": false,
+                    "schema":
+                      { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "maxTasks",
+                    "required": false,
+                    "schema":
+                      { "type": "integer", "minimum": 0, "maximum": 32 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "maxResponseBytes",
+                    "required": false,
+                    "schema":
+                      {
+                        "type": "integer",
+                        "anyOf":
+                          [
+                            { "const": 0 },
+                            { "minimum": 4096, "maximum": 65536 },
+                          ],
+                      },
+                  },
+                ],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Bounded authorized read",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/MissionContext",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/v0/swarm/missions/{mission_id}/results":
+        {
+          "get":
+            {
+              "operationId": "swarm_result",
+              "description": "Current scoped owner projection. Identity and generation come only from the authenticated session. Results require exactly one original idempotencyKey or executionId. History cursors cover admitted events; command delivery is read fresh and never establishes a verified effect.",
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "mission_id",
+                    "required": true,
+                    "schema": { "type": "string", "format": "uuid" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "idempotencyKey",
+                    "required": false,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "executionId",
+                    "required": false,
+                    "schema":
+                      {
+                        "type": "string",
+                        "contentEncoding": "base64",
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                      },
+                  },
+                  {
+                    "in": "query",
+                    "name": "afterMissionSequence",
+                    "required": false,
+                    "schema":
+                      { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "maxItems",
+                    "required": false,
+                    "schema":
+                      { "type": "integer", "minimum": 0, "maximum": 64 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "maxResponseBytes",
+                    "required": false,
+                    "schema":
+                      {
+                        "type": "integer",
+                        "anyOf":
+                          [
+                            { "const": 0 },
+                            { "minimum": 4096, "maximum": 65536 },
+                          ],
+                      },
+                  },
+                ],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Bounded authorized read",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "$ref": "#/components/schemas/MissionResult",
+                                },
+                            },
+                        },
+                    },
+                  "default":
+                    {
+                      "description": "Typed rejection",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                { "$ref": "#/components/schemas/Error" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
       "/v0/swarm/missions/{mission_id}/assignments:request":
         {
           "post":
@@ -588,6 +759,7 @@
                   "pose": { "$ref": "#/components/schemas/Pose" },
                   "speedMS": { "type": "number" },
                   "positionUncertaintyM": { "type": "number" },
+                  "yawRateRadS": { "type": "number" },
                 },
             },
           "Proximity":
@@ -730,7 +902,11 @@
                       "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
                     },
                   "error": { "$ref": "#/components/schemas/Error" },
+                  "producedAt": { "type": "string", "format": "date-time" },
+                  "producedMonotonicNs":
+                    { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
                 },
+              "required": ["producedAt", "producedMonotonicNs"],
             },
           "VerificationResult":
             {
@@ -1102,6 +1278,14 @@
                       "items":
                         { "$ref": "#/components/schemas/PresentationEvent" },
                     },
+                  "configurationSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+                    },
+                  "presentationSequence":
+                    { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
                 },
               "required":
                 [
@@ -1114,7 +1298,426 @@
                   "sourceKind",
                   "energyMultiplier",
                   "wearMultiplier",
+                  "configurationSha256",
+                  "presentationSequence",
                 ],
+            },
+          "MissionContextRequest":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "afterTaskName": { "type": "string" },
+                  "expectedMissionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "maxTasks":
+                    { "type": "integer", "minimum": 0, "maximum": 32 },
+                  "maxResponseBytes":
+                    {
+                      "type": "integer",
+                      "anyOf":
+                        [{ "const": 0 }, { "minimum": 4096, "maximum": 65536 }],
+                    },
+                },
+              "required": ["missionId"],
+            },
+          "MissionContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "const": "engram.swarm-demo/context.v1" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "goalSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "designSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "sceneSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "profileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "coordinatorGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "tasks":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/MissionTaskContext" },
+                    },
+                  "nextTaskName": { "type": "string" },
+                  "hasMore": { "type": "boolean" },
+                  "evidenceClass": { "const": "SIMULATED" },
+                },
+              "required":
+                [
+                  "schemaVersion",
+                  "scope",
+                  "goalSha256",
+                  "designSha256",
+                  "sceneSha256",
+                  "profileSha256",
+                  "missionSequence",
+                  "coordinatorGeneration",
+                  "evidenceClass",
+                ],
+            },
+          "MissionTaskContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "state":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "TASK_STATE_UNSPECIFIED",
+                          "TASK_STATE_BLOCKED",
+                          "TASK_STATE_READY",
+                          "TASK_STATE_RESERVED",
+                          "TASK_STATE_RUNNING",
+                          "TASK_STATE_VERIFYING",
+                          "TASK_STATE_VERIFIED",
+                          "TASK_STATE_NEEDS_REPLAN",
+                          "TASK_STATE_FAILED",
+                          "TASK_STATE_OUTCOME_UNKNOWN",
+                          "TASK_STATE_TRANSFERRING",
+                          "TASK_STATE_CANCELLED",
+                        ],
+                    },
+                  "taskRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "assignedRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "skills":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/MissionTaskSkill" },
+                    },
+                  "resources":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/MissionTaskResource" },
+                    },
+                  "latestExecution":
+                    { "$ref": "#/components/schemas/MissionExecutionSummary" },
+                },
+            },
+          "MissionTaskSkill":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "robotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "request": { "$ref": "#/components/schemas/SkillRequest" },
+                  "robotAvailable": { "type": "boolean" },
+                },
+            },
+          "MissionTaskResource":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "resourceName": { "type": "string" },
+                  "available": { "type": "boolean" },
+                  "heldByTask": { "type": "boolean" },
+                },
+            },
+          "MissionDecisionContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "proposalId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "decisionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "finalDecision":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "DECISION_UNSPECIFIED",
+                          "DECISION_USE",
+                          "DECISION_INSPECT",
+                          "DECISION_ASK",
+                          "DECISION_IGNORE",
+                          "DECISION_ABSTAIN",
+                          "DECISION_DENY",
+                        ],
+                    },
+                  "reasonCodes":
+                    { "type": "array", "items": { "type": "string" } },
+                },
+            },
+          "MissionReportContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "reportCursor":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "phase":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "ADAPTER_PHASE_UNSPECIFIED",
+                          "ADAPTER_PHASE_ACCEPTED",
+                          "ADAPTER_PHASE_STARTED",
+                          "ADAPTER_PHASE_CHECKPOINTED",
+                          "ADAPTER_PHASE_STOP_REQUESTED",
+                          "ADAPTER_PHASE_STOPPED",
+                          "ADAPTER_PHASE_COMPLETED",
+                          "ADAPTER_PHASE_UNKNOWN",
+                          "ADAPTER_PHASE_FAILED",
+                        ],
+                    },
+                  "sampleTime":
+                    { "$ref": "#/components/schemas/SimulationTime" },
+                  "producedAt": { "type": "string", "format": "date-time" },
+                },
+            },
+          "MissionOutcomeContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "outcomeId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "verificationId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "status":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "ACTION_OUTCOME_STATUS_UNSPECIFIED",
+                          "ACTION_OUTCOME_STATUS_STARTED",
+                          "ACTION_OUTCOME_STATUS_SUCCEEDED",
+                          "ACTION_OUTCOME_STATUS_FAILED",
+                          "ACTION_OUTCOME_STATUS_CANCELLED",
+                          "ACTION_OUTCOME_STATUS_OUTCOME_UNKNOWN",
+                        ],
+                    },
+                  "verdict":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "EFFECT_VERDICT_UNSPECIFIED",
+                          "EFFECT_VERDICT_VERIFIED",
+                          "EFFECT_VERDICT_FAILED",
+                          "EFFECT_VERDICT_UNKNOWN",
+                        ],
+                    },
+                  "failureCodes":
+                    { "type": "array", "items": { "type": "string" } },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": "string", "format": "date-time" },
+                  "observationIds":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "type": "string",
+                          "contentEncoding": "base64",
+                          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        },
+                    },
+                  "taskRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "MissionExecutionSummary":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "decision":
+                    { "$ref": "#/components/schemas/MissionDecisionContext" },
+                  "commandDelivery":
+                    {
+                      "type": "string",
+                      "enum":
+                        [
+                          "COMMAND_DELIVERY_STATE_UNSPECIFIED",
+                          "COMMAND_DELIVERY_STATE_PENDING",
+                          "COMMAND_DELIVERY_STATE_DISPATCHED",
+                          "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+                          "COMMAND_DELIVERY_STATE_UNKNOWN",
+                        ],
+                    },
+                  "latestReport":
+                    { "$ref": "#/components/schemas/MissionReportContext" },
+                  "latestOutcome":
+                    { "$ref": "#/components/schemas/MissionOutcomeContext" },
+                },
+            },
+          "MissionExecutionEntry":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "eventId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "decision":
+                    { "$ref": "#/components/schemas/MissionDecisionContext" },
+                  "report":
+                    { "$ref": "#/components/schemas/MissionReportContext" },
+                  "outcome":
+                    { "$ref": "#/components/schemas/MissionOutcomeContext" },
+                },
+              "oneOf":
+                [
+                  { "required": ["decision"] },
+                  { "required": ["report"] },
+                  { "required": ["outcome"] },
+                ],
+            },
+          "MissionResultRequest":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "missionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "idempotencyKey": { "type": "string" },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "afterMissionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "maxItems":
+                    { "type": "integer", "minimum": 0, "maximum": 64 },
+                  "maxResponseBytes":
+                    {
+                      "type": "integer",
+                      "anyOf":
+                        [{ "const": 0 }, { "minimum": 4096, "maximum": 65536 }],
+                    },
+                },
+              "required": ["missionId"],
+              "oneOf":
+                [
+                  { "required": ["idempotencyKey"] },
+                  { "required": ["executionId"] },
+                ],
+            },
+          "MissionResult":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "const": "engram.swarm-demo/result.v1" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "originalReceipt":
+                    { "$ref": "#/components/schemas/IntentReceipt" },
+                  "summary":
+                    { "$ref": "#/components/schemas/MissionExecutionSummary" },
+                  "history":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/MissionExecutionEntry",
+                        },
+                    },
+                  "nextAfterMissionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "hasMore": { "type": "boolean" },
+                  "found": { "type": "boolean" },
+                  "originalIntent":
+                    { "$ref": "#/components/schemas/WorkerIntent" },
+                },
+              "required": ["schemaVersion", "scope", "missionSequence"],
             },
         },
     },

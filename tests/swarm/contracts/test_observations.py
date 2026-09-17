@@ -31,6 +31,16 @@ class TrustedMessageValidation(unittest.TestCase):
         observed.ClearField("execution_id")
         self.assertEqual(decode_observation_wire(observed.SerializeToString()).execution_id, b"")
 
+    def test_measured_turn_rate_must_be_finite_and_may_be_signed(self):
+        observed = golden("odometry-yaw-rate", wire.RobotObservation)
+        for turn_rate in (0.003, -0.003, 0.0):
+            observed.odometry.yaw_rate_rad_s = turn_rate
+            self.assertEqual(decode_observation_wire(observed.SerializeToString()), observed)
+        for turn_rate in (float("nan"), float("inf"), -float("inf")):
+            observed.odometry.yaw_rate_rad_s = turn_rate
+            with self.subTest(turn_rate=turn_rate), self.assertRaises(ContractError):
+                decode_observation_wire(observed.SerializeToString())
+
     def test_command_requires_positive_bounded_grant_and_simulated_source(self):
         changes = [
             lambda c: setattr(c, "evidence_class", "PHYSICAL"),

@@ -1,0 +1,25 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.gateway.test_transport.NativeGatewayTests.test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 1,
+  "elapsed_seconds": 0.973227,
+  "stdout": "",
+  "stderr": "test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset (tests.swarm.gateway.test_transport.NativeGatewayTests.test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset) ... FAIL\n\n======================================================================\nFAIL: test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset (tests.swarm.gateway.test_transport.NativeGatewayTests.test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/gateway/test_transport.py\", line 571, in test_crashed_host_reconciles_unfinished_original_as_unknown_and_refuses_reset\n    self.assertEqual(unknown.gateway_boot_id, restarted.boot_id)\nAssertionError: b'\\x01\\xa0\\xach\\xde.{\\xcf\\x9fG\\x93AN\\xec\\xd1\\xfc' != b'\\x01\\xa0\\xach\\xe0+yk\\xa1\"L\\x02\\x00\\xf4\\x04\\x15'\n\n----------------------------------------------------------------------\nRan 1 test in 0.776s\n\nFAILED (failures=1)\n",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_state.py": "37a50ee57f95f66e6e54e89479068b3dff8d59f4c8666621539753027995a9b1",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "tests/swarm/gateway/test_transport.py": "c38cd03f9f28ccd57fa5350b1b4153d2e90b993c258aca8c7a6180ffa3b9b9b5",
+    "proto/engram/demo/v1/swarm.proto": "b8470d14c19da7b79ed316556db5a3d4ad23dd226121d2014368566117d2a1db",
+    "proto/compatibility/draft-baselines/0028-swarm-report-clock.binpb": "e9159b04002dab4567d19ce5bddee7659d2c08e9ce20a49d197acd9226a4f88e"
+  }
+}

@@ -23,6 +23,12 @@ MESSAGES = {
     "observation": wire.RobotObservation,
     "history": wire.MissionHistoryEvent,
     "presentation": wire.PresentationSnapshot,
+    "execution": wire.MissionExecutionEvent,
+    "gateway": wire.GatewayFrame,
+    "context-query": wire.MissionContextRequest,
+    "context": wire.MissionContext,
+    "result-query": wire.MissionResultRequest,
+    "result": wire.MissionResult,
 }
 
 

@@ -1,0 +1,97 @@
+{
+  "schema": "engram.swarm-demo/evidence-archive.v1",
+  "archive": "schema49-reconciliation-20260917.tar.gz",
+  "archive_sha256": "a248e4644021acc03c712aa9b73bd4f7fbc1e9dc65f1a814f4b20e17e70559e2",
+  "entries": [
+    {
+      "path": "01-migration-manifest-red.json",
+      "bytes": 2656,
+      "sha256": "2d984c8c494f21a7b52071ab68b4b5be16b29f404623b7e833f7ea823ab3f847"
+    },
+    {
+      "path": "01-migration-manifest-red.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "01-migration-manifest-red.stdout",
+      "bytes": 39,
+      "sha256": "280e54568951cea83087edc66ea036736a172dba1a01b70258162991f8b7861c"
+    },
+    {
+      "path": "02-version-before.json",
+      "bytes": 2673,
+      "sha256": "08e8f2fea2b9d2abec1cd7414c897935c8ba78ef17146f80dc97c3dc225b9d19"
+    },
+    {
+      "path": "02-version-before.stderr",
+      "bytes": 1000,
+      "sha256": "85e2fd73ba11962e279d68c897bbea031ec4b0bb9285c85484ffc9d27c9e10c7"
+    },
+    {
+      "path": "02-version-before.stdout",
+      "bytes": 39,
+      "sha256": "40849705cc5e341212b8d8f31269cca8fa8d626770c0ac165e81003d4afd0221"
+    },
+    {
+      "path": "03-database-security-before.json",
+      "bytes": 2974,
+      "sha256": "8efa6cbaf17ff696fead74feae99bfb3d68df7e140fbea56f86c040f828f9446"
+    },
+    {
+      "path": "03-database-security-before.stderr",
+      "bytes": 3687,
+      "sha256": "54df03d0f5bd632f333fbecc8b34dd2d468b68ee020e584d4369bd908452ea12"
+    },
+    {
+      "path": "03-database-security-before.stdout",
+      "bytes": 18269,
+      "sha256": "b8a7f0f3f5f66a79bcd29db79e5f2be62b3ad3d607a4436cd9a8665e18029d28"
+    },
+    {
+      "path": "04-database-security-after.json",
+      "bytes": 3181,
+      "sha256": "6c5d0ab63997b746cdb9e637a467e19fb3efb1029c8bcb19da041c5e0a354c8d"
+    },
+    {
+      "path": "04-database-security-after.stderr",
+      "bytes": 3634,
+      "sha256": "557271c278a4cfd35cdbd4cb5052d5d07d33bf14a1b65fdee5ffe8b99a795482"
+    },
+    {
+      "path": "04-database-security-after.stdout",
+      "bytes": 27565,
+      "sha256": "d2ac053d3e549699f840000d10b1de17d85d3267e41ddfc59048ea2b81bd776f"
+    },
+    {
+      "path": "05-version-static-after.json",
+      "bytes": 3183,
+      "sha256": "c5dab96d84b98634c2f14e58c6e642211185842056f757fa3cf186d36fffcd34"
+    },
+    {
+      "path": "05-version-static-after.stderr",
+      "bytes": 1000,
+      "sha256": "85e2fd73ba11962e279d68c897bbea031ec4b0bb9285c85484ffc9d27c9e10c7"
+    },
+    {
+      "path": "05-version-static-after.stdout",
+      "bytes": 39,
+      "sha256": "40849705cc5e341212b8d8f31269cca8fa8d626770c0ac165e81003d4afd0221"
+    },
+    {
+      "path": "06-version-rust-after.json",
+      "bytes": 3191,
+      "sha256": "e8191ddb397cb5ffedc579ea00fbe4c5f3b4db2a3d6af5e00e2c653e4d9141f8"
+    },
+    {
+      "path": "06-version-rust-after.stderr",
+      "bytes": 318,
+      "sha256": "b38a98b5f29b5d8e9f7b9e370f7abd695ea29f780e8dfe23b9dcc1011dad3ac0"
+    },
+    {
+      "path": "06-version-rust-after.stdout",
+      "bytes": 961,
+      "sha256": "ff428c07eb67b7c6729faa7c0e64005bdedbba519c9d29f69ed210744cb6ac70"
+    }
+  ]
+}

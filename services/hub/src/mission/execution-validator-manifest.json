@@ -1,0 +1,28 @@
+{
+  "profile": "engram.swarm-mission-execution/initial-v1",
+  "status": "draft-local-simulated-only",
+  "schema_version": "swarm-mission-execution-v1",
+  "canonical_wire": "known-fields-only-prost-exact-reencoding",
+  "maximum_bytes": 1048576,
+  "maximum_workers": 128,
+  "maximum_task_bindings": 128,
+  "maximum_lease_ns": 10000000000,
+  "physics_dt": "1/500",
+  "report_clock": "original-uncalibrated-host-utc-and-gateway-boot-monotonic",
+  "authority": "explicit-operator-profile-and-current-authenticated-session",
+  "risk": "uncalibrated-conservative-simulation-profile",
+  "authorization_policy": {
+    "engine": "cedar-policy/4.12.0",
+    "mapping": "engram-simulation-cedar-context-v1",
+    "canonical_schema_sha256": "b671c5a93418c8761fd5eee9b79b2db01be2460864df4b36515952e833f19bf3",
+    "schema_validation": "strict-schema-request-context-entities",
+    "diagnostics": "any-error-refuses-command",
+    "maximum_schema_bytes": 16384,
+    "maximum_policy_text_bytes": 65536,
+    "maximum_request_json_bytes": 32768,
+    "maximum_policy_count": 64,
+    "maximum_reason_policy_ids": 64,
+    "maximum_reason_policy_id_bytes": 128,
+    "activation": "candidate-only-until-exact-human-approval"
+  }
+}

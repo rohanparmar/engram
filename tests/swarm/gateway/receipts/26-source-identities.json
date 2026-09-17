@@ -1,0 +1,16 @@
+{
+  "implementation_base": "3517d69ec09f27f6a113ba411a14436e02db0396",
+  "source_sha256": {
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "python/engram_swarm/sim/gateway_state.py": "4347d38733efdd043e4b8319efb8626e2bda29b51a94277d9c185cf78bdc9cb0",
+    "python/engram_swarm/sim/gateway_wire.py": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e",
+    "python/engram_swarm/sim/world.py": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc",
+    "python/engram_swarm/sim/controllers.py": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71",
+    "python/engram_swarm/sim/profiles.py": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8",
+    "python/engram_swarm/contracts.py": "492be661c55bcae857ec0de13f52f61154aaeae44185408c344451c938e98d8c",
+    "tests/swarm/gateway/test_transport.py": "cac47f9226b174bb414fc4ea1491da01bca1cabe36ff8d761835d1b0f5fe39a0",
+    "tests/swarm/gateway/static-scene.xml": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89",
+    "proto/compatibility/draft-baselines/0027-swarm-gateway.binpb": "a22cb8b8533a720da95db1651ae70c7019a10641cb94949df4f36e855f972cac"
+  }
+}

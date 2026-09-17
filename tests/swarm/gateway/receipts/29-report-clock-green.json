@@ -1,0 +1,25 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.gateway.test_transport.NativeGatewayTests.test_terminal_report_references_a_complete_durable_cut_at_its_exact_tick",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 0.874341,
+  "stdout": "",
+  "stderr": "test_terminal_report_references_a_complete_durable_cut_at_its_exact_tick (tests.swarm.gateway.test_transport.NativeGatewayTests.test_terminal_report_references_a_complete_durable_cut_at_its_exact_tick) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.666s\n\nOK\n",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_state.py": "37a50ee57f95f66e6e54e89479068b3dff8d59f4c8666621539753027995a9b1",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "tests/swarm/gateway/test_transport.py": "ff0806e28c6f247ea52b79b69f62528ccaa4b7dbd32192a1a93cc29f89e00a23",
+    "proto/engram/demo/v1/swarm.proto": "b8470d14c19da7b79ed316556db5a3d4ad23dd226121d2014368566117d2a1db",
+    "proto/compatibility/draft-baselines/0028-swarm-report-clock.binpb": "e9159b04002dab4567d19ce5bddee7659d2c08e9ce20a49d197acd9226a4f88e"
+  }
+}

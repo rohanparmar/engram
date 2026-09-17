@@ -6,8 +6,9 @@ presentation poses; neither exposes mutable native state arrays to agents.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import hashlib
+import json
 import math
 import xml.etree.ElementTree as ET
 
@@ -122,6 +123,17 @@ class EvaluatorSnapshot:
     contacts: tuple[Contact, ...]
     fault_reason: str | None
     audience: str = "PRIVATE_EVALUATOR"
+
+
+@dataclass(frozen=True)
+class NativeCheckpoint:
+    """Private complete native integration/model export; never an agent reading."""
+
+    model_mjb: bytes
+    integration_state_le_f64: bytes
+    state_spec: int
+    state_count: int
+    metadata_json: bytes
 
 
 def _numbers(values) -> str:
@@ -668,6 +680,48 @@ class World:
             bodies,
             tuple(contacts),
             self._fault_reason,
+        )
+
+    def checkpoint_state(self) -> NativeCheckpoint:
+        """Read-only owner-thread export; no runtime import or restore is provided."""
+        self._require_healthy()
+        specification = int(mujoco.mjtState.mjSTATE_INTEGRATION)
+        state = np.empty(mujoco.mj_stateSize(self._model, specification), dtype=np.float64)
+        mujoco.mj_getState(self._model, self._data, state, specification)
+        if not np.isfinite(state).all():
+            raise PhysicsError("PHYSICS_FAULT", "NONFINITE_CHECKPOINT_STATE")
+        model = np.empty(mujoco.mj_sizeModel(self._model), dtype=np.uint8)
+        mujoco.mj_saveModel(self._model, buffer=model)
+        metadata = {
+            "audience": "PRIVATE_NATIVE_CHECKPOINT",
+            "run_id": self.run_id,
+            "epoch": self.epoch,
+            "tick": self.tick,
+            "engine": "mujoco",
+            "engine_version": mujoco.__version__,
+            "profile_sha256": self.profile.sha256,
+            "profile": asdict(self.profile),
+            "model_sha256": self.model_sha256,
+            "compiled_mjcf": self.mjcf,
+            "static_scene_sha256": self.static_scene_sha256,
+            "dt_numerator": self.profile.dt_numerator,
+            "dt_denominator": self.profile.dt_denominator,
+            "controllers": [asdict(self._commands[key]) for key in sorted(self._commands)],
+            "active_executions": {
+                name: control.command.execution_id for name, control in sorted(self._active.items())
+            },
+            "fault_reason": self._fault_reason,
+            "sensor_profile_id": "engram.swarm.ideal-own-odometry-rays-contact.v1",
+            "rng": "NOT_USED_BY_THIS_DETERMINISTIC_BASE_PROFILE",
+            "plugins": [],
+            "external_callbacks": [],
+        }
+        return NativeCheckpoint(
+            model.tobytes(),
+            state.astype("<f8").tobytes(),
+            specification,
+            len(state),
+            json.dumps(metadata, sort_keys=True, separators=(",", ":"), allow_nan=False).encode(),
         )
 
     def visual_geometry(self) -> tuple[VisualGeometry, ...]:

@@ -58,9 +58,51 @@ pub struct Assignment {
     pub resources: Vec<String>,
 }
 
-/// Current task projection; absence of assignment is READY, presence RESERVED.
+/// Bounded navigate/park lifecycle; UNKNOWN preserves responsibility.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskStatus {
+    Ready,
+    Reserved,
+    Running,
+    OutcomeUnknown,
+    Verified,
+}
+impl TaskStatus {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ready => "READY",
+            Self::Reserved => "RESERVED",
+            Self::Running => "RUNNING",
+            Self::OutcomeUnknown => "OUTCOME_UNKNOWN",
+            Self::Verified => "VERIFIED",
+        }
+    }
+}
+impl TryFrom<&str> for TaskStatus {
+    type Error = MissionError;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        match value {
+            "READY" => Ok(Self::Ready),
+            "RESERVED" => Ok(Self::Reserved),
+            "RUNNING" => Ok(Self::Running),
+            "OUTCOME_UNKNOWN" => Ok(Self::OutcomeUnknown),
+            "VERIFIED" => Ok(Self::Verified),
+            _ => Err(MissionError::InvalidStoredState),
+        }
+    }
+}
+/// Only the admitted operational verifier may supply `VerifiedStopped`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskConclusion {
+    Unknown,
+    VerifiedStopped,
+}
+
+/// Current task projection. Task closure never follows command text alone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Task {
+    pub status: TaskStatus,
     pub revision: u64,
     pub assignment_fence: u64,
     pub robot_id: Option<Uuid>,
@@ -95,6 +137,7 @@ pub enum MissionError {
     ResourceBusy,
     IdempotencyConflict,
     AdmissionDenied,
+    ResponseBudgetExceeded,
     InvalidStoredState,
     Database,
 }
@@ -169,6 +212,7 @@ impl MissionSnapshot {
                     .insert(
                         task.task_name.clone(),
                         Task {
+                            status: TaskStatus::Ready,
                             revision: 1,
                             assignment_fence: 0,
                             robot_id: None,
@@ -264,7 +308,8 @@ impl MissionSnapshot {
         {
             return Err(MissionError::StaleRevision);
         }
-        if task.robot_id.is_some()
+        if task.status != TaskStatus::Ready
+            || task.robot_id.is_some()
             || resources.iter().any(|name| {
                 self.resources
                     .get(name)
@@ -293,6 +338,7 @@ impl MissionSnapshot {
         self.tasks.insert(
             request.task_name.clone(),
             Task {
+                status: TaskStatus::Reserved,
                 revision: assignment.task_revision,
                 assignment_fence: assignment.assignment_fence,
                 robot_id: Some(request.robot_id),
@@ -310,6 +356,107 @@ impl MissionSnapshot {
         }
         self.mission_sequence = sequence;
         Ok(assignment)
+    }
+
+    /// Begin only a currently reserved task; the owner has separately committed authority.
+    /// # Errors
+    /// Stale revisions, wrong robot and already closed/running tasks refuse.
+    pub fn begin_execution(
+        &mut self,
+        task: &str,
+        robot: Uuid,
+        expected_revision: u64,
+    ) -> Result<(), MissionError> {
+        self.execution_transition(task, robot, expected_revision, TaskStatus::Running)
+    }
+
+    /// Apply an admitted observed result. UNKNOWN retains every reservation.
+    /// # Errors
+    /// Only the same running/unknown execution responsibility may conclude.
+    pub fn conclude_execution(
+        &mut self,
+        task: &str,
+        robot: Uuid,
+        expected_revision: u64,
+        conclusion: TaskConclusion,
+    ) -> Result<(), MissionError> {
+        self.execution_transition(
+            task,
+            robot,
+            expected_revision,
+            match conclusion {
+                TaskConclusion::Unknown => TaskStatus::OutcomeUnknown,
+                TaskConclusion::VerifiedStopped => TaskStatus::Verified,
+            },
+        )
+    }
+
+    fn execution_transition(
+        &mut self,
+        name: &str,
+        robot: Uuid,
+        expected: u64,
+        next: TaskStatus,
+    ) -> Result<(), MissionError> {
+        let task = self.tasks.get(name).ok_or(MissionError::ScopeDenied)?;
+        if task.revision != expected {
+            return Err(MissionError::StaleRevision);
+        }
+        if task.robot_id != Some(robot)
+            || (next == TaskStatus::Running && task.status != TaskStatus::Reserved)
+            || (next != TaskStatus::Running
+                && !matches!(
+                    task.status,
+                    TaskStatus::Running | TaskStatus::OutcomeUnknown
+                ))
+        {
+            return Err(MissionError::ResourceBusy);
+        }
+        let task_revision = task
+            .revision
+            .checked_add(1)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let robot_revision = self
+            .robots
+            .get(&robot)
+            .ok_or(MissionError::InvalidStoredState)?
+            .checked_add(1)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let sequence = self
+            .mission_sequence
+            .checked_add(1)
+            .ok_or(MissionError::InvalidStoredState)?;
+        let resources = self.assignment_resources(&AssignmentRequest {
+            task_name: name.into(),
+            robot_id: robot,
+            expected_task_revision: expected,
+            expected_robot_revision: robot_revision - 1,
+        })?;
+        if resources.iter().any(|r| {
+            self.resources
+                .get(r)
+                .is_none_or(|resource| resource.owner.as_deref() != Some(name))
+        }) {
+            return Err(MissionError::InvalidStoredState);
+        }
+        let task = self
+            .tasks
+            .get_mut(name)
+            .ok_or(MissionError::InvalidStoredState)?;
+        task.revision = task_revision;
+        task.status = next;
+        if next == TaskStatus::Verified {
+            task.robot_id = None;
+            for resource in resources {
+                self.resources
+                    .get_mut(&resource)
+                    .ok_or(MissionError::InvalidStoredState)?
+                    .owner = None;
+            }
+        }
+        self.robots.insert(robot, robot_revision);
+        self.mission_sequence = sequence;
+        Ok(())
     }
 
     /// Fence all earlier coordinator sessions without changing task effects.

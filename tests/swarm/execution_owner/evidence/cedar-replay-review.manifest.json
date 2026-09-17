@@ -1,0 +1,101 @@
+{
+  "schema_version": "engram.swarm-owner-review-evidence.v1",
+  "base_commit": "e956d3342c61f39939b500ff512db9b79b13d6c7",
+  "archive": "cedar-replay-review.json.gz",
+  "sha256": "d23e00e618198f5def5ecfe9009636e2f098699185301abc882b7a85f5d13f9e",
+  "uncompressed_sha256": "2fb5cfecf134d7293b5af2cbd46729bdd7f10a19b9519c45a19558948dcabd68",
+  "records": 119,
+  "artifact_count": 24,
+  "runs": [
+    {
+      "run": "review-cedar-replay-checks",
+      "records": 2,
+      "checks": [
+        {
+          "name": "format-check",
+          "exit_code": 0,
+          "elapsed_seconds": 1.389
+        },
+        {
+          "name": "clippy",
+          "exit_code": 101,
+          "elapsed_seconds": 5.884
+        }
+      ]
+    },
+    {
+      "run": "review-cedar-replay-checks-fixed",
+      "records": 3,
+      "checks": [
+        {
+          "name": "format-check",
+          "exit_code": 0,
+          "elapsed_seconds": 1.489
+        },
+        {
+          "name": "clippy",
+          "exit_code": 0,
+          "elapsed_seconds": 11.635
+        },
+        {
+          "name": "diff",
+          "exit_code": 0,
+          "elapsed_seconds": 0.022
+        }
+      ]
+    },
+    {
+      "run": "review-cedar-replay-first",
+      "records": 57,
+      "checks": [
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 10.33
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.234
+        }
+      ]
+    },
+    {
+      "run": "review-cedar-replay-fixed",
+      "records": 57,
+      "checks": [
+        {
+          "name": "owner",
+          "exit_code": 0,
+          "elapsed_seconds": 6.056
+        },
+        {
+          "name": "owner-check",
+          "exit_code": 0,
+          "elapsed_seconds": 0.013
+        },
+        {
+          "name": "cleanup",
+          "exit_code": 0,
+          "elapsed_seconds": 0.21
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "services/hub/tests/swarm_execution.rs": "fd33ae72a3dd553a01e1dcbfc516f1c8b4d69329cb17f00d7883130a2d133c23",
+    "tests/swarm/execution_owner/policy_replay.rs": "ad3150d091e552d8b4f7d097b33bdf280a9e67b208835ca7f07039be9758f558",
+    "services/hub/src/mission/execution_policy.rs": "7cef56ecf287b7e5bd32c77ce54a7cdde5e359fcf311cab57ce3660faee7e182",
+    "services/hub/src/mission/execution_wire.rs": "424fc536e1620610acbadfa618711857c0f35cd2051ca6829c77c8efd9a8817a",
+    "services/hub/src/mission/postgres.rs": "ba71c5504f1ddd1525e999179e0f6f6cd3a38b7255ee07fdd5fdd8c4a3cdb5c6",
+    "services/hub/src/mission/mod.rs": "83b3ed82b64e2866adc8e67855f5381c8518d9a7af3296c7576414ac182c8b58",
+    "db/migrations/0047_swarm_mission.sql": "2dfd272dfd9c78b6fe9b7b343df8c148b6527c699791225bff3d16bd0a784ac1",
+    "db/migrations/0048_swarm_execution.sql": "970cd65003798bf9e0ad139bb4f424f1360b292c90a94f5256b2c6439f577a4a",
+    "db/migrations/0049_swarm_execution_policy.sql": "b8b84c6a8cf02a62baa523128296b755240b82d600a487d1c7a3b6c4c31c08f1"
+  }
+}

@@ -18085,6 +18085,91 @@ open.
 
 The full root gate exposed a stale generated checksum catalog after legitimate shared dependency/schema changes. The unchanged canonical generator refreshed exactly thirteen current-file hashes, preserving all 740 paths and non-file metadata. Original catalog and protection-receipt bytes are retained; the scope guard authenticates the exact reviewed transition and every other 644 protected entry, without a blanket exemption. Nine foundation tests and the original C02 catalog test pass, including current/original catalog, receipt and shared-file tamper controls. Independent compatibility/candidate reviews found no source defect. Baseline exact root checks are terminal PASS; prior integration failures and all baseline receipts are archived. Clean integrated fmt/lint/test remain required before the first main merge. No LIVE, G1 or campaign completion is claimed, and the nonblocking mission setup-cleanup review item remains open.
 
+## 2026-09-17 — Swarm execution profile contract checkpoint
+
+Additive draft26 links simulation execution facts to canonical action types and
+adds measured yaw rate plus independent presentation configuration/sequence.
+Models still cannot supply authority, observations or success. Sixteen contract
+tests and fifteen four-language goldens pass; old nine vector bytes/meanings
+remain unchanged. Candidate protocol checks pass after retaining the failed
+setup/regeneration attempts. Evidence is in the SW-01 sequence26 archive;
+owner/runtime integration, fixed review and full acceptance remain pending.
+
+## 2026-09-17 — Swarm private gateway contract checkpoint
+
+Additive draft 27 defines the private role-authenticated physics transport and
+exact canonical command grant/revocation. Eighteen contract tests, 21 four-language
+vectors and candidate protocol checks pass; prior vectors are unchanged.
+Sequence 26 reviews are retained and their presentation HTTP schema gap is
+corrected with negative tests. Real transport, action loop, combined root gates
+and LIVE acceptance remain pending.
+
+## 2026-09-17 — Pinned Codex lifecycle and regular publication
+
+The installed app-server now has a bounded fresh-thread driver and host-validated Engram tools. The exact `just swarm-test SW-11` route passed 17 budget/installed-process fixture tests. A 401 test exposed cached-auth retries; an explicit ephemeral credential store now gives local fixtures a confirmed empty account and one bounded denial request. No real provider inference or LIVE preflight ran. Driver qualification retains the provider strict-output and observed-token-limit limitations, failed attempts and source hashes; G1 and complete campaign acceptance remain pending.
+
+The operator requested regular GitHub pushes and correct integration into main. Twelve signed checkpoint branches were pushed and the origin main tip refreshed at 5d808cbf. Main remains unchanged until reviewed integration and required fixed-source checks pass. Root migration metadata/fuzz-lock/docs corrections and the signed SW-12 presentation server were integrated here; the one ledger conflict preserved both entries.
+
+## 2026-09-17 — Driver review corrections
+
+Independent Standards and Spec reviews of ed7ee708 identified three P2 defects. The nested-schema reproduction reached a handler with extra authority fields; binary replacement changed executed bytes after authentication; an exited process leader left a child holding stderr open beyond the run deadline. All three have retained failing regressions and targeted corrections. The full SW-11 budget/driver suite now passes 22 tests in 60.703 seconds. Cleanup uses a separate bounded interval and reports unconfirmed liveness honestly. The new forked lifecycle peer is explicitly OS-boundary evidence, while provider cases still use the pinned app-server and local forced responses. No LIVE inference or campaign acceptance is claimed. Review reports and red/green receipts are retained in the SW-11 driver-review evidence manifest; fixed-source rerun and follow-up review remain pending.
+
+## 2026-09-17 — Preserve gateway report production clocks
+
+Owner integration exposed that receipt UTC cannot truthfully stand for actuation UTC. Additive draft28 retains the original gateway report-production UTC observation and boot-relative monotonic time; it makes no tick-to-UTC or calibrated-clock claim. Timestamp JSON and nanosecond/large-uint64 wire regressions pass across four languages, all21 earlier vectors remain unchanged, and candidate protocol checks pass. The descriptor and receipt archive are recorded in SW-01. Gateway publication, owner admission/replay checks and canonical Outcome observation-time qualification must be integrated before any physical-effect claim; this schema checkpoint is not G1 acceptance.
+
+## 2026-09-17 — Native gateway report-production observations
+
+The gateway now captures original host UTC and Hello boot-relative monotonic observations once before durable report/cut publication. Exact retries preserve those values. A real SIGKILL regression exposed newly produced UNKNOWN reports retaining the old command boot; the correction identifies the actual new producer boot without rewriting prior history or inventing clock continuity. Native red/green receipts are retained in the gateway qualification. All 17 focused gateway tests pass in 22.494 seconds, including two-execution ordering and terminal-cut clock preimages; scoped Ruff lint/format checks pass. UTC remains uncalibrated report-production time. Canonical owner admission must reject missing/reversed clock fields or incompatible boots while retaining reservations; owner integration, independent review, root gates and G1 remain separate and incomplete. No controller, physics profile or native recipe changed.
+
+### 2026-09-17 — Merge the reviewed first swarm checkpoint
+
+PR #252 merged at `e4c53310a19cef9275d8dad0fb0807226c265f44`; GitHub and local main agree, and the merge tree exactly equals reviewed `62e38abb`. Exact formatting and lint passed. The full test remained running when the operator explicitly instructed, “Just merge anyway, and we can reconcile if the cases failed.” That instruction changes the timing of this merge only; the background run continues and its terminal result remains to be reconciled. The merge receipt retains the instruction, exact parents/tree, and pending check state. Runtime/Cedar/G1 and full campaign acceptance are not included in this foundation merge.
+
+### 2026-09-17 — Pin the actual Cedar evaluator dependency
+
+The later execution review found a hardcoded policy Allow. Added exact Cedar 4.12.0 without extension/experimental features, preserving all existing package identities and checksums and synchronizing both Cargo locks. Managed explicit setup, locked offline metadata and the existing lockfile check passed; receipts are archived. This checkpoint supplies packages only: the evaluator correction, exact bundle approval, operative activation and combined runtime acceptance remain pending. No model call or LIVE time was consumed.
+
+### 2026-09-17 — Retain evaluated simulation policy provenance
+
+Draft 29 adds private operator policy facts and actual evaluation receipts linked to canonical Decisions. Models cannot configure a bundle or supply its result. Three focused tests and the contract suite of 23 tests across four languages pass; all 23 prior wire vectors remain exact. The initial baseline-ancestry refusal after main merged is preserved; a normal signed main integration resolved it and the protocol gate passed. No bundle was activated, no policy approval is inferred, and owner/G1/full campaign acceptance remain pending.
+
+## 2026-09-17 — Correct immutable Procedure reuse and bounded artifact opening
+
+Independent Spec review identified a shared Procedure/version causing profile admission to collide with the canonical key. The owner now reuses only an exactly equivalent supported version in scope and preserves its original source; changed content rolls back. Independent Standards review identified a same-owner CAS FIFO blocking before type validation; the owner regression reproduced it, and nonblocking open now yields AdmissionDenied, proved through an owned child with a three-second deadline. All 12 PostgreSQL/native owner tests pass (4.35 seconds), scoped Rust formatting and Hub all-target Clippy pass, and red/green receipts are retained in execution qualification. The separate P1 current-Cedar-policy correction and human approval assessment remain open; no new operative policy activation, root gate or G1 claim is made. Migration 0048 remains unchanged.
+
+### SW-09 exact Procedure lineage review correction
+
+Read-only follow-up review identified two residual Procedure equality gaps in `5fe609fc`; the owner reproduced both at public profile admission. Nonempty unsupported candidate content hashes now refuse explicitly, and reuse requires no canonical source-outcome links as well as no demonstrations. The lineage regression links a genuine admitted native successful Outcome, so the database foreign keys remain active. All twelve PostgreSQL/native owner tests, scoped formatting and Hub all-target Clippy pass; exact red/green receipts are retained in execution qualification. Earlier FIFO attribution is corrected to distinguish source-level independent identification from the owner's executed reproduction. P1 Cedar evaluation remains an active separate correction; no operative policy activation or full-task acceptance is claimed.
+
+### SW-09 evaluated Cedar policy owner candidate
+
+The owner correction now evaluates pinned Cedar 4.12.0 against an exact schema and server-built current request; a profile without an admitted policy cannot execute. Immutable admitted policy epochs retain complete bundle/request provenance, and canonical Decisions record actual ALLOW/DENY/ERROR. Any Cedar diagnostic error denies commands, even raw Allow with an erroring forbid. Mission locking serializes policy changes with request/release; PENDING commands are fenced by bundle changes, while DISPATCHED/ACKNOWLEDGED/UNKNOWN executions block replacement until an actual admitted VERIFIED effect. Seventeen actual PostgreSQL/native tests pass in 4.79 seconds, including separate-process races, rollback, typed receipt refusal, current-context re-evaluation and the existing public-observation/native-cut path. Pure checks, payload admission, scoped formatting and Hub all-target Clippy pass. Original red evidence, candidate-policy syntax/stack investigation and exact receipts are retained in execution-policy qualification. Migration 0048 is unchanged; additive 0049 remains coordinator-owned for canonical integration. These are synthetic candidate tests only: no operative activation, human policy approval, LIVE/G1/full-task acceptance or combined root gate is inferred. Independent fixed-commit review remains pending.
+
+### 2026-09-17 — Integrate simulation execution schema 49
+
+The coordinator pinned migrations 0048/0049, advanced canonical metadata and independent version expectations to 49, and extended the exact private-table ACL inventory. The real canonical migration harness reproduced the missing inventory failure, then passed in 76.490 seconds and regenerated the schema snapshot; all 11 static and 13 Rust version checks passed. Original failed/passing attempts and source states are retained in schema49-integration. The Cedar review's two outside-docs links now use immutable source URLs. Shared catalog and combined root/runtime acceptance remain pending; no operative policy is activated.
+
+### 2026-09-17 — Define scoped mission reads and original-request recovery
+
+Draft 30 adds bounded context and result contracts for the model tools, separating command delivery from admitted verified effects. Current worker scope excludes unassigned tasks, while original actor/key recovery retains exact prior intent and receipt semantics. Canonical generation, the protocol gate and the installed four-language suite pass; all 25 old vectors remain exact among 31. Red/generation failures and command artifacts are retained in context-contract. Owner/HTTP authorization implementation and full root/G1 qualification remain pending; no policy or execution authority is introduced.
+
+### 2026-09-17 — Pin canonical mission HTTP codec dependencies
+
+Inspector now pins prost-reflect0.16.5 with only serde and declares the existing mission/ring dependencies for native composition. Managed authorized setup retained every old package identity/checksum and added exactly three packages. Actual frozen library compilation passed with unchanged prost/prost-types0.14.1; the standalone fuzz lock check passed unchanged. Setup evidence and provenance are in http-codec-setup. Strict runtime JSON/HTTP qualification and combined root gates remain pending; no model or operative policy call occurred.
+
+### SW-09 typed Cedar history replay qualification
+
+Independent Spec review found that the Cedar correction lacked an actual typed tampering test through rebuild. Added four source-admitted, independently signed synthetic-history cases: a matching control rebuilds, while changed request, forged result and stale bundle receipt each fail closed and preserve projection row versions and immutable Event bytes. The focused PostgreSQL test passes in 1.33 seconds; scoped formatting and Clippy evidence retain the original test-only lint correction. Production owner code, immutable rows, source policies and migrations are unchanged. This closes an evidence gap subject to independent review; it does not activate a policy or claim full campaign/root acceptance.
+
+### 2026-09-17 — Bind runtime safety state to an authenticated gateway cut
+
+Draft 31 adds private owner-thread run/time/configuration/dispatch-fault status so the runtime cannot assume clear safety from a successful observation. Missing status fails closed. Canonical generation, protocol and32 four-language vectors pass, with all31 historical bytes preserved. Status publication and the Rust client remain separate implementation work; gateway-status-contract retains red/green receipts. Cedar replay evidence links now use immutable source URLs. No operative bundle or model call is activated.
+
+### 2026-09-17 — Authenticate the native Rust gateway caller
+
+Integrated the owner-thread status producer and added the direct Rust Unix-socket client with kernel peer, HMAC, frame/sequence/boot/nonce/clock and exact initialized-world checks. Actual native and hostile socket tests exposed and closed a UUID variant gap; the original failed attempt and owned fixture cleanup correction remain recorded. Four dedicated Rust tests pass against two native hosts and declared hostile replies, including absent-status and identity mismatches. Scoped Ruff, formatting and Inspector Clippy pass. The 61-entry archive retains exact sources, receipts and outputs without private credentials. HTTP composition, independent client review, combined root gates, operative policy approval and full G1 remain separate; no LIVE time was used.
+
 
 ### 2026-09-17 — Reconcile post-merge validation failures
 
@@ -18103,3 +18188,32 @@ The merged-main P3 cleanup finding was reproduced through the actual mission run
 ### 2026-09-17 — Close the main validation reconciliation
 
 Clean `c1216dfae6e0c668324187f52cfa46f19d92307f` passed exact root `just fmt` (4.494 seconds), `just lint` (52.922 seconds) and `just test` (2,837.218 seconds), with identical clean source before and after each command. The 32-entry final archive retains full outputs, prior combined failures, independent Standards/Spec closures and all reported skips; private-artifact acceptance remains NOT_RUN. The later cleanup fixture P3 is closed and all four real Docker lifecycle cases pass. A broad evidence-helper search accidentally read an unrelated cached source tree; this access-scope exception is recorded without importing, executing or using its contents. No LIVE time, operative policy or G1/campaign acceptance is claimed. PR #253 carries the bounded corrections; this follow-up is documentation and evidence only.
+
+### SW-09 scoped public context and original-result owner
+
+The owner now provides bounded read_context/read_result projections from current mission state and admitted execution history. Current supervisor identity or registered worker/robot binding and generation are checked before receipt lookup; workers see only assigned tasks while retaining their original request recovery after verification clears assignment. Exact old intent/receipt bytes, admitted mission cursors and fresh outbox delivery remain distinct. Count and complete-protobuf-byte pagination refuses undersized responses; the HTTP adapter separately owes actual JSON-byte enforcement. All 21 actual PostgreSQL/native owner tests pass in 8.34 seconds, including fresh OS-process reads, manifest and supervisor replacement denial, long paged histories, rebuild and real public-evidence/cut Outcome projection. Seventeen pure checks, payload admission, scoped formatting and Hub all-target Clippy pass. Red/green receipts are retained in context qualification. Migrations and source policies remain unchanged; independent review, HTTP/model composition, root gates and operative approval remain separate. No full task or campaign acceptance is claimed.
+
+### SW-09 public read Send-bound correction
+
+Actual Axum integration identified the context filter closure being held across await, preventing the public future from meeting the service Send bound. An owner tokio::spawn regression reproduced the identical compiler failure. Collecting the existing bounded task references before asynchronous history reads fixes it without changing authority, storage or response semantics. All four actual PostgreSQL context cases, including the spawned service task and cold-process recovery, pass; scoped formatting and Hub all-target Clippy pass. Red/green source snapshots and receipts are retained in context qualification. HTTP integration and broader root/campaign acceptance remain separately qualified.
+
+### 2026-09-17 — Integrate mission HTTP and trusted model tools
+
+Frozen HTTP `c92cf6e4` is integrated as `be8ed178`, preserving both native-client and mission exports. Its 21 actual TCP/PostgreSQL cases, 11 presentation regressions, scoped formatting and lint passed in the author's isolated worktree; the evidence packet retains 2016 files and exact source hashes. Independent Spec review identified a configured-run mismatch on POST, with a correction in progress. Frozen tool adapter `082569d5` is integrated as `f3539388`: 16 actual TCP/installed-Codex fixture cases and four driver regressions passed. Durable original-key recovery, typed denial and private retry bookkeeping are explicit; no inference provider ran. Tool review and actual model/owner composition remain open.
+
+### 2026-09-17 — Connect native status to HTTP admission
+
+The production native clock adapter now performs a fresh authenticated handshake and observation for each skill request. Actual TCP/PostgreSQL/authored-MuJoCo qualification admits an original command, then induces a real checkpoint write failure and observes a canonical EmergencyStop denial without a new execution; exact retry and dispatch refusal pass. The composed case took 4.23 seconds, with its full runner taking 14.154 seconds. An independent client review exposed outer-cancellation reuse; the real-socket regression failed before poisoning the client ahead of I/O, then all five native client cases passed. Scoped Clippy, Ruff and formatting passed; all failures, source copies, public native configuration/profile/policy and denial artifacts are retained in native-http qualification. Private runtime credentials and CAS are excluded. One redundant formatter bootstrap was interrupted at exit 130 and has an explicit output-retention limitation. The final formatting change is recorded separately. The production launcher, corrected HTTP scope integration, independent closure reviews, runtime root gates, GPU browser composition, operative policy approval and LIVE G1 remain open; no model time was consumed.
+
+### SW-09 trusted driver work discovery
+
+Added a bounded Rust-only MissionStore read for current authenticated drivers to discover original pending and unresolved execution IDs after callback loss or process restart. Current source, scope and generation checks plus admitted request/report lineage remain mandatory; changed Cedar policy, manifest or lease eligibility cannot hide reconciliation work. Pagination uses original mission-local request order and callers restart each sweep at zero. UNKNOWN remains visible until actual VERIFIED success; the read releases no authority and writes no state. All 26 actual PostgreSQL/native owner tests pass in 8.42 seconds, including two-command paging, cold-process/Send reads, source expiry, current barriers, typed report mismatch refusals and native verifier exclusion. Scoped formatting, Hub Clippy, payload admission and Python checks pass. Red/green receipts and test setup/lint corrections are retained in driver-work qualification. The exact reviewed main harness is reused and execution cleanup delegates to its inspected immutable-container-ID check. No shared contract, migration, dependency or operative policy changed; independent review, launcher/root integration and campaign acceptance remain separate.
+
+### SW-09 driver discovery source-scope correction
+
+Independent Spec review identified an overbroad source preflight in driver discovery: unrelated sensor/verifier key expiry concealed original unresolved executions. Both cases were reproduced through actual PostgreSQL using natural expiry of immutable fixture source bindings. The read now checks the current owner candidate and exact driver reporting source while retaining admitted request/report lineage validation. Dispatch and verification still check the complete profile and refuse expired sources; actual driver-key expiry still refuses discovery. All 28 PostgreSQL/native owner tests pass in 8.30 seconds, with scoped formatting and Hub Clippy green. Separate red/green receipts and source snapshots are retained in driver-work qualification. This is a recovery-read correction only; no source-policy activation, authority release, migration or broader acceptance is implied.
+
+
+### 2026-09-17 — Authorize committed runtime integration before root reconciliation
+
+The operator explicitly instructed merging the committed runtime slice and reconciling failed cases afterward. The checkpoint through ae41483d integrates the scoped HTTP correction, driver discovery with current driver-only recovery liveness, and durable model-tool FIFO correction. Their targeted tests and independent closure reports are retained in runtime-integration-20260917. The combined runtime revision has not yet passed exact root fmt/lint/test; those remain required post-merge work. The new production delivery driver is still uncommitted and is outside this merge. No operative policy, model call, G1 result or full campaign acceptance is claimed. Hosted CI and original ownership-specific dispatch registration remain unchanged.

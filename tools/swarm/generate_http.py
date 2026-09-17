@@ -15,6 +15,22 @@ sys.path.insert(0, str(ROOT / "gen/python"))
 from engram.demo.v1 import swarm_pb2 as wire  # noqa: E402
 
 OUTPUT = ROOT / "api/swarm-demo-v1.openapi.yaml"
+# These canonical server history/configuration records have no public HTTP
+# request/response route. Their referenced EMP payloads remain native protobuf.
+SERVER_ONLY_MESSAGES = {
+    "MissionExecutionEvent",
+    "SimulationWorkerBinding",
+    "SimulationSkillBinding",
+    "SimulationVerificationProfile",
+    "SimulationExecutionProfile",
+    "SimulationResourceFence",
+    "SimulationDecisionSnapshot",
+    "SimulationCedarPolicy",
+    "SimulationCedarEvaluation",
+    "SimulationExecutionRequested",
+    "SimulationExecutionReported",
+    "SimulationExecutionVerified",
+}
 REQUIRED = {
     "WorkerIntent": ["schemaVersion", "missionId", "idempotencyKey", "expectedRevisions"],
     "AggregateRevision": ["aggregate", "revision"],
@@ -24,8 +40,23 @@ REQUIRED = {
     "Navigate": ["destinationZone"],
     "Park": ["parkingZone"],
     "Scope": ["tenantId", "siteId", "missionId", "runId", "purpose"],
+    "AdapterReport": ["producedAt", "producedMonotonicNs"],
     "IntentReceipt": ["idempotencyKey", "intentSha256", "missionId"],
     "Error": ["code", "correlationId", "reason"],
+    "MissionContextRequest": ["missionId"],
+    "MissionResultRequest": ["missionId"],
+    "MissionContext": [
+        "schemaVersion",
+        "scope",
+        "goalSha256",
+        "designSha256",
+        "sceneSha256",
+        "profileSha256",
+        "missionSequence",
+        "coordinatorGeneration",
+        "evidenceClass",
+    ],
+    "MissionResult": ["schemaVersion", "scope", "missionSequence"],
     "MissionHistoryEvent": [
         "schemaVersion",
         "scope",
@@ -45,6 +76,8 @@ REQUIRED = {
         "sourceKind",
         "energyMultiplier",
         "wearMultiplier",
+        "configurationSha256",
+        "presentationSequence",
     ],
     "PresentationBody": ["bodyName", "pose"],
     "PresentationEvent": ["kind", "summary"],
@@ -55,11 +88,15 @@ VERSIONS = {
     "RobotObservation": "engram.swarm-demo/observation.v1",
     "MissionHistoryEvent": "swarm-mission-history-v1",
     "PresentationSnapshot": "engram.swarm-demo/presentation.v1",
+    "MissionContext": "engram.swarm-demo/context.v1",
+    "MissionResult": "engram.swarm-demo/result.v1",
 }
 
 
 def field_schema(field):
-    if field.message_type:
+    if field.message_type and field.message_type.full_name == "google.protobuf.Timestamp":
+        schema = {"type": "string", "format": "date-time"}
+    elif field.message_type:
         schema = {"$ref": "#/components/schemas/" + field.message_type.name}
     elif field.enum_type:
         schema = {"type": "string", "enum": [value.name for value in field.enum_type.values]}
@@ -91,6 +128,11 @@ def message_schema(message):
         schema["required"] = REQUIRED[message.name]
     if message.name in VERSIONS:
         properties["schemaVersion"] = {"const": VERSIONS[message.name]}
+    if message.name == "PresentationSnapshot":
+        properties["configurationSha256"]["pattern"] = r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+        properties["presentationSequence"]["pattern"] = r"^[1-9][0-9]{0,19}$"
+    if message.name == "AdapterReport":
+        properties["producedMonotonicNs"]["pattern"] = r"^[1-9][0-9]{0,19}$"
     for oneof in message.oneofs:
         choices = [{"required": [field.json_name]} for field in oneof.fields]
         if message.name == "RobotObservation":
@@ -105,11 +147,69 @@ def message_schema(message):
             schema["oneOf"] = choices
     if message.name == "WorkerIntent":
         properties["expectedRevisions"].update({"minItems": 1, "maxItems": 32})
+    if message.name in {"MissionContextRequest", "MissionResultRequest"}:
+        bound, maximum = (
+            ("maxTasks", 32) if message.name == "MissionContextRequest" else ("maxItems", 64)
+        )
+        properties[bound] = {"type": "integer", "minimum": 0, "maximum": maximum}
+        properties["maxResponseBytes"] = {
+            "type": "integer",
+            "anyOf": [{"const": 0}, {"minimum": 4096, "maximum": 65536}],
+        }
+    if message.name == "MissionContext":
+        properties["evidenceClass"] = {"const": "SIMULATED"}
     return schema
 
 
 def document():
     paths = {}
+    for suffix, operation, request_name, response_name in (
+        ("context", "context", "MissionContextRequest", "MissionContext"),
+        ("results", "result", "MissionResultRequest", "MissionResult"),
+    ):
+        request = wire.DESCRIPTOR.message_types_by_name[request_name]
+        schema = message_schema(request)
+        parameters = [
+            {
+                "in": "path",
+                "name": "mission_id",
+                "required": True,
+                "schema": {"type": "string", "format": "uuid"},
+            }
+        ]
+        parameters.extend(
+            {
+                "in": "query",
+                "name": field.json_name,
+                "required": False,
+                "schema": schema["properties"][field.json_name],
+            }
+            for field in request.fields
+            if field.name != "mission_id"
+        )
+        paths["/v0/swarm/missions/{mission_id}/" + suffix] = {
+            "get": {
+                "operationId": "swarm_" + operation,
+                "description": "Current scoped owner projection. Identity and generation come only from the authenticated session. Results require exactly one original idempotencyKey or executionId. History cursors cover admitted events; command delivery is read fresh and never establishes a verified effect.",
+                "parameters": parameters,
+                "responses": {
+                    "200": {
+                        "description": "Bounded authorized read",
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/" + response_name}
+                            }
+                        },
+                    },
+                    "default": {
+                        "description": "Typed rejection",
+                        "content": {
+                            "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+                        },
+                    },
+                },
+            }
+        }
     for suffix, operation in (
         ("assignments:request", "assignment"),
         ("skills:request", "skill"),
@@ -197,6 +297,8 @@ def document():
             "schemas": {
                 message.name: message_schema(message)
                 for message in wire.DESCRIPTOR.message_types_by_name.values()
+                if message.name not in SERVER_ONLY_MESSAGES
+                and not message.name.startswith("Gateway")
             },
         },
     }

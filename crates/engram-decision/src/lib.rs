@@ -6,6 +6,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod swarm;
+
 use std::{error::Error, fmt};
 
 use serde::{Serialize, Serializer};
