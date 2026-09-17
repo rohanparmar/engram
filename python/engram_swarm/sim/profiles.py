@@ -263,7 +263,13 @@ def _unique_keys(pairs):
 def load_profile(path: str | Path | None = None) -> WorldProfile:
     if path is None:
         path = Path(__file__).resolve().parents[3] / "demo/swarm/physics/g1-profile.json"
-    raw = Path(path).read_bytes()
+    return load_profile_bytes(Path(path).read_bytes())
+
+
+def load_profile_bytes(raw: bytes) -> WorldProfile:
+    """Decode already hash-checked installed bytes without a second file read."""
+    if type(raw) is not bytes or not 0 < len(raw) <= 65536:
+        raise PhysicsError("INVALID_PROFILE", "PROFILE_BYTE_LIMIT")
     try:
         values = json.loads(raw, object_pairs_hook=_unique_keys)
         for group, cls in (("robots", RobotProfile), ("zones", Zone), ("obstacles", Obstacle)):

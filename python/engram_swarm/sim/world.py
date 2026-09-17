@@ -6,7 +6,7 @@ presentation poses; neither exposes mutable native state arrays to agents.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import math
@@ -442,11 +442,7 @@ class World:
         if battery_layout is not None:
             from .batteries import MobileBatteryLayout
 
-            if (
-                not isinstance(battery_layout, MobileBatteryLayout)
-                or mechanisms is None
-                or energy_profile is not None
-            ):
+            if not isinstance(battery_layout, MobileBatteryLayout) or mechanisms is None:
                 raise PhysicsError(
                     "INVALID_BATTERY_LAYOUT", "TRUSTED_LAYOUT_AND_MECHANISMS_REQUIRED"
                 )
@@ -467,6 +463,36 @@ class World:
             self.mjcf = ET.tostring(root, encoding="unicode")
         elif support_targets:
             raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
+        if battery_layout is not None:
+            root = ET.fromstring(self.mjcf)
+            inventory_energy = battery_layout.energy_profile_from_actuators(
+                tuple(element.attrib["name"] for element in root.findall("./actuator/*"))
+            )
+            if energy_profile is None:
+                energy_profile = inventory_energy
+            else:
+                from .energy import EnergyProfile
+
+                if not isinstance(energy_profile, EnergyProfile):
+                    raise PhysicsError("INVALID_BATTERY_LAYOUT", "ENERGY_PROFILE_TYPE")
+                energy_profile.validate()
+                expected = replace(
+                    inventory_energy,
+                    profile_id=energy_profile.profile_id,
+                    robots=tuple(
+                        replace(robot, connector_geom=robot.robot_name + ".charge-port")
+                        for robot in inventory_energy.robots
+                    ),
+                    chargers=energy_profile.chargers,
+                    pack_charge_ports=energy_profile.pack_charge_ports,
+                )
+                if (
+                    battery_layout.configuration["schema_version"]
+                    != "engram.swarm.mobile-service-geometry.v3"
+                    or charging_layout is None
+                    or energy_profile != expected
+                ):
+                    raise PhysicsError("INVALID_BATTERY_LAYOUT", "ENERGY_INVENTORY_MISMATCH")
         self._charging = None
         self._charging_layout = charging_layout
         if charging_layout is not None:
@@ -527,8 +553,6 @@ class World:
             ).hexdigest()
             mujoco.mj_forward(self._model, self._data)
 
-        if battery_layout is not None:
-            energy_profile = battery_layout.energy_profile(self._model)
         self._energy = None
         self._energy_profile = energy_profile
         if energy_profile is not None:
