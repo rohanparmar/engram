@@ -542,6 +542,7 @@ class World:
             )
         self._check_native_state()
         self._forward_controls: bytes | None = None
+        self._forward_state: tuple[bytes, ...] | None = None
         if construction is not None:
             part_bodies = {self._model.body(item.body_name).id for item in construction.parts}
             if any(
@@ -1111,11 +1112,9 @@ class World:
                         self._battery_service.fail_closed(str(error))
                 if self._manipulation is not None:
                     try:
-                        changed = self._manipulation.update(self.tick)
+                        self._manipulation.update(self.tick)
                     except PhysicsError as error:
                         self._fail_closed(f"MECHANISM_{error.reason}")
-                    if changed:
-                        self._forward_controls = None
                 if self._battery_service is not None:
                     try:
                         self._battery_service.after_control()
@@ -1123,7 +1122,11 @@ class World:
                         self._battery_service.fail_closed(str(error))
                 if self._transport is not None:
                     self._transport.update()
-                if reuse_forward and self._forward_controls is not None:
+                if (
+                    reuse_forward
+                    and self._forward_controls is not None
+                    and self._forward_state == self._forward_inputs()
+                ):
                     mujoco.mj_checkPos(self._model, self._data)
                     mujoco.mj_checkVel(self._model, self._data)
                     if self._data.ctrl.tobytes() == self._forward_controls:
@@ -1165,10 +1168,28 @@ class World:
                 if self._battery_service is not None:
                     self._battery_service.tick = self.tick
                 self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
+                self._forward_state = self._forward_inputs() if reuse_forward else None
             except PhysicsError:
                 raise
             except Exception:
                 self._fail_closed("NATIVE_EXCEPTION")
+
+    def _forward_inputs(self) -> tuple[bytes, ...]:
+        # Controls alone can reuse position/velocity stages. Any constraint,
+        # configuration, velocity, activation or applied-force change cannot.
+        # Capture after all controller hooks, including service latch changes.
+        return tuple(
+            array.tobytes()
+            for array in (
+                self._data.eq_active,
+                self._model.actuator_forcerange,
+                self._data.qpos,
+                self._data.qvel,
+                self._data.act,
+                self._data.qfrc_applied,
+                self._data.xfrc_applied,
+            )
+        )
 
     def _require_healthy(self) -> None:
         if self._fault_reason is not None:
