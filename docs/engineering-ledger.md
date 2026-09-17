@@ -18091,3 +18091,7 @@ The owner correction now evaluates pinned Cedar 4.12.0 against an exact schema a
 ### SW-09 typed Cedar history replay qualification
 
 Independent Spec review found that the Cedar correction lacked an actual typed tampering test through rebuild. Added four source-admitted, independently signed synthetic-history cases: a matching control rebuilds, while changed request, forged result and stale bundle receipt each fail closed and preserve projection row versions and immutable Event bytes. The focused PostgreSQL test passes in 1.33 seconds; scoped formatting and Clippy evidence retain the original test-only lint correction. Production owner code, immutable rows, source policies and migrations are unchanged. This closes an evidence gap subject to independent review; it does not activate a policy or claim full campaign/root acceptance.
+
+### 2026-09-17 — Define scoped mission reads and original-request recovery
+
+Draft 30 adds bounded context and result contracts for the model tools, separating command delivery from admitted verified effects. Current worker scope excludes unassigned tasks, while original actor/key recovery retains exact prior intent and receipt semantics. Canonical generation, the protocol gate and the installed four-language suite pass; all 25 old vectors remain exact among 31. Red/generation failures and command artifacts are retained in context-contract. Owner/HTTP authorization implementation and full root/G1 qualification remain pending; no policy or execution authority is introduced.

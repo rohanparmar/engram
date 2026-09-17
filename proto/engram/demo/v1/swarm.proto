@@ -3,6 +3,7 @@ syntax = "proto3";
 package engram.demo.v1;
 
 import "engram/v1/authorization.proto";
+import "engram/v1/common.proto";
 import "engram/v1/skill_ir.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -650,3 +651,148 @@ message GatewayPresentationFrame {
   repeated PresentationBody bodies = 3;
 }
 message GatewayAck {}
+
+// Additive public, scoped read projections. These messages convey recorded
+// state, never grant authority or establish physical success independently.
+// Identity, role, generation and scope come from authenticated server sessions.
+// No model input can select another principal or request a private profile.
+message MissionContextRequest {
+  bytes mission_id = 1;
+  // Exclusive task-name key in deterministic ascending order; empty starts.
+  string after_task_name = 2;
+  // Zero starts a fresh view. A changed nonzero mission cursor fails stale.
+  // Delivery disposition alone does not allocate a canonical Event cursor.
+  uint64 expected_mission_sequence = 3;
+  uint32 max_tasks = 4; // zero=16; otherwise 1..32
+  uint32 max_response_bytes = 5; // zero=32768; otherwise 4096..65536
+}
+message MissionContext {
+  string schema_version = 1; // engram.swarm-demo/context.v1
+  Scope scope = 2;
+  bytes goal_sha256 = 3;
+  bytes design_sha256 = 4;
+  bytes scene_sha256 = 5;
+  bytes profile_sha256 = 6;
+  uint64 mission_sequence = 7;
+  uint64 coordinator_generation = 8;
+  // Supervisor: bounded mission tasks. Worker: currently assigned tasks only,
+  // and only its current registered actor/robot binding and generation.
+  repeated MissionTaskContext tasks = 9;
+  // Last returned task name for the next request; empty when no further page.
+  string next_task_name = 10;
+  bool has_more = 11;
+  string evidence_class = 12; // exactly SIMULATED
+}
+message MissionTaskContext {
+  string task_name = 1;
+  TaskState state = 2;
+  uint64 task_revision = 3;
+  bytes assigned_robot_id = 4; // absent after responsibility is released
+  repeated MissionTaskSkill skills = 5;
+  repeated MissionTaskResource resources = 6;
+  // Latest request with a nonempty original execution ID. A later denied
+  // attempt cannot hide a running or uncertain original execution.
+  MissionExecutionSummary latest_execution = 7;
+}
+message MissionTaskSkill {
+  bytes robot_id = 1;
+  uint64 robot_revision = 2;
+  // Only the frozen public named navigate/park request; no target pose,
+  // Procedure bytes, policy, driver identity, grant, lease or fence.
+  SkillRequest request = 3;
+  // Reservation availability only, not health/capability/actuator eligibility.
+  bool robot_available = 4;
+}
+message MissionTaskResource {
+  string resource_name = 1;
+  // Reservation availability only; neither field asserts physical custody.
+  bool available = 2;
+  bool held_by_task = 3;
+}
+
+enum CommandDeliveryState {
+  COMMAND_DELIVERY_STATE_UNSPECIFIED = 0;
+  COMMAND_DELIVERY_STATE_PENDING = 1;
+  COMMAND_DELIVERY_STATE_DISPATCHED = 2;
+  COMMAND_DELIVERY_STATE_ACKNOWLEDGED = 3;
+  COMMAND_DELIVERY_STATE_UNKNOWN = 4;
+}
+message MissionDecisionContext {
+  bytes proposal_id = 1;
+  bytes decision_id = 2;
+  bytes execution_id = 3; // absent for a retained denial
+  engram.v1.Decision final_decision = 4;
+  // Existing bounded coarse Decision codes; no Cedar request, policy text,
+  // reason-policy IDs, authenticated actor, grant or private diagnostics.
+  repeated string reason_codes = 5;
+}
+message MissionReportContext {
+  uint64 report_cursor = 1;
+  AdapterPhase phase = 2;
+  SimulationTime sample_time = 3;
+  // Original uncalibrated report-production UTC observation, never inferred
+  // actuation UTC. No private native cut or gateway authority is exposed.
+  google.protobuf.Timestamp produced_at = 4;
+}
+message MissionOutcomeContext {
+  bytes outcome_id = 1;
+  bytes verification_id = 2;
+  engram.v1.ActionOutcomeStatus status = 3;
+  EffectVerdict verdict = 4;
+  repeated string failure_codes = 5;
+  // Canonical first-STARTED/terminal report-observation bounds, not calibrated
+  // actuation times. UNKNOWN never becomes success through this projection.
+  google.protobuf.Timestamp started_at = 6;
+  google.protobuf.Timestamp ended_at = 7;
+  repeated bytes observation_ids = 8; // public admitted observation identities
+  uint64 task_revision = 9; // revision recorded by this verification
+}
+message MissionExecutionSummary {
+  MissionDecisionContext decision = 1;
+  // Current disposition in this read transaction. History cursors cover only
+  // admitted Events; this field must be reread even if the cursor is unchanged.
+  CommandDeliveryState command_delivery = 2;
+  MissionReportContext latest_report = 3;
+  MissionOutcomeContext latest_outcome = 4;
+}
+message MissionExecutionEntry {
+  uint64 mission_sequence = 1;
+  bytes event_id = 2; // canonical owner Event in the mission history
+  oneof operation {
+    MissionDecisionContext decision = 3;
+    MissionReportContext report = 4;
+    MissionOutcomeContext outcome = 5;
+  }
+}
+message MissionResultRequest {
+  bytes mission_id = 1;
+  oneof selector {
+    // Looked up under the original authenticated requester, never another
+    // actor. This is recovery by original key, not a new execution request.
+    string idempotency_key = 2;
+    bytes execution_id = 3;
+  }
+  // Exclusive admitted mission history cursor, bounded by the current head.
+  uint64 after_mission_sequence = 4;
+  uint32 max_items = 5; // zero=16; otherwise 1..64
+  uint32 max_response_bytes = 6; // zero=32768; otherwise 4096..65536
+}
+message MissionResult {
+  string schema_version = 1; // engram.swarm-demo/result.v1
+  Scope scope = 2;
+  uint64 mission_sequence = 3;
+  // Exact retained receipt; present only for authorized original-key lookup.
+  IntentReceipt original_receipt = 4;
+  MissionExecutionSummary summary = 5;
+  repeated MissionExecutionEntry history = 6;
+  // Last returned admitted sequence; caller resumes after it. Empty history
+  // retains the request cursor. Never infer commit order from a global ID.
+  uint64 next_after_mission_sequence = 7;
+  bool has_more = 8;
+  // False is allowed only for an authorized own-key lookup with no receipt;
+  // it is not evidence that an already released physical command had no effect.
+  bool found = 9;
+  // Exact original intent only for the original worker's key lookup. Preserve
+  // old expected revisions/bytes on retry; new context must not rewrite them.
+  WorkerIntent original_intent = 10;
+}

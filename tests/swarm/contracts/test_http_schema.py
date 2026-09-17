@@ -78,6 +78,10 @@ class HttpSchemaTests(unittest.TestCase):
             "observation": "RobotObservation",
             "history": "MissionHistoryEvent",
             "presentation": "PresentationSnapshot",
+            "context-query": "MissionContextRequest",
+            "context": "MissionContext",
+            "result-query": "MissionResultRequest",
+            "result": "MissionResult",
         }
         for case in fixture["cases"]:
             if case["kind"] == "gateway":

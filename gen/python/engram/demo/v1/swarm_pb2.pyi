@@ -1,6 +1,7 @@
 import datetime
 
 from engram.v1 import authorization_pb2 as _authorization_pb2
+from engram.v1 import common_pb2 as _common_pb2
 from engram.v1 import skill_ir_pb2 as _skill_ir_pb2
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 from google.protobuf.internal import containers as _containers
@@ -118,6 +119,14 @@ class EffectVerdict(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     EFFECT_VERDICT_VERIFIED: _ClassVar[EffectVerdict]
     EFFECT_VERDICT_FAILED: _ClassVar[EffectVerdict]
     EFFECT_VERDICT_UNKNOWN: _ClassVar[EffectVerdict]
+
+class CommandDeliveryState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    COMMAND_DELIVERY_STATE_UNSPECIFIED: _ClassVar[CommandDeliveryState]
+    COMMAND_DELIVERY_STATE_PENDING: _ClassVar[CommandDeliveryState]
+    COMMAND_DELIVERY_STATE_DISPATCHED: _ClassVar[CommandDeliveryState]
+    COMMAND_DELIVERY_STATE_ACKNOWLEDGED: _ClassVar[CommandDeliveryState]
+    COMMAND_DELIVERY_STATE_UNKNOWN: _ClassVar[CommandDeliveryState]
 RUN_MODE_UNSPECIFIED: RunMode
 RUN_MODE_DETERMINISTIC: RunMode
 RUN_MODE_LIVE: RunMode
@@ -198,6 +207,11 @@ EFFECT_VERDICT_UNSPECIFIED: EffectVerdict
 EFFECT_VERDICT_VERIFIED: EffectVerdict
 EFFECT_VERDICT_FAILED: EffectVerdict
 EFFECT_VERDICT_UNKNOWN: EffectVerdict
+COMMAND_DELIVERY_STATE_UNSPECIFIED: CommandDeliveryState
+COMMAND_DELIVERY_STATE_PENDING: CommandDeliveryState
+COMMAND_DELIVERY_STATE_DISPATCHED: CommandDeliveryState
+COMMAND_DELIVERY_STATE_ACKNOWLEDGED: CommandDeliveryState
+COMMAND_DELIVERY_STATE_UNKNOWN: CommandDeliveryState
 
 class Error(_message.Message):
     __slots__ = ("code", "retryable", "correlation_id", "reason")
@@ -1074,3 +1088,199 @@ class GatewayPresentationFrame(_message.Message):
 class GatewayAck(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class MissionContextRequest(_message.Message):
+    __slots__ = ("mission_id", "after_task_name", "expected_mission_sequence", "max_tasks", "max_response_bytes")
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    AFTER_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    MAX_TASKS_FIELD_NUMBER: _ClassVar[int]
+    MAX_RESPONSE_BYTES_FIELD_NUMBER: _ClassVar[int]
+    mission_id: bytes
+    after_task_name: str
+    expected_mission_sequence: int
+    max_tasks: int
+    max_response_bytes: int
+    def __init__(self, mission_id: _Optional[bytes] = ..., after_task_name: _Optional[str] = ..., expected_mission_sequence: _Optional[int] = ..., max_tasks: _Optional[int] = ..., max_response_bytes: _Optional[int] = ...) -> None: ...
+
+class MissionContext(_message.Message):
+    __slots__ = ("schema_version", "scope", "goal_sha256", "design_sha256", "scene_sha256", "profile_sha256", "mission_sequence", "coordinator_generation", "tasks", "next_task_name", "has_more", "evidence_class")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
+    SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    COORDINATOR_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    TASKS_FIELD_NUMBER: _ClassVar[int]
+    NEXT_TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    HAS_MORE_FIELD_NUMBER: _ClassVar[int]
+    EVIDENCE_CLASS_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    goal_sha256: bytes
+    design_sha256: bytes
+    scene_sha256: bytes
+    profile_sha256: bytes
+    mission_sequence: int
+    coordinator_generation: int
+    tasks: _containers.RepeatedCompositeFieldContainer[MissionTaskContext]
+    next_task_name: str
+    has_more: bool
+    evidence_class: str
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., scene_sha256: _Optional[bytes] = ..., profile_sha256: _Optional[bytes] = ..., mission_sequence: _Optional[int] = ..., coordinator_generation: _Optional[int] = ..., tasks: _Optional[_Iterable[_Union[MissionTaskContext, _Mapping]]] = ..., next_task_name: _Optional[str] = ..., has_more: _Optional[bool] = ..., evidence_class: _Optional[str] = ...) -> None: ...
+
+class MissionTaskContext(_message.Message):
+    __slots__ = ("task_name", "state", "task_revision", "assigned_robot_id", "skills", "resources", "latest_execution")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    STATE_FIELD_NUMBER: _ClassVar[int]
+    TASK_REVISION_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNED_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    SKILLS_FIELD_NUMBER: _ClassVar[int]
+    RESOURCES_FIELD_NUMBER: _ClassVar[int]
+    LATEST_EXECUTION_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    state: TaskState
+    task_revision: int
+    assigned_robot_id: bytes
+    skills: _containers.RepeatedCompositeFieldContainer[MissionTaskSkill]
+    resources: _containers.RepeatedCompositeFieldContainer[MissionTaskResource]
+    latest_execution: MissionExecutionSummary
+    def __init__(self, task_name: _Optional[str] = ..., state: _Optional[_Union[TaskState, str]] = ..., task_revision: _Optional[int] = ..., assigned_robot_id: _Optional[bytes] = ..., skills: _Optional[_Iterable[_Union[MissionTaskSkill, _Mapping]]] = ..., resources: _Optional[_Iterable[_Union[MissionTaskResource, _Mapping]]] = ..., latest_execution: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ...) -> None: ...
+
+class MissionTaskSkill(_message.Message):
+    __slots__ = ("robot_id", "robot_revision", "request", "robot_available")
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_REVISION_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_AVAILABLE_FIELD_NUMBER: _ClassVar[int]
+    robot_id: bytes
+    robot_revision: int
+    request: SkillRequest
+    robot_available: bool
+    def __init__(self, robot_id: _Optional[bytes] = ..., robot_revision: _Optional[int] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., robot_available: _Optional[bool] = ...) -> None: ...
+
+class MissionTaskResource(_message.Message):
+    __slots__ = ("resource_name", "available", "held_by_task")
+    RESOURCE_NAME_FIELD_NUMBER: _ClassVar[int]
+    AVAILABLE_FIELD_NUMBER: _ClassVar[int]
+    HELD_BY_TASK_FIELD_NUMBER: _ClassVar[int]
+    resource_name: str
+    available: bool
+    held_by_task: bool
+    def __init__(self, resource_name: _Optional[str] = ..., available: _Optional[bool] = ..., held_by_task: _Optional[bool] = ...) -> None: ...
+
+class MissionDecisionContext(_message.Message):
+    __slots__ = ("proposal_id", "decision_id", "execution_id", "final_decision", "reason_codes")
+    PROPOSAL_ID_FIELD_NUMBER: _ClassVar[int]
+    DECISION_ID_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    FINAL_DECISION_FIELD_NUMBER: _ClassVar[int]
+    REASON_CODES_FIELD_NUMBER: _ClassVar[int]
+    proposal_id: bytes
+    decision_id: bytes
+    execution_id: bytes
+    final_decision: _common_pb2.Decision
+    reason_codes: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, proposal_id: _Optional[bytes] = ..., decision_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., final_decision: _Optional[_Union[_common_pb2.Decision, str]] = ..., reason_codes: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class MissionReportContext(_message.Message):
+    __slots__ = ("report_cursor", "phase", "sample_time", "produced_at")
+    REPORT_CURSOR_FIELD_NUMBER: _ClassVar[int]
+    PHASE_FIELD_NUMBER: _ClassVar[int]
+    SAMPLE_TIME_FIELD_NUMBER: _ClassVar[int]
+    PRODUCED_AT_FIELD_NUMBER: _ClassVar[int]
+    report_cursor: int
+    phase: AdapterPhase
+    sample_time: SimulationTime
+    produced_at: _timestamp_pb2.Timestamp
+    def __init__(self, report_cursor: _Optional[int] = ..., phase: _Optional[_Union[AdapterPhase, str]] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., produced_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+
+class MissionOutcomeContext(_message.Message):
+    __slots__ = ("outcome_id", "verification_id", "status", "verdict", "failure_codes", "started_at", "ended_at", "observation_ids", "task_revision")
+    OUTCOME_ID_FIELD_NUMBER: _ClassVar[int]
+    VERIFICATION_ID_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    VERDICT_FIELD_NUMBER: _ClassVar[int]
+    FAILURE_CODES_FIELD_NUMBER: _ClassVar[int]
+    STARTED_AT_FIELD_NUMBER: _ClassVar[int]
+    ENDED_AT_FIELD_NUMBER: _ClassVar[int]
+    OBSERVATION_IDS_FIELD_NUMBER: _ClassVar[int]
+    TASK_REVISION_FIELD_NUMBER: _ClassVar[int]
+    outcome_id: bytes
+    verification_id: bytes
+    status: _authorization_pb2.ActionOutcomeStatus
+    verdict: EffectVerdict
+    failure_codes: _containers.RepeatedScalarFieldContainer[str]
+    started_at: _timestamp_pb2.Timestamp
+    ended_at: _timestamp_pb2.Timestamp
+    observation_ids: _containers.RepeatedScalarFieldContainer[bytes]
+    task_revision: int
+    def __init__(self, outcome_id: _Optional[bytes] = ..., verification_id: _Optional[bytes] = ..., status: _Optional[_Union[_authorization_pb2.ActionOutcomeStatus, str]] = ..., verdict: _Optional[_Union[EffectVerdict, str]] = ..., failure_codes: _Optional[_Iterable[str]] = ..., started_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., ended_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., observation_ids: _Optional[_Iterable[bytes]] = ..., task_revision: _Optional[int] = ...) -> None: ...
+
+class MissionExecutionSummary(_message.Message):
+    __slots__ = ("decision", "command_delivery", "latest_report", "latest_outcome")
+    DECISION_FIELD_NUMBER: _ClassVar[int]
+    COMMAND_DELIVERY_FIELD_NUMBER: _ClassVar[int]
+    LATEST_REPORT_FIELD_NUMBER: _ClassVar[int]
+    LATEST_OUTCOME_FIELD_NUMBER: _ClassVar[int]
+    decision: MissionDecisionContext
+    command_delivery: CommandDeliveryState
+    latest_report: MissionReportContext
+    latest_outcome: MissionOutcomeContext
+    def __init__(self, decision: _Optional[_Union[MissionDecisionContext, _Mapping]] = ..., command_delivery: _Optional[_Union[CommandDeliveryState, str]] = ..., latest_report: _Optional[_Union[MissionReportContext, _Mapping]] = ..., latest_outcome: _Optional[_Union[MissionOutcomeContext, _Mapping]] = ...) -> None: ...
+
+class MissionExecutionEntry(_message.Message):
+    __slots__ = ("mission_sequence", "event_id", "decision", "report", "outcome")
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    EVENT_ID_FIELD_NUMBER: _ClassVar[int]
+    DECISION_FIELD_NUMBER: _ClassVar[int]
+    REPORT_FIELD_NUMBER: _ClassVar[int]
+    OUTCOME_FIELD_NUMBER: _ClassVar[int]
+    mission_sequence: int
+    event_id: bytes
+    decision: MissionDecisionContext
+    report: MissionReportContext
+    outcome: MissionOutcomeContext
+    def __init__(self, mission_sequence: _Optional[int] = ..., event_id: _Optional[bytes] = ..., decision: _Optional[_Union[MissionDecisionContext, _Mapping]] = ..., report: _Optional[_Union[MissionReportContext, _Mapping]] = ..., outcome: _Optional[_Union[MissionOutcomeContext, _Mapping]] = ...) -> None: ...
+
+class MissionResultRequest(_message.Message):
+    __slots__ = ("mission_id", "idempotency_key", "execution_id", "after_mission_sequence", "max_items", "max_response_bytes")
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    AFTER_MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    MAX_ITEMS_FIELD_NUMBER: _ClassVar[int]
+    MAX_RESPONSE_BYTES_FIELD_NUMBER: _ClassVar[int]
+    mission_id: bytes
+    idempotency_key: str
+    execution_id: bytes
+    after_mission_sequence: int
+    max_items: int
+    max_response_bytes: int
+    def __init__(self, mission_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., execution_id: _Optional[bytes] = ..., after_mission_sequence: _Optional[int] = ..., max_items: _Optional[int] = ..., max_response_bytes: _Optional[int] = ...) -> None: ...
+
+class MissionResult(_message.Message):
+    __slots__ = ("schema_version", "scope", "mission_sequence", "original_receipt", "summary", "history", "next_after_mission_sequence", "has_more", "found", "original_intent")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    ORIGINAL_RECEIPT_FIELD_NUMBER: _ClassVar[int]
+    SUMMARY_FIELD_NUMBER: _ClassVar[int]
+    HISTORY_FIELD_NUMBER: _ClassVar[int]
+    NEXT_AFTER_MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    HAS_MORE_FIELD_NUMBER: _ClassVar[int]
+    FOUND_FIELD_NUMBER: _ClassVar[int]
+    ORIGINAL_INTENT_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    mission_sequence: int
+    original_receipt: IntentReceipt
+    summary: MissionExecutionSummary
+    history: _containers.RepeatedCompositeFieldContainer[MissionExecutionEntry]
+    next_after_mission_sequence: int
+    has_more: bool
+    found: bool
+    original_intent: WorkerIntent
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., original_receipt: _Optional[_Union[IntentReceipt, _Mapping]] = ..., summary: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ..., history: _Optional[_Iterable[_Union[MissionExecutionEntry, _Mapping]]] = ..., next_after_mission_sequence: _Optional[int] = ..., has_more: _Optional[bool] = ..., found: _Optional[bool] = ..., original_intent: _Optional[_Union[WorkerIntent, _Mapping]] = ...) -> None: ...
