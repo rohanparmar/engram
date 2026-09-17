@@ -76,3 +76,12 @@ Root reports will append completed gate outcomes. The original failed logs
 are retained rather than overwritten. Full-demo canonical LIVE remains 0/3 and
 held-out variants 0/5. No new provider call or operative activation occurred;
 the approved G1c tuple does not authorize this changed candidate.
+
+## Completed corrected gates
+
+At clean `15c83aa0`, `just fmt` passed in 6.101 seconds and `just lint`
+passed in 76.266 seconds, including the secret scan and strict documentation
+checks. The subsequent `4c52a472` addition retains the independently frozen
+v7 15-stage failure packet and its report; it changes no runtime source.
+The corrected full-root run remains pending at `acfd978e`. Exact log bytes and
+command receipts are retained in the v10-first-parent gate packet.

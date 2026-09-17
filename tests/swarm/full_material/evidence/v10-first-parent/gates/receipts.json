@@ -148,5 +148,61 @@
     "log": "pr266-v10-canonical-first-parent-ready.log.gz",
     "raw_bytes": 479,
     "raw_sha256": "003be53ca4b2d07246a8aad8a68aedf21e71ef33fe799dc736ddb0ffe5f78eaa"
+  },
+  {
+    "compressed_bytes": 1237,
+    "compressed_sha256": "0eeae387a7f44d7d936bc1b42e075c900fa9fe2253dbab6ad804d47981d6f14f",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 6.101488791005977,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:16:03.593067+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-evidence-fmt.log",
+      "pid": 46879,
+      "source_head": "15c83aa028507b17b27c90c5683e59a39de5be00",
+      "started_at": "2026-09-17T22:15:57.491245+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-evidence-fmt.log.gz",
+    "raw_bytes": 6795,
+    "raw_sha256": "3b550bbb622173aa0f3cc4f5802e511cbf27be8a9aaed471072c519827b488f8"
+  },
+  {
+    "compressed_bytes": 7620,
+    "compressed_sha256": "457851b2b0ca7f070c7687bb01176c0af273d95ae8cbed5ec080e04397ada3a7",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 76.26593916700222,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:17:33.158063+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-final-lint.log",
+      "pid": 47417,
+      "source_head": "15c83aa028507b17b27c90c5683e59a39de5be00",
+      "started_at": "2026-09-17T22:16:16.891474+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-final-lint.log.gz",
+    "raw_bytes": 41663,
+    "raw_sha256": "6b9ae98857978e7ad3b606de38ee333b4148e71bb6fcfe490b4d2ebb62e37add"
   }
 ]
