@@ -52,3 +52,28 @@ public Events and original operation receipts were exported. The fixture now
 permits at most eight transient read retries within its existing overall bound,
 always selecting that same original execution, with no replacement command/key.
 The preflight archive and per-member hashes retain both attempts separately.
+
+Attempt five reached the original ACCEPTED driver report and admitted S1
+odometry plus its unavailable service sample. The collector then refused the
+actual C1 joint sample: the gateway emitted `observation.v1` for joints whenever
+no standalone lift qualification existed. Its retained native CAS bytes prove
+that mismatch. The explicit full-v6 gateway now emits `observation.v2` for these
+declared courier joint sensors, while keeping their original empty execution
+correlation. The real authenticated C1/C2/C3 regression failed before the change
+(13.586 s), passed after it (13.907 s), and the legacy native lift regression
+passed (6.057 s). Older profile schema selection is unchanged.
+
+Attempt six admitted C1 odometry and signed its correctly typed joints, then the
+owner refused `ScopeDenied`: the joint source gate only recognized standalone
+lift qualifications. The owner now also recognizes the exact v6 service
+recipient's ambient joint sensor and frozen mechanisms pin. Active manifest,
+sensor modality, actor, run/boot and evidence checks still apply. A correlated
+sample cannot use this ambient path, and it grants no lift/effect authority.
+The source regression was red before the owner change and green afterward;
+wrong robot, sensor, pin, legacy profile and invented execution correlation
+remain denied. Both unsuccessful runs retain public admitted Events, signed
+journals, diagnostics and per-member archive hashes. Neither completed service.
+
+The seventh actual native/owned-database service run is in progress against
+these fixes. Ruff check/format passed. Root repository gates and independent
+two-axis review remain coordinator-owned; no LIVE activation is claimed.

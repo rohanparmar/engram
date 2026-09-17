@@ -1194,9 +1194,12 @@ class NativeOwner:
                 joint_common = dict(common)
                 joint_common.pop("execution_id", None)
                 joint_common["source_profile_sha256"] = self.config.mechanisms_profile_sha256
-                if any(
-                    r.binding.robot_id == robot_id and r.binding.HasField("lift")
-                    for r in self.config.skills
+                if (
+                    self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    or any(
+                        r.binding.robot_id == robot_id and r.binding.HasField("lift")
+                        for r in self.config.skills
+                    )
                 ):
                     joint_common["schema_version"] = "engram.swarm-demo/observation.v2"
                 candidates = [
