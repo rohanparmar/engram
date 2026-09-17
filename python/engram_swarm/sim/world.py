@@ -677,8 +677,6 @@ class World:
         ):
             raise PhysicsError("INVALID_COMMAND", "DOCK_COMMAND")
         self._require_healthy()
-        self._transport_exclusion(command.robot_name, command.execution_id)
-        self._service_exclusion(command.robot_name, command.execution_id)
         if self._charging is None:
             raise PhysicsError("INVALID_CHARGER", "CHARGING_DISABLED")
         if command.execution_id in self._commands or (
@@ -687,6 +685,8 @@ class World:
             raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
         if command.execution_id in self._charging.commands:
             return self._charging.submit(command)
+        self._transport_exclusion(command.robot_name, command.execution_id)
+        self._service_exclusion(command.robot_name, command.execution_id)
         active = self._active.get(command.robot_name)
         if (active is not None and not active.terminal) or (
             self._manipulation is not None

@@ -46,6 +46,7 @@ class _Execution:
     updated_tick: int
     custody_keys: tuple[str, ...]
     offsets: tuple[tuple[float, float], ...]
+    mounted_packs: tuple[str | None, ...]
     phase: str = "ACCEPTED"
     reason: str | None = None
     linear: float = 0.0
@@ -190,7 +191,19 @@ class LoadedTransport:
             "ALIGNED_FORMATION_REQUIRED",
         )
         e = _Execution(
-            command, w.tick, w.tick, tuple(v.command.execution_id for v in held), offsets
+            command,
+            w.tick,
+            w.tick,
+            tuple(v.command.execution_id for v in held),
+            offsets,
+            tuple(w.expected_mounted_pack(name) for name in command.robot_names),
+        )
+        self._require(
+            all(
+                pack is None or w.mounted_pack_bodies(name)
+                for name, pack in zip(command.robot_names, e.mounted_packs)
+            ),
+            "MOUNTED_PACK_REQUIRED",
         )
         zone = w._zones[command.zone_name]
         e.aligning = (
@@ -231,23 +244,34 @@ class LoadedTransport:
         m = w._model
         d = w._data
         part = m.body("part." + e.command.part_name).id
-        roots = {w._body_ids[n] for n in e.command.robot_names}
+        robot_roots = {w._body_ids[n] for n in e.command.robot_names}
+        roots = (
+            robot_roots
+            | {part}
+            | {body for name in e.command.robot_names for body in w.mounted_pack_bodies(name)}
+        )
+        internal = {
+            pair for name in e.command.robot_names for pair in w.mounted_pack_contacts(name)
+        }
         tools = {m.geom(w._manipulation.robots[n].tool_geom).id for n in e.command.robot_names}
-        for i, c in enumerate(d.contact):
-            a, b = map(int, c.geom)
-            ba, bb = map(int, m.geom_bodyid[[a, b]])
-            if (
-                m.body_rootid[ba] not in roots
-                and m.body_rootid[bb] not in roots
-                and part not in {ba, bb}
-            ):
+        geoms = d.contact.geom
+        bodies = m.geom_bodyid[geoms]
+        contact_roots = m.body_rootid[bodies]
+        # Only owned contacts enter Python; unrelated stock/floor contacts have
+        # identical semantics and need no per-contact object conversion.
+        for i in np.flatnonzero(np.isin(contact_roots, list(roots)).any(axis=1)):
+            a, b = map(int, geoms[i])
+            ba, bb = map(int, bodies[i])
+            if tuple(sorted((a, b))) in internal:
                 continue
-            if (a == w._floor_id and bb != part) or (b == w._floor_id and ba != part):
+            if (a == w._floor_id and m.body_rootid[bb] in robot_roots) or (
+                b == w._floor_id and m.body_rootid[ba] in robot_roots
+            ):
                 continue
             if (a in tools and bb == part) or (b in tools and ba == part):
                 continue
             force = np.zeros(6)
-            mujoco.mj_contactForce(m, d, i, force)
+            mujoco.mj_contactForce(m, d, int(i), force)
             if force[0] > 0.05:
                 return "LOADED_CONTACT_DETECTED"
         return None
@@ -264,6 +288,7 @@ class LoadedTransport:
         m, d = w._model, w._data
         roots = {w._body_ids[n] for n in e.command.robot_names}
         roots.add(m.body("part." + e.command.part_name).id)
+        roots.update(body for name in e.command.robot_names for body in w.mounted_pack_bodies(name))
         collision = (m.geom_contype != 0) | (m.geom_conaffinity != 0)
         owned = np.isin(m.body_rootid[m.geom_bodyid], list(roots))
         others = np.flatnonzero(collision & ~owned)
@@ -315,6 +340,13 @@ class LoadedTransport:
                     self._stop(e, "LOADED_CUSTODY_LOST", True)
                     break
             if e.terminal:
+                continue
+            if any(
+                w.expected_mounted_pack(name) != pack
+                or (pack is not None and not w.mounted_pack_bodies(name))
+                for name, pack in zip(e.command.robot_names, e.mounted_packs)
+            ):
+                self._stop(e, "MOUNTED_PACK_LOST", True)
                 continue
             reason = self._contact_reason(e)
             if reason:
