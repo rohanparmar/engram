@@ -23,8 +23,8 @@ removes redundant observation work without changing simulation integration.
 ## Attempts and environment
 
 Attempt07 reached UNKNOWN/STOPPED near the wall lease before this optimization.
-Attempt15 failed native initialization after an independently copied environment
-triggered slow native-library loading. Attempt16 was deliberately stopped after
+Attempt15 failed native initialization while using an independently copied environment; a separate process sample
+subsequently observed slow native-library loading. Attempt16 was deliberately stopped after
 138.764 seconds; a process sample put approximately 96.5 percent of samples in
 dyld segment mapping/signature registration, before that test started its gateway.
 Neither attempt proves a physics failure. Attempt17 used the already qualified
@@ -52,3 +52,10 @@ is not claimed here.
 Archive SHA256: `a4b1fee0ce6233398ca86d9e6ec31f1b58fcbd8baf4a7cfd0ccd59b98822c759`.
 Exact `just fmt` passed in 5.296 seconds. Full-root test is deferred;
 independent review and integrated lint remain pending at this checkpoint.
+
+The [startup diagnosis](native-initialization-diagnosis.md) and its
+[packet](evidence/native-initialization-diagnosis-20260917.tar.gz) distinguish observed
+loader validation from unmeasured copy causality and startup/cleanup timing.
+Integrated lint attempt20 stopped after 2.749 seconds on five existing swarm
+recipe interpolation-spacing differences. Pinned `just --fmt` corrected only
+that whitespace in 0.061 seconds; the next lint result is recorded separately.
