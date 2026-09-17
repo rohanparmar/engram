@@ -41,3 +41,29 @@ not fresh v10 whole-route, canonical parent, independent final-goal or LIVE
 acceptance. The separate v8 continuation is carrying the third base after its
 explicit diagnostic recovery; its original third-parent failure remains open.
 Root gates and independent review of this candidate are pending at source freeze.
+
+Fresh original-start qualification on frozen cc6917be subsequently passed all
+75 installed stages for rack-01.base, rack-02.base and solar-01.base, with no
+route recovery, pose reset, injected waypoint or skipped stage. PLACED ticks
+were 140080, 322082 and 443092; final observation tick was 443100. The measured
+sum of stage wall durations was 1662.835 seconds. This includes successful
+execution of all eight new southern departure stages at the former v8 failure
+location. C3 received no command.
+
+At the final cut, the two rack bases retained 59.33088 N floor support and the
+solar base retained 64.478058871 N. All three grasp connectors were inactive,
+linear speeds were below 9.43e-10 m/s, and angular speeds below 4.80e-12 rad/s.
+The solar base was at (-7.999984219,6.999979291,-0.000000600) metres. A1's public
+reading had zero non-support contacts. physical_effect_verified remains false
+for these native readings: no canonical Outcome or full-goal acceptance is
+claimed. The remaining 31 original parents still require qualification.
+
+All 105 source/asset hashes were rechecked unchanged at this cut. Exact logs,
+four actual native frames, final public readings, source inventory and export
+script are retained with five archive/raw hash pairs in
+`tests/swarm/full_material/evidence/fresh-v10-three-bases/receipts.json`. An
+initial read-only JSON export rejected a dataclass; the corrected asdict export
+changed no World state. Both the export error and successful retry remain in
+the exact log. The qualification returned to the retained Python session, so
+there is no invented successful process exit. Subsequent continuation and
+service overlap will be recorded separately from this pure-route checkpoint.
