@@ -47,11 +47,19 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::Place
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::CooperativePickup
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::CooperativePlace
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::LoadedTransport
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::SkillRequest
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::AssignmentIntent
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::SkillIntent
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::CooperativeConsentIntent
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::CancelIntent
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
@@ -102,6 +110,14 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         // ::engram::demo::v1::SimulationLiftQualification
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::SimulationManipulationQualification
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::SimulationTaskStage
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::SimulationCooperativeQualification
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::SimulationParticipantAuthority
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::SimulationCooperativeConsent
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::SimulationSkillBinding
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
@@ -377,7 +393,7 @@ constexpr auto VerificationResult::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[23],
+      &file_reflection_data[27],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -567,7 +583,7 @@ constexpr auto TaskAssigned::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[28],
+      &file_reflection_data[32],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -717,7 +733,7 @@ constexpr auto SupervisorReplaced::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[29],
+      &file_reflection_data[33],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -879,7 +895,7 @@ constexpr auto SimulationWorkerBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[34],
+      &file_reflection_data[38],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -1071,7 +1087,7 @@ constexpr auto SimulationVerificationProfile::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[38],
+      &file_reflection_data[46],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -1296,6 +1312,181 @@ const ::_pbi::ClassData* SimulationTime_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class SimulationTaskStage::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SimulationTaskStage>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_._has_bits_);
+};
+
+constexpr SimulationTaskStage::ParseTableT_ SimulationTaskStage::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_._has_bits_),
+      0, // no _extensions_
+      4, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967280,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      4,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationTaskStage>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bool completes_task = 4 [json_name = "completesTask"];
+      {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(SimulationTaskStage, _impl_.completes_task_), 3>(),
+       {32, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.completes_task_)}},
+      // string stage_name = 1 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.stage_name_)}},
+      // repeated string required_predecessors = 2 [json_name = "requiredPredecessors"];
+      {::_pbi::TcParser::FastUR1,
+       {18, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.required_predecessors_)}},
+      // string expected_predicate = 3 [json_name = "expectedPredicate"];
+      {::_pbi::TcParser::FastUS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.expected_predicate_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string stage_name = 1 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.stage_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // repeated string required_predecessors = 2 [json_name = "requiredPredecessors"];
+      {PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.required_predecessors_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kUtf8String | ::_fl::kRepSString)},
+      // string expected_predicate = 3 [json_name = "expectedPredicate"];
+      {PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.expected_predicate_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bool completes_task = 4 [json_name = "completesTask"];
+      {PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_.completes_task_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
+    }},
+    // no aux_entries
+    {{
+      "\42\12\25\22\0\0\0\0"
+      "engram.demo.v1.SimulationTaskStage"
+      "stage_name"
+      "required_predecessors"
+      "expected_predicate"
+    }},
+  };
+}
+
+
+inline constexpr SimulationTaskStage::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        required_predecessors_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SimulationTaskStage,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.required_predecessors_)>()
+         }
+        ,
+        stage_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        expected_predicate_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        completes_task_{false} {}
+
+template <typename>
+constexpr SimulationTaskStage::SimulationTaskStage(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SimulationTaskStage::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SimulationTaskStage(arena);
+}
+constexpr auto SimulationTaskStage::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(SimulationTaskStage), alignof(SimulationTaskStage));
+}
+constexpr auto SimulationTaskStage::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SimulationTaskStage::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<SimulationTaskStage>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SimulationTaskStage::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<SimulationTaskStage>(), &SimulationTaskStage::ByteSizeLong,
+              &SimulationTaskStage::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SimulationTaskStage, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[41],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SimulationTaskStageGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SimulationTaskStageGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SimulationTaskStage_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SimulationTaskStage::InternalGenerateClassData_(
+            _default, &SimulationTaskStage_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SimulationTaskStage>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SimulationTaskStageGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SimulationTaskStage _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SimulationTaskStage>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SimulationTaskStageGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SimulationTaskStageGlobalsTypeInternal SimulationTaskStage_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SimulationTaskStage_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SimulationTaskStage_globals_.GetClassData();
+#else
+  return SimulationTaskStage_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class SimulationResourceFence::_Internal {
  public:
   using HasBits = decltype(::std::declval<SimulationResourceFence>()._impl_._has_bits_);
@@ -1398,7 +1589,7 @@ constexpr auto SimulationResourceFence::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[40],
+      &file_reflection_data[48],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -1445,6 +1636,198 @@ const ::_pbi::ClassData* SimulationResourceFence_get_class_data() {
   return SimulationResourceFence_globals_.GetClassData();
 #else
   return SimulationResourceFence_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SimulationParticipantAuthority::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SimulationParticipantAuthority>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_._has_bits_);
+};
+
+constexpr SimulationParticipantAuthority::ParseTableT_ SimulationParticipantAuthority::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_._has_bits_),
+      0, // no _extensions_
+      7, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967168,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      7,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationParticipantAuthority>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // bytes robot_id = 1 [json_name = "robotId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.robot_id_)}},
+      // bytes actor_id = 2 [json_name = "actorId"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.actor_id_)}},
+      // uint64 robot_revision = 3 [json_name = "robotRevision"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationParticipantAuthority, _impl_.robot_revision_), 4>(),
+       {24, 4, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.robot_revision_)}},
+      // uint64 resource_fence = 4 [json_name = "resourceFence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationParticipantAuthority, _impl_.resource_fence_), 5>(),
+       {32, 5, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.resource_fence_)}},
+      // uint64 manifest_activation_generation = 5 [json_name = "manifestActivationGeneration"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationParticipantAuthority, _impl_.manifest_activation_generation_), 6>(),
+       {40, 6, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.manifest_activation_generation_)}},
+      // bytes manifest_sha256 = 6 [json_name = "manifestSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.manifest_sha256_)}},
+      // bytes consent_event_id = 7 [json_name = "consentEventId"];
+      {::_pbi::TcParser::FastBS1,
+       {58, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.consent_event_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes robot_id = 1 [json_name = "robotId"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.robot_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes actor_id = 2 [json_name = "actorId"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.actor_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 robot_revision = 3 [json_name = "robotRevision"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.robot_revision_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 resource_fence = 4 [json_name = "resourceFence"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.resource_fence_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 manifest_activation_generation = 5 [json_name = "manifestActivationGeneration"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.manifest_activation_generation_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes manifest_sha256 = 6 [json_name = "manifestSha256"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.manifest_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes consent_event_id = 7 [json_name = "consentEventId"];
+      {PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.consent_event_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SimulationParticipantAuthority::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        actor_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        manifest_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        consent_event_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        robot_revision_{::uint64_t{0u}},
+        resource_fence_{::uint64_t{0u}},
+        manifest_activation_generation_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr SimulationParticipantAuthority::SimulationParticipantAuthority(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SimulationParticipantAuthority::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SimulationParticipantAuthority(arena);
+}
+constexpr auto SimulationParticipantAuthority::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(SimulationParticipantAuthority), alignof(SimulationParticipantAuthority));
+}
+constexpr auto SimulationParticipantAuthority::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SimulationParticipantAuthority::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<SimulationParticipantAuthority>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SimulationParticipantAuthority::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<SimulationParticipantAuthority>(), &SimulationParticipantAuthority::ByteSizeLong,
+              &SimulationParticipantAuthority::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[43],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SimulationParticipantAuthorityGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SimulationParticipantAuthorityGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SimulationParticipantAuthority_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SimulationParticipantAuthority::InternalGenerateClassData_(
+            _default, &SimulationParticipantAuthority_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SimulationParticipantAuthority>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SimulationParticipantAuthorityGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SimulationParticipantAuthority _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SimulationParticipantAuthority>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthorityGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SimulationParticipantAuthorityGlobalsTypeInternal SimulationParticipantAuthority_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SimulationParticipantAuthority_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SimulationParticipantAuthority_globals_.GetClassData();
+#else
+  return SimulationParticipantAuthority_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -1657,7 +2040,7 @@ constexpr auto SimulationManipulationQualification::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[36],
+      &file_reflection_data[40],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -1851,7 +2234,7 @@ constexpr auto SimulationLiftQualification::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[35],
+      &file_reflection_data[39],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -2079,7 +2462,7 @@ constexpr auto SimulationCedarPolicy::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[42],
+      &file_reflection_data[50],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -2270,7 +2653,7 @@ constexpr auto SimulationCedarEvaluation::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[43],
+      &file_reflection_data[51],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -2455,7 +2838,7 @@ constexpr auto Scope::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[14],
+      &file_reflection_data[18],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -2616,7 +2999,7 @@ constexpr auto Proximity::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[18],
+      &file_reflection_data[22],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -2789,7 +3172,7 @@ constexpr auto PresentationEvent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[31],
+      &file_reflection_data[35],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -3749,7 +4132,7 @@ constexpr auto MissionTaskResource::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[71],
+      &file_reflection_data[79],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -3907,7 +4290,7 @@ constexpr auto MissionTaskDefinition::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[27],
+      &file_reflection_data[31],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4086,7 +4469,7 @@ constexpr auto MissionResultRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[77],
+      &file_reflection_data[85],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4271,7 +4654,7 @@ constexpr auto MissionDecisionContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[72],
+      &file_reflection_data[80],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4450,7 +4833,7 @@ constexpr auto MissionContextRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[67],
+      &file_reflection_data[75],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4497,6 +4880,200 @@ const ::_pbi::ClassData* MissionContextRequest_get_class_data() {
   return MissionContextRequest_globals_.GetClassData();
 #else
   return MissionContextRequest_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class LoadedTransport::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<LoadedTransport>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_._has_bits_);
+};
+
+constexpr LoadedTransport::ParseTableT_ LoadedTransport::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_._has_bits_),
+      0, // no _extensions_
+      6, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967232,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      6,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::LoadedTransport>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // string part_name = 1 [json_name = "partName"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.part_name_)}},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.grasp_name_)}},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.partner_robot_id_)}},
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {::_pbi::TcParser::FastUS1,
+       {34, 3, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.partner_grasp_name_)}},
+      // string destination_zone = 5 [json_name = "destinationZone"];
+      {::_pbi::TcParser::FastUS1,
+       {42, 4, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.destination_zone_)}},
+      // bool reverse = 6 [json_name = "reverse"];
+      {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(LoadedTransport, _impl_.reverse_), 5>(),
+       {48, 5, 0,
+        PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.reverse_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string part_name = 1 [json_name = "partName"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.part_name_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.grasp_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.partner_robot_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.partner_grasp_name_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string destination_zone = 5 [json_name = "destinationZone"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.destination_zone_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bool reverse = 6 [json_name = "reverse"];
+      {PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_.reverse_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
+    }},
+    // no aux_entries
+    {{
+      "\36\11\12\0\22\20\0\0"
+      "engram.demo.v1.LoadedTransport"
+      "part_name"
+      "grasp_name"
+      "partner_grasp_name"
+      "destination_zone"
+    }},
+  };
+}
+
+
+inline constexpr LoadedTransport::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        part_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        destination_zone_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        reverse_{false} {}
+
+template <typename>
+constexpr LoadedTransport::LoadedTransport(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL LoadedTransport::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) LoadedTransport(arena);
+}
+constexpr auto LoadedTransport::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(LoadedTransport), alignof(LoadedTransport));
+}
+constexpr auto LoadedTransport::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &LoadedTransport::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<LoadedTransport>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &LoadedTransport::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<LoadedTransport>(), &LoadedTransport::ByteSizeLong,
+              &LoadedTransport::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(LoadedTransport, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[11],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct LoadedTransportGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr LoadedTransportGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 LoadedTransport_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(LoadedTransport::InternalGenerateClassData_(
+            _default, &LoadedTransport_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<LoadedTransport>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~LoadedTransportGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) LoadedTransport _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<LoadedTransport>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(LoadedTransportGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST LoadedTransportGlobalsTypeInternal LoadedTransport_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* LoadedTransport_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return LoadedTransport_globals_.GetClassData();
+#else
+  return LoadedTransport_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -4797,7 +5374,7 @@ constexpr auto Lease::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[15],
+      &file_reflection_data[19],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4978,7 +5555,7 @@ constexpr auto JointReadings::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[19],
+      &file_reflection_data[23],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5102,7 +5679,7 @@ constexpr auto GatewayShutdown::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[58],
+      &file_reflection_data[66],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5265,7 +5842,7 @@ constexpr auto GatewayRobotBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[49],
+      &file_reflection_data[57],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5422,7 +5999,7 @@ constexpr auto GatewayRevoke::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[56],
+      &file_reflection_data[64],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5567,7 +6144,7 @@ constexpr auto GatewayReconcile::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[55],
+      &file_reflection_data[63],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5710,7 +6287,7 @@ constexpr auto GatewayReady::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[62],
+      &file_reflection_data[70],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5834,7 +6411,7 @@ constexpr auto GatewayPresentation::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[57],
+      &file_reflection_data[65],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5979,7 +6556,7 @@ constexpr auto GatewayObserve::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[53],
+      &file_reflection_data[61],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6150,7 +6727,7 @@ constexpr auto GatewayHelloReply::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[61],
+      &file_reflection_data[69],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6293,7 +6870,7 @@ constexpr auto GatewayHello::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[48],
+      &file_reflection_data[56],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6436,7 +7013,7 @@ constexpr auto GatewayCancel::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[54],
+      &file_reflection_data[62],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6560,7 +7137,7 @@ constexpr auto GatewayAck::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[66],
+      &file_reflection_data[74],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6780,6 +7357,543 @@ const ::_pbi::ClassData* Error_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class CooperativePlace::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<CooperativePlace>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_._has_bits_);
+};
+
+constexpr CooperativePlace::ParseTableT_ CooperativePlace::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_._has_bits_),
+      0, // no _extensions_
+      5, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967264,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      5,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativePlace>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // string part_name = 1 [json_name = "partName"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.part_name_)}},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.grasp_name_)}},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.partner_robot_id_)}},
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {::_pbi::TcParser::FastUS1,
+       {34, 3, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.partner_grasp_name_)}},
+      // string destination_name = 5 [json_name = "destinationName"];
+      {::_pbi::TcParser::FastUS1,
+       {42, 4, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.destination_name_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string part_name = 1 [json_name = "partName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.part_name_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.grasp_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.partner_robot_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.partner_grasp_name_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string destination_name = 5 [json_name = "destinationName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_.destination_name_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+      "\37\11\12\0\22\20\0\0"
+      "engram.demo.v1.CooperativePlace"
+      "part_name"
+      "grasp_name"
+      "partner_grasp_name"
+      "destination_name"
+    }},
+  };
+}
+
+
+inline constexpr CooperativePlace::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        part_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        destination_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr CooperativePlace::CooperativePlace(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL CooperativePlace::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) CooperativePlace(arena);
+}
+constexpr auto CooperativePlace::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(CooperativePlace), alignof(CooperativePlace));
+}
+constexpr auto CooperativePlace::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &CooperativePlace::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<CooperativePlace>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &CooperativePlace::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<CooperativePlace>(), &CooperativePlace::ByteSizeLong,
+              &CooperativePlace::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(CooperativePlace, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[10],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct CooperativePlaceGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr CooperativePlaceGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 CooperativePlace_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(CooperativePlace::InternalGenerateClassData_(
+            _default, &CooperativePlace_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<CooperativePlace>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~CooperativePlaceGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) CooperativePlace _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<CooperativePlace>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(CooperativePlaceGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST CooperativePlaceGlobalsTypeInternal CooperativePlace_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* CooperativePlace_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return CooperativePlace_globals_.GetClassData();
+#else
+  return CooperativePlace_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class CooperativePickup::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<CooperativePickup>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_._has_bits_);
+};
+
+constexpr CooperativePickup::ParseTableT_ CooperativePickup::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_._has_bits_),
+      0, // no _extensions_
+      4, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967280,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      4,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativePickup>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {::_pbi::TcParser::FastUS1,
+       {34, 3, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.partner_grasp_name_)}},
+      // string part_name = 1 [json_name = "partName"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.part_name_)}},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.grasp_name_)}},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.partner_robot_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string part_name = 1 [json_name = "partName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.part_name_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string grasp_name = 2 [json_name = "graspName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.grasp_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.partner_robot_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_.partner_grasp_name_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+      "\40\11\12\0\22\0\0\0"
+      "engram.demo.v1.CooperativePickup"
+      "part_name"
+      "grasp_name"
+      "partner_grasp_name"
+    }},
+  };
+}
+
+
+inline constexpr CooperativePickup::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        part_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_grasp_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr CooperativePickup::CooperativePickup(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL CooperativePickup::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) CooperativePickup(arena);
+}
+constexpr auto CooperativePickup::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(CooperativePickup), alignof(CooperativePickup));
+}
+constexpr auto CooperativePickup::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &CooperativePickup::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<CooperativePickup>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &CooperativePickup::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<CooperativePickup>(), &CooperativePickup::ByteSizeLong,
+              &CooperativePickup::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(CooperativePickup, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[9],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct CooperativePickupGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr CooperativePickupGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 CooperativePickup_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(CooperativePickup::InternalGenerateClassData_(
+            _default, &CooperativePickup_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<CooperativePickup>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~CooperativePickupGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) CooperativePickup _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<CooperativePickup>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(CooperativePickupGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST CooperativePickupGlobalsTypeInternal CooperativePickup_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* CooperativePickup_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return CooperativePickup_globals_.GetClassData();
+#else
+  return CooperativePickup_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class CooperativeConsentIntent::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<CooperativeConsentIntent>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_._has_bits_);
+};
+
+constexpr CooperativeConsentIntent::ParseTableT_ CooperativeConsentIntent::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_._has_bits_),
+      0, // no _extensions_
+      4, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967280,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      4,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativeConsentIntent>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // bytes partner_robot_id = 4 [json_name = "partnerRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 3, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.partner_robot_id_)}},
+      // string task_name = 1 [json_name = "taskName"];
+      {::_pbi::TcParser::FastUS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.task_name_)}},
+      // string stage_name = 2 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.stage_name_)}},
+      // bytes primary_robot_id = 3 [json_name = "primaryRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 2, 0,
+        PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.primary_robot_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // string task_name = 1 [json_name = "taskName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.task_name_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // string stage_name = 2 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.stage_name_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // bytes primary_robot_id = 3 [json_name = "primaryRobotId"];
+      {PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.primary_robot_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes partner_robot_id = 4 [json_name = "partnerRobotId"];
+      {PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_.partner_robot_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    // no aux_entries
+    {{
+      "\47\11\12\0\0\0\0\0"
+      "engram.demo.v1.CooperativeConsentIntent"
+      "task_name"
+      "stage_name"
+    }},
+  };
+}
+
+
+inline constexpr CooperativeConsentIntent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        task_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        stage_name_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        primary_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()) {}
+
+template <typename>
+constexpr CooperativeConsentIntent::CooperativeConsentIntent(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL CooperativeConsentIntent::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) CooperativeConsentIntent(arena);
+}
+constexpr auto CooperativeConsentIntent::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(CooperativeConsentIntent), alignof(CooperativeConsentIntent));
+}
+constexpr auto CooperativeConsentIntent::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &CooperativeConsentIntent::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<CooperativeConsentIntent>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &CooperativeConsentIntent::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<CooperativeConsentIntent>(), &CooperativeConsentIntent::ByteSizeLong,
+              &CooperativeConsentIntent::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(CooperativeConsentIntent, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[15],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct CooperativeConsentIntentGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr CooperativeConsentIntentGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 CooperativeConsentIntent_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(CooperativeConsentIntent::InternalGenerateClassData_(
+            _default, &CooperativeConsentIntent_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<CooperativeConsentIntent>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~CooperativeConsentIntentGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) CooperativeConsentIntent _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<CooperativeConsentIntent>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(CooperativeConsentIntentGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST CooperativeConsentIntentGlobalsTypeInternal CooperativeConsentIntent_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* CooperativeConsentIntent_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return CooperativeConsentIntent_globals_.GetClassData();
+#else
+  return CooperativeConsentIntent_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class ConstructionPlanWorkerCombination::_Internal {
  public:
   using HasBits = decltype(::std::declval<ConstructionPlanWorkerCombination>()._impl_._has_bits_);
@@ -6877,7 +7991,7 @@ constexpr auto ConstructionPlanWorkerCombination::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[84],
+      &file_reflection_data[92],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7042,7 +8156,7 @@ constexpr auto ConstructionPlanWorkerBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[83],
+      &file_reflection_data[91],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7222,7 +8336,7 @@ constexpr auto ConstructionPlanTaskDefinition::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[80],
+      &file_reflection_data[88],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7393,7 +8507,7 @@ constexpr auto ConstructionPlanNode::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[81],
+      &file_reflection_data[89],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7562,7 +8676,7 @@ constexpr auto ConstructionPlanContextRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[89],
+      &file_reflection_data[97],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7717,7 +8831,7 @@ constexpr auto CancelIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[12],
+      &file_reflection_data[16],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7872,7 +8986,7 @@ constexpr auto AssignmentIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[10],
+      &file_reflection_data[13],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8088,12 +9202,12 @@ constexpr SkillRequest::ParseTableT_ SkillRequest::InternalGenerateParseTable_(c
       PROTOBUF_FIELD_OFFSET(SkillRequest,
                             _impl_._cached_size_),  // no hasbits
       0, // no _extensions_
-      5, 0,  // max_field_number, fast_idx_mask
+      8, 0,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967264,  // skipmap
+      4294967040,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      5,  // num_field_entries
-      5,  // num_aux_entries
+      8,  // num_field_entries
+      8,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -8116,6 +9230,12 @@ constexpr SkillRequest::ParseTableT_ SkillRequest::InternalGenerateParseTable_(c
       {PROTOBUF_FIELD_OFFSET(SkillRequest, _impl_.operation_.pickup_), _Internal::kOneofCaseOffset + 0, 3, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.Place place = 5 [json_name = "place"];
       {PROTOBUF_FIELD_OFFSET(SkillRequest, _impl_.operation_.place_), _Internal::kOneofCaseOffset + 0, 4, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.CooperativePickup cooperative_pickup = 6 [json_name = "cooperativePickup"];
+      {PROTOBUF_FIELD_OFFSET(SkillRequest, _impl_.operation_.cooperative_pickup_), _Internal::kOneofCaseOffset + 0, 5, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.CooperativePlace cooperative_place = 7 [json_name = "cooperativePlace"];
+      {PROTOBUF_FIELD_OFFSET(SkillRequest, _impl_.operation_.cooperative_place_), _Internal::kOneofCaseOffset + 0, 6, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.LoadedTransport loaded_transport = 8 [json_name = "loadedTransport"];
+      {PROTOBUF_FIELD_OFFSET(SkillRequest, _impl_.operation_.loaded_transport_), _Internal::kOneofCaseOffset + 0, 7, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -8142,6 +9262,21 @@ constexpr SkillRequest::ParseTableT_ SkillRequest::InternalGenerateParseTable_(c
         {::_pbi::TcParser::GetTable<::engram::demo::v1::Place>()},
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::Place_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativePickup>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::CooperativePickup_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativePlace>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::CooperativePlace_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::LoadedTransport>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::LoadedTransport_globals_},
         #endif
     }},
     {{
@@ -8198,7 +9333,7 @@ constexpr auto SkillRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[9],
+      &file_reflection_data[12],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8261,12 +9396,12 @@ constexpr SimulationDecisionSnapshot::ParseTableT_ SimulationDecisionSnapshot::I
     {
       PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_._has_bits_),
       0, // no _extensions_
-      17, 248,  // max_field_number, fast_idx_mask
+      19, 248,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294836224,  // skipmap
+      4294443008,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      17,  // num_field_entries
-      2,  // num_aux_entries
+      19,  // num_field_entries
+      3,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -8278,74 +9413,80 @@ constexpr SimulationDecisionSnapshot::ParseTableT_ SimulationDecisionSnapshot::I
       {::_pbi::TcParser::MiniParse, {}},
       // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
       {::_pbi::TcParser::FastBS1,
-       {10, 1, 0,
+       {10, 2, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.execution_profile_sha256_)}},
       // bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
       {::_pbi::TcParser::FastBS1,
-       {18, 2, 0,
+       {18, 3, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authenticated_actor_id_)}},
       // string task_name = 3 [json_name = "taskName"];
       {::_pbi::TcParser::FastUS1,
-       {26, 3, 0,
+       {26, 4, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_name_)}},
       // uint64 task_revision = 4 [json_name = "taskRevision"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.task_revision_), 9>(),
-       {32, 9, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.task_revision_), 11>(),
+       {32, 11, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_revision_)}},
       // uint64 robot_revision = 5 [json_name = "robotRevision"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.robot_revision_), 10>(),
-       {40, 10, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.robot_revision_), 12>(),
+       {40, 12, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.robot_revision_)}},
       // uint64 assignment_fence = 6 [json_name = "assignmentFence"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.assignment_fence_), 11>(),
-       {48, 11, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.assignment_fence_), 13>(),
+       {48, 13, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.assignment_fence_)}},
       // repeated .engram.demo.v1.SimulationResourceFence resource_fences = 7 [json_name = "resourceFences"];
       {::_pbi::TcParser::FastMtR1,
        {58, 0, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.resource_fences_)}},
       // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.manifest_activation_generation_), 12>(),
-       {64, 12, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.manifest_activation_generation_), 14>(),
+       {64, 14, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_activation_generation_)}},
       // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
       {::_pbi::TcParser::FastBS1,
-       {74, 4, 0,
+       {74, 5, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_sha256_)}},
       // bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
       {::_pbi::TcParser::FastBS1,
-       {82, 5, 0,
+       {82, 6, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_grant_id_)}},
       // uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.authority_epoch_), 13>(),
-       {88, 13, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.authority_epoch_), 15>(),
+       {88, 15, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_epoch_)}},
       // uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.gateway_monotonic_ns_), 14>(),
-       {96, 14, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.gateway_monotonic_ns_), 16>(),
+       {96, 16, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.gateway_monotonic_ns_)}},
       // uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.expires_monotonic_ns_), 15>(),
-       {104, 15, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationDecisionSnapshot, _impl_.expires_monotonic_ns_), 17>(),
+       {104, 17, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.expires_monotonic_ns_)}},
       // string policy_logic_version = 14 [json_name = "policyLogicVersion"];
       {::_pbi::TcParser::FastUS1,
-       {114, 6, 0,
+       {114, 7, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_logic_version_)}},
       // bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
       {::_pbi::TcParser::FastBS1,
-       {122, 7, 0,
+       {122, 8, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.current_state_sha256_)}},
       // uint64 run_tick = 16 [json_name = "runTick"];
       {::_pbi::TcParser::FastV64S2,
-       {384, 16, 0,
+       {384, 18, 0,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.run_tick_)}},
       // .engram.demo.v1.SimulationCedarEvaluation policy_evaluation = 17 [json_name = "policyEvaluation"];
       {::_pbi::TcParser::FastMtS2,
-       {394, 8, 1,
+       {394, 10, 1,
         PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_evaluation_)}},
-      {::_pbi::TcParser::MiniParse, {}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // string stage_name = 18 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS2,
+       {402, 9, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.stage_name_)}},
+      // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 19 [json_name = "participants"];
+      {::_pbi::TcParser::FastMtR2,
+       {410, 1, 2,
+        PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.participants_)}},
       {::_pbi::TcParser::MiniParse, {}},
       {::_pbi::TcParser::MiniParse, {}},
       {::_pbi::TcParser::MiniParse, {}},
@@ -8362,39 +9503,43 @@ constexpr SimulationDecisionSnapshot::ParseTableT_ SimulationDecisionSnapshot::I
       65535, 65535
     }}, {{
       // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.execution_profile_sha256_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.execution_profile_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authenticated_actor_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authenticated_actor_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // string task_name = 3 [json_name = "taskName"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_name_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_name_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
       // uint64 task_revision = 4 [json_name = "taskRevision"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_revision_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.task_revision_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // uint64 robot_revision = 5 [json_name = "robotRevision"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.robot_revision_), _Internal::kHasBitsOffset + 10, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.robot_revision_), _Internal::kHasBitsOffset + 12, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // uint64 assignment_fence = 6 [json_name = "assignmentFence"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.assignment_fence_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.assignment_fence_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // repeated .engram.demo.v1.SimulationResourceFence resource_fences = 7 [json_name = "resourceFences"];
       {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.resource_fences_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
       // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_activation_generation_), _Internal::kHasBitsOffset + 12, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_activation_generation_), _Internal::kHasBitsOffset + 14, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.manifest_sha256_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_grant_id_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_grant_id_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_epoch_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.authority_epoch_), _Internal::kHasBitsOffset + 15, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.gateway_monotonic_ns_), _Internal::kHasBitsOffset + 14, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.gateway_monotonic_ns_), _Internal::kHasBitsOffset + 16, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.expires_monotonic_ns_), _Internal::kHasBitsOffset + 15, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.expires_monotonic_ns_), _Internal::kHasBitsOffset + 17, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // string policy_logic_version = 14 [json_name = "policyLogicVersion"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_logic_version_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_logic_version_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
       // bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.current_state_sha256_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.current_state_sha256_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // uint64 run_tick = 16 [json_name = "runTick"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.run_tick_), _Internal::kHasBitsOffset + 16, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.run_tick_), _Internal::kHasBitsOffset + 18, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // .engram.demo.v1.SimulationCedarEvaluation policy_evaluation = 17 [json_name = "policyEvaluation"];
-      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_evaluation_), _Internal::kHasBitsOffset + 8, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.policy_evaluation_), _Internal::kHasBitsOffset + 10, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // string stage_name = 18 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.stage_name_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 19 [json_name = "participants"];
+      {PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.participants_), _Internal::kHasBitsOffset + 1, 2, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -8407,12 +9552,18 @@ constexpr SimulationDecisionSnapshot::ParseTableT_ SimulationDecisionSnapshot::I
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationCedarEvaluation_globals_},
         #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationParticipantAuthority>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationParticipantAuthority_globals_},
+        #endif
     }},
     {{
-      "\51\0\0\11\0\0\0\0\0\0\0\0\0\0\24\0\0\0\0\0\0\0\0\0"
+      "\51\0\0\11\0\0\0\0\0\0\0\0\0\0\24\0\0\0\12\0\0\0\0\0"
       "engram.demo.v1.SimulationDecisionSnapshot"
       "task_name"
       "policy_logic_version"
+      "stage_name"
     }},
   };
 }
@@ -8425,6 +9576,11 @@ inline constexpr SimulationDecisionSnapshot::Impl_::Impl_(
         resource_fences_ { visibility, ::_pbi::InternalMetadataOffset::Build<
             ::engram::demo::v1::SimulationDecisionSnapshot,
             PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.resource_fences_)>()
+         }
+        ,
+        participants_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SimulationDecisionSnapshot,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.participants_)>()
          }
         ,
         execution_profile_sha256_(
@@ -8446,6 +9602,9 @@ inline constexpr SimulationDecisionSnapshot::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         current_state_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        stage_name_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         policy_evaluation_{nullptr},
@@ -8499,7 +9658,7 @@ constexpr auto SimulationDecisionSnapshot::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[41],
+      &file_reflection_data[49],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8546,6 +9705,204 @@ const ::_pbi::ClassData* SimulationDecisionSnapshot_get_class_data() {
   return SimulationDecisionSnapshot_globals_.GetClassData();
 #else
   return SimulationDecisionSnapshot_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SimulationCooperativeQualification::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SimulationCooperativeQualification>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_._has_bits_);
+};
+
+constexpr SimulationCooperativeQualification::ParseTableT_ SimulationCooperativeQualification::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_._has_bits_),
+      0, // no _extensions_
+      6, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967232,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      6,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationCooperativeQualification>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // bytes partner_robot_id = 1 [json_name = "partnerRobotId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_robot_id_)}},
+      // .engram.demo.v1.SimulationManipulationQualification primary = 2 [json_name = "primary"];
+      {::_pbi::TcParser::FastMtS1,
+       {18, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.primary_)}},
+      // .engram.demo.v1.SimulationManipulationQualification partner = 3 [json_name = "partner"];
+      {::_pbi::TcParser::FastMtS1,
+       {26, 4, 1,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_)}},
+      // string partner_manifest_version = 4 [json_name = "partnerManifestVersion"];
+      {::_pbi::TcParser::FastUS1,
+       {34, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_version_)}},
+      // uint64 partner_manifest_activation_generation = 5 [json_name = "partnerManifestActivationGeneration"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationCooperativeQualification, _impl_.partner_manifest_activation_generation_), 5>(),
+       {40, 5, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_activation_generation_)}},
+      // bytes partner_manifest_sha256 = 6 [json_name = "partnerManifestSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {50, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_sha256_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes partner_robot_id = 1 [json_name = "partnerRobotId"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_robot_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // .engram.demo.v1.SimulationManipulationQualification primary = 2 [json_name = "primary"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.primary_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SimulationManipulationQualification partner = 3 [json_name = "partner"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_), _Internal::kHasBitsOffset + 4, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // string partner_manifest_version = 4 [json_name = "partnerManifestVersion"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_version_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // uint64 partner_manifest_activation_generation = 5 [json_name = "partnerManifestActivationGeneration"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_activation_generation_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // bytes partner_manifest_sha256 = 6 [json_name = "partnerManifestSha256"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationManipulationQualification>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationManipulationQualification_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationManipulationQualification>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationManipulationQualification_globals_},
+        #endif
+    }},
+    {{
+      "\61\0\0\0\30\0\0\0"
+      "engram.demo.v1.SimulationCooperativeQualification"
+      "partner_manifest_version"
+    }},
+  };
+}
+
+
+inline constexpr SimulationCooperativeQualification::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        partner_robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_manifest_version_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        partner_manifest_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        primary_{nullptr},
+        partner_{nullptr},
+        partner_manifest_activation_generation_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr SimulationCooperativeQualification::SimulationCooperativeQualification(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SimulationCooperativeQualification::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SimulationCooperativeQualification(arena);
+}
+constexpr auto SimulationCooperativeQualification::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(SimulationCooperativeQualification), alignof(SimulationCooperativeQualification));
+}
+constexpr auto SimulationCooperativeQualification::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SimulationCooperativeQualification::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<SimulationCooperativeQualification>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SimulationCooperativeQualification::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<SimulationCooperativeQualification>(), &SimulationCooperativeQualification::ByteSizeLong,
+              &SimulationCooperativeQualification::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[42],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SimulationCooperativeQualificationGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SimulationCooperativeQualificationGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SimulationCooperativeQualification_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SimulationCooperativeQualification::InternalGenerateClassData_(
+            _default, &SimulationCooperativeQualification_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SimulationCooperativeQualification>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SimulationCooperativeQualificationGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SimulationCooperativeQualification _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SimulationCooperativeQualification>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualificationGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SimulationCooperativeQualificationGlobalsTypeInternal SimulationCooperativeQualification_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SimulationCooperativeQualification_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SimulationCooperativeQualification_globals_.GetClassData();
+#else
+  return SimulationCooperativeQualification_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -8658,7 +10015,7 @@ constexpr auto PresentationBody::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[30],
+      &file_reflection_data[34],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8826,7 +10183,7 @@ constexpr auto Odometry::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[17],
+      &file_reflection_data[21],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8999,7 +10356,7 @@ constexpr auto MissionReportContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[73],
+      &file_reflection_data[81],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9229,7 +10586,7 @@ constexpr auto MissionOutcomeContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[74],
+      &file_reflection_data[82],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9464,7 +10821,7 @@ constexpr auto MissionCreated::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[26],
+      &file_reflection_data[30],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9811,7 +11168,7 @@ constexpr auto ManipulationReadings::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[20],
+      &file_reflection_data[24],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10029,7 +11386,7 @@ constexpr auto IntentReceipt::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[24],
+      &file_reflection_data[28],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10193,7 +11550,7 @@ constexpr auto GatewayStatus::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[60],
+      &file_reflection_data[68],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10356,7 +11713,7 @@ constexpr auto ConstructionPlanTaskQualification::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[85],
+      &file_reflection_data[93],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10548,7 +11905,7 @@ constexpr auto ConstructionPlanIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[82],
+      &file_reflection_data[90],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10799,7 +12156,7 @@ constexpr auto ConstructionPlanContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[90],
+      &file_reflection_data[98],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -10994,7 +12351,7 @@ constexpr auto ConstructionPlanCatalogue::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[79],
+      &file_reflection_data[87],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -11241,7 +12598,7 @@ constexpr auto AdapterReport::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[22],
+      &file_reflection_data[26],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -11304,11 +12661,11 @@ constexpr SkillIntent::ParseTableT_ SkillIntent::InternalGenerateParseTable_(con
     {
       PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_._has_bits_),
       0, // no _extensions_
-      3, 24,  // max_field_number, fast_idx_mask
+      4, 24,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967288,  // skipmap
+      4294967280,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      3,  // num_field_entries
+      4,  // num_field_entries
       1,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
@@ -11318,7 +12675,10 @@ constexpr SkillIntent::ParseTableT_ SkillIntent::InternalGenerateParseTable_(con
       ::_pbi::TcParser::GetTable<::engram::demo::v1::SkillIntent>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      {::_pbi::TcParser::MiniParse, {}},
+      // string stage_name = 4 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS1,
+       {34, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.stage_name_)}},
       // string task_name = 1 [json_name = "taskName"];
       {::_pbi::TcParser::FastUS1,
        {10, 0, 0,
@@ -11329,7 +12689,7 @@ constexpr SkillIntent::ParseTableT_ SkillIntent::InternalGenerateParseTable_(con
         PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.robot_id_)}},
       // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
       {::_pbi::TcParser::FastMtS1,
-       {26, 2, 0,
+       {26, 3, 0,
         PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.request_)}},
     }}, {{
       65535, 65535
@@ -11339,7 +12699,9 @@ constexpr SkillIntent::ParseTableT_ SkillIntent::InternalGenerateParseTable_(con
       // bytes robot_id = 2 [json_name = "robotId"];
       {PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.robot_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
-      {PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.request_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.request_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // string stage_name = 4 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(SkillIntent, _impl_.stage_name_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -11349,9 +12711,10 @@ constexpr SkillIntent::ParseTableT_ SkillIntent::InternalGenerateParseTable_(con
         #endif
     }},
     {{
-      "\32\11\0\0\0\0\0\0"
+      "\32\11\0\0\12\0\0\0"
       "engram.demo.v1.SkillIntent"
       "task_name"
+      "stage_name"
     }},
   };
 }
@@ -11365,6 +12728,9 @@ inline constexpr SkillIntent::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         robot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        stage_name_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         request_{nullptr} {}
@@ -11410,7 +12776,7 @@ constexpr auto SkillIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[11],
+      &file_reflection_data[14],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -11473,12 +12839,12 @@ constexpr SkillCommand::ParseTableT_ SkillCommand::InternalGenerateParseTable_(c
     {
       PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_._has_bits_),
       0, // no _extensions_
-      14, 120,  // max_field_number, fast_idx_mask
+      16, 120,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294950912,  // skipmap
+      4294901760,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      14,  // num_field_entries
-      3,  // num_aux_entries
+      16,  // num_field_entries
+      4,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -11487,95 +12853,105 @@ constexpr SkillCommand::ParseTableT_ SkillCommand::InternalGenerateParseTable_(c
       ::_pbi::TcParser::GetTable<::engram::demo::v1::SkillCommand>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      {::_pbi::TcParser::MiniParse, {}},
+      // string stage_name = 16 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS2,
+       {386, 9, 0,
+        PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.stage_name_)}},
       // string schema_version = 1 [json_name = "schemaVersion"];
       {::_pbi::TcParser::FastUS1,
-       {10, 0, 0,
+       {10, 1, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.schema_version_)}},
       // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
       {::_pbi::TcParser::FastMtS1,
-       {18, 8, 0,
+       {18, 10, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scope_)}},
       // bytes execution_id = 3 [json_name = "executionId"];
       {::_pbi::TcParser::FastBS1,
-       {26, 1, 0,
+       {26, 2, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.execution_id_)}},
       // bytes decision_id = 4 [json_name = "decisionId"];
       {::_pbi::TcParser::FastBS1,
-       {34, 2, 0,
+       {34, 3, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.decision_id_)}},
       // bytes robot_id = 5 [json_name = "robotId"];
       {::_pbi::TcParser::FastBS1,
-       {42, 3, 0,
+       {42, 4, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.robot_id_)}},
       // uint64 run_epoch = 6 [json_name = "runEpoch"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SkillCommand, _impl_.run_epoch_), 11>(),
-       {48, 11, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SkillCommand, _impl_.run_epoch_), 13>(),
+       {48, 13, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.run_epoch_)}},
       // bytes scene_sha256 = 7 [json_name = "sceneSha256"];
       {::_pbi::TcParser::FastBS1,
-       {58, 4, 0,
+       {58, 5, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scene_sha256_)}},
       // bytes binding_sha256 = 8 [json_name = "bindingSha256"];
       {::_pbi::TcParser::FastBS1,
-       {66, 5, 0,
+       {66, 6, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.binding_sha256_)}},
       // bytes intent_sha256 = 9 [json_name = "intentSha256"];
       {::_pbi::TcParser::FastBS1,
-       {74, 6, 0,
+       {74, 7, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.intent_sha256_)}},
       // .engram.demo.v1.Lease lease = 10 [json_name = "lease"];
       {::_pbi::TcParser::FastMtS1,
-       {82, 9, 1,
+       {82, 11, 1,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.lease_)}},
       // .engram.demo.v1.SkillRequest request = 11 [json_name = "request"];
       {::_pbi::TcParser::FastMtS1,
-       {90, 10, 2,
+       {90, 12, 2,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.request_)}},
       // uint64 max_duration_ticks = 12 [json_name = "maxDurationTicks"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SkillCommand, _impl_.max_duration_ticks_), 12>(),
-       {96, 12, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SkillCommand, _impl_.max_duration_ticks_), 14>(),
+       {96, 14, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_duration_ticks_)}},
       // double max_speed_m_s = 13 [json_name = "maxSpeedMS"];
       {::_pbi::TcParser::FastF64S1,
-       {105, 13, 0,
+       {105, 15, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_speed_m_s_)}},
       // string evidence_class = 14 [json_name = "evidenceClass"];
       {::_pbi::TcParser::FastUS1,
-       {114, 7, 0,
+       {114, 8, 0,
         PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.evidence_class_)}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 15 [json_name = "participants"];
+      {::_pbi::TcParser::FastMtR1,
+       {122, 0, 3,
+        PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.participants_)}},
     }}, {{
       65535, 65535
     }}, {{
       // string schema_version = 1 [json_name = "schemaVersion"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.schema_version_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.schema_version_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
       // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scope_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scope_), _Internal::kHasBitsOffset + 10, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // bytes execution_id = 3 [json_name = "executionId"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.execution_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.execution_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes decision_id = 4 [json_name = "decisionId"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.decision_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.decision_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes robot_id = 5 [json_name = "robotId"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.robot_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.robot_id_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // uint64 run_epoch = 6 [json_name = "runEpoch"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.run_epoch_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.run_epoch_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // bytes scene_sha256 = 7 [json_name = "sceneSha256"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scene_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.scene_sha256_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes binding_sha256 = 8 [json_name = "bindingSha256"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.binding_sha256_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.binding_sha256_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // bytes intent_sha256 = 9 [json_name = "intentSha256"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.intent_sha256_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.intent_sha256_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // .engram.demo.v1.Lease lease = 10 [json_name = "lease"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.lease_), _Internal::kHasBitsOffset + 9, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.lease_), _Internal::kHasBitsOffset + 11, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.SkillRequest request = 11 [json_name = "request"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.request_), _Internal::kHasBitsOffset + 10, 2, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.request_), _Internal::kHasBitsOffset + 12, 2, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // uint64 max_duration_ticks = 12 [json_name = "maxDurationTicks"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_duration_ticks_), _Internal::kHasBitsOffset + 12, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_duration_ticks_), _Internal::kHasBitsOffset + 14, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // double max_speed_m_s = 13 [json_name = "maxSpeedMS"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_speed_m_s_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_speed_m_s_), _Internal::kHasBitsOffset + 15, 0, (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
       // string evidence_class = 14 [json_name = "evidenceClass"];
-      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.evidence_class_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.evidence_class_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+      // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 15 [json_name = "participants"];
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.participants_), _Internal::kHasBitsOffset + 0, 3, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // string stage_name = 16 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.stage_name_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -11593,12 +12969,18 @@ constexpr SkillCommand::ParseTableT_ SkillCommand::InternalGenerateParseTable_(c
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SkillRequest_globals_},
         #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationParticipantAuthority>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationParticipantAuthority_globals_},
+        #endif
     }},
     {{
-      "\33\16\0\0\0\0\0\0\0\0\0\0\0\0\16\0"
+      "\33\16\0\0\0\0\0\0\0\0\0\0\0\0\16\0\12\0\0\0\0\0\0\0"
       "engram.demo.v1.SkillCommand"
       "schema_version"
       "evidence_class"
+      "stage_name"
     }},
   };
 }
@@ -11608,6 +12990,11 @@ inline constexpr SkillCommand::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
     ::_pbi::ConstantInitialized) noexcept
       : _cached_size_{0},
+        participants_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SkillCommand,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.participants_)>()
+         }
+        ,
         schema_version_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
@@ -11630,6 +13017,9 @@ inline constexpr SkillCommand::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         evidence_class_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        stage_name_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         scope_{nullptr},
@@ -11680,7 +13070,7 @@ constexpr auto SkillCommand::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[16],
+      &file_reflection_data[20],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -11836,7 +13226,7 @@ constexpr auto SimulationExecutionReported::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[45],
+      &file_reflection_data[53],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12122,7 +13512,7 @@ constexpr auto RobotObservation::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[21],
+      &file_reflection_data[25],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12440,7 +13830,7 @@ constexpr auto PresentationSnapshot::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[32],
+      &file_reflection_data[36],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12610,7 +14000,7 @@ constexpr auto MissionTaskSkill::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[70],
+      &file_reflection_data[78],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12845,7 +14235,7 @@ constexpr auto MissionHistoryEvent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[25],
+      &file_reflection_data[29],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13023,7 +14413,7 @@ constexpr auto MissionExecutionSummary::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[75],
+      &file_reflection_data[83],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13199,7 +14589,7 @@ constexpr auto MissionExecutionEntry::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[76],
+      &file_reflection_data[84],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13350,7 +14740,7 @@ constexpr auto GatewayReports::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[63],
+      &file_reflection_data[71],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13523,7 +14913,7 @@ constexpr auto GatewayPresentationFrame::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[65],
+      &file_reflection_data[73],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13713,7 +15103,7 @@ constexpr auto ConstructionPlanNominalInputs::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[86],
+      &file_reflection_data[94],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13778,12 +15168,12 @@ constexpr WorkerIntent::ParseTableT_ WorkerIntent::InternalGenerateParseTable_(c
     {
       PROTOBUF_FIELD_OFFSET(WorkerIntent, _impl_._has_bits_),
       0, // no _extensions_
-      7, 24,  // max_field_number, fast_idx_mask
+      8, 24,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967168,  // skipmap
+      4294967040,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      7,  // num_field_entries
-      4,  // num_aux_entries
+      8,  // num_field_entries
+      5,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -13825,6 +15215,8 @@ constexpr WorkerIntent::ParseTableT_ WorkerIntent::InternalGenerateParseTable_(c
       {PROTOBUF_FIELD_OFFSET(WorkerIntent, _impl_.operation_.skill_), _Internal::kOneofCaseOffset + 0, 2, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.CancelIntent cancel = 7 [json_name = "cancel"];
       {PROTOBUF_FIELD_OFFSET(WorkerIntent, _impl_.operation_.cancel_), _Internal::kOneofCaseOffset + 0, 3, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.CooperativeConsentIntent cooperative_consent = 8 [json_name = "cooperativeConsent"];
+      {PROTOBUF_FIELD_OFFSET(WorkerIntent, _impl_.operation_.cooperative_consent_), _Internal::kOneofCaseOffset + 0, 4, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -13847,9 +15239,14 @@ constexpr WorkerIntent::ParseTableT_ WorkerIntent::InternalGenerateParseTable_(c
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::CancelIntent_globals_},
         #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::CooperativeConsentIntent>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::CooperativeConsentIntent_globals_},
+        #endif
     }},
     {{
-      "\33\16\0\17\0\0\0\0"
+      "\33\16\0\17\0\0\0\0\0\0\0\0\0\0\0\0"
       "engram.demo.v1.WorkerIntent"
       "schema_version"
       "idempotency_key"
@@ -13920,7 +15317,7 @@ constexpr auto WorkerIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[13],
+      &file_reflection_data[17],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14135,7 +15532,7 @@ constexpr auto MissionTaskContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[69],
+      &file_reflection_data[77],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14286,7 +15683,7 @@ constexpr auto GatewayObservations::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[64],
+      &file_reflection_data[72],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14433,7 +15830,7 @@ constexpr auto GatewayGrant::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[52],
+      &file_reflection_data[60],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14622,7 +16019,7 @@ constexpr auto ConstructionPlanAccepted::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[87],
+      &file_reflection_data[95],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14669,6 +16066,192 @@ const ::_pbi::ClassData* ConstructionPlanAccepted_get_class_data() {
   return ConstructionPlanAccepted_globals_.GetClassData();
 #else
   return ConstructionPlanAccepted_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SimulationCooperativeConsent::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SimulationCooperativeConsent>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_._has_bits_);
+};
+
+constexpr SimulationCooperativeConsent::ParseTableT_ SimulationCooperativeConsent::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_._has_bits_),
+      0, // no _extensions_
+      6, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967232,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      6,  // num_field_entries
+      1,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationCooperativeConsent>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+      {::_pbi::TcParser::FastMtS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.intent_)}},
+      // bytes binding_sha256 = 2 [json_name = "bindingSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.binding_sha256_)}},
+      // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationCooperativeConsent, _impl_.assignment_fence_), 2>(),
+       {24, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.assignment_fence_)}},
+      // uint64 policy_epoch = 4 [json_name = "policyEpoch"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationCooperativeConsent, _impl_.policy_epoch_), 3>(),
+       {32, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.policy_epoch_)}},
+      // uint64 partner_robot_revision = 5 [json_name = "partnerRobotRevision"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationCooperativeConsent, _impl_.partner_robot_revision_), 4>(),
+       {40, 4, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.partner_robot_revision_)}},
+      // uint64 partner_resource_fence = 6 [json_name = "partnerResourceFence"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationCooperativeConsent, _impl_.partner_resource_fence_), 5>(),
+       {48, 5, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.partner_resource_fence_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.intent_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // bytes binding_sha256 = 2 [json_name = "bindingSha256"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.binding_sha256_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.assignment_fence_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 policy_epoch = 4 [json_name = "policyEpoch"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.policy_epoch_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 partner_robot_revision = 5 [json_name = "partnerRobotRevision"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.partner_robot_revision_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      // uint64 partner_resource_fence = 6 [json_name = "partnerResourceFence"];
+      {PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.partner_resource_fence_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::WorkerIntent>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::WorkerIntent_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SimulationCooperativeConsent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        binding_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        intent_{nullptr},
+        assignment_fence_{::uint64_t{0u}},
+        policy_epoch_{::uint64_t{0u}},
+        partner_robot_revision_{::uint64_t{0u}},
+        partner_resource_fence_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr SimulationCooperativeConsent::SimulationCooperativeConsent(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SimulationCooperativeConsent::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SimulationCooperativeConsent(arena);
+}
+constexpr auto SimulationCooperativeConsent::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(SimulationCooperativeConsent), alignof(SimulationCooperativeConsent));
+}
+constexpr auto SimulationCooperativeConsent::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SimulationCooperativeConsent::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<SimulationCooperativeConsent>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SimulationCooperativeConsent::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<SimulationCooperativeConsent>(), &SimulationCooperativeConsent::ByteSizeLong,
+              &SimulationCooperativeConsent::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[44],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SimulationCooperativeConsentGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SimulationCooperativeConsentGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SimulationCooperativeConsent_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SimulationCooperativeConsent::InternalGenerateClassData_(
+            _default, &SimulationCooperativeConsent_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SimulationCooperativeConsent>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SimulationCooperativeConsentGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SimulationCooperativeConsent _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SimulationCooperativeConsent>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsentGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SimulationCooperativeConsentGlobalsTypeInternal SimulationCooperativeConsent_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SimulationCooperativeConsent_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SimulationCooperativeConsent_globals_.GetClassData();
+#else
+  return SimulationCooperativeConsent_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -14867,7 +16450,7 @@ constexpr auto MissionResult::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[78],
+      &file_reflection_data[86],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -15087,7 +16670,7 @@ constexpr auto MissionPlanHistoryEvent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[88],
+      &file_reflection_data[96],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -15343,7 +16926,7 @@ constexpr auto MissionContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[68],
+      &file_reflection_data[76],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -15557,7 +17140,7 @@ constexpr auto GatewayReply::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[59],
+      &file_reflection_data[67],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -15726,7 +17309,7 @@ constexpr auto ConstructionPlanCandidate::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[91],
+      &file_reflection_data[99],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -15789,11 +17372,11 @@ constexpr SimulationExecutionVerified::ParseTableT_ SimulationExecutionVerified:
     {
       PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_._has_bits_),
       0, // no _extensions_
-      4, 24,  // max_field_number, fast_idx_mask
+      5, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967280,  // skipmap
+      4294967264,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      4,  // num_field_entries
+      5,  // num_field_entries
       2,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
@@ -15803,33 +17386,42 @@ constexpr SimulationExecutionVerified::ParseTableT_ SimulationExecutionVerified:
       ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationExecutionVerified>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      // repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
-      {::_pbi::TcParser::FastBR1,
-       {34, 0, 0,
-        PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.observation_event_ids_)}},
+      {::_pbi::TcParser::MiniParse, {}},
       // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
       {::_pbi::TcParser::FastMtS1,
-       {10, 2, 0,
+       {10, 3, 0,
         PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.verification_)}},
       // .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
       {::_pbi::TcParser::FastMtS1,
-       {18, 3, 1,
+       {18, 4, 1,
         PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_)}},
       // bytes outcome_event_id = 3 [json_name = "outcomeEventId"];
       {::_pbi::TcParser::FastBS1,
        {26, 1, 0,
         PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_event_id_)}},
+      // repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
+      {::_pbi::TcParser::FastBR1,
+       {34, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.observation_event_ids_)}},
+      // string stage_name = 5 [json_name = "stageName"];
+      {::_pbi::TcParser::FastUS1,
+       {42, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.stage_name_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
     }}, {{
       65535, 65535
     }}, {{
       // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
-      {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.verification_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.verification_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
-      {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_), _Internal::kHasBitsOffset + 3, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_), _Internal::kHasBitsOffset + 4, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // bytes outcome_event_id = 3 [json_name = "outcomeEventId"];
       {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_event_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
       {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.observation_event_ids_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kBytes | ::_fl::kRepSString)},
+      // string stage_name = 5 [json_name = "stageName"];
+      {PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.stage_name_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -15844,6 +17436,9 @@ constexpr SimulationExecutionVerified::ParseTableT_ SimulationExecutionVerified:
         #endif
     }},
     {{
+      "\52\0\0\0\0\12\0\0"
+      "engram.demo.v1.SimulationExecutionVerified"
+      "stage_name"
     }},
   };
 }
@@ -15859,6 +17454,9 @@ inline constexpr SimulationExecutionVerified::Impl_::Impl_(
          }
         ,
         outcome_event_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        stage_name_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         verification_{nullptr},
@@ -15905,7 +17503,7 @@ constexpr auto SimulationExecutionVerified::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[46],
+      &file_reflection_data[54],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -16111,7 +17709,7 @@ constexpr auto SimulationExecutionRequested::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[44],
+      &file_reflection_data[52],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -16174,12 +17772,12 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
     {
       PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_._has_bits_),
       0, // no _extensions_
-      14, 120,  // max_field_number, fast_idx_mask
+      16, 120,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294950912,  // skipmap
+      4294901760,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      14,  // num_field_entries
-      5,  // num_aux_entries
+      16,  // num_field_entries
+      7,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -16188,7 +17786,10 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
       ::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationSkillBinding>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.SimulationCooperativeQualification cooperative = 16 [json_name = "cooperative"];
+      {::_pbi::TcParser::FastMtS2,
+       {386, 12, 6,
+        PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.cooperative_)}},
       // string task_name = 1 [json_name = "taskName"];
       {::_pbi::TcParser::FastUS1,
        {10, 0, 0,
@@ -16218,20 +17819,20 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
        {58, 4, 0,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_version_)}},
       // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationSkillBinding, _impl_.manifest_activation_generation_), 11>(),
-       {64, 11, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationSkillBinding, _impl_.manifest_activation_generation_), 13>(),
+       {64, 13, 0,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_activation_generation_)}},
       // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
       {::_pbi::TcParser::FastBS1,
        {74, 5, 0,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_sha256_)}},
       // uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationSkillBinding, _impl_.max_duration_ticks_), 12>(),
-       {80, 12, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(SimulationSkillBinding, _impl_.max_duration_ticks_), 14>(),
+       {80, 14, 0,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_duration_ticks_)}},
       // double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
       {::_pbi::TcParser::FastF64S1,
-       {89, 13, 0,
+       {89, 15, 0,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_speed_m_s_)}},
       // .engram.demo.v1.Pose target_pose = 12 [json_name = "targetPose"];
       {::_pbi::TcParser::FastMtS1,
@@ -16245,7 +17846,10 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
       {::_pbi::TcParser::FastMtS1,
        {114, 10, 4,
         PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manipulation_)}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // .engram.demo.v1.SimulationTaskStage stage = 15 [json_name = "stage"];
+      {::_pbi::TcParser::FastMtS1,
+       {122, 11, 5,
+        PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.stage_)}},
     }}, {{
       65535, 65535
     }}, {{
@@ -16264,19 +17868,23 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
       // string manifest_version = 7 [json_name = "manifestVersion"];
       {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_version_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
       // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_activation_generation_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_activation_generation_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
       {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manifest_sha256_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
       // uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
-      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_duration_ticks_), _Internal::kHasBitsOffset + 12, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_duration_ticks_), _Internal::kHasBitsOffset + 14, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
       // double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
-      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_speed_m_s_), _Internal::kHasBitsOffset + 13, 0, (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
+      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.max_speed_m_s_), _Internal::kHasBitsOffset + 15, 0, (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
       // .engram.demo.v1.Pose target_pose = 12 [json_name = "targetPose"];
       {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.target_pose_), _Internal::kHasBitsOffset + 8, 2, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.SimulationLiftQualification lift = 13 [json_name = "lift"];
       {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.lift_), _Internal::kHasBitsOffset + 9, 3, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.SimulationManipulationQualification manipulation = 14 [json_name = "manipulation"];
       {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.manipulation_), _Internal::kHasBitsOffset + 10, 4, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SimulationTaskStage stage = 15 [json_name = "stage"];
+      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.stage_), _Internal::kHasBitsOffset + 11, 5, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SimulationCooperativeQualification cooperative = 16 [json_name = "cooperative"];
+      {PROTOBUF_FIELD_OFFSET(SimulationSkillBinding, _impl_.cooperative_), _Internal::kHasBitsOffset + 12, 6, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -16304,9 +17912,19 @@ constexpr SimulationSkillBinding::ParseTableT_ SimulationSkillBinding::InternalG
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationManipulationQualification_globals_},
         #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationTaskStage>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationTaskStage_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationCooperativeQualification>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationCooperativeQualification_globals_},
+        #endif
     }},
     {{
-      "\45\11\0\0\0\0\0\20\0\0\0\0\0\0\0\0"
+      "\45\11\0\0\0\0\0\20\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
       "engram.demo.v1.SimulationSkillBinding"
       "task_name"
       "manifest_version"
@@ -16342,6 +17960,8 @@ inline constexpr SimulationSkillBinding::Impl_::Impl_(
         target_pose_{nullptr},
         lift_{nullptr},
         manipulation_{nullptr},
+        stage_{nullptr},
+        cooperative_{nullptr},
         manifest_activation_generation_{::uint64_t{0u}},
         max_duration_ticks_{::uint64_t{0u}},
         max_speed_m_s_{0} {}
@@ -16387,7 +18007,7 @@ constexpr auto SimulationSkillBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[37],
+      &file_reflection_data[45],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -16656,7 +18276,7 @@ constexpr auto SimulationExecutionProfile::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[39],
+      &file_reflection_data[47],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -16817,7 +18437,7 @@ constexpr auto GatewaySkillBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[50],
+      &file_reflection_data[58],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -16882,12 +18502,12 @@ constexpr MissionExecutionEvent::ParseTableT_ MissionExecutionEvent::InternalGen
     {
       PROTOBUF_FIELD_OFFSET(MissionExecutionEvent, _impl_._has_bits_),
       0, // no _extensions_
-      12, 56,  // max_field_number, fast_idx_mask
+      13, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294963200,  // skipmap
+      4294959104,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      12,  // num_field_entries
-      6,  // num_aux_entries
+      13,  // num_field_entries
+      7,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -16952,6 +18572,8 @@ constexpr MissionExecutionEvent::ParseTableT_ MissionExecutionEvent::InternalGen
       {PROTOBUF_FIELD_OFFSET(MissionExecutionEvent, _impl_.operation_.verified_), _Internal::kOneofCaseOffset + 0, 4, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.SimulationCedarPolicy policy_configured = 12 [json_name = "policyConfigured"];
       {PROTOBUF_FIELD_OFFSET(MissionExecutionEvent, _impl_.operation_.policy_configured_), _Internal::kOneofCaseOffset + 0, 5, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.SimulationCooperativeConsent cooperative_consent = 13 [json_name = "cooperativeConsent"];
+      {PROTOBUF_FIELD_OFFSET(MissionExecutionEvent, _impl_.operation_.cooperative_consent_), _Internal::kOneofCaseOffset + 0, 6, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -16983,6 +18605,11 @@ constexpr MissionExecutionEvent::ParseTableT_ MissionExecutionEvent::InternalGen
         {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationCedarPolicy>()},
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationCedarPolicy_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationCooperativeConsent>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationCooperativeConsent_globals_},
         #endif
     }},
     {{
@@ -17058,7 +18685,7 @@ constexpr auto MissionExecutionEvent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[33],
+      &file_reflection_data[37],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -17333,7 +18960,7 @@ constexpr auto GatewayInitialize::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[51],
+      &file_reflection_data[59],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -17615,7 +19242,7 @@ constexpr auto GatewayFrame::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[47],
+      &file_reflection_data[55],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -17755,8 +19382,50 @@ const ::uint32_t
         0,
         1,
         2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePickup, _impl_._has_bits_),
+        7, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePickup, _impl_.part_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePickup, _impl_.grasp_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePickup, _impl_.partner_robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePickup, _impl_.partner_grasp_name_),
+        0,
+        1,
+        2,
+        3,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_._has_bits_),
+        8, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_.part_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_.grasp_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_.partner_robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_.partner_grasp_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativePlace, _impl_.destination_name_),
+        0,
+        1,
+        2,
+        3,
+        4,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_._has_bits_),
+        9, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.part_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.grasp_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.partner_robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.partner_grasp_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.destination_zone_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::LoadedTransport, _impl_.reverse_),
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
         0x004, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_._oneof_case_[0]),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillRequest, _impl_.operation_),
@@ -17772,13 +19441,26 @@ const ::uint32_t
         1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillIntent, _impl_._has_bits_),
-        6, // hasbit index offset
+        7, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillIntent, _impl_.task_name_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillIntent, _impl_.robot_id_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillIntent, _impl_.request_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillIntent, _impl_.stage_name_),
+        0,
+        1,
+        3,
+        2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativeConsentIntent, _impl_._has_bits_),
+        7, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativeConsentIntent, _impl_.task_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativeConsentIntent, _impl_.stage_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativeConsentIntent, _impl_.primary_robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CooperativeConsentIntent, _impl_.partner_robot_id_),
         0,
         1,
         2,
+        3,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::CancelIntent, _impl_._has_bits_),
         5, // hasbit index offset
@@ -17789,7 +19471,7 @@ const ::uint32_t
         0x085, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_._oneof_case_[0]),
-        12, // hasbit index offset
+        13, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.schema_version_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.mission_id_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.idempotency_key_),
@@ -17798,10 +19480,12 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.operation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::WorkerIntent, _impl_.operation_),
         1,
         2,
         3,
         0,
+        ~0u,
         ~0u,
         ~0u,
         ~0u,
@@ -17839,7 +19523,7 @@ const ::uint32_t
         0,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_._has_bits_),
-        17, // hasbit index offset
+        19, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.schema_version_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.scope_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.execution_id_),
@@ -17854,20 +19538,24 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.max_duration_ticks_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.max_speed_m_s_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.evidence_class_),
-        0,
-        8,
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.participants_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.stage_name_),
         1,
+        10,
         2,
         3,
-        11,
         4,
+        13,
         5,
         6,
-        9,
-        10,
-        12,
-        13,
         7,
+        11,
+        12,
+        14,
+        15,
+        8,
+        0,
+        9,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::Odometry, _impl_._has_bits_),
         7, // hasbit index offset
@@ -18191,7 +19879,7 @@ const ::uint32_t
         0x085, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_._oneof_case_[0]),
-        17, // hasbit index offset
+        18, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.schema_version_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.scope_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.actor_id_),
@@ -18205,6 +19893,7 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.operation_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.operation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::MissionExecutionEvent, _impl_.operation_),
         0,
         4,
         1,
@@ -18212,6 +19901,7 @@ const ::uint32_t
         2,
         3,
         6,
+        ~0u,
         ~0u,
         ~0u,
         ~0u,
@@ -18277,8 +19967,66 @@ const ::uint32_t
         12,
         13,
         0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_._has_bits_),
+        7, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.stage_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.required_predecessors_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.expected_predicate_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.completes_task_),
+        1,
+        0,
+        2,
+        3,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_._has_bits_),
+        9, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.partner_robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.primary_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.partner_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.partner_manifest_version_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.partner_manifest_activation_generation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeQualification, _impl_.partner_manifest_sha256_),
+        0,
+        3,
+        4,
+        1,
+        5,
+        2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_._has_bits_),
+        10, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.robot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.actor_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.robot_revision_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.resource_fence_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.manifest_activation_generation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.manifest_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationParticipantAuthority, _impl_.consent_event_id_),
+        0,
+        1,
+        4,
+        5,
+        6,
+        2,
+        3,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_._has_bits_),
+        9, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.intent_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.binding_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.assignment_fence_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.policy_epoch_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.partner_robot_revision_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCooperativeConsent, _impl_.partner_resource_fence_),
+        1,
+        0,
+        2,
+        3,
+        4,
+        5,
+        0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_._has_bits_),
-        17, // hasbit index offset
+        19, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.task_name_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.robot_id_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.request_),
@@ -18293,6 +20041,8 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.target_pose_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.lift_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.manipulation_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.stage_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationSkillBinding, _impl_.cooperative_),
         0,
         1,
         6,
@@ -18300,13 +20050,15 @@ const ::uint32_t
         2,
         3,
         4,
-        11,
-        5,
-        12,
         13,
+        5,
+        14,
+        15,
         8,
         9,
         10,
+        11,
+        12,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationVerificationProfile, _impl_._has_bits_),
         11, // hasbit index offset
@@ -18364,7 +20116,7 @@ const ::uint32_t
         1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_._has_bits_),
-        20, // hasbit index offset
+        22, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.execution_profile_sha256_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.authenticated_actor_id_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.task_name_),
@@ -18382,23 +20134,27 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.current_state_sha256_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.run_tick_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.policy_evaluation_),
-        1,
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.stage_name_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.participants_),
         2,
         3,
-        9,
-        10,
-        11,
-        0,
-        12,
         4,
-        5,
+        11,
+        12,
         13,
+        0,
         14,
-        15,
+        5,
         6,
-        7,
+        15,
         16,
+        17,
+        7,
         8,
+        18,
+        10,
+        9,
+        1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationCedarPolicy, _impl_._has_bits_),
         12, // hasbit index offset
@@ -18459,15 +20215,17 @@ const ::uint32_t
         0,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_._has_bits_),
-        7, // hasbit index offset
+        8, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.verification_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.outcome_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.outcome_event_id_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.observation_event_ids_),
-        2,
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.stage_name_),
         3,
+        4,
         1,
         0,
+        2,
         0x085, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._oneof_case_[0]),
@@ -19022,89 +20780,97 @@ static const ::_pbi::MigrationSchema
         {58, sizeof(::engram::demo::v1::Lift)},
         {63, sizeof(::engram::demo::v1::Pickup)},
         {70, sizeof(::engram::demo::v1::Place)},
-        {79, sizeof(::engram::demo::v1::SkillRequest)},
-        {87, sizeof(::engram::demo::v1::AssignmentIntent)},
-        {94, sizeof(::engram::demo::v1::SkillIntent)},
-        {103, sizeof(::engram::demo::v1::CancelIntent)},
-        {110, sizeof(::engram::demo::v1::WorkerIntent)},
-        {129, sizeof(::engram::demo::v1::Scope)},
-        {142, sizeof(::engram::demo::v1::Lease)},
-        {161, sizeof(::engram::demo::v1::SkillCommand)},
-        {192, sizeof(::engram::demo::v1::Odometry)},
-        {203, sizeof(::engram::demo::v1::Proximity)},
-        {212, sizeof(::engram::demo::v1::JointReadings)},
-        {223, sizeof(::engram::demo::v1::ManipulationReadings)},
-        {278, sizeof(::engram::demo::v1::RobotObservation)},
-        {315, sizeof(::engram::demo::v1::AdapterReport)},
-        {340, sizeof(::engram::demo::v1::VerificationResult)},
-        {359, sizeof(::engram::demo::v1::IntentReceipt)},
-        {378, sizeof(::engram::demo::v1::MissionHistoryEvent)},
-        {403, sizeof(::engram::demo::v1::MissionCreated)},
-        {424, sizeof(::engram::demo::v1::MissionTaskDefinition)},
-        {431, sizeof(::engram::demo::v1::TaskAssigned)},
-        {446, sizeof(::engram::demo::v1::SupervisorReplaced)},
-        {453, sizeof(::engram::demo::v1::PresentationBody)},
-        {460, sizeof(::engram::demo::v1::PresentationEvent)},
-        {471, sizeof(::engram::demo::v1::PresentationSnapshot)},
-        {512, sizeof(::engram::demo::v1::MissionExecutionEvent)},
-        {541, sizeof(::engram::demo::v1::SimulationWorkerBinding)},
-        {550, sizeof(::engram::demo::v1::SimulationLiftQualification)},
-        {567, sizeof(::engram::demo::v1::SimulationManipulationQualification)},
-        {600, sizeof(::engram::demo::v1::SimulationSkillBinding)},
-        {631, sizeof(::engram::demo::v1::SimulationVerificationProfile)},
-        {650, sizeof(::engram::demo::v1::SimulationExecutionProfile)},
-        {679, sizeof(::engram::demo::v1::SimulationResourceFence)},
-        {686, sizeof(::engram::demo::v1::SimulationDecisionSnapshot)},
-        {723, sizeof(::engram::demo::v1::SimulationCedarPolicy)},
-        {744, sizeof(::engram::demo::v1::SimulationCedarEvaluation)},
-        {759, sizeof(::engram::demo::v1::SimulationExecutionRequested)},
-        {774, sizeof(::engram::demo::v1::SimulationExecutionReported)},
-        {781, sizeof(::engram::demo::v1::SimulationExecutionVerified)},
-        {792, sizeof(::engram::demo::v1::GatewayFrame)},
-        {833, sizeof(::engram::demo::v1::GatewayHello)},
-        {838, sizeof(::engram::demo::v1::GatewayRobotBinding)},
-        {847, sizeof(::engram::demo::v1::GatewaySkillBinding)},
-        {854, sizeof(::engram::demo::v1::GatewayInitialize)},
-        {885, sizeof(::engram::demo::v1::GatewayGrant)},
-        {890, sizeof(::engram::demo::v1::GatewayObserve)},
-        {895, sizeof(::engram::demo::v1::GatewayCancel)},
-        {900, sizeof(::engram::demo::v1::GatewayReconcile)},
-        {905, sizeof(::engram::demo::v1::GatewayRevoke)},
-        {912, sizeof(::engram::demo::v1::GatewayPresentation)},
-        {913, sizeof(::engram::demo::v1::GatewayShutdown)},
-        {914, sizeof(::engram::demo::v1::GatewayReply)},
-        {939, sizeof(::engram::demo::v1::GatewayStatus)},
-        {948, sizeof(::engram::demo::v1::GatewayHelloReply)},
-        {959, sizeof(::engram::demo::v1::GatewayReady)},
-        {964, sizeof(::engram::demo::v1::GatewayReports)},
-        {969, sizeof(::engram::demo::v1::GatewayObservations)},
-        {974, sizeof(::engram::demo::v1::GatewayPresentationFrame)},
-        {983, sizeof(::engram::demo::v1::GatewayAck)},
-        {984, sizeof(::engram::demo::v1::MissionContextRequest)},
-        {997, sizeof(::engram::demo::v1::MissionContext)},
-        {1024, sizeof(::engram::demo::v1::MissionTaskContext)},
-        {1041, sizeof(::engram::demo::v1::MissionTaskSkill)},
-        {1052, sizeof(::engram::demo::v1::MissionTaskResource)},
-        {1061, sizeof(::engram::demo::v1::MissionDecisionContext)},
-        {1074, sizeof(::engram::demo::v1::MissionReportContext)},
-        {1085, sizeof(::engram::demo::v1::MissionOutcomeContext)},
-        {1106, sizeof(::engram::demo::v1::MissionExecutionSummary)},
-        {1117, sizeof(::engram::demo::v1::MissionExecutionEntry)},
-        {1132, sizeof(::engram::demo::v1::MissionResultRequest)},
-        {1149, sizeof(::engram::demo::v1::MissionResult)},
-        {1172, sizeof(::engram::demo::v1::ConstructionPlanCatalogue)},
-        {1185, sizeof(::engram::demo::v1::ConstructionPlanTaskDefinition)},
-        {1196, sizeof(::engram::demo::v1::ConstructionPlanNode)},
-        {1205, sizeof(::engram::demo::v1::ConstructionPlanIntent)},
-        {1218, sizeof(::engram::demo::v1::ConstructionPlanWorkerBinding)},
-        {1227, sizeof(::engram::demo::v1::ConstructionPlanWorkerCombination)},
-        {1232, sizeof(::engram::demo::v1::ConstructionPlanTaskQualification)},
-        {1239, sizeof(::engram::demo::v1::ConstructionPlanNominalInputs)},
-        {1250, sizeof(::engram::demo::v1::ConstructionPlanAccepted)},
-        {1263, sizeof(::engram::demo::v1::MissionPlanHistoryEvent)},
-        {1286, sizeof(::engram::demo::v1::ConstructionPlanContextRequest)},
-        {1297, sizeof(::engram::demo::v1::ConstructionPlanContext)},
-        {1324, sizeof(::engram::demo::v1::ConstructionPlanCandidate)},
+        {79, sizeof(::engram::demo::v1::CooperativePickup)},
+        {90, sizeof(::engram::demo::v1::CooperativePlace)},
+        {103, sizeof(::engram::demo::v1::LoadedTransport)},
+        {118, sizeof(::engram::demo::v1::SkillRequest)},
+        {129, sizeof(::engram::demo::v1::AssignmentIntent)},
+        {136, sizeof(::engram::demo::v1::SkillIntent)},
+        {147, sizeof(::engram::demo::v1::CooperativeConsentIntent)},
+        {158, sizeof(::engram::demo::v1::CancelIntent)},
+        {165, sizeof(::engram::demo::v1::WorkerIntent)},
+        {186, sizeof(::engram::demo::v1::Scope)},
+        {199, sizeof(::engram::demo::v1::Lease)},
+        {218, sizeof(::engram::demo::v1::SkillCommand)},
+        {253, sizeof(::engram::demo::v1::Odometry)},
+        {264, sizeof(::engram::demo::v1::Proximity)},
+        {273, sizeof(::engram::demo::v1::JointReadings)},
+        {284, sizeof(::engram::demo::v1::ManipulationReadings)},
+        {339, sizeof(::engram::demo::v1::RobotObservation)},
+        {376, sizeof(::engram::demo::v1::AdapterReport)},
+        {401, sizeof(::engram::demo::v1::VerificationResult)},
+        {420, sizeof(::engram::demo::v1::IntentReceipt)},
+        {439, sizeof(::engram::demo::v1::MissionHistoryEvent)},
+        {464, sizeof(::engram::demo::v1::MissionCreated)},
+        {485, sizeof(::engram::demo::v1::MissionTaskDefinition)},
+        {492, sizeof(::engram::demo::v1::TaskAssigned)},
+        {507, sizeof(::engram::demo::v1::SupervisorReplaced)},
+        {514, sizeof(::engram::demo::v1::PresentationBody)},
+        {521, sizeof(::engram::demo::v1::PresentationEvent)},
+        {532, sizeof(::engram::demo::v1::PresentationSnapshot)},
+        {573, sizeof(::engram::demo::v1::MissionExecutionEvent)},
+        {604, sizeof(::engram::demo::v1::SimulationWorkerBinding)},
+        {613, sizeof(::engram::demo::v1::SimulationLiftQualification)},
+        {630, sizeof(::engram::demo::v1::SimulationManipulationQualification)},
+        {663, sizeof(::engram::demo::v1::SimulationTaskStage)},
+        {674, sizeof(::engram::demo::v1::SimulationCooperativeQualification)},
+        {689, sizeof(::engram::demo::v1::SimulationParticipantAuthority)},
+        {706, sizeof(::engram::demo::v1::SimulationCooperativeConsent)},
+        {721, sizeof(::engram::demo::v1::SimulationSkillBinding)},
+        {756, sizeof(::engram::demo::v1::SimulationVerificationProfile)},
+        {775, sizeof(::engram::demo::v1::SimulationExecutionProfile)},
+        {804, sizeof(::engram::demo::v1::SimulationResourceFence)},
+        {811, sizeof(::engram::demo::v1::SimulationDecisionSnapshot)},
+        {852, sizeof(::engram::demo::v1::SimulationCedarPolicy)},
+        {873, sizeof(::engram::demo::v1::SimulationCedarEvaluation)},
+        {888, sizeof(::engram::demo::v1::SimulationExecutionRequested)},
+        {903, sizeof(::engram::demo::v1::SimulationExecutionReported)},
+        {910, sizeof(::engram::demo::v1::SimulationExecutionVerified)},
+        {923, sizeof(::engram::demo::v1::GatewayFrame)},
+        {964, sizeof(::engram::demo::v1::GatewayHello)},
+        {969, sizeof(::engram::demo::v1::GatewayRobotBinding)},
+        {978, sizeof(::engram::demo::v1::GatewaySkillBinding)},
+        {985, sizeof(::engram::demo::v1::GatewayInitialize)},
+        {1016, sizeof(::engram::demo::v1::GatewayGrant)},
+        {1021, sizeof(::engram::demo::v1::GatewayObserve)},
+        {1026, sizeof(::engram::demo::v1::GatewayCancel)},
+        {1031, sizeof(::engram::demo::v1::GatewayReconcile)},
+        {1036, sizeof(::engram::demo::v1::GatewayRevoke)},
+        {1043, sizeof(::engram::demo::v1::GatewayPresentation)},
+        {1044, sizeof(::engram::demo::v1::GatewayShutdown)},
+        {1045, sizeof(::engram::demo::v1::GatewayReply)},
+        {1070, sizeof(::engram::demo::v1::GatewayStatus)},
+        {1079, sizeof(::engram::demo::v1::GatewayHelloReply)},
+        {1090, sizeof(::engram::demo::v1::GatewayReady)},
+        {1095, sizeof(::engram::demo::v1::GatewayReports)},
+        {1100, sizeof(::engram::demo::v1::GatewayObservations)},
+        {1105, sizeof(::engram::demo::v1::GatewayPresentationFrame)},
+        {1114, sizeof(::engram::demo::v1::GatewayAck)},
+        {1115, sizeof(::engram::demo::v1::MissionContextRequest)},
+        {1128, sizeof(::engram::demo::v1::MissionContext)},
+        {1155, sizeof(::engram::demo::v1::MissionTaskContext)},
+        {1172, sizeof(::engram::demo::v1::MissionTaskSkill)},
+        {1183, sizeof(::engram::demo::v1::MissionTaskResource)},
+        {1192, sizeof(::engram::demo::v1::MissionDecisionContext)},
+        {1205, sizeof(::engram::demo::v1::MissionReportContext)},
+        {1216, sizeof(::engram::demo::v1::MissionOutcomeContext)},
+        {1237, sizeof(::engram::demo::v1::MissionExecutionSummary)},
+        {1248, sizeof(::engram::demo::v1::MissionExecutionEntry)},
+        {1263, sizeof(::engram::demo::v1::MissionResultRequest)},
+        {1280, sizeof(::engram::demo::v1::MissionResult)},
+        {1303, sizeof(::engram::demo::v1::ConstructionPlanCatalogue)},
+        {1316, sizeof(::engram::demo::v1::ConstructionPlanTaskDefinition)},
+        {1327, sizeof(::engram::demo::v1::ConstructionPlanNode)},
+        {1336, sizeof(::engram::demo::v1::ConstructionPlanIntent)},
+        {1349, sizeof(::engram::demo::v1::ConstructionPlanWorkerBinding)},
+        {1358, sizeof(::engram::demo::v1::ConstructionPlanWorkerCombination)},
+        {1363, sizeof(::engram::demo::v1::ConstructionPlanTaskQualification)},
+        {1370, sizeof(::engram::demo::v1::ConstructionPlanNominalInputs)},
+        {1381, sizeof(::engram::demo::v1::ConstructionPlanAccepted)},
+        {1394, sizeof(::engram::demo::v1::MissionPlanHistoryEvent)},
+        {1417, sizeof(::engram::demo::v1::ConstructionPlanContextRequest)},
+        {1428, sizeof(::engram::demo::v1::ConstructionPlanContext)},
+        {1455, sizeof(::engram::demo::v1::ConstructionPlanCandidate)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -19117,9 +20883,13 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::demo::v1::Lift_globals_,
         &::engram::demo::v1::Pickup_globals_,
         &::engram::demo::v1::Place_globals_,
+        &::engram::demo::v1::CooperativePickup_globals_,
+        &::engram::demo::v1::CooperativePlace_globals_,
+        &::engram::demo::v1::LoadedTransport_globals_,
         &::engram::demo::v1::SkillRequest_globals_,
         &::engram::demo::v1::AssignmentIntent_globals_,
         &::engram::demo::v1::SkillIntent_globals_,
+        &::engram::demo::v1::CooperativeConsentIntent_globals_,
         &::engram::demo::v1::CancelIntent_globals_,
         &::engram::demo::v1::WorkerIntent_globals_,
         &::engram::demo::v1::Scope_globals_,
@@ -19145,6 +20915,10 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::demo::v1::SimulationWorkerBinding_globals_,
         &::engram::demo::v1::SimulationLiftQualification_globals_,
         &::engram::demo::v1::SimulationManipulationQualification_globals_,
+        &::engram::demo::v1::SimulationTaskStage_globals_,
+        &::engram::demo::v1::SimulationCooperativeQualification_globals_,
+        &::engram::demo::v1::SimulationParticipantAuthority_globals_,
+        &::engram::demo::v1::SimulationCooperativeConsent_globals_,
         &::engram::demo::v1::SimulationSkillBinding_globals_,
         &::engram::demo::v1::SimulationVerificationProfile_globals_,
         &::engram::demo::v1::SimulationExecutionProfile_globals_,
@@ -19227,31 +21001,60 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "rtName\022\035\n\ngrasp_name\030\002 \001(\tR\tgraspName\"n\n"
     "\005Place\022\033\n\tpart_name\030\001 \001(\tR\010partName\022\035\n\ng"
     "rasp_name\030\002 \001(\tR\tgraspName\022)\n\020destinatio"
-    "n_name\030\003 \001(\tR\017destinationName\"\214\002\n\014SkillR"
-    "equest\0226\n\010navigate\030\001 \001(\0132\030.engram.demo.v"
-    "1.NavigateH\000R\010navigate\022*\n\004park\030\002 \001(\0132\024.e"
-    "ngram.demo.v1.ParkH\000R\004park\022*\n\004lift\030\003 \001(\013"
-    "2\024.engram.demo.v1.LiftH\000R\004lift\0220\n\006pickup"
-    "\030\004 \001(\0132\026.engram.demo.v1.PickupH\000R\006pickup"
-    "\022-\n\005place\030\005 \001(\0132\025.engram.demo.v1.PlaceH\000"
-    "R\005placeB\013\n\toperation\"J\n\020AssignmentIntent"
-    "\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022\031\n\010robot_i"
-    "d\030\002 \001(\014R\007robotId\"}\n\013SkillIntent\022\033\n\ttask_"
-    "name\030\001 \001(\tR\010taskName\022\031\n\010robot_id\030\002 \001(\014R\007"
-    "robotId\0226\n\007request\030\003 \001(\0132\034.engram.demo.v"
-    "1.SkillRequestR\007request\"I\n\014CancelIntent\022"
-    "!\n\014execution_id\030\001 \001(\014R\013executionId\022\026\n\006re"
-    "ason\030\002 \001(\tR\006reason\"\215\003\n\014WorkerIntent\022%\n\016s"
-    "chema_version\030\001 \001(\tR\rschemaVersion\022\035\n\nmi"
-    "ssion_id\030\002 \001(\014R\tmissionId\022\'\n\017idempotency"
-    "_key\030\003 \001(\tR\016idempotencyKey\022P\n\022expected_r"
-    "evisions\030\004 \003(\0132!.engram.demo.v1.Aggregat"
-    "eRevisionR\021expectedRevisions\022B\n\nassignme"
-    "nt\030\005 \001(\0132 .engram.demo.v1.AssignmentInte"
-    "ntH\000R\nassignment\0223\n\005skill\030\006 \001(\0132\033.engram"
-    ".demo.v1.SkillIntentH\000R\005skill\0226\n\006cancel\030"
-    "\007 \001(\0132\034.engram.demo.v1.CancelIntentH\000R\006c"
-    "ancelB\013\n\toperation\"\215\001\n\005Scope\022\033\n\ttenant_i"
+    "n_name\030\003 \001(\tR\017destinationName\"\247\001\n\021Cooper"
+    "ativePickup\022\033\n\tpart_name\030\001 \001(\tR\010partName"
+    "\022\035\n\ngrasp_name\030\002 \001(\tR\tgraspName\022(\n\020partn"
+    "er_robot_id\030\003 \001(\014R\016partnerRobotId\022,\n\022par"
+    "tner_grasp_name\030\004 \001(\tR\020partnerGraspName\""
+    "\321\001\n\020CooperativePlace\022\033\n\tpart_name\030\001 \001(\tR"
+    "\010partName\022\035\n\ngrasp_name\030\002 \001(\tR\tgraspName"
+    "\022(\n\020partner_robot_id\030\003 \001(\014R\016partnerRobot"
+    "Id\022,\n\022partner_grasp_name\030\004 \001(\tR\020partnerG"
+    "raspName\022)\n\020destination_name\030\005 \001(\tR\017dest"
+    "inationName\"\352\001\n\017LoadedTransport\022\033\n\tpart_"
+    "name\030\001 \001(\tR\010partName\022\035\n\ngrasp_name\030\002 \001(\t"
+    "R\tgraspName\022(\n\020partner_robot_id\030\003 \001(\014R\016p"
+    "artnerRobotId\022,\n\022partner_grasp_name\030\004 \001("
+    "\tR\020partnerGraspName\022)\n\020destination_zone\030"
+    "\005 \001(\tR\017destinationZone\022\030\n\007reverse\030\006 \001(\010R"
+    "\007reverse\"\377\003\n\014SkillRequest\0226\n\010navigate\030\001 "
+    "\001(\0132\030.engram.demo.v1.NavigateH\000R\010navigat"
+    "e\022*\n\004park\030\002 \001(\0132\024.engram.demo.v1.ParkH\000R"
+    "\004park\022*\n\004lift\030\003 \001(\0132\024.engram.demo.v1.Lif"
+    "tH\000R\004lift\0220\n\006pickup\030\004 \001(\0132\026.engram.demo."
+    "v1.PickupH\000R\006pickup\022-\n\005place\030\005 \001(\0132\025.eng"
+    "ram.demo.v1.PlaceH\000R\005place\022R\n\022cooperativ"
+    "e_pickup\030\006 \001(\0132!.engram.demo.v1.Cooperat"
+    "ivePickupH\000R\021cooperativePickup\022O\n\021cooper"
+    "ative_place\030\007 \001(\0132 .engram.demo.v1.Coope"
+    "rativePlaceH\000R\020cooperativePlace\022L\n\020loade"
+    "d_transport\030\010 \001(\0132\037.engram.demo.v1.Loade"
+    "dTransportH\000R\017loadedTransportB\013\n\toperati"
+    "on\"J\n\020AssignmentIntent\022\033\n\ttask_name\030\001 \001("
+    "\tR\010taskName\022\031\n\010robot_id\030\002 \001(\014R\007robotId\"\234"
+    "\001\n\013SkillIntent\022\033\n\ttask_name\030\001 \001(\tR\010taskN"
+    "ame\022\031\n\010robot_id\030\002 \001(\014R\007robotId\0226\n\007reques"
+    "t\030\003 \001(\0132\034.engram.demo.v1.SkillRequestR\007r"
+    "equest\022\035\n\nstage_name\030\004 \001(\tR\tstageName\"\252\001"
+    "\n\030CooperativeConsentIntent\022\033\n\ttask_name\030"
+    "\001 \001(\tR\010taskName\022\035\n\nstage_name\030\002 \001(\tR\tsta"
+    "geName\022(\n\020primary_robot_id\030\003 \001(\014R\016primar"
+    "yRobotId\022(\n\020partner_robot_id\030\004 \001(\014R\016part"
+    "nerRobotId\"I\n\014CancelIntent\022!\n\014execution_"
+    "id\030\001 \001(\014R\013executionId\022\026\n\006reason\030\002 \001(\tR\006r"
+    "eason\"\352\003\n\014WorkerIntent\022%\n\016schema_version"
+    "\030\001 \001(\tR\rschemaVersion\022\035\n\nmission_id\030\002 \001("
+    "\014R\tmissionId\022\'\n\017idempotency_key\030\003 \001(\tR\016i"
+    "dempotencyKey\022P\n\022expected_revisions\030\004 \003("
+    "\0132!.engram.demo.v1.AggregateRevisionR\021ex"
+    "pectedRevisions\022B\n\nassignment\030\005 \001(\0132 .en"
+    "gram.demo.v1.AssignmentIntentH\000R\nassignm"
+    "ent\0223\n\005skill\030\006 \001(\0132\033.engram.demo.v1.Skil"
+    "lIntentH\000R\005skill\0226\n\006cancel\030\007 \001(\0132\034.engra"
+    "m.demo.v1.CancelIntentH\000R\006cancel\022[\n\023coop"
+    "erative_consent\030\010 \001(\0132(.engram.demo.v1.C"
+    "ooperativeConsentIntentH\000R\022cooperativeCo"
+    "nsentB\013\n\toperation\"\215\001\n\005Scope\022\033\n\ttenant_i"
     "d\030\001 \001(\014R\010tenantId\022\027\n\007site_id\030\002 \001(\014R\006site"
     "Id\022\035\n\nmission_id\030\003 \001(\014R\tmissionId\022\025\n\006run"
     "_id\030\004 \001(\014R\005runId\022\030\n\007purpose\030\005 \001(\tR\007purpo"
@@ -19263,7 +21066,7 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "\013policyEpoch\0220\n\024expires_monotonic_ns\030\006 \001"
     "(\004R\022expiresMonotonicNs\022\037\n\013duration_ns\030\007 "
     "\001(\004R\ndurationNs\022\034\n\tresources\030\010 \003(\tR\treso"
-    "urces\"\252\004\n\014SkillCommand\022%\n\016schema_version"
+    "urces\"\235\005\n\014SkillCommand\022%\n\016schema_version"
     "\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\0132\025.e"
     "ngram.demo.v1.ScopeR\005scope\022!\n\014execution_"
     "id\030\003 \001(\014R\013executionId\022\037\n\013decision_id\030\004 \001"
@@ -19277,650 +21080,694 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "st\022,\n\022max_duration_ticks\030\014 \001(\004R\020maxDurat"
     "ionTicks\022!\n\rmax_speed_m_s\030\r \001(\001R\nmaxSpee"
     "dMS\022%\n\016evidence_class\030\016 \001(\tR\revidenceCla"
-    "ss\"\253\001\n\010Odometry\022(\n\004pose\030\001 \001(\0132\024.engram.d"
-    "emo.v1.PoseR\004pose\022\032\n\tspeed_m_s\030\002 \001(\001R\007sp"
-    "eedMS\0224\n\026position_uncertainty_m\030\003 \001(\001R\024p"
-    "ositionUncertaintyM\022#\n\016yaw_rate_rad_s\030\004 "
-    "\001(\001R\013yawRateRadS\"c\n\tProximity\022\027\n\007range_m"
-    "\030\001 \001(\001R\006rangeM\022\036\n\013max_range_m\030\002 \001(\001R\tmax"
-    "RangeM\022\035\n\nframe_name\030\003 \001(\tR\tframeName\"\210\001"
-    "\n\rJointReadings\022\037\n\013joint_names\030\001 \003(\tR\njo"
-    "intNames\022\034\n\tpositions\030\002 \003(\001R\tpositions\022\036"
-    "\n\nvelocities\030\003 \003(\001R\nvelocities\022\030\n\007effort"
-    "s\030\004 \003(\001R\007efforts\"\321\n\n\024ManipulationReading"
-    "s\022\033\n\tpart_name\030\001 \001(\tR\010partName\022\035\n\ngrasp_"
-    "name\030\002 \001(\tR\tgraspName\022)\n\020destination_nam"
-    "e\030\003 \001(\tR\017destinationName\0221\n\ttool_pose\030\004 "
-    "\001(\0132\024.engram.demo.v1.PoseR\010toolPose\0221\n\tp"
-    "art_pose\030\005 \001(\0132\024.engram.demo.v1.PoseR\010pa"
-    "rtPose\022(\n\020position_error_m\030\006 \001(\001R\016positi"
-    "onErrorM\0222\n\025orientation_error_rad\030\007 \001(\001R"
-    "\023orientationErrorRad\022+\n\022relative_speed_m"
-    "_s\030\010 \001(\001R\017relativeSpeedMS\022#\n\016part_speed_"
-    "m_s\030\t \001(\001R\013partSpeedMS\022/\n\024tool_contact_f"
-    "orce_n\030\n \001(\001R\021toolContactForceN\022&\n\017suppo"
-    "rt_force_n\030\013 \001(\001R\rsupportForceN\022!\n\014suppo"
-    "rt_name\030\014 \001(\tR\013supportName\0224\n\026grasp_conn"
-    "ector_active\030\r \001(\010R\024graspConnectorActive"
-    "\022A\n\035grasp_connector_binding_valid\030\016 \001(\010R"
-    "\032graspConnectorBindingValid\0225\n\027grasp_con"
-    "nector_force_n\030\017 \001(\001R\024graspConnectorForc"
-    "eN\0228\n\030support_connector_active\030\020 \001(\010R\026su"
-    "pportConnectorActive\022E\n\037support_connecto"
-    "r_binding_valid\030\021 \001(\010R\034supportConnectorB"
-    "indingValid\0227\n\030support_position_error_m\030"
-    "\022 \001(\001R\025supportPositionErrorM\022A\n\035support_"
-    "orientation_error_rad\030\023 \001(\001R\032supportOrie"
-    "ntationErrorRad\0225\n\027support_contact_force"
-    "_n\030\024 \001(\001R\024supportContactForceN\022:\n\032suppor"
-    "t_relative_speed_m_s\030\025 \001(\001R\026supportRelat"
-    "iveSpeedMS\022M\n$support_relative_angular_s"
-    "peed_rad_s\030\026 \001(\001R\037supportRelativeAngular"
-    "SpeedRadS\022)\n\020support_observed\030\027 \001(\010R\017sup"
-    "portObserved\022.\n\023support_latch_fault\030\030 \001("
-    "\010R\021supportLatchFault\022>\n\034relative_angular"
-    "_speed_rad_s\030\031 \001(\001R\030relativeAngularSpeed"
-    "RadS\0226\n\030part_angular_speed_rad_s\030\032 \001(\001R\024"
-    "partAngularSpeedRadS\"\372\005\n\020RobotObservatio"
-    "n\022%\n\016schema_version\030\001 \001(\tR\rschemaVersion"
-    "\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005"
-    "scope\022%\n\016observation_id\030\003 \001(\014R\robservati"
-    "onId\022!\n\014execution_id\030\004 \001(\014R\013executionId\022"
-    "\031\n\010robot_id\030\005 \001(\014R\007robotId\022\037\n\013sensor_nam"
-    "e\030\006 \001(\tR\nsensorName\022\?\n\013sample_time\030\007 \001(\013"
-    "2\036.engram.demo.v1.SimulationTimeR\nsample"
-    "Time\0222\n\025source_profile_sha256\030\010 \001(\014R\023sou"
-    "rceProfileSha256\022\034\n\tavailable\030\t \001(\010R\tava"
-    "ilable\022&\n\017valid_for_ticks\030\n \001(\004R\rvalidFo"
-    "rTicks\022\'\n\017evidence_sha256\030\013 \001(\014R\016evidenc"
-    "eSha256\022%\n\016evidence_class\030\014 \001(\tR\revidenc"
-    "eClass\0226\n\010odometry\030\r \001(\0132\030.engram.demo.v"
-    "1.OdometryH\000R\010odometry\0229\n\tproximity\030\016 \001("
-    "\0132\031.engram.demo.v1.ProximityH\000R\tproximit"
-    "y\0227\n\006joints\030\017 \001(\0132\035.engram.demo.v1.Joint"
-    "ReadingsH\000R\006joints\022J\n\014manipulation\030\020 \001(\013"
-    "2$.engram.demo.v1.ManipulationReadingsH\000"
-    "R\014manipulationB\t\n\007reading\"\217\004\n\rAdapterRep"
-    "ort\022%\n\016schema_version\030\001 \001(\tR\rschemaVersi"
-    "on\022!\n\014execution_id\030\002 \001(\014R\013executionId\022&\n"
-    "\017gateway_boot_id\030\003 \001(\014R\rgatewayBootId\0222\n"
-    "\004time\030\004 \001(\0132\036.engram.demo.v1.SimulationT"
-    "imeR\004time\022#\n\rreport_cursor\030\005 \001(\004R\014report"
-    "Cursor\0222\n\005phase\030\006 \001(\0162\034.engram.demo.v1.A"
-    "dapterPhaseR\005phase\022\'\n\017observation_ids\030\007 "
-    "\003(\014R\016observationIds\0228\n\030effect_checkpoint"
-    "_sha256\030\010 \001(\014R\026effectCheckpointSha256\022+\n"
-    "\005error\030\t \001(\0132\025.engram.demo.v1.ErrorR\005err"
-    "or\022;\n\013produced_at\030\n \001(\0132\032.google.protobu"
-    "f.TimestampR\nproducedAt\0222\n\025produced_mono"
-    "tonic_ns\030\013 \001(\004R\023producedMonotonicNs\"\346\002\n\022"
-    "VerificationResult\022\'\n\017verification_id\030\001 "
-    "\001(\014R\016verificationId\022!\n\014execution_id\030\002 \001("
-    "\014R\013executionId\0227\n\007verdict\030\003 \001(\0162\035.engram"
-    ".demo.v1.EffectVerdictR\007verdict\022\034\n\tpredi"
-    "cate\030\004 \001(\tR\tpredicate\0226\n\027verifier_profil"
-    "e_sha256\030\005 \001(\014R\025verifierProfileSha256\022\'\n"
-    "\017observation_ids\030\006 \003(\014R\016observationIds\022\'"
-    "\n\017evidence_sha256\030\007 \003(\014R\016evidenceSha256\022"
-    "#\n\rtask_revision\030\010 \001(\004R\014taskRevision\"\321\002\n"
-    "\rIntentReceipt\022\'\n\017idempotency_key\030\001 \001(\tR"
-    "\016idempotencyKey\022#\n\rintent_sha256\030\002 \001(\014R\014"
-    "intentSha256\022\035\n\nmission_id\030\003 \001(\014R\tmissio"
-    "nId\022\?\n\trevisions\030\004 \003(\0132!.engram.demo.v1."
-    "AggregateRevisionR\trevisions\022!\n\014event_cu"
-    "rsor\030\005 \001(\004R\013eventCursor\022!\n\014execution_id\030"
-    "\006 \001(\014R\013executionId\022\037\n\013decision_id\030\007 \001(\014R"
-    "\ndecisionId\022+\n\005error\030\010 \001(\0132\025.engram.demo"
-    ".v1.ErrorR\005error\"\222\004\n\023MissionHistoryEvent"
-    "\022%\n\016schema_version\030\001 \001(\tR\rschemaVersion\022"
-    "+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005s"
-    "cope\022\031\n\010actor_id\030\003 \001(\014R\007actorId\0225\n\026coord"
-    "inator_generation\030\004 \001(\004R\025coordinatorGene"
-    "ration\022\'\n\017idempotency_key\030\005 \001(\tR\016idempot"
-    "encyKey\022%\n\016request_sha256\030\006 \001(\014R\rrequest"
-    "Sha256\022:\n\007created\030\007 \001(\0132\036.engram.demo.v1"
-    ".MissionCreatedH\000R\007created\022:\n\010assigned\030\010"
-    " \001(\0132\034.engram.demo.v1.TaskAssignedH\000R\010as"
-    "signed\022U\n\023supervisor_replaced\030\t \001(\0132\".en"
-    "gram.demo.v1.SupervisorReplacedH\000R\022super"
-    "visorReplaced\022)\n\020mission_sequence\030\n \001(\004R"
-    "\017missionSequenceB\013\n\toperation\"\375\002\n\016Missio"
-    "nCreated\022\037\n\013goal_sha256\030\001 \001(\014R\ngoalSha25"
-    "6\022#\n\rdesign_sha256\030\002 \001(\014R\014designSha256\022!"
-    "\n\014scene_sha256\030\003 \001(\014R\013sceneSha256\022%\n\016pro"
-    "file_sha256\030\004 \001(\014R\rprofileSha256\022*\n\021oper"
-    "ator_actor_id\030\005 \001(\014R\017operatorActorId\022.\n\023"
-    "supervisor_actor_id\030\006 \001(\014R\021supervisorAct"
-    "orId\022;\n\005tasks\030\007 \003(\0132%.engram.demo.v1.Mis"
-    "sionTaskDefinitionR\005tasks\022\033\n\trobot_ids\030\010"
-    " \003(\014R\010robotIds\022%\n\016evidence_class\030\t \001(\tR\r"
-    "evidenceClass\"R\n\025MissionTaskDefinition\022\033"
-    "\n\ttask_name\030\001 \001(\tR\010taskName\022\034\n\tresources"
-    "\030\002 \003(\tR\tresources\"\375\001\n\014TaskAssigned\022\033\n\tta"
-    "sk_name\030\001 \001(\tR\010taskName\022\031\n\010robot_id\030\002 \001("
-    "\014R\007robotId\0224\n\026previous_task_revision\030\003 \001"
-    "(\004R\024previousTaskRevision\0226\n\027previous_rob"
-    "ot_revision\030\004 \001(\004R\025previousRobotRevision"
-    "\022)\n\020assignment_fence\030\005 \001(\004R\017assignmentFe"
-    "nce\022\034\n\tresources\030\006 \003(\tR\tresources\"u\n\022Sup"
-    "ervisorReplaced\022.\n\023supervisor_actor_id\030\001"
-    " \001(\014R\021supervisorActorId\022/\n\023previous_gene"
-    "ration\030\002 \001(\004R\022previousGeneration\"Y\n\020Pres"
-    "entationBody\022\033\n\tbody_name\030\001 \001(\tR\010bodyNam"
-    "e\022(\n\004pose\030\002 \001(\0132\024.engram.demo.v1.PoseR\004p"
-    "ose\"|\n\021PresentationEvent\022\026\n\006cursor\030\001 \001(\004"
-    "R\006cursor\022\022\n\004kind\030\002 \001(\tR\004kind\022\030\n\007summary\030"
-    "\003 \001(\tR\007summary\022!\n\014subject_name\030\004 \001(\tR\013su"
-    "bjectName\"\245\007\n\024PresentationSnapshot\022%\n\016sc"
-    "hema_version\030\001 \001(\tR\rschemaVersion\022+\n\005sco"
-    "pe\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005scope\0222"
-    "\n\004time\030\003 \001(\0132\036.engram.demo.v1.Simulation"
-    "TimeR\004time\022+\n\004mode\030\004 \001(\0162\027.engram.demo.v"
-    "1.RunModeR\004mode\022!\n\014scene_sha256\030\005 \001(\014R\013s"
-    "ceneSha256\022\026\n\006cursor\030\006 \001(\004R\006cursor\0228\n\006bo"
-    "dies\030\007 \003(\0132 .engram.demo.v1.Presentation"
-    "BodyR\006bodies\022A\n\rmission_phase\030\010 \001(\0162\034.en"
-    "gram.demo.v1.MissionPhaseR\014missionPhase\022"
-    "0\n\024simulated_body_count\030\t \001(\rR\022simulated"
-    "BodyCount\022,\n\022active_robot_count\030\n \001(\rR\020a"
-    "ctiveRobotCount\022,\n\022parked_robot_count\030\013 "
-    "\001(\rR\020parkedRobotCount\022.\n\023logical_agent_c"
-    "ount\030\014 \001(\rR\021logicalAgentCount\022,\n\022active_"
-    "model_calls\030\r \001(\rR\020activeModelCalls\022;\n\013s"
-    "ource_kind\030\016 \001(\0162\032.engram.demo.v1.Source"
-    "KindR\nsourceKind\022+\n\021energy_multiplier\030\017 "
-    "\001(\001R\020energyMultiplier\022\'\n\017wear_multiplier"
-    "\030\020 \001(\001R\016wearMultiplier\0229\n\006events\030\021 \003(\0132!"
-    ".engram.demo.v1.PresentationEventR\006event"
-    "s\0221\n\024configuration_sha256\030\022 \001(\014R\023configu"
-    "rationSha256\0223\n\025presentation_sequence\030\023 "
-    "\001(\004R\024presentationSequence\"\315\005\n\025MissionExe"
-    "cutionEvent\022%\n\016schema_version\030\001 \001(\tR\rsch"
-    "emaVersion\022+\n\005scope\030\002 \001(\0132\025.engram.demo."
-    "v1.ScopeR\005scope\022\031\n\010actor_id\030\003 \001(\014R\007actor"
-    "Id\0225\n\026coordinator_generation\030\004 \001(\004R\025coor"
-    "dinatorGeneration\022\'\n\017idempotency_key\030\005 \001"
-    "(\tR\016idempotencyKey\022%\n\016request_sha256\030\006 \001"
-    "(\014R\rrequestSha256\022)\n\020mission_sequence\030\007 "
-    "\001(\004R\017missionSequence\022L\n\nconfigured\030\010 \001(\013"
-    "2*.engram.demo.v1.SimulationExecutionPro"
-    "fileH\000R\nconfigured\022L\n\trequested\030\t \001(\0132,."
-    "engram.demo.v1.SimulationExecutionReques"
-    "tedH\000R\trequested\022I\n\010reported\030\n \001(\0132+.eng"
-    "ram.demo.v1.SimulationExecutionReportedH"
-    "\000R\010reported\022I\n\010verified\030\013 \001(\0132+.engram.d"
-    "emo.v1.SimulationExecutionVerifiedH\000R\010ve"
-    "rified\022T\n\021policy_configured\030\014 \001(\0132%.engr"
-    "am.demo.v1.SimulationCedarPolicyH\000R\020poli"
-    "cyConfiguredB\013\n\toperation\"w\n\027SimulationW"
-    "orkerBinding\022\031\n\010actor_id\030\001 \001(\014R\007actorId\022"
-    "\031\n\010robot_id\030\002 \001(\014R\007robotId\022&\n\017sensor_act"
-    "or_id\030\003 \001(\014R\rsensorActorId\"\302\002\n\033Simulatio"
-    "nLiftQualification\022\035\n\njoint_name\030\001 \001(\tR\t"
-    "jointName\022*\n\021target_position_m\030\002 \001(\001R\017ta"
-    "rgetPositionM\0220\n\024position_tolerance_m\030\003 "
-    "\001(\001R\022positionToleranceM\022/\n\024stopped_veloc"
-    "ity_m_s\030\004 \001(\001R\021stoppedVelocityMS\022 \n\014max_"
-    "effort_n\030\005 \001(\001R\nmaxEffortN\022\037\n\013sensor_nam"
-    "e\030\006 \001(\tR\nsensorName\0222\n\025sensor_profile_sh"
-    "a256\030\007 \001(\014R\023sensorProfileSha256\"\262\005\n#Simu"
-    "lationManipulationQualification\022\035\n\nrobot"
-    "_name\030\001 \001(\tR\trobotName\022\033\n\tpart_name\030\002 \001("
-    "\tR\010partName\022\035\n\ngrasp_name\030\003 \001(\tR\tgraspNa"
-    "me\022\037\n\013grasp_index\030\004 \001(\rR\ngraspIndex\022)\n\020d"
-    "estination_name\030\005 \001(\tR\017destinationName\022\037"
+    "ss\022R\n\014participants\030\017 \003(\0132..engram.demo.v"
+    "1.SimulationParticipantAuthorityR\014partic"
+    "ipants\022\035\n\nstage_name\030\020 \001(\tR\tstageName\"\253\001"
+    "\n\010Odometry\022(\n\004pose\030\001 \001(\0132\024.engram.demo.v"
+    "1.PoseR\004pose\022\032\n\tspeed_m_s\030\002 \001(\001R\007speedMS"
+    "\0224\n\026position_uncertainty_m\030\003 \001(\001R\024positi"
+    "onUncertaintyM\022#\n\016yaw_rate_rad_s\030\004 \001(\001R\013"
+    "yawRateRadS\"c\n\tProximity\022\027\n\007range_m\030\001 \001("
+    "\001R\006rangeM\022\036\n\013max_range_m\030\002 \001(\001R\tmaxRange"
+    "M\022\035\n\nframe_name\030\003 \001(\tR\tframeName\"\210\001\n\rJoi"
+    "ntReadings\022\037\n\013joint_names\030\001 \003(\tR\njointNa"
+    "mes\022\034\n\tpositions\030\002 \003(\001R\tpositions\022\036\n\nvel"
+    "ocities\030\003 \003(\001R\nvelocities\022\030\n\007efforts\030\004 \003"
+    "(\001R\007efforts\"\321\n\n\024ManipulationReadings\022\033\n\t"
+    "part_name\030\001 \001(\tR\010partName\022\035\n\ngrasp_name\030"
+    "\002 \001(\tR\tgraspName\022)\n\020destination_name\030\003 \001"
+    "(\tR\017destinationName\0221\n\ttool_pose\030\004 \001(\0132\024"
+    ".engram.demo.v1.PoseR\010toolPose\0221\n\tpart_p"
+    "ose\030\005 \001(\0132\024.engram.demo.v1.PoseR\010partPos"
+    "e\022(\n\020position_error_m\030\006 \001(\001R\016positionErr"
+    "orM\0222\n\025orientation_error_rad\030\007 \001(\001R\023orie"
+    "ntationErrorRad\022+\n\022relative_speed_m_s\030\010 "
+    "\001(\001R\017relativeSpeedMS\022#\n\016part_speed_m_s\030\t"
+    " \001(\001R\013partSpeedMS\022/\n\024tool_contact_force_"
+    "n\030\n \001(\001R\021toolContactForceN\022&\n\017support_fo"
+    "rce_n\030\013 \001(\001R\rsupportForceN\022!\n\014support_na"
+    "me\030\014 \001(\tR\013supportName\0224\n\026grasp_connector"
+    "_active\030\r \001(\010R\024graspConnectorActive\022A\n\035g"
+    "rasp_connector_binding_valid\030\016 \001(\010R\032gras"
+    "pConnectorBindingValid\0225\n\027grasp_connecto"
+    "r_force_n\030\017 \001(\001R\024graspConnectorForceN\0228\n"
+    "\030support_connector_active\030\020 \001(\010R\026support"
+    "ConnectorActive\022E\n\037support_connector_bin"
+    "ding_valid\030\021 \001(\010R\034supportConnectorBindin"
+    "gValid\0227\n\030support_position_error_m\030\022 \001(\001"
+    "R\025supportPositionErrorM\022A\n\035support_orien"
+    "tation_error_rad\030\023 \001(\001R\032supportOrientati"
+    "onErrorRad\0225\n\027support_contact_force_n\030\024 "
+    "\001(\001R\024supportContactForceN\022:\n\032support_rel"
+    "ative_speed_m_s\030\025 \001(\001R\026supportRelativeSp"
+    "eedMS\022M\n$support_relative_angular_speed_"
+    "rad_s\030\026 \001(\001R\037supportRelativeAngularSpeed"
+    "RadS\022)\n\020support_observed\030\027 \001(\010R\017supportO"
+    "bserved\022.\n\023support_latch_fault\030\030 \001(\010R\021su"
+    "pportLatchFault\022>\n\034relative_angular_spee"
+    "d_rad_s\030\031 \001(\001R\030relativeAngularSpeedRadS\022"
+    "6\n\030part_angular_speed_rad_s\030\032 \001(\001R\024partA"
+    "ngularSpeedRadS\"\372\005\n\020RobotObservation\022%\n\016"
+    "schema_version\030\001 \001(\tR\rschemaVersion\022+\n\005s"
+    "cope\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005scope"
+    "\022%\n\016observation_id\030\003 \001(\014R\robservationId\022"
+    "!\n\014execution_id\030\004 \001(\014R\013executionId\022\031\n\010ro"
+    "bot_id\030\005 \001(\014R\007robotId\022\037\n\013sensor_name\030\006 \001"
+    "(\tR\nsensorName\022\?\n\013sample_time\030\007 \001(\0132\036.en"
+    "gram.demo.v1.SimulationTimeR\nsampleTime\022"
+    "2\n\025source_profile_sha256\030\010 \001(\014R\023sourcePr"
+    "ofileSha256\022\034\n\tavailable\030\t \001(\010R\tavailabl"
+    "e\022&\n\017valid_for_ticks\030\n \001(\004R\rvalidForTick"
+    "s\022\'\n\017evidence_sha256\030\013 \001(\014R\016evidenceSha2"
+    "56\022%\n\016evidence_class\030\014 \001(\tR\revidenceClas"
+    "s\0226\n\010odometry\030\r \001(\0132\030.engram.demo.v1.Odo"
+    "metryH\000R\010odometry\0229\n\tproximity\030\016 \001(\0132\031.e"
+    "ngram.demo.v1.ProximityH\000R\tproximity\0227\n\006"
+    "joints\030\017 \001(\0132\035.engram.demo.v1.JointReadi"
+    "ngsH\000R\006joints\022J\n\014manipulation\030\020 \001(\0132$.en"
+    "gram.demo.v1.ManipulationReadingsH\000R\014man"
+    "ipulationB\t\n\007reading\"\217\004\n\rAdapterReport\022%"
+    "\n\016schema_version\030\001 \001(\tR\rschemaVersion\022!\n"
+    "\014execution_id\030\002 \001(\014R\013executionId\022&\n\017gate"
+    "way_boot_id\030\003 \001(\014R\rgatewayBootId\0222\n\004time"
+    "\030\004 \001(\0132\036.engram.demo.v1.SimulationTimeR\004"
+    "time\022#\n\rreport_cursor\030\005 \001(\004R\014reportCurso"
+    "r\0222\n\005phase\030\006 \001(\0162\034.engram.demo.v1.Adapte"
+    "rPhaseR\005phase\022\'\n\017observation_ids\030\007 \003(\014R\016"
+    "observationIds\0228\n\030effect_checkpoint_sha2"
+    "56\030\010 \001(\014R\026effectCheckpointSha256\022+\n\005erro"
+    "r\030\t \001(\0132\025.engram.demo.v1.ErrorR\005error\022;\n"
+    "\013produced_at\030\n \001(\0132\032.google.protobuf.Tim"
+    "estampR\nproducedAt\0222\n\025produced_monotonic"
+    "_ns\030\013 \001(\004R\023producedMonotonicNs\"\346\002\n\022Verif"
+    "icationResult\022\'\n\017verification_id\030\001 \001(\014R\016"
+    "verificationId\022!\n\014execution_id\030\002 \001(\014R\013ex"
+    "ecutionId\0227\n\007verdict\030\003 \001(\0162\035.engram.demo"
+    ".v1.EffectVerdictR\007verdict\022\034\n\tpredicate\030"
+    "\004 \001(\tR\tpredicate\0226\n\027verifier_profile_sha"
+    "256\030\005 \001(\014R\025verifierProfileSha256\022\'\n\017obse"
+    "rvation_ids\030\006 \003(\014R\016observationIds\022\'\n\017evi"
+    "dence_sha256\030\007 \003(\014R\016evidenceSha256\022#\n\rta"
+    "sk_revision\030\010 \001(\004R\014taskRevision\"\321\002\n\rInte"
+    "ntReceipt\022\'\n\017idempotency_key\030\001 \001(\tR\016idem"
+    "potencyKey\022#\n\rintent_sha256\030\002 \001(\014R\014inten"
+    "tSha256\022\035\n\nmission_id\030\003 \001(\014R\tmissionId\022\?"
+    "\n\trevisions\030\004 \003(\0132!.engram.demo.v1.Aggre"
+    "gateRevisionR\trevisions\022!\n\014event_cursor\030"
+    "\005 \001(\004R\013eventCursor\022!\n\014execution_id\030\006 \001(\014"
+    "R\013executionId\022\037\n\013decision_id\030\007 \001(\014R\ndeci"
+    "sionId\022+\n\005error\030\010 \001(\0132\025.engram.demo.v1.E"
+    "rrorR\005error\"\222\004\n\023MissionHistoryEvent\022%\n\016s"
+    "chema_version\030\001 \001(\tR\rschemaVersion\022+\n\005sc"
+    "ope\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005scope\022"
+    "\031\n\010actor_id\030\003 \001(\014R\007actorId\0225\n\026coordinato"
+    "r_generation\030\004 \001(\004R\025coordinatorGeneratio"
+    "n\022\'\n\017idempotency_key\030\005 \001(\tR\016idempotencyK"
+    "ey\022%\n\016request_sha256\030\006 \001(\014R\rrequestSha25"
+    "6\022:\n\007created\030\007 \001(\0132\036.engram.demo.v1.Miss"
+    "ionCreatedH\000R\007created\022:\n\010assigned\030\010 \001(\0132"
+    "\034.engram.demo.v1.TaskAssignedH\000R\010assigne"
+    "d\022U\n\023supervisor_replaced\030\t \001(\0132\".engram."
+    "demo.v1.SupervisorReplacedH\000R\022supervisor"
+    "Replaced\022)\n\020mission_sequence\030\n \001(\004R\017miss"
+    "ionSequenceB\013\n\toperation\"\375\002\n\016MissionCrea"
+    "ted\022\037\n\013goal_sha256\030\001 \001(\014R\ngoalSha256\022#\n\r"
+    "design_sha256\030\002 \001(\014R\014designSha256\022!\n\014sce"
+    "ne_sha256\030\003 \001(\014R\013sceneSha256\022%\n\016profile_"
+    "sha256\030\004 \001(\014R\rprofileSha256\022*\n\021operator_"
+    "actor_id\030\005 \001(\014R\017operatorActorId\022.\n\023super"
+    "visor_actor_id\030\006 \001(\014R\021supervisorActorId\022"
+    ";\n\005tasks\030\007 \003(\0132%.engram.demo.v1.MissionT"
+    "askDefinitionR\005tasks\022\033\n\trobot_ids\030\010 \003(\014R"
+    "\010robotIds\022%\n\016evidence_class\030\t \001(\tR\revide"
+    "nceClass\"R\n\025MissionTaskDefinition\022\033\n\ttas"
+    "k_name\030\001 \001(\tR\010taskName\022\034\n\tresources\030\002 \003("
+    "\tR\tresources\"\375\001\n\014TaskAssigned\022\033\n\ttask_na"
+    "me\030\001 \001(\tR\010taskName\022\031\n\010robot_id\030\002 \001(\014R\007ro"
+    "botId\0224\n\026previous_task_revision\030\003 \001(\004R\024p"
+    "reviousTaskRevision\0226\n\027previous_robot_re"
+    "vision\030\004 \001(\004R\025previousRobotRevision\022)\n\020a"
+    "ssignment_fence\030\005 \001(\004R\017assignmentFence\022\034"
+    "\n\tresources\030\006 \003(\tR\tresources\"u\n\022Supervis"
+    "orReplaced\022.\n\023supervisor_actor_id\030\001 \001(\014R"
+    "\021supervisorActorId\022/\n\023previous_generatio"
+    "n\030\002 \001(\004R\022previousGeneration\"Y\n\020Presentat"
+    "ionBody\022\033\n\tbody_name\030\001 \001(\tR\010bodyName\022(\n\004"
+    "pose\030\002 \001(\0132\024.engram.demo.v1.PoseR\004pose\"|"
+    "\n\021PresentationEvent\022\026\n\006cursor\030\001 \001(\004R\006cur"
+    "sor\022\022\n\004kind\030\002 \001(\tR\004kind\022\030\n\007summary\030\003 \001(\t"
+    "R\007summary\022!\n\014subject_name\030\004 \001(\tR\013subject"
+    "Name\"\245\007\n\024PresentationSnapshot\022%\n\016schema_"
+    "version\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 "
+    "\001(\0132\025.engram.demo.v1.ScopeR\005scope\0222\n\004tim"
+    "e\030\003 \001(\0132\036.engram.demo.v1.SimulationTimeR"
+    "\004time\022+\n\004mode\030\004 \001(\0162\027.engram.demo.v1.Run"
+    "ModeR\004mode\022!\n\014scene_sha256\030\005 \001(\014R\013sceneS"
+    "ha256\022\026\n\006cursor\030\006 \001(\004R\006cursor\0228\n\006bodies\030"
+    "\007 \003(\0132 .engram.demo.v1.PresentationBodyR"
+    "\006bodies\022A\n\rmission_phase\030\010 \001(\0162\034.engram."
+    "demo.v1.MissionPhaseR\014missionPhase\0220\n\024si"
+    "mulated_body_count\030\t \001(\rR\022simulatedBodyC"
+    "ount\022,\n\022active_robot_count\030\n \001(\rR\020active"
+    "RobotCount\022,\n\022parked_robot_count\030\013 \001(\rR\020"
+    "parkedRobotCount\022.\n\023logical_agent_count\030"
+    "\014 \001(\rR\021logicalAgentCount\022,\n\022active_model"
+    "_calls\030\r \001(\rR\020activeModelCalls\022;\n\013source"
+    "_kind\030\016 \001(\0162\032.engram.demo.v1.SourceKindR"
+    "\nsourceKind\022+\n\021energy_multiplier\030\017 \001(\001R\020"
+    "energyMultiplier\022\'\n\017wear_multiplier\030\020 \001("
+    "\001R\016wearMultiplier\0229\n\006events\030\021 \003(\0132!.engr"
+    "am.demo.v1.PresentationEventR\006events\0221\n\024"
+    "configuration_sha256\030\022 \001(\014R\023configuratio"
+    "nSha256\0223\n\025presentation_sequence\030\023 \001(\004R\024"
+    "presentationSequence\"\256\006\n\025MissionExecutio"
+    "nEvent\022%\n\016schema_version\030\001 \001(\tR\rschemaVe"
+    "rsion\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.Sc"
+    "opeR\005scope\022\031\n\010actor_id\030\003 \001(\014R\007actorId\0225\n"
+    "\026coordinator_generation\030\004 \001(\004R\025coordinat"
+    "orGeneration\022\'\n\017idempotency_key\030\005 \001(\tR\016i"
+    "dempotencyKey\022%\n\016request_sha256\030\006 \001(\014R\rr"
+    "equestSha256\022)\n\020mission_sequence\030\007 \001(\004R\017"
+    "missionSequence\022L\n\nconfigured\030\010 \001(\0132*.en"
+    "gram.demo.v1.SimulationExecutionProfileH"
+    "\000R\nconfigured\022L\n\trequested\030\t \001(\0132,.engra"
+    "m.demo.v1.SimulationExecutionRequestedH\000"
+    "R\trequested\022I\n\010reported\030\n \001(\0132+.engram.d"
+    "emo.v1.SimulationExecutionReportedH\000R\010re"
+    "ported\022I\n\010verified\030\013 \001(\0132+.engram.demo.v"
+    "1.SimulationExecutionVerifiedH\000R\010verifie"
+    "d\022T\n\021policy_configured\030\014 \001(\0132%.engram.de"
+    "mo.v1.SimulationCedarPolicyH\000R\020policyCon"
+    "figured\022_\n\023cooperative_consent\030\r \001(\0132,.e"
+    "ngram.demo.v1.SimulationCooperativeConse"
+    "ntH\000R\022cooperativeConsentB\013\n\toperation\"w\n"
+    "\027SimulationWorkerBinding\022\031\n\010actor_id\030\001 \001"
+    "(\014R\007actorId\022\031\n\010robot_id\030\002 \001(\014R\007robotId\022&"
+    "\n\017sensor_actor_id\030\003 \001(\014R\rsensorActorId\"\302"
+    "\002\n\033SimulationLiftQualification\022\035\n\njoint_"
+    "name\030\001 \001(\tR\tjointName\022*\n\021target_position"
+    "_m\030\002 \001(\001R\017targetPositionM\0220\n\024position_to"
+    "lerance_m\030\003 \001(\001R\022positionToleranceM\022/\n\024s"
+    "topped_velocity_m_s\030\004 \001(\001R\021stoppedVeloci"
+    "tyMS\022 \n\014max_effort_n\030\005 \001(\001R\nmaxEffortN\022\037"
     "\n\013sensor_name\030\006 \001(\tR\nsensorName\0222\n\025senso"
     "r_profile_sha256\030\007 \001(\014R\023sensorProfileSha"
-    "256\022 \n\014part_mass_kg\030\010 \001(\001R\npartMassKg\0220\n"
-    "\024position_tolerance_m\030\t \001(\001R\022positionTol"
-    "eranceM\022:\n\031orientation_tolerance_rad\030\n \001"
-    "(\001R\027orientationToleranceRad\022/\n\024stopped_v"
-    "elocity_m_s\030\013 \001(\001R\021stoppedVelocityMS\022\'\n\020"
-    "max_tool_force_n\030\014 \001(\001R\rmaxToolForceN\022-\n"
-    "\023min_support_force_n\030\r \001(\001R\020minSupportFo"
-    "rceN\0222\n\025stable_duration_ticks\030\016 \001(\004R\023sta"
-    "bleDurationTicks\022B\n\036stopped_angular_velo"
-    "city_rad_s\030\017 \001(\001R\032stoppedAngularVelocity"
-    "RadS\"\321\005\n\026SimulationSkillBinding\022\033\n\ttask_"
-    "name\030\001 \001(\tR\010taskName\022\031\n\010robot_id\030\002 \001(\014R\007"
-    "robotId\0226\n\007request\030\003 \001(\0132\034.engram.demo.v"
-    "1.SkillRequestR\007request\0229\n\tprocedure\030\004 \001"
-    "(\0132\033.engram.v1.ProcedureVersionR\tprocedu"
-    "re\022)\n\020procedure_sha256\030\005 \001(\014R\017procedureS"
-    "ha256\022%\n\016binding_sha256\030\006 \001(\014R\rbindingSh"
-    "a256\022)\n\020manifest_version\030\007 \001(\tR\017manifest"
-    "Version\022D\n\036manifest_activation_generatio"
-    "n\030\010 \001(\004R\034manifestActivationGeneration\022\'\n"
-    "\017manifest_sha256\030\t \001(\014R\016manifestSha256\022,"
-    "\n\022max_duration_ticks\030\n \001(\004R\020maxDurationT"
-    "icks\022!\n\rmax_speed_m_s\030\013 \001(\001R\nmaxSpeedMS\022"
-    "5\n\013target_pose\030\014 \001(\0132\024.engram.demo.v1.Po"
-    "seR\ntargetPose\022\?\n\004lift\030\r \001(\0132+.engram.de"
-    "mo.v1.SimulationLiftQualificationR\004lift\022"
-    "W\n\014manipulation\030\016 \001(\01323.engram.demo.v1.S"
-    "imulationManipulationQualificationR\014mani"
-    "pulation\"\312\003\n\035SimulationVerificationProfi"
-    "le\0226\n\027verifier_profile_sha256\030\001 \001(\014R\025ver"
-    "ifierProfileSha256\0220\n\024position_tolerance"
-    "_m\030\002 \001(\001R\022positionToleranceM\0222\n\025heading_"
-    "tolerance_rad\030\003 \001(\001R\023headingToleranceRad"
-    "\022)\n\021stopped_speed_m_s\030\004 \001(\001R\016stoppedSpee"
-    "dMS\0222\n\026stopped_yaw_rate_rad_s\030\005 \001(\001R\022sto"
-    "ppedYawRateRadS\0224\n\026stopped_duration_tick"
-    "s\030\006 \001(\004R\024stoppedDurationTicks\0229\n\031max_obs"
-    "ervation_age_ticks\030\007 \001(\004R\026maxObservation"
-    "AgeTicks\022;\n\032max_position_uncertainty_m\030\010"
-    " \001(\001R\027maxPositionUncertaintyM\"\225\005\n\032Simula"
-    "tionExecutionProfile\022%\n\016schema_version\030\001"
-    " \001(\tR\rschemaVersion\022!\n\014scene_sha256\030\002 \001("
-    "\014R\013sceneSha256\0224\n\026physics_profile_sha256"
-    "\030\003 \001(\014R\024physicsProfileSha256\022&\n\017driver_a"
-    "ctor_id\030\004 \001(\014R\rdriverActorId\022*\n\021verifier"
-    "_actor_id\030\005 \001(\014R\017verifierActorId\022&\n\017gate"
-    "way_boot_id\030\006 \001(\014R\rgatewayBootId\022\033\n\trun_"
-    "epoch\030\007 \001(\004R\010runEpoch\022,\n\022authority_grant"
-    "_id\030\010 \001(\014R\020authorityGrantId\022\'\n\017authority"
-    "_epoch\030\t \001(\004R\016authorityEpoch\0221\n\025max_leas"
-    "e_duration_ns\030\n \001(\004R\022maxLeaseDurationNs\022"
-    "A\n\007workers\030\013 \003(\0132\'.engram.demo.v1.Simula"
-    "tionWorkerBindingR\007workers\022>\n\006skills\030\014 \003"
-    "(\0132&.engram.demo.v1.SimulationSkillBindi"
-    "ngR\006skills\022Q\n\014verification\030\r \001(\0132-.engra"
-    "m.demo.v1.SimulationVerificationProfileR"
-    "\014verification\"T\n\027SimulationResourceFence"
-    "\022#\n\rresource_name\030\001 \001(\tR\014resourceName\022\024\n"
-    "\005fence\030\002 \001(\004R\005fence\"\363\006\n\032SimulationDecisi"
-    "onSnapshot\0228\n\030execution_profile_sha256\030\001"
-    " \001(\014R\026executionProfileSha256\0224\n\026authenti"
-    "cated_actor_id\030\002 \001(\014R\024authenticatedActor"
-    "Id\022\033\n\ttask_name\030\003 \001(\tR\010taskName\022#\n\rtask_"
-    "revision\030\004 \001(\004R\014taskRevision\022%\n\016robot_re"
-    "vision\030\005 \001(\004R\rrobotRevision\022)\n\020assignmen"
-    "t_fence\030\006 \001(\004R\017assignmentFence\022P\n\017resour"
-    "ce_fences\030\007 \003(\0132\'.engram.demo.v1.Simulat"
-    "ionResourceFenceR\016resourceFences\022D\n\036mani"
-    "fest_activation_generation\030\010 \001(\004R\034manife"
-    "stActivationGeneration\022\'\n\017manifest_sha25"
-    "6\030\t \001(\014R\016manifestSha256\022,\n\022authority_gra"
-    "nt_id\030\n \001(\014R\020authorityGrantId\022\'\n\017authori"
-    "ty_epoch\030\013 \001(\004R\016authorityEpoch\0220\n\024gatewa"
-    "y_monotonic_ns\030\014 \001(\004R\022gatewayMonotonicNs"
-    "\0220\n\024expires_monotonic_ns\030\r \001(\004R\022expiresM"
-    "onotonicNs\0220\n\024policy_logic_version\030\016 \001(\t"
-    "R\022policyLogicVersion\0220\n\024current_state_sh"
-    "a256\030\017 \001(\014R\022currentStateSha256\022\031\n\010run_ti"
-    "ck\030\020 \001(\004R\007runTick\022V\n\021policy_evaluation\030\021"
-    " \001(\0132).engram.demo.v1.SimulationCedarEva"
-    "luationR\020policyEvaluation\"\232\003\n\025Simulation"
-    "CedarPolicy\022%\n\016schema_version\030\001 \001(\tR\rsch"
-    "emaVersion\022!\n\014policy_epoch\030\002 \001(\004R\013policy"
-    "Epoch\0228\n\030execution_profile_sha256\030\003 \001(\014R"
-    "\026executionProfileSha256\022*\n\021cedar_schema_"
-    "json\030\004 \001(\014R\017cedarSchemaJson\022*\n\021cedar_pol"
-    "icy_text\030\005 \001(\tR\017cedarPolicyText\022%\n\016engin"
-    "e_version\030\006 \001(\tR\rengineVersion\0226\n\027contex"
-    "t_mapping_version\030\007 \001(\tR\025contextMappingV"
-    "ersion\022\037\n\013policy_name\030\010 \001(\tR\npolicyName\022"
-    "%\n\016policy_version\030\t \001(\tR\rpolicyVersion\"\233"
-    "\002\n\031SimulationCedarEvaluation\022!\n\014policy_e"
-    "poch\030\001 \001(\004R\013policyEpoch\0220\n\024policy_bundle"
-    "_sha256\030\002 \001(\014R\022policyBundleSha256\022!\n\014req"
-    "uest_json\030\003 \001(\014R\013requestJson\022%\n\016request_"
-    "sha256\030\004 \001(\014R\rrequestSha256\0223\n\006result\030\005 "
-    "\001(\0162\033.engram.v1.EvaluationResultR\006result"
-    "\022*\n\021reason_policy_ids\030\006 \003(\tR\017reasonPolic"
-    "yIds\"\367\002\n\034SimulationExecutionRequested\0224\n"
-    "\006intent\030\001 \001(\0132\034.engram.demo.v1.WorkerInt"
-    "entR\006intent\0225\n\010proposal\030\002 \001(\0132\031.engram.v"
-    "1.ActionProposalR\010proposal\022<\n\010decision\030\003"
-    " \001(\0132 .engram.v1.AuthorizationDecisionR\010"
-    "decision\022@\n\005input\030\004 \001(\0132*.engram.demo.v1"
-    ".SimulationDecisionSnapshotR\005input\0226\n\007co"
-    "mmand\030\005 \001(\0132\034.engram.demo.v1.SkillComman"
-    "dR\007command\0222\n\025decision_input_blake3\030\006 \001("
-    "\014R\023decisionInputBlake3\"|\n\033SimulationExec"
-    "utionReported\0225\n\006report\030\001 \001(\0132\035.engram.d"
-    "emo.v1.AdapterReportR\006report\022&\n\017report_e"
-    "vent_id\030\002 \001(\014R\rreportEventId\"\367\001\n\033Simulat"
-    "ionExecutionVerified\022F\n\014verification\030\001 \001"
-    "(\0132\".engram.demo.v1.VerificationResultR\014"
-    "verification\0222\n\007outcome\030\002 \001(\0132\030.engram.v"
-    "1.ActionOutcomeR\007outcome\022(\n\020outcome_even"
-    "t_id\030\003 \001(\014R\016outcomeEventId\0222\n\025observatio"
-    "n_event_ids\030\004 \003(\014R\023observationEventIds\"\273"
-    "\007\n\014GatewayFrame\022%\n\016schema_version\030\001 \001(\tR"
-    "\rschemaVersion\022\'\n\017credential_name\030\002 \001(\tR"
-    "\016credentialName\022\032\n\010sequence\030\003 \001(\004R\010seque"
-    "nce\022\035\n\nrequest_id\030\004 \001(\014R\trequestId\022&\n\017ga"
-    "teway_boot_id\030\005 \001(\014R\rgatewayBootId\022#\n\rse"
-    "ssion_nonce\030\006 \001(\014R\014sessionNonce\022-\n\022authe"
-    "ntication_tag\030\007 \001(\014R\021authenticationTag\0224"
-    "\n\005hello\030\n \001(\0132\034.engram.demo.v1.GatewayHe"
-    "lloH\000R\005hello\022C\n\ninitialize\030\013 \001(\0132!.engra"
-    "m.demo.v1.GatewayInitializeH\000R\ninitializ"
-    "e\0224\n\005grant\030\014 \001(\0132\034.engram.demo.v1.Gatewa"
-    "yGrantH\000R\005grant\0228\n\007execute\030\r \001(\0132\034.engra"
-    "m.demo.v1.SkillCommandH\000R\007execute\022:\n\007obs"
-    "erve\030\016 \001(\0132\036.engram.demo.v1.GatewayObser"
-    "veH\000R\007observe\0227\n\006cancel\030\017 \001(\0132\035.engram.d"
-    "emo.v1.GatewayCancelH\000R\006cancel\022@\n\treconc"
-    "ile\030\020 \001(\0132 .engram.demo.v1.GatewayReconc"
-    "ileH\000R\treconcile\022I\n\014presentation\030\021 \001(\0132#"
-    ".engram.demo.v1.GatewayPresentationH\000R\014p"
-    "resentation\022=\n\010shutdown\030\022 \001(\0132\037.engram.d"
-    "emo.v1.GatewayShutdownH\000R\010shutdown\0224\n\005re"
-    "ply\030\023 \001(\0132\034.engram.demo.v1.GatewayReplyH"
-    "\000R\005reply\0227\n\006revoke\030\024 \001(\0132\035.engram.demo.v"
-    "1.GatewayRevokeH\000R\006revokeB\t\n\007payload\"1\n\014"
-    "GatewayHello\022!\n\014client_nonce\030\001 \001(\014R\013clie"
-    "ntNonce\"z\n\023GatewayRobotBinding\022\031\n\010robot_"
-    "id\030\001 \001(\014R\007robotId\022\035\n\nrobot_name\030\002 \001(\tR\tr"
-    "obotName\022)\n\020assignment_fence\030\003 \001(\004R\017assi"
-    "gnmentFence\"u\n\023GatewaySkillBinding\022@\n\007bi"
-    "nding\030\001 \001(\0132&.engram.demo.v1.SimulationS"
-    "killBindingR\007binding\022\034\n\tresources\030\002 \003(\tR"
-    "\tresources\"\262\005\n\021GatewayInitialize\022+\n\005scop"
-    "e\030\001 \001(\0132\025.engram.demo.v1.ScopeR\005scope\022\033\n"
-    "\trun_epoch\030\002 \001(\004R\010runEpoch\022!\n\014scene_sha2"
-    "56\030\003 \001(\014R\013sceneSha256\0222\n\025source_profile_"
-    "sha256\030\004 \001(\014R\023sourceProfileSha256\022!\n\014mod"
-    "el_sha256\030\005 \001(\014R\013modelSha256\022.\n\023static_s"
-    "cene_sha256\030\006 \001(\014R\021staticSceneSha256\022*\n\021"
-    "static_scene_mjcf\030\007 \001(\014R\017staticSceneMjcf"
-    "\0225\n\026coordinator_generation\030\010 \001(\004R\025coordi"
-    "natorGeneration\022!\n\014policy_epoch\030\t \001(\004R\013p"
-    "olicyEpoch\022;\n\006robots\030\n \003(\0132#.engram.demo"
-    ".v1.GatewayRobotBindingR\006robots\022;\n\006skill"
-    "s\030\013 \003(\0132#.engram.demo.v1.GatewaySkillBin"
-    "dingR\006skills\0221\n\025max_lease_duration_ns\030\014 "
-    "\001(\004R\022maxLeaseDurationNs\022:\n\031mechanisms_pr"
-    "ofile_sha256\030\r \001(\014R\027mechanismsProfileSha"
-    "256\022:\n\031execution_profile_version\030\016 \001(\tR\027"
-    "executionProfileVersion\"F\n\014GatewayGrant\022"
-    "6\n\007command\030\001 \001(\0132\034.engram.demo.v1.SkillC"
-    "ommandR\007command\"-\n\016GatewayObserve\022\033\n\trob"
-    "ot_ids\030\001 \003(\014R\010robotIds\"2\n\rGatewayCancel\022"
-    "!\n\014execution_id\030\001 \001(\014R\013executionId\"7\n\020Ga"
-    "tewayReconcile\022#\n\rexecution_ids\030\001 \003(\014R\014e"
-    "xecutionIds\"D\n\rGatewayRevoke\022\033\n\tlease_id"
-    "s\030\001 \003(\014R\010leaseIds\022\026\n\006reason\030\002 \001(\tR\006reaso"
-    "n\"\025\n\023GatewayPresentation\"\021\n\017GatewayShutd"
-    "own\"\336\004\n\014GatewayReply\0220\n\024gateway_monotoni"
-    "c_ns\030\001 \001(\004R\022gatewayMonotonicNs\0229\n\005hello\030"
-    "\002 \001(\0132!.engram.demo.v1.GatewayHelloReply"
-    "H\000R\005hello\0224\n\005ready\030\003 \001(\0132\034.engram.demo.v"
-    "1.GatewayReadyH\000R\005ready\0224\n\005grant\030\004 \001(\0132\034"
-    ".engram.demo.v1.SkillCommandH\000R\005grant\022:\n"
-    "\007reports\030\005 \001(\0132\036.engram.demo.v1.GatewayR"
-    "eportsH\000R\007reports\022I\n\014observations\030\006 \001(\0132"
-    "#.engram.demo.v1.GatewayObservationsH\000R\014"
-    "observations\022N\n\014presentation\030\007 \001(\0132(.eng"
-    "ram.demo.v1.GatewayPresentationFrameH\000R\014"
-    "presentation\022-\n\005error\030\010 \001(\0132\025.engram.dem"
-    "o.v1.ErrorH\000R\005error\022.\n\003ack\030\t \001(\0132\032.engra"
-    "m.demo.v1.GatewayAckH\000R\003ack\0225\n\006status\030\n "
-    "\001(\0132\035.engram.demo.v1.GatewayStatusR\006stat"
-    "usB\010\n\006result\"\235\001\n\rGatewayStatus\0222\n\004time\030\001"
-    " \001(\0132\036.engram.demo.v1.SimulationTimeR\004ti"
-    "me\022%\n\016dispatch_fault\030\002 \001(\010R\rdispatchFaul"
-    "t\0221\n\024configuration_sha256\030\003 \001(\014R\023configu"
-    "rationSha256\"\252\001\n\021GatewayHelloReply\022!\n\014cl"
-    "ient_nonce\030\001 \001(\014R\013clientNonce\022\035\n\nadapter"
-    "_id\030\002 \001(\tR\tadapterId\022 \n\013initialized\030\003 \001("
-    "\010R\013initialized\0221\n\024configuration_sha256\030\004"
-    " \001(\014R\023configurationSha256\"A\n\014GatewayRead"
-    "y\0221\n\024configuration_sha256\030\001 \001(\014R\023configu"
-    "rationSha256\"I\n\016GatewayReports\0227\n\007report"
-    "s\030\001 \003(\0132\035.engram.demo.v1.AdapterReportR\007"
-    "reports\"[\n\023GatewayObservations\022D\n\014observ"
-    "ations\030\001 \003(\0132 .engram.demo.v1.RobotObser"
-    "vationR\014observations\"\253\001\n\030GatewayPresenta"
-    "tionFrame\0222\n\004time\030\001 \001(\0132\036.engram.demo.v1"
-    ".SimulationTimeR\004time\022!\n\014scene_sha256\030\002 "
-    "\001(\014R\013sceneSha256\0228\n\006bodies\030\003 \003(\0132 .engra"
-    "m.demo.v1.PresentationBodyR\006bodies\"\014\n\nGa"
-    "tewayAck\"\345\001\n\025MissionContextRequest\022\035\n\nmi"
-    "ssion_id\030\001 \001(\014R\tmissionId\022&\n\017after_task_"
-    "name\030\002 \001(\tR\rafterTaskName\022:\n\031expected_mi"
-    "ssion_sequence\030\003 \001(\004R\027expectedMissionSeq"
-    "uence\022\033\n\tmax_tasks\030\004 \001(\rR\010maxTasks\022,\n\022ma"
-    "x_response_bytes\030\005 \001(\rR\020maxResponseBytes"
-    "\"\370\003\n\016MissionContext\022%\n\016schema_version\030\001 "
-    "\001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\0132\025.engr"
-    "am.demo.v1.ScopeR\005scope\022\037\n\013goal_sha256\030\003"
-    " \001(\014R\ngoalSha256\022#\n\rdesign_sha256\030\004 \001(\014R"
-    "\014designSha256\022!\n\014scene_sha256\030\005 \001(\014R\013sce"
-    "neSha256\022%\n\016profile_sha256\030\006 \001(\014R\rprofil"
-    "eSha256\022)\n\020mission_sequence\030\007 \001(\004R\017missi"
-    "onSequence\0225\n\026coordinator_generation\030\010 \001"
-    "(\004R\025coordinatorGeneration\0228\n\005tasks\030\t \003(\013"
-    "2\".engram.demo.v1.MissionTaskContextR\005ta"
-    "sks\022$\n\016next_task_name\030\n \001(\tR\014nextTaskNam"
-    "e\022\031\n\010has_more\030\013 \001(\010R\007hasMore\022%\n\016evidence"
-    "_class\030\014 \001(\tR\revidenceClass\"\204\003\n\022MissionT"
-    "askContext\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022"
-    "/\n\005state\030\002 \001(\0162\031.engram.demo.v1.TaskStat"
-    "eR\005state\022#\n\rtask_revision\030\003 \001(\004R\014taskRev"
-    "ision\022*\n\021assigned_robot_id\030\004 \001(\014R\017assign"
-    "edRobotId\0228\n\006skills\030\005 \003(\0132 .engram.demo."
-    "v1.MissionTaskSkillR\006skills\022A\n\tresources"
-    "\030\006 \003(\0132#.engram.demo.v1.MissionTaskResou"
-    "rceR\tresources\022R\n\020latest_execution\030\007 \001(\013"
-    "2\'.engram.demo.v1.MissionExecutionSummar"
-    "yR\017latestExecution\"\265\001\n\020MissionTaskSkill\022"
-    "\031\n\010robot_id\030\001 \001(\014R\007robotId\022%\n\016robot_revi"
-    "sion\030\002 \001(\004R\rrobotRevision\0226\n\007request\030\003 \001"
-    "(\0132\034.engram.demo.v1.SkillRequestR\007reques"
-    "t\022\'\n\017robot_available\030\004 \001(\010R\016robotAvailab"
-    "le\"z\n\023MissionTaskResource\022#\n\rresource_na"
-    "me\030\001 \001(\tR\014resourceName\022\034\n\tavailable\030\002 \001("
-    "\010R\tavailable\022 \n\014held_by_task\030\003 \001(\010R\nheld"
-    "ByTask\"\334\001\n\026MissionDecisionContext\022\037\n\013pro"
-    "posal_id\030\001 \001(\014R\nproposalId\022\037\n\013decision_i"
-    "d\030\002 \001(\014R\ndecisionId\022!\n\014execution_id\030\003 \001("
-    "\014R\013executionId\022:\n\016final_decision\030\004 \001(\0162\023"
-    ".engram.v1.DecisionR\rfinalDecision\022!\n\014re"
-    "ason_codes\030\005 \003(\tR\013reasonCodes\"\355\001\n\024Missio"
-    "nReportContext\022#\n\rreport_cursor\030\001 \001(\004R\014r"
-    "eportCursor\0222\n\005phase\030\002 \001(\0162\034.engram.demo"
-    ".v1.AdapterPhaseR\005phase\022\?\n\013sample_time\030\003"
-    " \001(\0132\036.engram.demo.v1.SimulationTimeR\nsa"
-    "mpleTime\022;\n\013produced_at\030\004 \001(\0132\032.google.p"
-    "rotobuf.TimestampR\nproducedAt\"\265\003\n\025Missio"
-    "nOutcomeContext\022\035\n\noutcome_id\030\001 \001(\014R\tout"
-    "comeId\022\'\n\017verification_id\030\002 \001(\014R\016verific"
-    "ationId\0226\n\006status\030\003 \001(\0162\036.engram.v1.Acti"
-    "onOutcomeStatusR\006status\0227\n\007verdict\030\004 \001(\016"
-    "2\035.engram.demo.v1.EffectVerdictR\007verdict"
-    "\022#\n\rfailure_codes\030\005 \003(\tR\014failureCodes\0229\n"
-    "\nstarted_at\030\006 \001(\0132\032.google.protobuf.Time"
-    "stampR\tstartedAt\0225\n\010ended_at\030\007 \001(\0132\032.goo"
-    "gle.protobuf.TimestampR\007endedAt\022\'\n\017obser"
-    "vation_ids\030\010 \003(\014R\016observationIds\022#\n\rtask"
-    "_revision\030\t \001(\004R\014taskRevision\"\307\002\n\027Missio"
-    "nExecutionSummary\022B\n\010decision\030\001 \001(\0132&.en"
-    "gram.demo.v1.MissionDecisionContextR\010dec"
-    "ision\022O\n\020command_delivery\030\002 \001(\0162$.engram"
-    ".demo.v1.CommandDeliveryStateR\017commandDe"
-    "livery\022I\n\rlatest_report\030\003 \001(\0132$.engram.d"
-    "emo.v1.MissionReportContextR\014latestRepor"
-    "t\022L\n\016latest_outcome\030\004 \001(\0132%.engram.demo."
-    "v1.MissionOutcomeContextR\rlatestOutcome\""
-    "\263\002\n\025MissionExecutionEntry\022)\n\020mission_seq"
-    "uence\030\001 \001(\004R\017missionSequence\022\031\n\010event_id"
-    "\030\002 \001(\014R\007eventId\022D\n\010decision\030\003 \001(\0132&.engr"
-    "am.demo.v1.MissionDecisionContextH\000R\010dec"
-    "ision\022>\n\006report\030\004 \001(\0132$.engram.demo.v1.M"
-    "issionReportContextH\000R\006report\022A\n\007outcome"
-    "\030\005 \001(\0132%.engram.demo.v1.MissionOutcomeCo"
-    "ntextH\000R\007outcomeB\013\n\toperation\"\222\002\n\024Missio"
-    "nResultRequest\022\035\n\nmission_id\030\001 \001(\014R\tmiss"
-    "ionId\022)\n\017idempotency_key\030\002 \001(\tH\000R\016idempo"
-    "tencyKey\022#\n\014execution_id\030\003 \001(\014H\000R\013execut"
-    "ionId\0224\n\026after_mission_sequence\030\004 \001(\004R\024a"
-    "fterMissionSequence\022\033\n\tmax_items\030\005 \001(\rR\010"
-    "maxItems\022,\n\022max_response_bytes\030\006 \001(\rR\020ma"
-    "xResponseBytesB\n\n\010selector\"\223\004\n\rMissionRe"
-    "sult\022%\n\016schema_version\030\001 \001(\tR\rschemaVers"
-    "ion\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.Scop"
-    "eR\005scope\022)\n\020mission_sequence\030\003 \001(\004R\017miss"
-    "ionSequence\022H\n\020original_receipt\030\004 \001(\0132\035."
-    "engram.demo.v1.IntentReceiptR\017originalRe"
-    "ceipt\022A\n\007summary\030\005 \001(\0132\'.engram.demo.v1."
-    "MissionExecutionSummaryR\007summary\022\?\n\007hist"
-    "ory\030\006 \003(\0132%.engram.demo.v1.MissionExecut"
-    "ionEntryR\007history\022=\n\033next_after_mission_"
-    "sequence\030\007 \001(\004R\030nextAfterMissionSequence"
-    "\022\031\n\010has_more\030\010 \001(\010R\007hasMore\022\024\n\005found\030\t \001"
-    "(\010R\005found\022E\n\017original_intent\030\n \001(\0132\034.eng"
-    "ram.demo.v1.WorkerIntentR\016originalIntent"
-    "\"\377\001\n\031ConstructionPlanCatalogue\022)\n\020catalo"
-    "gue_sha256\030\001 \001(\014R\017catalogueSha256\022\037\n\013goa"
-    "l_sha256\030\002 \001(\014R\ngoalSha256\022#\n\rdesign_sha"
-    "256\030\003 \001(\014R\014designSha256\022+\n\021requirement_n"
-    "ames\030\004 \003(\tR\020requirementNames\022D\n\005tasks\030\005 "
-    "\003(\0132..engram.demo.v1.ConstructionPlanTas"
-    "kDefinitionR\005tasks\"\307\001\n\036ConstructionPlanT"
-    "askDefinition\022\033\n\ttask_name\030\001 \001(\tR\010taskNa"
-    "me\022+\n\021requirement_names\030\002 \003(\tR\020requireme"
-    "ntNames\0223\n\025required_predecessors\030\003 \003(\tR\024"
-    "requiredPredecessors\022&\n\017stock_part_name\030"
-    "\004 \001(\tR\rstockPartName\"\210\001\n\024ConstructionPla"
-    "nNode\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022\035\n\nde"
-    "pends_on\030\002 \003(\tR\tdependsOn\0224\n\026preferred_w"
-    "orker_names\030\003 \003(\tR\024preferredWorkerNames\""
-    "\360\001\n\026ConstructionPlanIntent\022%\n\016schema_ver"
-    "sion\030\001 \001(\tR\rschemaVersion\022\035\n\nmission_id\030"
-    "\002 \001(\014R\tmissionId\022\'\n\017idempotency_key\030\003 \001("
-    "\tR\016idempotencyKey\022+\n\021expected_revision\030\004"
-    " \001(\004R\020expectedRevision\022:\n\005nodes\030\005 \003(\0132$."
-    "engram.demo.v1.ConstructionPlanNodeR\005nod"
-    "es\"\204\001\n\035ConstructionPlanWorkerBinding\022\037\n\013"
-    "worker_name\030\001 \001(\tR\nworkerName\022\031\n\010robot_i"
-    "d\030\002 \001(\014R\007robotId\022\'\n\017manifest_sha256\030\003 \001("
-    "\014R\016manifestSha256\"F\n!ConstructionPlanWor"
-    "kerCombination\022!\n\014worker_names\030\001 \003(\tR\013wo"
-    "rkerNames\"\246\001\n!ConstructionPlanTaskQualif"
-    "ication\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022d\n\024"
-    "allowed_combinations\030\002 \003(\01321.engram.demo"
-    ".v1.ConstructionPlanWorkerCombinationR\023a"
-    "llowedCombinations\"\233\002\n\035ConstructionPlanN"
-    "ominalInputs\022#\n\rinputs_sha256\030\001 \001(\014R\014inp"
-    "utsSha256\022G\n\007workers\030\002 \003(\0132-.engram.demo"
-    ".v1.ConstructionPlanWorkerBindingR\007worke"
-    "rs\022(\n\020stock_part_names\030\003 \003(\tR\016stockPartN"
-    "ames\022b\n\023task_qualifications\030\004 \003(\01321.engr"
-    "am.demo.v1.ConstructionPlanTaskQualifica"
-    "tionR\022taskQualifications\"\240\002\n\030Constructio"
-    "nPlanAccepted\022)\n\020catalogue_sha256\030\001 \001(\014R"
-    "\017catalogueSha256\022+\n\021previous_revision\030\002 "
-    "\001(\004R\020previousRevision\022\032\n\010revision\030\003 \001(\004R"
-    "\010revision\022:\n\005nodes\030\004 \003(\0132$.engram.demo.v"
-    "1.ConstructionPlanNodeR\005nodes\022T\n\016nominal"
-    "_inputs\030\005 \001(\0132-.engram.demo.v1.Construct"
-    "ionPlanNominalInputsR\rnominalInputs\"\360\003\n\027"
-    "MissionPlanHistoryEvent\022%\n\016schema_versio"
-    "n\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\0132\025."
-    "engram.demo.v1.ScopeR\005scope\022)\n\020mission_s"
-    "equence\030\003 \001(\004R\017missionSequence\0225\n\026coordi"
-    "nator_generation\030\004 \001(\004R\025coordinatorGener"
-    "ation\022\031\n\010actor_id\030\005 \001(\014R\007actorId\022\'\n\017idem"
-    "potency_key\030\006 \001(\tR\016idempotencyKey\022%\n\016req"
-    "uest_sha256\030\007 \001(\014R\rrequestSha256\022V\n\020cata"
-    "logue_frozen\030\010 \001(\0132).engram.demo.v1.Cons"
-    "tructionPlanCatalogueH\000R\017catalogueFrozen"
-    "\022O\n\rplan_accepted\030\t \001(\0132(.engram.demo.v1"
-    ".ConstructionPlanAcceptedH\000R\014planAccepte"
-    "dB\013\n\toperation\"\261\001\n\036ConstructionPlanConte"
-    "xtRequest\022\035\n\nmission_id\030\001 \001(\014R\tmissionId"
-    "\022+\n\021expected_revision\030\002 \001(\004R\020expectedRev"
-    "ision\022&\n\017after_task_name\030\003 \001(\tR\rafterTas"
-    "kName\022\033\n\tmax_nodes\030\004 \001(\rR\010maxNodes\"\350\003\n\027C"
-    "onstructionPlanContext\022%\n\016schema_version"
-    "\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\0132\025.e"
-    "ngram.demo.v1.ScopeR\005scope\022)\n\020mission_se"
-    "quence\030\003 \001(\004R\017missionSequence\022)\n\020catalog"
-    "ue_sha256\030\004 \001(\014R\017catalogueSha256\022\037\n\013goal"
-    "_sha256\030\005 \001(\014R\ngoalSha256\022#\n\rdesign_sha2"
-    "56\030\006 \001(\014R\014designSha256\022\032\n\010revision\030\007 \001(\004"
-    "R\010revision\022%\n\016required_count\030\010 \001(\rR\rrequ"
-    "iredCount\022\035\n\ntask_count\030\t \001(\rR\ttaskCount"
-    "\022:\n\005nodes\030\n \003(\0132$.engram.demo.v1.Constru"
-    "ctionPlanNodeR\005nodes\022$\n\016next_task_name\030\013"
-    " \001(\tR\014nextTaskName\022\031\n\010has_more\030\014 \001(\010R\007ha"
-    "sMore\"\274\001\n\031ConstructionPlanCandidate\022+\n\005s"
-    "cope\030\001 \001(\0132\025.engram.demo.v1.ScopeR\005scope"
-    "\022#\n\rintent_sha256\030\002 \001(\014R\014intentSha256\022M\n"
-    "\rproposed_plan\030\003 \001(\0132(.engram.demo.v1.Co"
-    "nstructionPlanAcceptedR\014proposedPlan*g\n\007"
-    "RunMode\022\030\n\024RUN_MODE_UNSPECIFIED\020\000\022\032\n\026RUN"
-    "_MODE_DETERMINISTIC\020\001\022\021\n\rRUN_MODE_LIVE\020\002"
-    "\022\023\n\017RUN_MODE_REPLAY\020\003*~\n\nSourceKind\022\033\n\027S"
-    "OURCE_KIND_UNSPECIFIED\020\000\022\030\n\024SOURCE_KIND_"
-    "AUTHORED\020\001\022\031\n\025SOURCE_KIND_GENERATED\020\002\022\036\n"
-    "\032SOURCE_KIND_MIXED_DECLARED\020\003*\353\001\n\013Proces"
-    "sRole\022\034\n\030PROCESS_ROLE_UNSPECIFIED\020\000\022\031\n\025P"
-    "ROCESS_ROLE_OPERATOR\020\001\022\033\n\027PROCESS_ROLE_S"
-    "UPERVISOR\020\002\022\027\n\023PROCESS_ROLE_WORKER\020\003\022\027\n\023"
-    "PROCESS_ROLE_DRIVER\020\004\022\031\n\025PROCESS_ROLE_VE"
-    "RIFIER\020\005\022\035\n\031PROCESS_ROLE_PRESENTATION\020\006\022"
-    "\032\n\026PROCESS_ROLE_EVALUATOR\020\007*\276\002\n\014MissionP"
-    "hase\022\035\n\031MISSION_PHASE_UNSPECIFIED\020\000\022\031\n\025M"
-    "ISSION_PHASE_CREATED\020\001\022\032\n\026MISSION_PHASE_"
-    "PLANNING\020\002\022\027\n\023MISSION_PHASE_READY\020\003\022\031\n\025M"
-    "ISSION_PHASE_RUNNING\020\004\022\033\n\027MISSION_PHASE_"
-    "VERIFYING\020\005\022\032\n\026MISSION_PHASE_COMPLETE\020\006\022"
-    "\030\n\024MISSION_PHASE_PAUSED\020\007\022\034\n\030MISSION_PHA"
-    "SE_RECOVERING\020\010\022\031\n\025MISSION_PHASE_BLOCKED"
-    "\020\t\022\030\n\024MISSION_PHASE_FAILED\020\n*\304\002\n\tTaskSta"
-    "te\022\032\n\026TASK_STATE_UNSPECIFIED\020\000\022\026\n\022TASK_S"
-    "TATE_BLOCKED\020\001\022\024\n\020TASK_STATE_READY\020\002\022\027\n\023"
-    "TASK_STATE_RESERVED\020\003\022\026\n\022TASK_STATE_RUNN"
-    "ING\020\004\022\030\n\024TASK_STATE_VERIFYING\020\005\022\027\n\023TASK_"
-    "STATE_VERIFIED\020\006\022\033\n\027TASK_STATE_NEEDS_REP"
-    "LAN\020\007\022\025\n\021TASK_STATE_FAILED\020\010\022\036\n\032TASK_STA"
-    "TE_OUTCOME_UNKNOWN\020\t\022\033\n\027TASK_STATE_TRANS"
-    "FERRING\020\n\022\030\n\024TASK_STATE_CANCELLED\020\013*\272\002\n\017"
-    "WorkerLifecycle\022 \n\034WORKER_LIFECYCLE_UNSP"
-    "ECIFIED\020\000\022\033\n\027WORKER_LIFECYCLE_ACTIVE\020\001\022\034"
-    "\n\030WORKER_LIFECYCLE_DERATED\020\002\022%\n!WORKER_L"
-    "IFECYCLE_SERVICE_REQUIRED\020\003\022\036\n\032WORKER_LI"
-    "FECYCLE_SERVICING\020\004\022!\n\035WORKER_LIFECYCLE_"
-    "REQUALIFYING\020\005\022\034\n\030WORKER_LIFECYCLE_RETIR"
-    "ED\020\006\022\031\n\025WORKER_LIFECYCLE_HOLD\020\007\022\'\n#WORKE"
-    "R_LIFECYCLE_PARKED_REPLACEMENT\020\010*\375\004\n\tErr"
-    "orCode\022\032\n\026ERROR_CODE_UNSPECIFIED\020\000\022\037\n\033ER"
-    "ROR_CODE_INVALID_ARGUMENT\020\001\022\033\n\027ERROR_COD"
-    "E_SCOPE_DENIED\020\002\022\035\n\031ERROR_CODE_STALE_REV"
-    "ISION\020\003\022\034\n\030ERROR_CODE_RESOURCE_BUSY\020\004\022\"\n"
-    "\036ERROR_CODE_CAPABILITY_MISMATCH\020\005\022 \n\034ERR"
-    "OR_CODE_ENERGY_INFEASIBLE\020\006\022 \n\034ERROR_COD"
-    "E_HEALTH_INELIGIBLE\020\007\022#\n\037ERROR_CODE_EVID"
-    "ENCE_UNAVAILABLE\020\010\022 \n\034ERROR_CODE_STALE_O"
-    "BSERVATION\020\t\022\035\n\031ERROR_CODE_UNKNOWN_EFFEC"
-    "T\020\n\022\"\n\036ERROR_CODE_UNSUPPORTED_PROFILE\020\013\022"
-    " \n\034ERROR_CODE_DEPENDENCY_FAILED\020\014\022\033\n\027ERR"
-    "OR_CODE_RATE_LIMITED\020\r\022 \n\034ERROR_CODE_MOD"
-    "EL_UNAVAILABLE\020\016\022\037\n\033ERROR_CODE_BUDGET_EX"
-    "HAUSTED\020\017\022#\n\037ERROR_CODE_IDEMPOTENCY_CONF"
-    "LICT\020\020\022\034\n\030ERROR_CODE_ASSET_MISSING\020\021\022\"\n\036"
-    "ERROR_CODE_PHYSICS_UNAVAILABLE\020\022*\223\002\n\014Ada"
-    "pterPhase\022\035\n\031ADAPTER_PHASE_UNSPECIFIED\020\000"
-    "\022\032\n\026ADAPTER_PHASE_ACCEPTED\020\001\022\031\n\025ADAPTER_"
-    "PHASE_STARTED\020\002\022\036\n\032ADAPTER_PHASE_CHECKPO"
-    "INTED\020\003\022 \n\034ADAPTER_PHASE_STOP_REQUESTED\020"
-    "\004\022\031\n\025ADAPTER_PHASE_STOPPED\020\005\022\033\n\027ADAPTER_"
-    "PHASE_COMPLETED\020\006\022\031\n\025ADAPTER_PHASE_UNKNO"
-    "WN\020\007\022\030\n\024ADAPTER_PHASE_FAILED\020\010*\203\001\n\rEffec"
-    "tVerdict\022\036\n\032EFFECT_VERDICT_UNSPECIFIED\020\000"
-    "\022\033\n\027EFFECT_VERDICT_VERIFIED\020\001\022\031\n\025EFFECT_"
-    "VERDICT_FAILED\020\002\022\032\n\026EFFECT_VERDICT_UNKNO"
-    "WN\020\003*\326\001\n\024CommandDeliveryState\022&\n\"COMMAND"
-    "_DELIVERY_STATE_UNSPECIFIED\020\000\022\"\n\036COMMAND"
-    "_DELIVERY_STATE_PENDING\020\001\022%\n!COMMAND_DEL"
-    "IVERY_STATE_DISPATCHED\020\002\022\'\n#COMMAND_DELI"
-    "VERY_STATE_ACKNOWLEDGED\020\003\022\"\n\036COMMAND_DEL"
-    "IVERY_STATE_UNKNOWN\020\004b\006proto3"
+    "256\"\262\005\n#SimulationManipulationQualificat"
+    "ion\022\035\n\nrobot_name\030\001 \001(\tR\trobotName\022\033\n\tpa"
+    "rt_name\030\002 \001(\tR\010partName\022\035\n\ngrasp_name\030\003 "
+    "\001(\tR\tgraspName\022\037\n\013grasp_index\030\004 \001(\rR\ngra"
+    "spIndex\022)\n\020destination_name\030\005 \001(\tR\017desti"
+    "nationName\022\037\n\013sensor_name\030\006 \001(\tR\nsensorN"
+    "ame\0222\n\025sensor_profile_sha256\030\007 \001(\014R\023sens"
+    "orProfileSha256\022 \n\014part_mass_kg\030\010 \001(\001R\np"
+    "artMassKg\0220\n\024position_tolerance_m\030\t \001(\001R"
+    "\022positionToleranceM\022:\n\031orientation_toler"
+    "ance_rad\030\n \001(\001R\027orientationToleranceRad\022"
+    "/\n\024stopped_velocity_m_s\030\013 \001(\001R\021stoppedVe"
+    "locityMS\022\'\n\020max_tool_force_n\030\014 \001(\001R\rmaxT"
+    "oolForceN\022-\n\023min_support_force_n\030\r \001(\001R\020"
+    "minSupportForceN\0222\n\025stable_duration_tick"
+    "s\030\016 \001(\004R\023stableDurationTicks\022B\n\036stopped_"
+    "angular_velocity_rad_s\030\017 \001(\001R\032stoppedAng"
+    "ularVelocityRadS\"\277\001\n\023SimulationTaskStage"
+    "\022\035\n\nstage_name\030\001 \001(\tR\tstageName\0223\n\025requi"
+    "red_predecessors\030\002 \003(\tR\024requiredPredeces"
+    "sors\022-\n\022expected_predicate\030\003 \001(\tR\021expect"
+    "edPredicate\022%\n\016completes_task\030\004 \001(\010R\rcom"
+    "pletesTask\"\263\003\n\"SimulationCooperativeQual"
+    "ification\022(\n\020partner_robot_id\030\001 \001(\014R\016par"
+    "tnerRobotId\022M\n\007primary\030\002 \001(\01323.engram.de"
+    "mo.v1.SimulationManipulationQualificatio"
+    "nR\007primary\022M\n\007partner\030\003 \001(\01323.engram.dem"
+    "o.v1.SimulationManipulationQualification"
+    "R\007partner\0228\n\030partner_manifest_version\030\004 "
+    "\001(\tR\026partnerManifestVersion\022S\n&partner_m"
+    "anifest_activation_generation\030\005 \001(\004R#par"
+    "tnerManifestActivationGeneration\0226\n\027part"
+    "ner_manifest_sha256\030\006 \001(\014R\025partnerManife"
+    "stSha256\"\275\002\n\036SimulationParticipantAuthor"
+    "ity\022\031\n\010robot_id\030\001 \001(\014R\007robotId\022\031\n\010actor_"
+    "id\030\002 \001(\014R\007actorId\022%\n\016robot_revision\030\003 \001("
+    "\004R\rrobotRevision\022%\n\016resource_fence\030\004 \001(\004"
+    "R\rresourceFence\022D\n\036manifest_activation_g"
+    "eneration\030\005 \001(\004R\034manifestActivationGener"
+    "ation\022\'\n\017manifest_sha256\030\006 \001(\014R\016manifest"
+    "Sha256\022(\n\020consent_event_id\030\007 \001(\014R\016consen"
+    "tEventId\"\265\002\n\034SimulationCooperativeConsen"
+    "t\0224\n\006intent\030\001 \001(\0132\034.engram.demo.v1.Worke"
+    "rIntentR\006intent\022%\n\016binding_sha256\030\002 \001(\014R"
+    "\rbindingSha256\022)\n\020assignment_fence\030\003 \001(\004"
+    "R\017assignmentFence\022!\n\014policy_epoch\030\004 \001(\004R"
+    "\013policyEpoch\0224\n\026partner_robot_revision\030\005"
+    " \001(\004R\024partnerRobotRevision\0224\n\026partner_re"
+    "source_fence\030\006 \001(\004R\024partnerResourceFence"
+    "\"\342\006\n\026SimulationSkillBinding\022\033\n\ttask_name"
+    "\030\001 \001(\tR\010taskName\022\031\n\010robot_id\030\002 \001(\014R\007robo"
+    "tId\0226\n\007request\030\003 \001(\0132\034.engram.demo.v1.Sk"
+    "illRequestR\007request\0229\n\tprocedure\030\004 \001(\0132\033"
+    ".engram.v1.ProcedureVersionR\tprocedure\022)"
+    "\n\020procedure_sha256\030\005 \001(\014R\017procedureSha25"
+    "6\022%\n\016binding_sha256\030\006 \001(\014R\rbindingSha256"
+    "\022)\n\020manifest_version\030\007 \001(\tR\017manifestVers"
+    "ion\022D\n\036manifest_activation_generation\030\010 "
+    "\001(\004R\034manifestActivationGeneration\022\'\n\017man"
+    "ifest_sha256\030\t \001(\014R\016manifestSha256\022,\n\022ma"
+    "x_duration_ticks\030\n \001(\004R\020maxDurationTicks"
+    "\022!\n\rmax_speed_m_s\030\013 \001(\001R\nmaxSpeedMS\0225\n\013t"
+    "arget_pose\030\014 \001(\0132\024.engram.demo.v1.PoseR\n"
+    "targetPose\022\?\n\004lift\030\r \001(\0132+.engram.demo.v"
+    "1.SimulationLiftQualificationR\004lift\022W\n\014m"
+    "anipulation\030\016 \001(\01323.engram.demo.v1.Simul"
+    "ationManipulationQualificationR\014manipula"
+    "tion\0229\n\005stage\030\017 \001(\0132#.engram.demo.v1.Sim"
+    "ulationTaskStageR\005stage\022T\n\013cooperative\030\020"
+    " \001(\01322.engram.demo.v1.SimulationCooperat"
+    "iveQualificationR\013cooperative\"\312\003\n\035Simula"
+    "tionVerificationProfile\0226\n\027verifier_prof"
+    "ile_sha256\030\001 \001(\014R\025verifierProfileSha256\022"
+    "0\n\024position_tolerance_m\030\002 \001(\001R\022positionT"
+    "oleranceM\0222\n\025heading_tolerance_rad\030\003 \001(\001"
+    "R\023headingToleranceRad\022)\n\021stopped_speed_m"
+    "_s\030\004 \001(\001R\016stoppedSpeedMS\0222\n\026stopped_yaw_"
+    "rate_rad_s\030\005 \001(\001R\022stoppedYawRateRadS\0224\n\026"
+    "stopped_duration_ticks\030\006 \001(\004R\024stoppedDur"
+    "ationTicks\0229\n\031max_observation_age_ticks\030"
+    "\007 \001(\004R\026maxObservationAgeTicks\022;\n\032max_pos"
+    "ition_uncertainty_m\030\010 \001(\001R\027maxPositionUn"
+    "certaintyM\"\225\005\n\032SimulationExecutionProfil"
+    "e\022%\n\016schema_version\030\001 \001(\tR\rschemaVersion"
+    "\022!\n\014scene_sha256\030\002 \001(\014R\013sceneSha256\0224\n\026p"
+    "hysics_profile_sha256\030\003 \001(\014R\024physicsProf"
+    "ileSha256\022&\n\017driver_actor_id\030\004 \001(\014R\rdriv"
+    "erActorId\022*\n\021verifier_actor_id\030\005 \001(\014R\017ve"
+    "rifierActorId\022&\n\017gateway_boot_id\030\006 \001(\014R\r"
+    "gatewayBootId\022\033\n\trun_epoch\030\007 \001(\004R\010runEpo"
+    "ch\022,\n\022authority_grant_id\030\010 \001(\014R\020authorit"
+    "yGrantId\022\'\n\017authority_epoch\030\t \001(\004R\016autho"
+    "rityEpoch\0221\n\025max_lease_duration_ns\030\n \001(\004"
+    "R\022maxLeaseDurationNs\022A\n\007workers\030\013 \003(\0132\'."
+    "engram.demo.v1.SimulationWorkerBindingR\007"
+    "workers\022>\n\006skills\030\014 \003(\0132&.engram.demo.v1"
+    ".SimulationSkillBindingR\006skills\022Q\n\014verif"
+    "ication\030\r \001(\0132-.engram.demo.v1.Simulatio"
+    "nVerificationProfileR\014verification\"T\n\027Si"
+    "mulationResourceFence\022#\n\rresource_name\030\001"
+    " \001(\tR\014resourceName\022\024\n\005fence\030\002 \001(\004R\005fence"
+    "\"\346\007\n\032SimulationDecisionSnapshot\0228\n\030execu"
+    "tion_profile_sha256\030\001 \001(\014R\026executionProf"
+    "ileSha256\0224\n\026authenticated_actor_id\030\002 \001("
+    "\014R\024authenticatedActorId\022\033\n\ttask_name\030\003 \001"
+    "(\tR\010taskName\022#\n\rtask_revision\030\004 \001(\004R\014tas"
+    "kRevision\022%\n\016robot_revision\030\005 \001(\004R\rrobot"
+    "Revision\022)\n\020assignment_fence\030\006 \001(\004R\017assi"
+    "gnmentFence\022P\n\017resource_fences\030\007 \003(\0132\'.e"
+    "ngram.demo.v1.SimulationResourceFenceR\016r"
+    "esourceFences\022D\n\036manifest_activation_gen"
+    "eration\030\010 \001(\004R\034manifestActivationGenerat"
+    "ion\022\'\n\017manifest_sha256\030\t \001(\014R\016manifestSh"
+    "a256\022,\n\022authority_grant_id\030\n \001(\014R\020author"
+    "ityGrantId\022\'\n\017authority_epoch\030\013 \001(\004R\016aut"
+    "horityEpoch\0220\n\024gateway_monotonic_ns\030\014 \001("
+    "\004R\022gatewayMonotonicNs\0220\n\024expires_monoton"
+    "ic_ns\030\r \001(\004R\022expiresMonotonicNs\0220\n\024polic"
+    "y_logic_version\030\016 \001(\tR\022policyLogicVersio"
+    "n\0220\n\024current_state_sha256\030\017 \001(\014R\022current"
+    "StateSha256\022\031\n\010run_tick\030\020 \001(\004R\007runTick\022V"
+    "\n\021policy_evaluation\030\021 \001(\0132).engram.demo."
+    "v1.SimulationCedarEvaluationR\020policyEval"
+    "uation\022\035\n\nstage_name\030\022 \001(\tR\tstageName\022R\n"
+    "\014participants\030\023 \003(\0132..engram.demo.v1.Sim"
+    "ulationParticipantAuthorityR\014participant"
+    "s\"\232\003\n\025SimulationCedarPolicy\022%\n\016schema_ve"
+    "rsion\030\001 \001(\tR\rschemaVersion\022!\n\014policy_epo"
+    "ch\030\002 \001(\004R\013policyEpoch\0228\n\030execution_profi"
+    "le_sha256\030\003 \001(\014R\026executionProfileSha256\022"
+    "*\n\021cedar_schema_json\030\004 \001(\014R\017cedarSchemaJ"
+    "son\022*\n\021cedar_policy_text\030\005 \001(\tR\017cedarPol"
+    "icyText\022%\n\016engine_version\030\006 \001(\tR\rengineV"
+    "ersion\0226\n\027context_mapping_version\030\007 \001(\tR"
+    "\025contextMappingVersion\022\037\n\013policy_name\030\010 "
+    "\001(\tR\npolicyName\022%\n\016policy_version\030\t \001(\tR"
+    "\rpolicyVersion\"\233\002\n\031SimulationCedarEvalua"
+    "tion\022!\n\014policy_epoch\030\001 \001(\004R\013policyEpoch\022"
+    "0\n\024policy_bundle_sha256\030\002 \001(\014R\022policyBun"
+    "dleSha256\022!\n\014request_json\030\003 \001(\014R\013request"
+    "Json\022%\n\016request_sha256\030\004 \001(\014R\rrequestSha"
+    "256\0223\n\006result\030\005 \001(\0162\033.engram.v1.Evaluati"
+    "onResultR\006result\022*\n\021reason_policy_ids\030\006 "
+    "\003(\tR\017reasonPolicyIds\"\367\002\n\034SimulationExecu"
+    "tionRequested\0224\n\006intent\030\001 \001(\0132\034.engram.d"
+    "emo.v1.WorkerIntentR\006intent\0225\n\010proposal\030"
+    "\002 \001(\0132\031.engram.v1.ActionProposalR\010propos"
+    "al\022<\n\010decision\030\003 \001(\0132 .engram.v1.Authori"
+    "zationDecisionR\010decision\022@\n\005input\030\004 \001(\0132"
+    "*.engram.demo.v1.SimulationDecisionSnaps"
+    "hotR\005input\0226\n\007command\030\005 \001(\0132\034.engram.dem"
+    "o.v1.SkillCommandR\007command\0222\n\025decision_i"
+    "nput_blake3\030\006 \001(\014R\023decisionInputBlake3\"|"
+    "\n\033SimulationExecutionReported\0225\n\006report\030"
+    "\001 \001(\0132\035.engram.demo.v1.AdapterReportR\006re"
+    "port\022&\n\017report_event_id\030\002 \001(\014R\rreportEve"
+    "ntId\"\226\002\n\033SimulationExecutionVerified\022F\n\014"
+    "verification\030\001 \001(\0132\".engram.demo.v1.Veri"
+    "ficationResultR\014verification\0222\n\007outcome\030"
+    "\002 \001(\0132\030.engram.v1.ActionOutcomeR\007outcome"
+    "\022(\n\020outcome_event_id\030\003 \001(\014R\016outcomeEvent"
+    "Id\0222\n\025observation_event_ids\030\004 \003(\014R\023obser"
+    "vationEventIds\022\035\n\nstage_name\030\005 \001(\tR\tstag"
+    "eName\"\273\007\n\014GatewayFrame\022%\n\016schema_version"
+    "\030\001 \001(\tR\rschemaVersion\022\'\n\017credential_name"
+    "\030\002 \001(\tR\016credentialName\022\032\n\010sequence\030\003 \001(\004"
+    "R\010sequence\022\035\n\nrequest_id\030\004 \001(\014R\trequestI"
+    "d\022&\n\017gateway_boot_id\030\005 \001(\014R\rgatewayBootI"
+    "d\022#\n\rsession_nonce\030\006 \001(\014R\014sessionNonce\022-"
+    "\n\022authentication_tag\030\007 \001(\014R\021authenticati"
+    "onTag\0224\n\005hello\030\n \001(\0132\034.engram.demo.v1.Ga"
+    "tewayHelloH\000R\005hello\022C\n\ninitialize\030\013 \001(\0132"
+    "!.engram.demo.v1.GatewayInitializeH\000R\nin"
+    "itialize\0224\n\005grant\030\014 \001(\0132\034.engram.demo.v1"
+    ".GatewayGrantH\000R\005grant\0228\n\007execute\030\r \001(\0132"
+    "\034.engram.demo.v1.SkillCommandH\000R\007execute"
+    "\022:\n\007observe\030\016 \001(\0132\036.engram.demo.v1.Gatew"
+    "ayObserveH\000R\007observe\0227\n\006cancel\030\017 \001(\0132\035.e"
+    "ngram.demo.v1.GatewayCancelH\000R\006cancel\022@\n"
+    "\treconcile\030\020 \001(\0132 .engram.demo.v1.Gatewa"
+    "yReconcileH\000R\treconcile\022I\n\014presentation\030"
+    "\021 \001(\0132#.engram.demo.v1.GatewayPresentati"
+    "onH\000R\014presentation\022=\n\010shutdown\030\022 \001(\0132\037.e"
+    "ngram.demo.v1.GatewayShutdownH\000R\010shutdow"
+    "n\0224\n\005reply\030\023 \001(\0132\034.engram.demo.v1.Gatewa"
+    "yReplyH\000R\005reply\0227\n\006revoke\030\024 \001(\0132\035.engram"
+    ".demo.v1.GatewayRevokeH\000R\006revokeB\t\n\007payl"
+    "oad\"1\n\014GatewayHello\022!\n\014client_nonce\030\001 \001("
+    "\014R\013clientNonce\"z\n\023GatewayRobotBinding\022\031\n"
+    "\010robot_id\030\001 \001(\014R\007robotId\022\035\n\nrobot_name\030\002"
+    " \001(\tR\trobotName\022)\n\020assignment_fence\030\003 \001("
+    "\004R\017assignmentFence\"u\n\023GatewaySkillBindin"
+    "g\022@\n\007binding\030\001 \001(\0132&.engram.demo.v1.Simu"
+    "lationSkillBindingR\007binding\022\034\n\tresources"
+    "\030\002 \003(\tR\tresources\"\262\005\n\021GatewayInitialize\022"
+    "+\n\005scope\030\001 \001(\0132\025.engram.demo.v1.ScopeR\005s"
+    "cope\022\033\n\trun_epoch\030\002 \001(\004R\010runEpoch\022!\n\014sce"
+    "ne_sha256\030\003 \001(\014R\013sceneSha256\0222\n\025source_p"
+    "rofile_sha256\030\004 \001(\014R\023sourceProfileSha256"
+    "\022!\n\014model_sha256\030\005 \001(\014R\013modelSha256\022.\n\023s"
+    "tatic_scene_sha256\030\006 \001(\014R\021staticSceneSha"
+    "256\022*\n\021static_scene_mjcf\030\007 \001(\014R\017staticSc"
+    "eneMjcf\0225\n\026coordinator_generation\030\010 \001(\004R"
+    "\025coordinatorGeneration\022!\n\014policy_epoch\030\t"
+    " \001(\004R\013policyEpoch\022;\n\006robots\030\n \003(\0132#.engr"
+    "am.demo.v1.GatewayRobotBindingR\006robots\022;"
+    "\n\006skills\030\013 \003(\0132#.engram.demo.v1.GatewayS"
+    "killBindingR\006skills\0221\n\025max_lease_duratio"
+    "n_ns\030\014 \001(\004R\022maxLeaseDurationNs\022:\n\031mechan"
+    "isms_profile_sha256\030\r \001(\014R\027mechanismsPro"
+    "fileSha256\022:\n\031execution_profile_version\030"
+    "\016 \001(\tR\027executionProfileVersion\"F\n\014Gatewa"
+    "yGrant\0226\n\007command\030\001 \001(\0132\034.engram.demo.v1"
+    ".SkillCommandR\007command\"-\n\016GatewayObserve"
+    "\022\033\n\trobot_ids\030\001 \003(\014R\010robotIds\"2\n\rGateway"
+    "Cancel\022!\n\014execution_id\030\001 \001(\014R\013executionI"
+    "d\"7\n\020GatewayReconcile\022#\n\rexecution_ids\030\001"
+    " \003(\014R\014executionIds\"D\n\rGatewayRevoke\022\033\n\tl"
+    "ease_ids\030\001 \003(\014R\010leaseIds\022\026\n\006reason\030\002 \001(\t"
+    "R\006reason\"\025\n\023GatewayPresentation\"\021\n\017Gatew"
+    "ayShutdown\"\336\004\n\014GatewayReply\0220\n\024gateway_m"
+    "onotonic_ns\030\001 \001(\004R\022gatewayMonotonicNs\0229\n"
+    "\005hello\030\002 \001(\0132!.engram.demo.v1.GatewayHel"
+    "loReplyH\000R\005hello\0224\n\005ready\030\003 \001(\0132\034.engram"
+    ".demo.v1.GatewayReadyH\000R\005ready\0224\n\005grant\030"
+    "\004 \001(\0132\034.engram.demo.v1.SkillCommandH\000R\005g"
+    "rant\022:\n\007reports\030\005 \001(\0132\036.engram.demo.v1.G"
+    "atewayReportsH\000R\007reports\022I\n\014observations"
+    "\030\006 \001(\0132#.engram.demo.v1.GatewayObservati"
+    "onsH\000R\014observations\022N\n\014presentation\030\007 \001("
+    "\0132(.engram.demo.v1.GatewayPresentationFr"
+    "ameH\000R\014presentation\022-\n\005error\030\010 \001(\0132\025.eng"
+    "ram.demo.v1.ErrorH\000R\005error\022.\n\003ack\030\t \001(\0132"
+    "\032.engram.demo.v1.GatewayAckH\000R\003ack\0225\n\006st"
+    "atus\030\n \001(\0132\035.engram.demo.v1.GatewayStatu"
+    "sR\006statusB\010\n\006result\"\235\001\n\rGatewayStatus\0222\n"
+    "\004time\030\001 \001(\0132\036.engram.demo.v1.SimulationT"
+    "imeR\004time\022%\n\016dispatch_fault\030\002 \001(\010R\rdispa"
+    "tchFault\0221\n\024configuration_sha256\030\003 \001(\014R\023"
+    "configurationSha256\"\252\001\n\021GatewayHelloRepl"
+    "y\022!\n\014client_nonce\030\001 \001(\014R\013clientNonce\022\035\n\n"
+    "adapter_id\030\002 \001(\tR\tadapterId\022 \n\013initializ"
+    "ed\030\003 \001(\010R\013initialized\0221\n\024configuration_s"
+    "ha256\030\004 \001(\014R\023configurationSha256\"A\n\014Gate"
+    "wayReady\0221\n\024configuration_sha256\030\001 \001(\014R\023"
+    "configurationSha256\"I\n\016GatewayReports\0227\n"
+    "\007reports\030\001 \003(\0132\035.engram.demo.v1.AdapterR"
+    "eportR\007reports\"[\n\023GatewayObservations\022D\n"
+    "\014observations\030\001 \003(\0132 .engram.demo.v1.Rob"
+    "otObservationR\014observations\"\253\001\n\030GatewayP"
+    "resentationFrame\0222\n\004time\030\001 \001(\0132\036.engram."
+    "demo.v1.SimulationTimeR\004time\022!\n\014scene_sh"
+    "a256\030\002 \001(\014R\013sceneSha256\0228\n\006bodies\030\003 \003(\0132"
+    " .engram.demo.v1.PresentationBodyR\006bodie"
+    "s\"\014\n\nGatewayAck\"\345\001\n\025MissionContextReques"
+    "t\022\035\n\nmission_id\030\001 \001(\014R\tmissionId\022&\n\017afte"
+    "r_task_name\030\002 \001(\tR\rafterTaskName\022:\n\031expe"
+    "cted_mission_sequence\030\003 \001(\004R\027expectedMis"
+    "sionSequence\022\033\n\tmax_tasks\030\004 \001(\rR\010maxTask"
+    "s\022,\n\022max_response_bytes\030\005 \001(\rR\020maxRespon"
+    "seBytes\"\370\003\n\016MissionContext\022%\n\016schema_ver"
+    "sion\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\013"
+    "2\025.engram.demo.v1.ScopeR\005scope\022\037\n\013goal_s"
+    "ha256\030\003 \001(\014R\ngoalSha256\022#\n\rdesign_sha256"
+    "\030\004 \001(\014R\014designSha256\022!\n\014scene_sha256\030\005 \001"
+    "(\014R\013sceneSha256\022%\n\016profile_sha256\030\006 \001(\014R"
+    "\rprofileSha256\022)\n\020mission_sequence\030\007 \001(\004"
+    "R\017missionSequence\0225\n\026coordinator_generat"
+    "ion\030\010 \001(\004R\025coordinatorGeneration\0228\n\005task"
+    "s\030\t \003(\0132\".engram.demo.v1.MissionTaskCont"
+    "extR\005tasks\022$\n\016next_task_name\030\n \001(\tR\014next"
+    "TaskName\022\031\n\010has_more\030\013 \001(\010R\007hasMore\022%\n\016e"
+    "vidence_class\030\014 \001(\tR\revidenceClass\"\204\003\n\022M"
+    "issionTaskContext\022\033\n\ttask_name\030\001 \001(\tR\010ta"
+    "skName\022/\n\005state\030\002 \001(\0162\031.engram.demo.v1.T"
+    "askStateR\005state\022#\n\rtask_revision\030\003 \001(\004R\014"
+    "taskRevision\022*\n\021assigned_robot_id\030\004 \001(\014R"
+    "\017assignedRobotId\0228\n\006skills\030\005 \003(\0132 .engra"
+    "m.demo.v1.MissionTaskSkillR\006skills\022A\n\tre"
+    "sources\030\006 \003(\0132#.engram.demo.v1.MissionTa"
+    "skResourceR\tresources\022R\n\020latest_executio"
+    "n\030\007 \001(\0132\'.engram.demo.v1.MissionExecutio"
+    "nSummaryR\017latestExecution\"\265\001\n\020MissionTas"
+    "kSkill\022\031\n\010robot_id\030\001 \001(\014R\007robotId\022%\n\016rob"
+    "ot_revision\030\002 \001(\004R\rrobotRevision\0226\n\007requ"
+    "est\030\003 \001(\0132\034.engram.demo.v1.SkillRequestR"
+    "\007request\022\'\n\017robot_available\030\004 \001(\010R\016robot"
+    "Available\"z\n\023MissionTaskResource\022#\n\rreso"
+    "urce_name\030\001 \001(\tR\014resourceName\022\034\n\tavailab"
+    "le\030\002 \001(\010R\tavailable\022 \n\014held_by_task\030\003 \001("
+    "\010R\nheldByTask\"\334\001\n\026MissionDecisionContext"
+    "\022\037\n\013proposal_id\030\001 \001(\014R\nproposalId\022\037\n\013dec"
+    "ision_id\030\002 \001(\014R\ndecisionId\022!\n\014execution_"
+    "id\030\003 \001(\014R\013executionId\022:\n\016final_decision\030"
+    "\004 \001(\0162\023.engram.v1.DecisionR\rfinalDecisio"
+    "n\022!\n\014reason_codes\030\005 \003(\tR\013reasonCodes\"\355\001\n"
+    "\024MissionReportContext\022#\n\rreport_cursor\030\001"
+    " \001(\004R\014reportCursor\0222\n\005phase\030\002 \001(\0162\034.engr"
+    "am.demo.v1.AdapterPhaseR\005phase\022\?\n\013sample"
+    "_time\030\003 \001(\0132\036.engram.demo.v1.SimulationT"
+    "imeR\nsampleTime\022;\n\013produced_at\030\004 \001(\0132\032.g"
+    "oogle.protobuf.TimestampR\nproducedAt\"\265\003\n"
+    "\025MissionOutcomeContext\022\035\n\noutcome_id\030\001 \001"
+    "(\014R\toutcomeId\022\'\n\017verification_id\030\002 \001(\014R\016"
+    "verificationId\0226\n\006status\030\003 \001(\0162\036.engram."
+    "v1.ActionOutcomeStatusR\006status\0227\n\007verdic"
+    "t\030\004 \001(\0162\035.engram.demo.v1.EffectVerdictR\007"
+    "verdict\022#\n\rfailure_codes\030\005 \003(\tR\014failureC"
+    "odes\0229\n\nstarted_at\030\006 \001(\0132\032.google.protob"
+    "uf.TimestampR\tstartedAt\0225\n\010ended_at\030\007 \001("
+    "\0132\032.google.protobuf.TimestampR\007endedAt\022\'"
+    "\n\017observation_ids\030\010 \003(\014R\016observationIds\022"
+    "#\n\rtask_revision\030\t \001(\004R\014taskRevision\"\307\002\n"
+    "\027MissionExecutionSummary\022B\n\010decision\030\001 \001"
+    "(\0132&.engram.demo.v1.MissionDecisionConte"
+    "xtR\010decision\022O\n\020command_delivery\030\002 \001(\0162$"
+    ".engram.demo.v1.CommandDeliveryStateR\017co"
+    "mmandDelivery\022I\n\rlatest_report\030\003 \001(\0132$.e"
+    "ngram.demo.v1.MissionReportContextR\014late"
+    "stReport\022L\n\016latest_outcome\030\004 \001(\0132%.engra"
+    "m.demo.v1.MissionOutcomeContextR\rlatestO"
+    "utcome\"\263\002\n\025MissionExecutionEntry\022)\n\020miss"
+    "ion_sequence\030\001 \001(\004R\017missionSequence\022\031\n\010e"
+    "vent_id\030\002 \001(\014R\007eventId\022D\n\010decision\030\003 \001(\013"
+    "2&.engram.demo.v1.MissionDecisionContext"
+    "H\000R\010decision\022>\n\006report\030\004 \001(\0132$.engram.de"
+    "mo.v1.MissionReportContextH\000R\006report\022A\n\007"
+    "outcome\030\005 \001(\0132%.engram.demo.v1.MissionOu"
+    "tcomeContextH\000R\007outcomeB\013\n\toperation\"\222\002\n"
+    "\024MissionResultRequest\022\035\n\nmission_id\030\001 \001("
+    "\014R\tmissionId\022)\n\017idempotency_key\030\002 \001(\tH\000R"
+    "\016idempotencyKey\022#\n\014execution_id\030\003 \001(\014H\000R"
+    "\013executionId\0224\n\026after_mission_sequence\030\004"
+    " \001(\004R\024afterMissionSequence\022\033\n\tmax_items\030"
+    "\005 \001(\rR\010maxItems\022,\n\022max_response_bytes\030\006 "
+    "\001(\rR\020maxResponseBytesB\n\n\010selector\"\223\004\n\rMi"
+    "ssionResult\022%\n\016schema_version\030\001 \001(\tR\rsch"
+    "emaVersion\022+\n\005scope\030\002 \001(\0132\025.engram.demo."
+    "v1.ScopeR\005scope\022)\n\020mission_sequence\030\003 \001("
+    "\004R\017missionSequence\022H\n\020original_receipt\030\004"
+    " \001(\0132\035.engram.demo.v1.IntentReceiptR\017ori"
+    "ginalReceipt\022A\n\007summary\030\005 \001(\0132\'.engram.d"
+    "emo.v1.MissionExecutionSummaryR\007summary\022"
+    "\?\n\007history\030\006 \003(\0132%.engram.demo.v1.Missio"
+    "nExecutionEntryR\007history\022=\n\033next_after_m"
+    "ission_sequence\030\007 \001(\004R\030nextAfterMissionS"
+    "equence\022\031\n\010has_more\030\010 \001(\010R\007hasMore\022\024\n\005fo"
+    "und\030\t \001(\010R\005found\022E\n\017original_intent\030\n \001("
+    "\0132\034.engram.demo.v1.WorkerIntentR\016origina"
+    "lIntent\"\377\001\n\031ConstructionPlanCatalogue\022)\n"
+    "\020catalogue_sha256\030\001 \001(\014R\017catalogueSha256"
+    "\022\037\n\013goal_sha256\030\002 \001(\014R\ngoalSha256\022#\n\rdes"
+    "ign_sha256\030\003 \001(\014R\014designSha256\022+\n\021requir"
+    "ement_names\030\004 \003(\tR\020requirementNames\022D\n\005t"
+    "asks\030\005 \003(\0132..engram.demo.v1.Construction"
+    "PlanTaskDefinitionR\005tasks\"\307\001\n\036Constructi"
+    "onPlanTaskDefinition\022\033\n\ttask_name\030\001 \001(\tR"
+    "\010taskName\022+\n\021requirement_names\030\002 \003(\tR\020re"
+    "quirementNames\0223\n\025required_predecessors\030"
+    "\003 \003(\tR\024requiredPredecessors\022&\n\017stock_par"
+    "t_name\030\004 \001(\tR\rstockPartName\"\210\001\n\024Construc"
+    "tionPlanNode\022\033\n\ttask_name\030\001 \001(\tR\010taskNam"
+    "e\022\035\n\ndepends_on\030\002 \003(\tR\tdependsOn\0224\n\026pref"
+    "erred_worker_names\030\003 \003(\tR\024preferredWorke"
+    "rNames\"\360\001\n\026ConstructionPlanIntent\022%\n\016sch"
+    "ema_version\030\001 \001(\tR\rschemaVersion\022\035\n\nmiss"
+    "ion_id\030\002 \001(\014R\tmissionId\022\'\n\017idempotency_k"
+    "ey\030\003 \001(\tR\016idempotencyKey\022+\n\021expected_rev"
+    "ision\030\004 \001(\004R\020expectedRevision\022:\n\005nodes\030\005"
+    " \003(\0132$.engram.demo.v1.ConstructionPlanNo"
+    "deR\005nodes\"\204\001\n\035ConstructionPlanWorkerBind"
+    "ing\022\037\n\013worker_name\030\001 \001(\tR\nworkerName\022\031\n\010"
+    "robot_id\030\002 \001(\014R\007robotId\022\'\n\017manifest_sha2"
+    "56\030\003 \001(\014R\016manifestSha256\"F\n!Construction"
+    "PlanWorkerCombination\022!\n\014worker_names\030\001 "
+    "\003(\tR\013workerNames\"\246\001\n!ConstructionPlanTas"
+    "kQualification\022\033\n\ttask_name\030\001 \001(\tR\010taskN"
+    "ame\022d\n\024allowed_combinations\030\002 \003(\01321.engr"
+    "am.demo.v1.ConstructionPlanWorkerCombina"
+    "tionR\023allowedCombinations\"\233\002\n\035Constructi"
+    "onPlanNominalInputs\022#\n\rinputs_sha256\030\001 \001"
+    "(\014R\014inputsSha256\022G\n\007workers\030\002 \003(\0132-.engr"
+    "am.demo.v1.ConstructionPlanWorkerBinding"
+    "R\007workers\022(\n\020stock_part_names\030\003 \003(\tR\016sto"
+    "ckPartNames\022b\n\023task_qualifications\030\004 \003(\013"
+    "21.engram.demo.v1.ConstructionPlanTaskQu"
+    "alificationR\022taskQualifications\"\240\002\n\030Cons"
+    "tructionPlanAccepted\022)\n\020catalogue_sha256"
+    "\030\001 \001(\014R\017catalogueSha256\022+\n\021previous_revi"
+    "sion\030\002 \001(\004R\020previousRevision\022\032\n\010revision"
+    "\030\003 \001(\004R\010revision\022:\n\005nodes\030\004 \003(\0132$.engram"
+    ".demo.v1.ConstructionPlanNodeR\005nodes\022T\n\016"
+    "nominal_inputs\030\005 \001(\0132-.engram.demo.v1.Co"
+    "nstructionPlanNominalInputsR\rnominalInpu"
+    "ts\"\360\003\n\027MissionPlanHistoryEvent\022%\n\016schema"
+    "_version\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002"
+    " \001(\0132\025.engram.demo.v1.ScopeR\005scope\022)\n\020mi"
+    "ssion_sequence\030\003 \001(\004R\017missionSequence\0225\n"
+    "\026coordinator_generation\030\004 \001(\004R\025coordinat"
+    "orGeneration\022\031\n\010actor_id\030\005 \001(\014R\007actorId\022"
+    "\'\n\017idempotency_key\030\006 \001(\tR\016idempotencyKey"
+    "\022%\n\016request_sha256\030\007 \001(\014R\rrequestSha256\022"
+    "V\n\020catalogue_frozen\030\010 \001(\0132).engram.demo."
+    "v1.ConstructionPlanCatalogueH\000R\017catalogu"
+    "eFrozen\022O\n\rplan_accepted\030\t \001(\0132(.engram."
+    "demo.v1.ConstructionPlanAcceptedH\000R\014plan"
+    "AcceptedB\013\n\toperation\"\261\001\n\036ConstructionPl"
+    "anContextRequest\022\035\n\nmission_id\030\001 \001(\014R\tmi"
+    "ssionId\022+\n\021expected_revision\030\002 \001(\004R\020expe"
+    "ctedRevision\022&\n\017after_task_name\030\003 \001(\tR\ra"
+    "fterTaskName\022\033\n\tmax_nodes\030\004 \001(\rR\010maxNode"
+    "s\"\350\003\n\027ConstructionPlanContext\022%\n\016schema_"
+    "version\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 "
+    "\001(\0132\025.engram.demo.v1.ScopeR\005scope\022)\n\020mis"
+    "sion_sequence\030\003 \001(\004R\017missionSequence\022)\n\020"
+    "catalogue_sha256\030\004 \001(\014R\017catalogueSha256\022"
+    "\037\n\013goal_sha256\030\005 \001(\014R\ngoalSha256\022#\n\rdesi"
+    "gn_sha256\030\006 \001(\014R\014designSha256\022\032\n\010revisio"
+    "n\030\007 \001(\004R\010revision\022%\n\016required_count\030\010 \001("
+    "\rR\rrequiredCount\022\035\n\ntask_count\030\t \001(\rR\tta"
+    "skCount\022:\n\005nodes\030\n \003(\0132$.engram.demo.v1."
+    "ConstructionPlanNodeR\005nodes\022$\n\016next_task"
+    "_name\030\013 \001(\tR\014nextTaskName\022\031\n\010has_more\030\014 "
+    "\001(\010R\007hasMore\"\274\001\n\031ConstructionPlanCandida"
+    "te\022+\n\005scope\030\001 \001(\0132\025.engram.demo.v1.Scope"
+    "R\005scope\022#\n\rintent_sha256\030\002 \001(\014R\014intentSh"
+    "a256\022M\n\rproposed_plan\030\003 \001(\0132(.engram.dem"
+    "o.v1.ConstructionPlanAcceptedR\014proposedP"
+    "lan*g\n\007RunMode\022\030\n\024RUN_MODE_UNSPECIFIED\020\000"
+    "\022\032\n\026RUN_MODE_DETERMINISTIC\020\001\022\021\n\rRUN_MODE"
+    "_LIVE\020\002\022\023\n\017RUN_MODE_REPLAY\020\003*~\n\nSourceKi"
+    "nd\022\033\n\027SOURCE_KIND_UNSPECIFIED\020\000\022\030\n\024SOURC"
+    "E_KIND_AUTHORED\020\001\022\031\n\025SOURCE_KIND_GENERAT"
+    "ED\020\002\022\036\n\032SOURCE_KIND_MIXED_DECLARED\020\003*\353\001\n"
+    "\013ProcessRole\022\034\n\030PROCESS_ROLE_UNSPECIFIED"
+    "\020\000\022\031\n\025PROCESS_ROLE_OPERATOR\020\001\022\033\n\027PROCESS"
+    "_ROLE_SUPERVISOR\020\002\022\027\n\023PROCESS_ROLE_WORKE"
+    "R\020\003\022\027\n\023PROCESS_ROLE_DRIVER\020\004\022\031\n\025PROCESS_"
+    "ROLE_VERIFIER\020\005\022\035\n\031PROCESS_ROLE_PRESENTA"
+    "TION\020\006\022\032\n\026PROCESS_ROLE_EVALUATOR\020\007*\276\002\n\014M"
+    "issionPhase\022\035\n\031MISSION_PHASE_UNSPECIFIED"
+    "\020\000\022\031\n\025MISSION_PHASE_CREATED\020\001\022\032\n\026MISSION"
+    "_PHASE_PLANNING\020\002\022\027\n\023MISSION_PHASE_READY"
+    "\020\003\022\031\n\025MISSION_PHASE_RUNNING\020\004\022\033\n\027MISSION"
+    "_PHASE_VERIFYING\020\005\022\032\n\026MISSION_PHASE_COMP"
+    "LETE\020\006\022\030\n\024MISSION_PHASE_PAUSED\020\007\022\034\n\030MISS"
+    "ION_PHASE_RECOVERING\020\010\022\031\n\025MISSION_PHASE_"
+    "BLOCKED\020\t\022\030\n\024MISSION_PHASE_FAILED\020\n*\304\002\n\t"
+    "TaskState\022\032\n\026TASK_STATE_UNSPECIFIED\020\000\022\026\n"
+    "\022TASK_STATE_BLOCKED\020\001\022\024\n\020TASK_STATE_READ"
+    "Y\020\002\022\027\n\023TASK_STATE_RESERVED\020\003\022\026\n\022TASK_STA"
+    "TE_RUNNING\020\004\022\030\n\024TASK_STATE_VERIFYING\020\005\022\027"
+    "\n\023TASK_STATE_VERIFIED\020\006\022\033\n\027TASK_STATE_NE"
+    "EDS_REPLAN\020\007\022\025\n\021TASK_STATE_FAILED\020\010\022\036\n\032T"
+    "ASK_STATE_OUTCOME_UNKNOWN\020\t\022\033\n\027TASK_STAT"
+    "E_TRANSFERRING\020\n\022\030\n\024TASK_STATE_CANCELLED"
+    "\020\013*\272\002\n\017WorkerLifecycle\022 \n\034WORKER_LIFECYC"
+    "LE_UNSPECIFIED\020\000\022\033\n\027WORKER_LIFECYCLE_ACT"
+    "IVE\020\001\022\034\n\030WORKER_LIFECYCLE_DERATED\020\002\022%\n!W"
+    "ORKER_LIFECYCLE_SERVICE_REQUIRED\020\003\022\036\n\032WO"
+    "RKER_LIFECYCLE_SERVICING\020\004\022!\n\035WORKER_LIF"
+    "ECYCLE_REQUALIFYING\020\005\022\034\n\030WORKER_LIFECYCL"
+    "E_RETIRED\020\006\022\031\n\025WORKER_LIFECYCLE_HOLD\020\007\022\'"
+    "\n#WORKER_LIFECYCLE_PARKED_REPLACEMENT\020\010*"
+    "\375\004\n\tErrorCode\022\032\n\026ERROR_CODE_UNSPECIFIED\020"
+    "\000\022\037\n\033ERROR_CODE_INVALID_ARGUMENT\020\001\022\033\n\027ER"
+    "ROR_CODE_SCOPE_DENIED\020\002\022\035\n\031ERROR_CODE_ST"
+    "ALE_REVISION\020\003\022\034\n\030ERROR_CODE_RESOURCE_BU"
+    "SY\020\004\022\"\n\036ERROR_CODE_CAPABILITY_MISMATCH\020\005"
+    "\022 \n\034ERROR_CODE_ENERGY_INFEASIBLE\020\006\022 \n\034ER"
+    "ROR_CODE_HEALTH_INELIGIBLE\020\007\022#\n\037ERROR_CO"
+    "DE_EVIDENCE_UNAVAILABLE\020\010\022 \n\034ERROR_CODE_"
+    "STALE_OBSERVATION\020\t\022\035\n\031ERROR_CODE_UNKNOW"
+    "N_EFFECT\020\n\022\"\n\036ERROR_CODE_UNSUPPORTED_PRO"
+    "FILE\020\013\022 \n\034ERROR_CODE_DEPENDENCY_FAILED\020\014"
+    "\022\033\n\027ERROR_CODE_RATE_LIMITED\020\r\022 \n\034ERROR_C"
+    "ODE_MODEL_UNAVAILABLE\020\016\022\037\n\033ERROR_CODE_BU"
+    "DGET_EXHAUSTED\020\017\022#\n\037ERROR_CODE_IDEMPOTEN"
+    "CY_CONFLICT\020\020\022\034\n\030ERROR_CODE_ASSET_MISSIN"
+    "G\020\021\022\"\n\036ERROR_CODE_PHYSICS_UNAVAILABLE\020\022*"
+    "\223\002\n\014AdapterPhase\022\035\n\031ADAPTER_PHASE_UNSPEC"
+    "IFIED\020\000\022\032\n\026ADAPTER_PHASE_ACCEPTED\020\001\022\031\n\025A"
+    "DAPTER_PHASE_STARTED\020\002\022\036\n\032ADAPTER_PHASE_"
+    "CHECKPOINTED\020\003\022 \n\034ADAPTER_PHASE_STOP_REQ"
+    "UESTED\020\004\022\031\n\025ADAPTER_PHASE_STOPPED\020\005\022\033\n\027A"
+    "DAPTER_PHASE_COMPLETED\020\006\022\031\n\025ADAPTER_PHAS"
+    "E_UNKNOWN\020\007\022\030\n\024ADAPTER_PHASE_FAILED\020\010*\203\001"
+    "\n\rEffectVerdict\022\036\n\032EFFECT_VERDICT_UNSPEC"
+    "IFIED\020\000\022\033\n\027EFFECT_VERDICT_VERIFIED\020\001\022\031\n\025"
+    "EFFECT_VERDICT_FAILED\020\002\022\032\n\026EFFECT_VERDIC"
+    "T_UNKNOWN\020\003*\326\001\n\024CommandDeliveryState\022&\n\""
+    "COMMAND_DELIVERY_STATE_UNSPECIFIED\020\000\022\"\n\036"
+    "COMMAND_DELIVERY_STATE_PENDING\020\001\022%\n!COMM"
+    "AND_DELIVERY_STATE_DISPATCHED\020\002\022\'\n#COMMA"
+    "ND_DELIVERY_STATE_ACKNOWLEDGED\020\003\022\"\n\036COMM"
+    "AND_DELIVERY_STATE_UNKNOWN\020\004b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps[4] = {
@@ -19933,13 +21780,13 @@ static ::absl::once_flag descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_onc
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto = {
     false,
     false,
-    28709,
+    31636,
     descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto,
     "engram/demo/v1/swarm.proto",
     &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_once,
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps,
     4,
-    92,
+    100,
     schemas,
     file_message_globals,
     TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto::offsets,
@@ -22406,6 +24253,1044 @@ void Place::InternalSwap(Place* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
 }
 // ===================================================================
 
+CooperativePickup::CooperativePickup(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativePickup_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.CooperativePickup)
+}
+PROTOBUF_NDEBUG_INLINE CooperativePickup::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::CooperativePickup& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        part_name_(arena, from.part_name_),
+        grasp_name_(arena, from.grasp_name_),
+        partner_robot_id_(arena, from.partner_robot_id_),
+        partner_grasp_name_(arena, from.partner_grasp_name_) {}
+
+CooperativePickup::CooperativePickup(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const CooperativePickup& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativePickup_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CooperativePickup* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.CooperativePickup)
+}
+PROTOBUF_NDEBUG_INLINE CooperativePickup::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        part_name_(arena),
+        grasp_name_(arena),
+        partner_robot_id_(arena),
+        partner_grasp_name_(arena) {}
+
+inline void CooperativePickup::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+CooperativePickup::~CooperativePickup() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.CooperativePickup)
+  SharedDtor(*this);
+}
+inline void CooperativePickup::SharedDtor(MessageLite& self) {
+  CooperativePickup& this_ = static_cast<CooperativePickup&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.part_name_.Destroy();
+  this_._impl_.grasp_name_.Destroy();
+  this_._impl_.partner_robot_id_.Destroy();
+  this_._impl_.partner_grasp_name_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull CooperativePickup_class_data_ =
+        CooperativePickup::InternalGenerateClassData_(CooperativePickup_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativePickup::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativePickup_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(CooperativePickup_class_data_.tc_table);
+  return CooperativePickup_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativePickup::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativePickup_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&CooperativePickup_globals_));
+  return CooperativePickup_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const CooperativePickup::ParseTableT_
+    CooperativePickup::_table_ =
+        CooperativePickup::InternalGenerateParseTable_(CooperativePickup_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void CooperativePickup::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.CooperativePickup)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.part_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.grasp_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.partner_robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.partner_grasp_name_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL CooperativePickup::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const CooperativePickup& this_ = static_cast<const CooperativePickup&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL CooperativePickup::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const CooperativePickup& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.CooperativePickup)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string part_name = 1 [json_name = "partName"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_part_name().empty()) {
+      const ::std::string& _s = this_._internal_part_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePickup.part_name");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string grasp_name = 2 [json_name = "graspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePickup.grasp_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_partner_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_partner_robot_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_partner_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_partner_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePickup.partner_grasp_name");
+      target = stream->WriteStringMaybeAliased(4, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.CooperativePickup)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t CooperativePickup::ByteSizeLong(const MessageLite& base) {
+  const CooperativePickup& this_ = static_cast<const CooperativePickup&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t CooperativePickup::ByteSizeLong() const {
+  const CooperativePickup& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.CooperativePickup)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    // string part_name = 1 [json_name = "partName"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_part_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_part_name());
+      }
+    }
+    // string grasp_name = 2 [json_name = "graspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_grasp_name());
+      }
+    }
+    // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_partner_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_robot_id());
+      }
+    }
+    // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_partner_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_partner_grasp_name());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void CooperativePickup::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<CooperativePickup*>(&to_msg);
+  auto& from = static_cast<const CooperativePickup&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.CooperativePickup)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_part_name().empty()) {
+        _this->_internal_set_part_name(from._internal_part_name());
+      } else {
+        if (_this->_impl_.part_name_.IsDefault()) {
+          _this->_internal_set_part_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_grasp_name().empty()) {
+        _this->_internal_set_grasp_name(from._internal_grasp_name());
+      } else {
+        if (_this->_impl_.grasp_name_.IsDefault()) {
+          _this->_internal_set_grasp_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_partner_robot_id().empty()) {
+        _this->_internal_set_partner_robot_id(from._internal_partner_robot_id());
+      } else {
+        if (_this->_impl_.partner_robot_id_.IsDefault()) {
+          _this->_internal_set_partner_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_partner_grasp_name().empty()) {
+        _this->_internal_set_partner_grasp_name(from._internal_partner_grasp_name());
+      } else {
+        if (_this->_impl_.partner_grasp_name_.IsDefault()) {
+          _this->_internal_set_partner_grasp_name("");
+        }
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void CooperativePickup::CopyFrom(const CooperativePickup& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.CooperativePickup)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void CooperativePickup::InternalSwap(CooperativePickup* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.part_name_, &other->_impl_.part_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.grasp_name_, &other->_impl_.grasp_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_robot_id_, &other->_impl_.partner_robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_grasp_name_, &other->_impl_.partner_grasp_name_, arena);
+}
+
+::google::protobuf::Metadata CooperativePickup::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+CooperativePlace::CooperativePlace(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativePlace_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.CooperativePlace)
+}
+PROTOBUF_NDEBUG_INLINE CooperativePlace::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::CooperativePlace& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        part_name_(arena, from.part_name_),
+        grasp_name_(arena, from.grasp_name_),
+        partner_robot_id_(arena, from.partner_robot_id_),
+        partner_grasp_name_(arena, from.partner_grasp_name_),
+        destination_name_(arena, from.destination_name_) {}
+
+CooperativePlace::CooperativePlace(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const CooperativePlace& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativePlace_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CooperativePlace* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.CooperativePlace)
+}
+PROTOBUF_NDEBUG_INLINE CooperativePlace::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        part_name_(arena),
+        grasp_name_(arena),
+        partner_robot_id_(arena),
+        partner_grasp_name_(arena),
+        destination_name_(arena) {}
+
+inline void CooperativePlace::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+CooperativePlace::~CooperativePlace() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.CooperativePlace)
+  SharedDtor(*this);
+}
+inline void CooperativePlace::SharedDtor(MessageLite& self) {
+  CooperativePlace& this_ = static_cast<CooperativePlace&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.part_name_.Destroy();
+  this_._impl_.grasp_name_.Destroy();
+  this_._impl_.partner_robot_id_.Destroy();
+  this_._impl_.partner_grasp_name_.Destroy();
+  this_._impl_.destination_name_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull CooperativePlace_class_data_ =
+        CooperativePlace::InternalGenerateClassData_(CooperativePlace_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativePlace::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativePlace_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(CooperativePlace_class_data_.tc_table);
+  return CooperativePlace_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativePlace::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativePlace_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&CooperativePlace_globals_));
+  return CooperativePlace_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const CooperativePlace::ParseTableT_
+    CooperativePlace::_table_ =
+        CooperativePlace::InternalGenerateParseTable_(CooperativePlace_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void CooperativePlace::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.CooperativePlace)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.part_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.grasp_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.partner_robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.partner_grasp_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.destination_name_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL CooperativePlace::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const CooperativePlace& this_ = static_cast<const CooperativePlace&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL CooperativePlace::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const CooperativePlace& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.CooperativePlace)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string part_name = 1 [json_name = "partName"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_part_name().empty()) {
+      const ::std::string& _s = this_._internal_part_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePlace.part_name");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string grasp_name = 2 [json_name = "graspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePlace.grasp_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_partner_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_partner_robot_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_partner_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_partner_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePlace.partner_grasp_name");
+      target = stream->WriteStringMaybeAliased(4, _s, target);
+    }
+  }
+
+  // string destination_name = 5 [json_name = "destinationName"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_destination_name().empty()) {
+      const ::std::string& _s = this_._internal_destination_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativePlace.destination_name");
+      target = stream->WriteStringMaybeAliased(5, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.CooperativePlace)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t CooperativePlace::ByteSizeLong(const MessageLite& base) {
+  const CooperativePlace& this_ = static_cast<const CooperativePlace&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t CooperativePlace::ByteSizeLong() const {
+  const CooperativePlace& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.CooperativePlace)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+    // string part_name = 1 [json_name = "partName"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_part_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_part_name());
+      }
+    }
+    // string grasp_name = 2 [json_name = "graspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_grasp_name());
+      }
+    }
+    // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_partner_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_robot_id());
+      }
+    }
+    // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_partner_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_partner_grasp_name());
+      }
+    }
+    // string destination_name = 5 [json_name = "destinationName"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_destination_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_destination_name());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void CooperativePlace::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<CooperativePlace*>(&to_msg);
+  auto& from = static_cast<const CooperativePlace&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.CooperativePlace)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_part_name().empty()) {
+        _this->_internal_set_part_name(from._internal_part_name());
+      } else {
+        if (_this->_impl_.part_name_.IsDefault()) {
+          _this->_internal_set_part_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_grasp_name().empty()) {
+        _this->_internal_set_grasp_name(from._internal_grasp_name());
+      } else {
+        if (_this->_impl_.grasp_name_.IsDefault()) {
+          _this->_internal_set_grasp_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_partner_robot_id().empty()) {
+        _this->_internal_set_partner_robot_id(from._internal_partner_robot_id());
+      } else {
+        if (_this->_impl_.partner_robot_id_.IsDefault()) {
+          _this->_internal_set_partner_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_partner_grasp_name().empty()) {
+        _this->_internal_set_partner_grasp_name(from._internal_partner_grasp_name());
+      } else {
+        if (_this->_impl_.partner_grasp_name_.IsDefault()) {
+          _this->_internal_set_partner_grasp_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_destination_name().empty()) {
+        _this->_internal_set_destination_name(from._internal_destination_name());
+      } else {
+        if (_this->_impl_.destination_name_.IsDefault()) {
+          _this->_internal_set_destination_name("");
+        }
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void CooperativePlace::CopyFrom(const CooperativePlace& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.CooperativePlace)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void CooperativePlace::InternalSwap(CooperativePlace* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.part_name_, &other->_impl_.part_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.grasp_name_, &other->_impl_.grasp_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_robot_id_, &other->_impl_.partner_robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_grasp_name_, &other->_impl_.partner_grasp_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.destination_name_, &other->_impl_.destination_name_, arena);
+}
+
+::google::protobuf::Metadata CooperativePlace::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+LoadedTransport::LoadedTransport(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, LoadedTransport_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.LoadedTransport)
+}
+PROTOBUF_NDEBUG_INLINE LoadedTransport::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::LoadedTransport& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        part_name_(arena, from.part_name_),
+        grasp_name_(arena, from.grasp_name_),
+        partner_robot_id_(arena, from.partner_robot_id_),
+        partner_grasp_name_(arena, from.partner_grasp_name_),
+        destination_zone_(arena, from.destination_zone_) {}
+
+LoadedTransport::LoadedTransport(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const LoadedTransport& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, LoadedTransport_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  LoadedTransport* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.reverse_ = from._impl_.reverse_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.LoadedTransport)
+}
+PROTOBUF_NDEBUG_INLINE LoadedTransport::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        part_name_(arena),
+        grasp_name_(arena),
+        partner_robot_id_(arena),
+        partner_grasp_name_(arena),
+        destination_zone_(arena) {}
+
+inline void LoadedTransport::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.reverse_ = {};
+}
+LoadedTransport::~LoadedTransport() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.LoadedTransport)
+  SharedDtor(*this);
+}
+inline void LoadedTransport::SharedDtor(MessageLite& self) {
+  LoadedTransport& this_ = static_cast<LoadedTransport&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.part_name_.Destroy();
+  this_._impl_.grasp_name_.Destroy();
+  this_._impl_.partner_robot_id_.Destroy();
+  this_._impl_.partner_grasp_name_.Destroy();
+  this_._impl_.destination_zone_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull LoadedTransport_class_data_ =
+        LoadedTransport::InternalGenerateClassData_(LoadedTransport_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+LoadedTransport::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&LoadedTransport_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(LoadedTransport_class_data_.tc_table);
+  return LoadedTransport_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+LoadedTransport::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&LoadedTransport_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&LoadedTransport_globals_));
+  return LoadedTransport_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const LoadedTransport::ParseTableT_
+    LoadedTransport::_table_ =
+        LoadedTransport::InternalGenerateParseTable_(LoadedTransport_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void LoadedTransport::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.LoadedTransport)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.part_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.grasp_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.partner_robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.partner_grasp_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.destination_zone_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.reverse_ = false;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL LoadedTransport::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const LoadedTransport& this_ = static_cast<const LoadedTransport&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL LoadedTransport::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const LoadedTransport& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.LoadedTransport)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string part_name = 1 [json_name = "partName"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_part_name().empty()) {
+      const ::std::string& _s = this_._internal_part_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.LoadedTransport.part_name");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string grasp_name = 2 [json_name = "graspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.LoadedTransport.grasp_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_partner_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_partner_robot_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_partner_grasp_name().empty()) {
+      const ::std::string& _s = this_._internal_partner_grasp_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.LoadedTransport.partner_grasp_name");
+      target = stream->WriteStringMaybeAliased(4, _s, target);
+    }
+  }
+
+  // string destination_zone = 5 [json_name = "destinationZone"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_destination_zone().empty()) {
+      const ::std::string& _s = this_._internal_destination_zone();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.LoadedTransport.destination_zone");
+      target = stream->WriteStringMaybeAliased(5, _s, target);
+    }
+  }
+
+  // bool reverse = 6 [json_name = "reverse"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (this_._internal_reverse() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteBoolToArray(
+          6, this_._internal_reverse(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.LoadedTransport)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t LoadedTransport::ByteSizeLong(const MessageLite& base) {
+  const LoadedTransport& this_ = static_cast<const LoadedTransport&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t LoadedTransport::ByteSizeLong() const {
+  const LoadedTransport& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.LoadedTransport)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    // string part_name = 1 [json_name = "partName"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_part_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_part_name());
+      }
+    }
+    // string grasp_name = 2 [json_name = "graspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_grasp_name());
+      }
+    }
+    // bytes partner_robot_id = 3 [json_name = "partnerRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_partner_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_robot_id());
+      }
+    }
+    // string partner_grasp_name = 4 [json_name = "partnerGraspName"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_partner_grasp_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_partner_grasp_name());
+      }
+    }
+    // string destination_zone = 5 [json_name = "destinationZone"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_destination_zone().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_destination_zone());
+      }
+    }
+    // bool reverse = 6 [json_name = "reverse"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (this_._internal_reverse() != 0) {
+        total_size += 2;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void LoadedTransport::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<LoadedTransport*>(&to_msg);
+  auto& from = static_cast<const LoadedTransport&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.LoadedTransport)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_part_name().empty()) {
+        _this->_internal_set_part_name(from._internal_part_name());
+      } else {
+        if (_this->_impl_.part_name_.IsDefault()) {
+          _this->_internal_set_part_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_grasp_name().empty()) {
+        _this->_internal_set_grasp_name(from._internal_grasp_name());
+      } else {
+        if (_this->_impl_.grasp_name_.IsDefault()) {
+          _this->_internal_set_grasp_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_partner_robot_id().empty()) {
+        _this->_internal_set_partner_robot_id(from._internal_partner_robot_id());
+      } else {
+        if (_this->_impl_.partner_robot_id_.IsDefault()) {
+          _this->_internal_set_partner_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_partner_grasp_name().empty()) {
+        _this->_internal_set_partner_grasp_name(from._internal_partner_grasp_name());
+      } else {
+        if (_this->_impl_.partner_grasp_name_.IsDefault()) {
+          _this->_internal_set_partner_grasp_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_destination_zone().empty()) {
+        _this->_internal_set_destination_zone(from._internal_destination_zone());
+      } else {
+        if (_this->_impl_.destination_zone_.IsDefault()) {
+          _this->_internal_set_destination_zone("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (from._internal_reverse() != 0) {
+        _this->_impl_.reverse_ = from._impl_.reverse_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void LoadedTransport::CopyFrom(const LoadedTransport& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.LoadedTransport)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void LoadedTransport::InternalSwap(LoadedTransport* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.part_name_, &other->_impl_.part_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.grasp_name_, &other->_impl_.grasp_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_robot_id_, &other->_impl_.partner_robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_grasp_name_, &other->_impl_.partner_grasp_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.destination_zone_, &other->_impl_.destination_zone_, arena);
+  swap(_impl_.reverse_, other->_impl_.reverse_);
+}
+
+::google::protobuf::Metadata LoadedTransport::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 void SkillRequest::set_allocated_navigate(::engram::demo::v1::Navigate* PROTOBUF_NULLABLE navigate) {
   ::google::protobuf::Arena* message_arena = GetArena();
   clear_operation();
@@ -22471,6 +25356,45 @@ void SkillRequest::set_allocated_place(::engram::demo::v1::Place* PROTOBUF_NULLA
   }
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SkillRequest.place)
 }
+void SkillRequest::set_allocated_cooperative_pickup(::engram::demo::v1::CooperativePickup* PROTOBUF_NULLABLE cooperative_pickup) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_operation();
+  if (cooperative_pickup) {
+    ::google::protobuf::Arena* submessage_arena = cooperative_pickup->GetArena();
+    if (message_arena != submessage_arena) {
+      cooperative_pickup = ::google::protobuf::internal::GetOwnedMessage(message_arena, cooperative_pickup, submessage_arena);
+    }
+    set_has_cooperative_pickup();
+    _impl_.operation_.cooperative_pickup_ = cooperative_pickup;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SkillRequest.cooperative_pickup)
+}
+void SkillRequest::set_allocated_cooperative_place(::engram::demo::v1::CooperativePlace* PROTOBUF_NULLABLE cooperative_place) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_operation();
+  if (cooperative_place) {
+    ::google::protobuf::Arena* submessage_arena = cooperative_place->GetArena();
+    if (message_arena != submessage_arena) {
+      cooperative_place = ::google::protobuf::internal::GetOwnedMessage(message_arena, cooperative_place, submessage_arena);
+    }
+    set_has_cooperative_place();
+    _impl_.operation_.cooperative_place_ = cooperative_place;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SkillRequest.cooperative_place)
+}
+void SkillRequest::set_allocated_loaded_transport(::engram::demo::v1::LoadedTransport* PROTOBUF_NULLABLE loaded_transport) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_operation();
+  if (loaded_transport) {
+    ::google::protobuf::Arena* submessage_arena = loaded_transport->GetArena();
+    if (message_arena != submessage_arena) {
+      loaded_transport = ::google::protobuf::internal::GetOwnedMessage(message_arena, loaded_transport, submessage_arena);
+    }
+    set_has_loaded_transport();
+    _impl_.operation_.loaded_transport_ = loaded_transport;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.SkillRequest.loaded_transport)
+}
 SkillRequest::SkillRequest(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, SkillRequest_get_class_data()) {
@@ -22519,6 +25443,15 @@ SkillRequest::SkillRequest(
         break;
       case kPlace:
         _impl_.operation_.place_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.place_);
+        break;
+      case kCooperativePickup:
+        _impl_.operation_.cooperative_pickup_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_pickup_);
+        break;
+      case kCooperativePlace:
+        _impl_.operation_.cooperative_place_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_place_);
+        break;
+      case kLoadedTransport:
+        _impl_.operation_.loaded_transport_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.loaded_transport_);
         break;
   }
 
@@ -22592,6 +25525,30 @@ void SkillRequest::clear_operation() {
         delete _impl_.operation_.place_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.place_);
+      }
+      break;
+    }
+    case kCooperativePickup: {
+      if (GetArena() == nullptr) {
+        delete _impl_.operation_.cooperative_pickup_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.cooperative_pickup_);
+      }
+      break;
+    }
+    case kCooperativePlace: {
+      if (GetArena() == nullptr) {
+        delete _impl_.operation_.cooperative_place_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.cooperative_place_);
+      }
+      break;
+    }
+    case kLoadedTransport: {
+      if (GetArena() == nullptr) {
+        delete _impl_.operation_.loaded_transport_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.loaded_transport_);
       }
       break;
     }
@@ -22689,6 +25646,24 @@ PROTOBUF_NOINLINE void SkillRequest::Clear() {
           stream);
       break;
     }
+    case kCooperativePickup: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          6, *this_._impl_.operation_.cooperative_pickup_, this_._impl_.operation_.cooperative_pickup_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kCooperativePlace: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          7, *this_._impl_.operation_.cooperative_place_, this_._impl_.operation_.cooperative_place_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kLoadedTransport: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          8, *this_._impl_.operation_.loaded_transport_, this_._impl_.operation_.loaded_transport_->GetCachedSize(), target,
+          stream);
+      break;
+    }
     default:
       break;
   }
@@ -22744,6 +25719,24 @@ PROTOBUF_NOINLINE void SkillRequest::Clear() {
     case kPlace: {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.place_);
+      break;
+    }
+    // .engram.demo.v1.CooperativePickup cooperative_pickup = 6 [json_name = "cooperativePickup"];
+    case kCooperativePickup: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.cooperative_pickup_);
+      break;
+    }
+    // .engram.demo.v1.CooperativePlace cooperative_place = 7 [json_name = "cooperativePlace"];
+    case kCooperativePlace: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.cooperative_place_);
+      break;
+    }
+    // .engram.demo.v1.LoadedTransport loaded_transport = 8 [json_name = "loadedTransport"];
+    case kLoadedTransport: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.loaded_transport_);
       break;
     }
     case OPERATION_NOT_SET: {
@@ -22816,6 +25809,30 @@ void SkillRequest::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.operation_.place_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.place_);
         } else {
           _this->_impl_.operation_.place_->MergeFrom(*from._impl_.operation_.place_);
+        }
+        break;
+      }
+      case kCooperativePickup: {
+        if (oneof_needs_init) {
+          _this->_impl_.operation_.cooperative_pickup_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_pickup_);
+        } else {
+          _this->_impl_.operation_.cooperative_pickup_->MergeFrom(*from._impl_.operation_.cooperative_pickup_);
+        }
+        break;
+      }
+      case kCooperativePlace: {
+        if (oneof_needs_init) {
+          _this->_impl_.operation_.cooperative_place_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_place_);
+        } else {
+          _this->_impl_.operation_.cooperative_place_->MergeFrom(*from._impl_.operation_.cooperative_place_);
+        }
+        break;
+      }
+      case kLoadedTransport: {
+        if (oneof_needs_init) {
+          _this->_impl_.operation_.loaded_transport_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.loaded_transport_);
+        } else {
+          _this->_impl_.operation_.loaded_transport_->MergeFrom(*from._impl_.operation_.loaded_transport_);
         }
         break;
       }
@@ -23113,7 +26130,8 @@ PROTOBUF_NDEBUG_INLINE SkillIntent::Impl_::Impl_(
       : _has_bits_{from._has_bits_},
         _cached_size_{0},
         task_name_(arena, from.task_name_),
-        robot_id_(arena, from.robot_id_) {}
+        robot_id_(arena, from.robot_id_),
+        stage_name_(arena, from.stage_name_) {}
 
 SkillIntent::SkillIntent(
     ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
@@ -23130,7 +26148,7 @@ SkillIntent::SkillIntent(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.request_ = (CheckHasBit(cached_has_bits, 0x00000004U))
+  _impl_.request_ = (CheckHasBit(cached_has_bits, 0x00000008U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.request_)
                 : nullptr;
 
@@ -23141,7 +26159,8 @@ PROTOBUF_NDEBUG_INLINE SkillIntent::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
       : _cached_size_{0},
         task_name_(arena),
-        robot_id_(arena) {}
+        robot_id_(arena),
+        stage_name_(arena) {}
 
 inline void SkillIntent::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
@@ -23160,6 +26179,7 @@ inline void SkillIntent::SharedDtor(MessageLite& self) {
   ABSL_DCHECK(this_.GetArena() == nullptr);
   this_._impl_.task_name_.Destroy();
   this_._impl_.robot_id_.Destroy();
+  this_._impl_.stage_name_.Destroy();
   delete this_._impl_.request_;
   this_._impl_.~Impl_();
 }
@@ -23198,7 +26218,7 @@ PROTOBUF_NOINLINE void SkillIntent::Clear() {
   (void) cached_has_bits;
 
   cached_has_bits = _impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _impl_.task_name_.ClearNonDefaultToEmpty();
     }
@@ -23206,6 +26226,9 @@ PROTOBUF_NOINLINE void SkillIntent::Clear() {
       _impl_.robot_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       ABSL_DCHECK(_impl_.request_ != nullptr);
       _impl_.request_->Clear();
     }
@@ -23252,10 +26275,20 @@ PROTOBUF_NOINLINE void SkillIntent::Clear() {
   }
 
   // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         3, *this_._impl_.request_, this_._impl_.request_->GetCachedSize(), target,
         stream);
+  }
+
+  // string stage_name = 4 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SkillIntent.stage_name");
+      target = stream->WriteStringMaybeAliased(4, _s, target);
+    }
   }
 
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
@@ -23283,7 +26316,7 @@ PROTOBUF_NOINLINE void SkillIntent::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     // string task_name = 1 [json_name = "taskName"];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!this_._internal_task_name().empty()) {
@@ -23298,8 +26331,15 @@ PROTOBUF_NOINLINE void SkillIntent::Clear() {
                                         this_._internal_robot_id());
       }
     }
-    // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
+    // string stage_name = 4 [json_name = "stageName"];
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
+    // .engram.demo.v1.SkillRequest request = 3 [json_name = "request"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.request_);
     }
@@ -23322,7 +26362,7 @@ void SkillIntent::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!from._internal_task_name().empty()) {
         _this->_internal_set_task_name(from._internal_task_name());
@@ -23342,6 +26382,15 @@ void SkillIntent::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       ABSL_DCHECK(from._impl_.request_ != nullptr);
       if (_this->_impl_.request_ == nullptr) {
         _this->_impl_.request_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.request_);
@@ -23371,10 +26420,325 @@ void SkillIntent::InternalSwap(SkillIntent* PROTOBUF_RESTRICT PROTOBUF_NONNULL o
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.task_name_, &other->_impl_.task_name_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.robot_id_, &other->_impl_.robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
   swap(_impl_.request_, other->_impl_.request_);
 }
 
 ::google::protobuf::Metadata SkillIntent::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+CooperativeConsentIntent::CooperativeConsentIntent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativeConsentIntent_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.CooperativeConsentIntent)
+}
+PROTOBUF_NDEBUG_INLINE CooperativeConsentIntent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::CooperativeConsentIntent& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        task_name_(arena, from.task_name_),
+        stage_name_(arena, from.stage_name_),
+        primary_robot_id_(arena, from.primary_robot_id_),
+        partner_robot_id_(arena, from.partner_robot_id_) {}
+
+CooperativeConsentIntent::CooperativeConsentIntent(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const CooperativeConsentIntent& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, CooperativeConsentIntent_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CooperativeConsentIntent* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.CooperativeConsentIntent)
+}
+PROTOBUF_NDEBUG_INLINE CooperativeConsentIntent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        task_name_(arena),
+        stage_name_(arena),
+        primary_robot_id_(arena),
+        partner_robot_id_(arena) {}
+
+inline void CooperativeConsentIntent::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+}
+CooperativeConsentIntent::~CooperativeConsentIntent() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.CooperativeConsentIntent)
+  SharedDtor(*this);
+}
+inline void CooperativeConsentIntent::SharedDtor(MessageLite& self) {
+  CooperativeConsentIntent& this_ = static_cast<CooperativeConsentIntent&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.task_name_.Destroy();
+  this_._impl_.stage_name_.Destroy();
+  this_._impl_.primary_robot_id_.Destroy();
+  this_._impl_.partner_robot_id_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull CooperativeConsentIntent_class_data_ =
+        CooperativeConsentIntent::InternalGenerateClassData_(CooperativeConsentIntent_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativeConsentIntent::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativeConsentIntent_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(CooperativeConsentIntent_class_data_.tc_table);
+  return CooperativeConsentIntent_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+CooperativeConsentIntent::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&CooperativeConsentIntent_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&CooperativeConsentIntent_globals_));
+  return CooperativeConsentIntent_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const CooperativeConsentIntent::ParseTableT_
+    CooperativeConsentIntent::_table_ =
+        CooperativeConsentIntent::InternalGenerateParseTable_(CooperativeConsentIntent_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void CooperativeConsentIntent::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.CooperativeConsentIntent)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.task_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.primary_robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.partner_robot_id_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL CooperativeConsentIntent::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const CooperativeConsentIntent& this_ = static_cast<const CooperativeConsentIntent&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL CooperativeConsentIntent::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const CooperativeConsentIntent& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.CooperativeConsentIntent)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string task_name = 1 [json_name = "taskName"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_task_name().empty()) {
+      const ::std::string& _s = this_._internal_task_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativeConsentIntent.task_name");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // string stage_name = 2 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.CooperativeConsentIntent.stage_name");
+      target = stream->WriteStringMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bytes primary_robot_id = 3 [json_name = "primaryRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_primary_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_primary_robot_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // bytes partner_robot_id = 4 [json_name = "partnerRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_partner_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_partner_robot_id();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.CooperativeConsentIntent)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t CooperativeConsentIntent::ByteSizeLong(const MessageLite& base) {
+  const CooperativeConsentIntent& this_ = static_cast<const CooperativeConsentIntent&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t CooperativeConsentIntent::ByteSizeLong() const {
+  const CooperativeConsentIntent& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.CooperativeConsentIntent)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    // string task_name = 1 [json_name = "taskName"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_task_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_task_name());
+      }
+    }
+    // string stage_name = 2 [json_name = "stageName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
+    // bytes primary_robot_id = 3 [json_name = "primaryRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_primary_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_primary_robot_id());
+      }
+    }
+    // bytes partner_robot_id = 4 [json_name = "partnerRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_partner_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_robot_id());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void CooperativeConsentIntent::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<CooperativeConsentIntent*>(&to_msg);
+  auto& from = static_cast<const CooperativeConsentIntent&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.CooperativeConsentIntent)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_task_name().empty()) {
+        _this->_internal_set_task_name(from._internal_task_name());
+      } else {
+        if (_this->_impl_.task_name_.IsDefault()) {
+          _this->_internal_set_task_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_primary_robot_id().empty()) {
+        _this->_internal_set_primary_robot_id(from._internal_primary_robot_id());
+      } else {
+        if (_this->_impl_.primary_robot_id_.IsDefault()) {
+          _this->_internal_set_primary_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_partner_robot_id().empty()) {
+        _this->_internal_set_partner_robot_id(from._internal_partner_robot_id());
+      } else {
+        if (_this->_impl_.partner_robot_id_.IsDefault()) {
+          _this->_internal_set_partner_robot_id("");
+        }
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void CooperativeConsentIntent::CopyFrom(const CooperativeConsentIntent& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.CooperativeConsentIntent)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void CooperativeConsentIntent::InternalSwap(CooperativeConsentIntent* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.task_name_, &other->_impl_.task_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.primary_robot_id_, &other->_impl_.primary_robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_robot_id_, &other->_impl_.partner_robot_id_, arena);
+}
+
+::google::protobuf::Metadata CooperativeConsentIntent::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================
@@ -23668,6 +27032,19 @@ void WorkerIntent::set_allocated_cancel(::engram::demo::v1::CancelIntent* PROTOB
   }
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.WorkerIntent.cancel)
 }
+void WorkerIntent::set_allocated_cooperative_consent(::engram::demo::v1::CooperativeConsentIntent* PROTOBUF_NULLABLE cooperative_consent) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_operation();
+  if (cooperative_consent) {
+    ::google::protobuf::Arena* submessage_arena = cooperative_consent->GetArena();
+    if (message_arena != submessage_arena) {
+      cooperative_consent = ::google::protobuf::internal::GetOwnedMessage(message_arena, cooperative_consent, submessage_arena);
+    }
+    set_has_cooperative_consent();
+    _impl_.operation_.cooperative_consent_ = cooperative_consent;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.WorkerIntent.cooperative_consent)
+}
 WorkerIntent::WorkerIntent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, WorkerIntent_get_class_data()) {
@@ -23721,6 +27098,9 @@ WorkerIntent::WorkerIntent(
         break;
       case kCancel:
         _impl_.operation_.cancel_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cancel_);
+        break;
+      case kCooperativeConsent:
+        _impl_.operation_.cooperative_consent_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_consent_);
         break;
   }
 
@@ -23789,6 +27169,14 @@ void WorkerIntent::clear_operation() {
         delete _impl_.operation_.cancel_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.cancel_);
+      }
+      break;
+    }
+    case kCooperativeConsent: {
+      if (GetArena() == nullptr) {
+        delete _impl_.operation_.cooperative_consent_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.cooperative_consent_);
       }
       break;
     }
@@ -23932,6 +27320,12 @@ PROTOBUF_NOINLINE void WorkerIntent::Clear() {
           stream);
       break;
     }
+    case kCooperativeConsent: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          8, *this_._impl_.operation_.cooperative_consent_, this_._impl_.operation_.cooperative_consent_->GetCachedSize(), target,
+          stream);
+      break;
+    }
     default:
       break;
   }
@@ -24007,6 +27401,12 @@ PROTOBUF_NOINLINE void WorkerIntent::Clear() {
     case kCancel: {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.cancel_);
+      break;
+    }
+    // .engram.demo.v1.CooperativeConsentIntent cooperative_consent = 8 [json_name = "cooperativeConsent"];
+    case kCooperativeConsent: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.cooperative_consent_);
       break;
     }
     case OPERATION_NOT_SET: {
@@ -24099,6 +27499,14 @@ void WorkerIntent::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.operation_.cancel_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cancel_);
         } else {
           _this->_impl_.operation_.cancel_->MergeFrom(*from._impl_.operation_.cancel_);
+        }
+        break;
+      }
+      case kCooperativeConsent: {
+        if (oneof_needs_init) {
+          _this->_impl_.operation_.cooperative_consent_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_consent_);
+        } else {
+          _this->_impl_.operation_.cooperative_consent_->MergeFrom(*from._impl_.operation_.cooperative_consent_);
         }
         break;
       }
@@ -24913,6 +28321,13 @@ PROTOBUF_NDEBUG_INLINE SkillCommand::Impl_::Impl_(
     [[maybe_unused]] const ::engram::demo::v1::SkillCommand& from_msg)
       : _has_bits_{from._has_bits_},
         _cached_size_{0},
+        participants_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::SkillCommand,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.participants_)>()
+          , from.participants_
+        }
+        ,
         schema_version_(arena, from.schema_version_),
         execution_id_(arena, from.execution_id_),
         decision_id_(arena, from.decision_id_),
@@ -24920,7 +28335,8 @@ PROTOBUF_NDEBUG_INLINE SkillCommand::Impl_::Impl_(
         scene_sha256_(arena, from.scene_sha256_),
         binding_sha256_(arena, from.binding_sha256_),
         intent_sha256_(arena, from.intent_sha256_),
-        evidence_class_(arena, from.evidence_class_) {}
+        evidence_class_(arena, from.evidence_class_),
+        stage_name_(arena, from.stage_name_) {}
 
 SkillCommand::SkillCommand(
     ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
@@ -24937,13 +28353,13 @@ SkillCommand::SkillCommand(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000100U))
+  _impl_.scope_ = (CheckHasBit(cached_has_bits, 0x00000400U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_)
                 : nullptr;
-  _impl_.lease_ = (CheckHasBit(cached_has_bits, 0x00000200U))
+  _impl_.lease_ = (CheckHasBit(cached_has_bits, 0x00000800U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.lease_)
                 : nullptr;
-  _impl_.request_ = (CheckHasBit(cached_has_bits, 0x00000400U))
+  _impl_.request_ = (CheckHasBit(cached_has_bits, 0x00001000U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.request_)
                 : nullptr;
   ::memcpy(reinterpret_cast<char*>(&_impl_) +
@@ -24960,6 +28376,11 @@ PROTOBUF_NDEBUG_INLINE SkillCommand::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
     [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
       : _cached_size_{0},
+        participants_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SkillCommand,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SkillCommand, _impl_.participants_)>()
+         }
+        ,
         schema_version_(arena),
         execution_id_(arena),
         decision_id_(arena),
@@ -24967,7 +28388,8 @@ PROTOBUF_NDEBUG_INLINE SkillCommand::Impl_::Impl_(
         scene_sha256_(arena),
         binding_sha256_(arena),
         intent_sha256_(arena),
-        evidence_class_(arena) {}
+        evidence_class_(arena),
+        stage_name_(arena) {}
 
 inline void SkillCommand::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
@@ -24997,6 +28419,7 @@ inline void SkillCommand::SharedDtor(MessageLite& self) {
   this_._impl_.binding_sha256_.Destroy();
   this_._impl_.intent_sha256_.Destroy();
   this_._impl_.evidence_class_.Destroy();
+  this_._impl_.stage_name_.Destroy();
   delete this_._impl_.scope_;
   delete this_._impl_.lease_;
   delete this_._impl_.request_;
@@ -25039,45 +28462,51 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   cached_has_bits = _impl_._has_bits_[0];
   if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
-      _impl_.schema_version_.ClearNonDefaultToEmpty();
+      _impl_.participants_.Clear();
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-      _impl_.execution_id_.ClearNonDefaultToEmpty();
+      _impl_.schema_version_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
-      _impl_.decision_id_.ClearNonDefaultToEmpty();
+      _impl_.execution_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000008U)) {
-      _impl_.robot_id_.ClearNonDefaultToEmpty();
+      _impl_.decision_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000010U)) {
-      _impl_.scene_sha256_.ClearNonDefaultToEmpty();
+      _impl_.robot_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000020U)) {
-      _impl_.binding_sha256_.ClearNonDefaultToEmpty();
+      _impl_.scene_sha256_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000040U)) {
-      _impl_.intent_sha256_.ClearNonDefaultToEmpty();
+      _impl_.binding_sha256_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000080U)) {
-      _impl_.evidence_class_.ClearNonDefaultToEmpty();
+      _impl_.intent_sha256_.ClearNonDefaultToEmpty();
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00000700U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x00001f00U)) {
     if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      _impl_.evidence_class_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
       ABSL_DCHECK(_impl_.scope_ != nullptr);
       _impl_.scope_->Clear();
     }
-    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
       ABSL_DCHECK(_impl_.lease_ != nullptr);
       _impl_.lease_->Clear();
     }
-    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
       ABSL_DCHECK(_impl_.request_ != nullptr);
       _impl_.request_->Clear();
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003800U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000e000U)) {
     ::memset(&_impl_.run_epoch_, 0, static_cast<::size_t>(
         reinterpret_cast<char*>(&_impl_.max_speed_m_s_) -
         reinterpret_cast<char*>(&_impl_.run_epoch_)) + sizeof(_impl_.max_speed_m_s_));
@@ -25106,7 +28535,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
 
   cached_has_bits = this_._impl_._has_bits_[0];
   // string schema_version = 1 [json_name = "schemaVersion"];
-  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
     if (!this_._internal_schema_version().empty()) {
       const ::std::string& _s = this_._internal_schema_version();
       ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
@@ -25116,14 +28545,14 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
-  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         2, *this_._impl_.scope_, this_._impl_.scope_->GetCachedSize(), target,
         stream);
   }
 
   // bytes execution_id = 3 [json_name = "executionId"];
-  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
     if (!this_._internal_execution_id().empty()) {
       const ::std::string& _s = this_._internal_execution_id();
       target = stream->WriteBytesMaybeAliased(3, _s, target);
@@ -25131,7 +28560,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // bytes decision_id = 4 [json_name = "decisionId"];
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     if (!this_._internal_decision_id().empty()) {
       const ::std::string& _s = this_._internal_decision_id();
       target = stream->WriteBytesMaybeAliased(4, _s, target);
@@ -25139,7 +28568,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // bytes robot_id = 5 [json_name = "robotId"];
-  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
     if (!this_._internal_robot_id().empty()) {
       const ::std::string& _s = this_._internal_robot_id();
       target = stream->WriteBytesMaybeAliased(5, _s, target);
@@ -25147,7 +28576,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // uint64 run_epoch = 6 [json_name = "runEpoch"];
-  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
     if (this_._internal_run_epoch() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -25156,7 +28585,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // bytes scene_sha256 = 7 [json_name = "sceneSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
     if (!this_._internal_scene_sha256().empty()) {
       const ::std::string& _s = this_._internal_scene_sha256();
       target = stream->WriteBytesMaybeAliased(7, _s, target);
@@ -25164,7 +28593,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // bytes binding_sha256 = 8 [json_name = "bindingSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
     if (!this_._internal_binding_sha256().empty()) {
       const ::std::string& _s = this_._internal_binding_sha256();
       target = stream->WriteBytesMaybeAliased(8, _s, target);
@@ -25172,7 +28601,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // bytes intent_sha256 = 9 [json_name = "intentSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
     if (!this_._internal_intent_sha256().empty()) {
       const ::std::string& _s = this_._internal_intent_sha256();
       target = stream->WriteBytesMaybeAliased(9, _s, target);
@@ -25180,21 +28609,21 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // .engram.demo.v1.Lease lease = 10 [json_name = "lease"];
-  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         10, *this_._impl_.lease_, this_._impl_.lease_->GetCachedSize(), target,
         stream);
   }
 
   // .engram.demo.v1.SkillRequest request = 11 [json_name = "request"];
-  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         11, *this_._impl_.request_, this_._impl_.request_->GetCachedSize(), target,
         stream);
   }
 
   // uint64 max_duration_ticks = 12 [json_name = "maxDurationTicks"];
-  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00004000U)) {
     if (this_._internal_max_duration_ticks() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -25203,7 +28632,7 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // double max_speed_m_s = 13 [json_name = "maxSpeedMS"];
-  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00008000U)) {
     if (::absl::bit_cast<::uint64_t>(this_._internal_max_speed_m_s()) != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteDoubleToArray(
@@ -25212,12 +28641,35 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   }
 
   // string evidence_class = 14 [json_name = "evidenceClass"];
-  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
     if (!this_._internal_evidence_class().empty()) {
       const ::std::string& _s = this_._internal_evidence_class();
       ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
           _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SkillCommand.evidence_class");
       target = stream->WriteStringMaybeAliased(14, _s, target);
+    }
+  }
+
+  // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 15 [json_name = "participants"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_participants_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_participants().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              15, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  // string stage_name = 16 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SkillCommand.stage_name");
+      target = stream->WriteStringMaybeAliased(16, _s, target);
     }
   }
 
@@ -25247,95 +28699,109 @@ PROTOBUF_NOINLINE void SkillCommand::Clear() {
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
   if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
-    // string schema_version = 1 [json_name = "schemaVersion"];
+    // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 15 [json_name = "participants"];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_participants_size();
+      for (const auto& msg : this_._internal_participants()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // string schema_version = 1 [json_name = "schemaVersion"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
       if (!this_._internal_schema_version().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                         this_._internal_schema_version());
       }
     }
     // bytes execution_id = 3 [json_name = "executionId"];
-    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!this_._internal_execution_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_execution_id());
       }
     }
     // bytes decision_id = 4 [json_name = "decisionId"];
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!this_._internal_decision_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_decision_id());
       }
     }
     // bytes robot_id = 5 [json_name = "robotId"];
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       if (!this_._internal_robot_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_robot_id());
       }
     }
     // bytes scene_sha256 = 7 [json_name = "sceneSha256"];
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (!this_._internal_scene_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_scene_sha256());
       }
     }
     // bytes binding_sha256 = 8 [json_name = "bindingSha256"];
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       if (!this_._internal_binding_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_binding_sha256());
       }
     }
     // bytes intent_sha256 = 9 [json_name = "intentSha256"];
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (!this_._internal_intent_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_intent_sha256());
       }
     }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
     // string evidence_class = 14 [json_name = "evidenceClass"];
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       if (!this_._internal_evidence_class().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                         this_._internal_evidence_class());
       }
     }
-  }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003f00U)) {
+    // string stage_name = 16 [json_name = "stageName"];
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 2 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
     // .engram.demo.v1.Scope scope = 2 [json_name = "scope"];
-    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.scope_);
     }
     // .engram.demo.v1.Lease lease = 10 [json_name = "lease"];
-    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.lease_);
     }
     // .engram.demo.v1.SkillRequest request = 11 [json_name = "request"];
-    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.request_);
     }
     // uint64 run_epoch = 6 [json_name = "runEpoch"];
-    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (this_._internal_run_epoch() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_run_epoch());
       }
     }
     // uint64 max_duration_ticks = 12 [json_name = "maxDurationTicks"];
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (this_._internal_max_duration_ticks() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_max_duration_ticks());
       }
     }
     // double max_speed_m_s = 13 [json_name = "maxSpeedMS"];
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (::absl::bit_cast<::uint64_t>(this_._internal_max_speed_m_s()) != 0) {
         total_size += 9;
       }
@@ -25361,6 +28827,11 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
   cached_has_bits = from._impl_._has_bits_[0];
   if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_participants()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_participants());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
       if (!from._internal_schema_version().empty()) {
         _this->_internal_set_schema_version(from._internal_schema_version());
       } else {
@@ -25369,7 +28840,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!from._internal_execution_id().empty()) {
         _this->_internal_set_execution_id(from._internal_execution_id());
       } else {
@@ -25378,7 +28849,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!from._internal_decision_id().empty()) {
         _this->_internal_set_decision_id(from._internal_decision_id());
       } else {
@@ -25387,7 +28858,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       if (!from._internal_robot_id().empty()) {
         _this->_internal_set_robot_id(from._internal_robot_id());
       } else {
@@ -25396,7 +28867,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (!from._internal_scene_sha256().empty()) {
         _this->_internal_set_scene_sha256(from._internal_scene_sha256());
       } else {
@@ -25405,7 +28876,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       if (!from._internal_binding_sha256().empty()) {
         _this->_internal_set_binding_sha256(from._internal_binding_sha256());
       } else {
@@ -25414,7 +28885,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (!from._internal_intent_sha256().empty()) {
         _this->_internal_set_intent_sha256(from._internal_intent_sha256());
       } else {
@@ -25423,7 +28894,9 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       if (!from._internal_evidence_class().empty()) {
         _this->_internal_set_evidence_class(from._internal_evidence_class());
       } else {
@@ -25432,9 +28905,16 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
-  }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003f00U)) {
-    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
       ABSL_DCHECK(from._impl_.scope_ != nullptr);
       if (_this->_impl_.scope_ == nullptr) {
         _this->_impl_.scope_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.scope_);
@@ -25442,7 +28922,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.scope_->MergeFrom(*from._impl_.scope_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
       ABSL_DCHECK(from._impl_.lease_ != nullptr);
       if (_this->_impl_.lease_ == nullptr) {
         _this->_impl_.lease_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.lease_);
@@ -25450,7 +28930,7 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.lease_->MergeFrom(*from._impl_.lease_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
       ABSL_DCHECK(from._impl_.request_ != nullptr);
       if (_this->_impl_.request_ == nullptr) {
         _this->_impl_.request_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.request_);
@@ -25458,17 +28938,17 @@ void SkillCommand::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.request_->MergeFrom(*from._impl_.request_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (from._internal_run_epoch() != 0) {
         _this->_impl_.run_epoch_ = from._impl_.run_epoch_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (from._internal_max_duration_ticks() != 0) {
         _this->_impl_.max_duration_ticks_ = from._impl_.max_duration_ticks_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (::absl::bit_cast<::uint64_t>(from._internal_max_speed_m_s()) != 0) {
         _this->_impl_.max_speed_m_s_ = from._impl_.max_speed_m_s_;
       }
@@ -25493,6 +28973,7 @@ void SkillCommand::InternalSwap(SkillCommand* PROTOBUF_RESTRICT PROTOBUF_NONNULL
   ABSL_DCHECK_EQ(arena, other->GetArena());
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.participants_.InternalSwap(&other->_impl_.participants_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.schema_version_, &other->_impl_.schema_version_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.execution_id_, &other->_impl_.execution_id_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.decision_id_, &other->_impl_.decision_id_, arena);
@@ -25501,6 +28982,7 @@ void SkillCommand::InternalSwap(SkillCommand* PROTOBUF_RESTRICT PROTOBUF_NONNULL
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.binding_sha256_, &other->_impl_.binding_sha256_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.intent_sha256_, &other->_impl_.intent_sha256_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.evidence_class_, &other->_impl_.evidence_class_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
   ::google::protobuf::internal::memswap<
       PROTOBUF_FIELD_OFFSET(SkillCommand, _impl_.max_speed_m_s_)
       + sizeof(SkillCommand::_impl_.max_speed_m_s_)
@@ -32776,6 +36258,19 @@ void MissionExecutionEvent::set_allocated_policy_configured(::engram::demo::v1::
   }
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.policy_configured)
 }
+void MissionExecutionEvent::set_allocated_cooperative_consent(::engram::demo::v1::SimulationCooperativeConsent* PROTOBUF_NULLABLE cooperative_consent) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_operation();
+  if (cooperative_consent) {
+    ::google::protobuf::Arena* submessage_arena = cooperative_consent->GetArena();
+    if (message_arena != submessage_arena) {
+      cooperative_consent = ::google::protobuf::internal::GetOwnedMessage(message_arena, cooperative_consent, submessage_arena);
+    }
+    set_has_cooperative_consent();
+    _impl_.operation_.cooperative_consent_ = cooperative_consent;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.MissionExecutionEvent.cooperative_consent)
+}
 MissionExecutionEvent::MissionExecutionEvent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, MissionExecutionEvent_get_class_data()) {
@@ -32840,6 +36335,9 @@ MissionExecutionEvent::MissionExecutionEvent(
         break;
       case kPolicyConfigured:
         _impl_.operation_.policy_configured_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.policy_configured_);
+        break;
+      case kCooperativeConsent:
+        _impl_.operation_.cooperative_consent_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_consent_);
         break;
   }
 
@@ -32928,6 +36426,14 @@ void MissionExecutionEvent::clear_operation() {
         delete _impl_.operation_.policy_configured_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.policy_configured_);
+      }
+      break;
+    }
+    case kCooperativeConsent: {
+      if (GetArena() == nullptr) {
+        delete _impl_.operation_.cooperative_consent_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.operation_.cooperative_consent_);
       }
       break;
     }
@@ -33112,6 +36618,12 @@ PROTOBUF_NOINLINE void MissionExecutionEvent::Clear() {
           stream);
       break;
     }
+    case kCooperativeConsent: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          13, *this_._impl_.operation_.cooperative_consent_, this_._impl_.operation_.cooperative_consent_->GetCachedSize(), target,
+          stream);
+      break;
+    }
     default:
       break;
   }
@@ -33218,6 +36730,12 @@ PROTOBUF_NOINLINE void MissionExecutionEvent::Clear() {
     case kPolicyConfigured: {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.policy_configured_);
+      break;
+    }
+    // .engram.demo.v1.SimulationCooperativeConsent cooperative_consent = 13 [json_name = "cooperativeConsent"];
+    case kCooperativeConsent: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.operation_.cooperative_consent_);
       break;
     }
     case OPERATION_NOT_SET: {
@@ -33348,6 +36866,14 @@ void MissionExecutionEvent::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.operation_.policy_configured_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.policy_configured_);
         } else {
           _this->_impl_.operation_.policy_configured_->MergeFrom(*from._impl_.operation_.policy_configured_);
+        }
+        break;
+      }
+      case kCooperativeConsent: {
+        if (oneof_needs_init) {
+          _this->_impl_.operation_.cooperative_consent_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.operation_.cooperative_consent_);
+        } else {
+          _this->_impl_.operation_.cooperative_consent_->MergeFrom(*from._impl_.operation_.cooperative_consent_);
         }
         break;
       }
@@ -34655,6 +38181,1449 @@ void SimulationManipulationQualification::InternalSwap(SimulationManipulationQua
 }
 // ===================================================================
 
+SimulationTaskStage::SimulationTaskStage(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationTaskStage_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.SimulationTaskStage)
+}
+PROTOBUF_NDEBUG_INLINE SimulationTaskStage::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::SimulationTaskStage& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        required_predecessors_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::SimulationTaskStage,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.required_predecessors_)>()
+          , from.required_predecessors_
+        }
+        ,
+        stage_name_(arena, from.stage_name_),
+        expected_predicate_(arena, from.expected_predicate_) {}
+
+SimulationTaskStage::SimulationTaskStage(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const SimulationTaskStage& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationTaskStage_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SimulationTaskStage* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.completes_task_ = from._impl_.completes_task_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.SimulationTaskStage)
+}
+PROTOBUF_NDEBUG_INLINE SimulationTaskStage::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        required_predecessors_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SimulationTaskStage,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationTaskStage, _impl_.required_predecessors_)>()
+         }
+        ,
+        stage_name_(arena),
+        expected_predicate_(arena) {}
+
+inline void SimulationTaskStage::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.completes_task_ = {};
+}
+SimulationTaskStage::~SimulationTaskStage() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.SimulationTaskStage)
+  SharedDtor(*this);
+}
+inline void SimulationTaskStage::SharedDtor(MessageLite& self) {
+  SimulationTaskStage& this_ = static_cast<SimulationTaskStage&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.stage_name_.Destroy();
+  this_._impl_.expected_predicate_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SimulationTaskStage_class_data_ =
+        SimulationTaskStage::InternalGenerateClassData_(SimulationTaskStage_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationTaskStage::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationTaskStage_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SimulationTaskStage_class_data_.tc_table);
+  return SimulationTaskStage_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationTaskStage::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationTaskStage_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SimulationTaskStage_globals_));
+  return SimulationTaskStage_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SimulationTaskStage::ParseTableT_
+    SimulationTaskStage::_table_ =
+        SimulationTaskStage::InternalGenerateParseTable_(SimulationTaskStage_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SimulationTaskStage::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.SimulationTaskStage)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.required_predecessors_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.expected_predicate_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.completes_task_ = false;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SimulationTaskStage::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SimulationTaskStage& this_ = static_cast<const SimulationTaskStage&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SimulationTaskStage::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SimulationTaskStage& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.SimulationTaskStage)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // string stage_name = 1 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationTaskStage.stage_name");
+      target = stream->WriteStringMaybeAliased(1, _s, target);
+    }
+  }
+
+  // repeated string required_predecessors = 2 [json_name = "requiredPredecessors"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (int i = 0, n = this_._internal_required_predecessors_size(); i < n; ++i) {
+      const auto& s = this_._internal_required_predecessors().Get(i);
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          s.data(), static_cast<int>(s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationTaskStage.required_predecessors");
+      target = stream->WriteString(2, s, target);
+    }
+  }
+
+  // string expected_predicate = 3 [json_name = "expectedPredicate"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_expected_predicate().empty()) {
+      const ::std::string& _s = this_._internal_expected_predicate();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationTaskStage.expected_predicate");
+      target = stream->WriteStringMaybeAliased(3, _s, target);
+    }
+  }
+
+  // bool completes_task = 4 [json_name = "completesTask"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_completes_task() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteBoolToArray(
+          4, this_._internal_completes_task(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.SimulationTaskStage)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SimulationTaskStage::ByteSizeLong(const MessageLite& base) {
+  const SimulationTaskStage& this_ = static_cast<const SimulationTaskStage&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SimulationTaskStage::ByteSizeLong() const {
+  const SimulationTaskStage& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.SimulationTaskStage)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    // repeated string required_predecessors = 2 [json_name = "requiredPredecessors"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size +=
+          1 * ::google::protobuf::internal::FromIntSize(this_._internal_required_predecessors().size());
+      for (int i = 0, n = this_._internal_required_predecessors().size(); i < n; ++i) {
+        total_size += ::google::protobuf::internal::WireFormatLite::StringSize(
+            this_._internal_required_predecessors().Get(i));
+      }
+    }
+    // string stage_name = 1 [json_name = "stageName"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
+    // string expected_predicate = 3 [json_name = "expectedPredicate"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_expected_predicate().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_expected_predicate());
+      }
+    }
+    // bool completes_task = 4 [json_name = "completesTask"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_completes_task() != 0) {
+        total_size += 2;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SimulationTaskStage::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SimulationTaskStage*>(&to_msg);
+  auto& from = static_cast<const SimulationTaskStage&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.SimulationTaskStage)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_required_predecessors()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_required_predecessors());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_expected_predicate().empty()) {
+        _this->_internal_set_expected_predicate(from._internal_expected_predicate());
+      } else {
+        if (_this->_impl_.expected_predicate_.IsDefault()) {
+          _this->_internal_set_expected_predicate("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_completes_task() != 0) {
+        _this->_impl_.completes_task_ = from._impl_.completes_task_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SimulationTaskStage::CopyFrom(const SimulationTaskStage& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.SimulationTaskStage)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SimulationTaskStage::InternalSwap(SimulationTaskStage* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.required_predecessors_.InternalSwap(&other->_impl_.required_predecessors_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.expected_predicate_, &other->_impl_.expected_predicate_, arena);
+  swap(_impl_.completes_task_, other->_impl_.completes_task_);
+}
+
+::google::protobuf::Metadata SimulationTaskStage::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+SimulationCooperativeQualification::SimulationCooperativeQualification(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationCooperativeQualification_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.SimulationCooperativeQualification)
+}
+PROTOBUF_NDEBUG_INLINE SimulationCooperativeQualification::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::SimulationCooperativeQualification& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        partner_robot_id_(arena, from.partner_robot_id_),
+        partner_manifest_version_(arena, from.partner_manifest_version_),
+        partner_manifest_sha256_(arena, from.partner_manifest_sha256_) {}
+
+SimulationCooperativeQualification::SimulationCooperativeQualification(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const SimulationCooperativeQualification& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationCooperativeQualification_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SimulationCooperativeQualification* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.primary_ = (CheckHasBit(cached_has_bits, 0x00000008U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.primary_)
+                : nullptr;
+  _impl_.partner_ = (CheckHasBit(cached_has_bits, 0x00000010U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.partner_)
+                : nullptr;
+  _impl_.partner_manifest_activation_generation_ = from._impl_.partner_manifest_activation_generation_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.SimulationCooperativeQualification)
+}
+PROTOBUF_NDEBUG_INLINE SimulationCooperativeQualification::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        partner_robot_id_(arena),
+        partner_manifest_version_(arena),
+        partner_manifest_sha256_(arena) {}
+
+inline void SimulationCooperativeQualification::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, primary_),
+           0,
+           offsetof(Impl_, partner_manifest_activation_generation_) -
+               offsetof(Impl_, primary_) +
+               sizeof(Impl_::partner_manifest_activation_generation_));
+}
+SimulationCooperativeQualification::~SimulationCooperativeQualification() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.SimulationCooperativeQualification)
+  SharedDtor(*this);
+}
+inline void SimulationCooperativeQualification::SharedDtor(MessageLite& self) {
+  SimulationCooperativeQualification& this_ = static_cast<SimulationCooperativeQualification&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.partner_robot_id_.Destroy();
+  this_._impl_.partner_manifest_version_.Destroy();
+  this_._impl_.partner_manifest_sha256_.Destroy();
+  delete this_._impl_.primary_;
+  delete this_._impl_.partner_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SimulationCooperativeQualification_class_data_ =
+        SimulationCooperativeQualification::InternalGenerateClassData_(SimulationCooperativeQualification_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationCooperativeQualification::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationCooperativeQualification_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SimulationCooperativeQualification_class_data_.tc_table);
+  return SimulationCooperativeQualification_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationCooperativeQualification::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationCooperativeQualification_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SimulationCooperativeQualification_globals_));
+  return SimulationCooperativeQualification_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SimulationCooperativeQualification::ParseTableT_
+    SimulationCooperativeQualification::_table_ =
+        SimulationCooperativeQualification::InternalGenerateParseTable_(SimulationCooperativeQualification_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SimulationCooperativeQualification::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.SimulationCooperativeQualification)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.partner_robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.partner_manifest_version_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.partner_manifest_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      ABSL_DCHECK(_impl_.primary_ != nullptr);
+      _impl_.primary_->Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      ABSL_DCHECK(_impl_.partner_ != nullptr);
+      _impl_.partner_->Clear();
+    }
+  }
+  _impl_.partner_manifest_activation_generation_ = ::uint64_t{0u};
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SimulationCooperativeQualification::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SimulationCooperativeQualification& this_ = static_cast<const SimulationCooperativeQualification&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SimulationCooperativeQualification::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SimulationCooperativeQualification& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.SimulationCooperativeQualification)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes partner_robot_id = 1 [json_name = "partnerRobotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_partner_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_partner_robot_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // .engram.demo.v1.SimulationManipulationQualification primary = 2 [json_name = "primary"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        2, *this_._impl_.primary_, this_._impl_.primary_->GetCachedSize(), target,
+        stream);
+  }
+
+  // .engram.demo.v1.SimulationManipulationQualification partner = 3 [json_name = "partner"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        3, *this_._impl_.partner_, this_._impl_.partner_->GetCachedSize(), target,
+        stream);
+  }
+
+  // string partner_manifest_version = 4 [json_name = "partnerManifestVersion"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_partner_manifest_version().empty()) {
+      const ::std::string& _s = this_._internal_partner_manifest_version();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationCooperativeQualification.partner_manifest_version");
+      target = stream->WriteStringMaybeAliased(4, _s, target);
+    }
+  }
+
+  // uint64 partner_manifest_activation_generation = 5 [json_name = "partnerManifestActivationGeneration"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (this_._internal_partner_manifest_activation_generation() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          5, this_._internal_partner_manifest_activation_generation(), target);
+    }
+  }
+
+  // bytes partner_manifest_sha256 = 6 [json_name = "partnerManifestSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_partner_manifest_sha256().empty()) {
+      const ::std::string& _s = this_._internal_partner_manifest_sha256();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.SimulationCooperativeQualification)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SimulationCooperativeQualification::ByteSizeLong(const MessageLite& base) {
+  const SimulationCooperativeQualification& this_ = static_cast<const SimulationCooperativeQualification&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SimulationCooperativeQualification::ByteSizeLong() const {
+  const SimulationCooperativeQualification& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.SimulationCooperativeQualification)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    // bytes partner_robot_id = 1 [json_name = "partnerRobotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_partner_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_robot_id());
+      }
+    }
+    // string partner_manifest_version = 4 [json_name = "partnerManifestVersion"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_partner_manifest_version().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_partner_manifest_version());
+      }
+    }
+    // bytes partner_manifest_sha256 = 6 [json_name = "partnerManifestSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_partner_manifest_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_partner_manifest_sha256());
+      }
+    }
+    // .engram.demo.v1.SimulationManipulationQualification primary = 2 [json_name = "primary"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.primary_);
+    }
+    // .engram.demo.v1.SimulationManipulationQualification partner = 3 [json_name = "partner"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.partner_);
+    }
+    // uint64 partner_manifest_activation_generation = 5 [json_name = "partnerManifestActivationGeneration"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (this_._internal_partner_manifest_activation_generation() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_partner_manifest_activation_generation());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SimulationCooperativeQualification::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SimulationCooperativeQualification*>(&to_msg);
+  auto& from = static_cast<const SimulationCooperativeQualification&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.SimulationCooperativeQualification)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_partner_robot_id().empty()) {
+        _this->_internal_set_partner_robot_id(from._internal_partner_robot_id());
+      } else {
+        if (_this->_impl_.partner_robot_id_.IsDefault()) {
+          _this->_internal_set_partner_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_partner_manifest_version().empty()) {
+        _this->_internal_set_partner_manifest_version(from._internal_partner_manifest_version());
+      } else {
+        if (_this->_impl_.partner_manifest_version_.IsDefault()) {
+          _this->_internal_set_partner_manifest_version("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_partner_manifest_sha256().empty()) {
+        _this->_internal_set_partner_manifest_sha256(from._internal_partner_manifest_sha256());
+      } else {
+        if (_this->_impl_.partner_manifest_sha256_.IsDefault()) {
+          _this->_internal_set_partner_manifest_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      ABSL_DCHECK(from._impl_.primary_ != nullptr);
+      if (_this->_impl_.primary_ == nullptr) {
+        _this->_impl_.primary_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.primary_);
+      } else {
+        _this->_impl_.primary_->MergeFrom(*from._impl_.primary_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      ABSL_DCHECK(from._impl_.partner_ != nullptr);
+      if (_this->_impl_.partner_ == nullptr) {
+        _this->_impl_.partner_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.partner_);
+      } else {
+        _this->_impl_.partner_->MergeFrom(*from._impl_.partner_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (from._internal_partner_manifest_activation_generation() != 0) {
+        _this->_impl_.partner_manifest_activation_generation_ = from._impl_.partner_manifest_activation_generation_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SimulationCooperativeQualification::CopyFrom(const SimulationCooperativeQualification& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.SimulationCooperativeQualification)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SimulationCooperativeQualification::InternalSwap(SimulationCooperativeQualification* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_robot_id_, &other->_impl_.partner_robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_manifest_version_, &other->_impl_.partner_manifest_version_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.partner_manifest_sha256_, &other->_impl_.partner_manifest_sha256_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.partner_manifest_activation_generation_)
+      + sizeof(SimulationCooperativeQualification::_impl_.partner_manifest_activation_generation_)
+      - PROTOBUF_FIELD_OFFSET(SimulationCooperativeQualification, _impl_.primary_)>(
+          reinterpret_cast<char*>(&_impl_.primary_),
+          reinterpret_cast<char*>(&other->_impl_.primary_));
+}
+
+::google::protobuf::Metadata SimulationCooperativeQualification::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+SimulationParticipantAuthority::SimulationParticipantAuthority(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationParticipantAuthority_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.SimulationParticipantAuthority)
+}
+PROTOBUF_NDEBUG_INLINE SimulationParticipantAuthority::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::SimulationParticipantAuthority& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        robot_id_(arena, from.robot_id_),
+        actor_id_(arena, from.actor_id_),
+        manifest_sha256_(arena, from.manifest_sha256_),
+        consent_event_id_(arena, from.consent_event_id_) {}
+
+SimulationParticipantAuthority::SimulationParticipantAuthority(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const SimulationParticipantAuthority& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationParticipantAuthority_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SimulationParticipantAuthority* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, robot_revision_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, robot_revision_),
+           offsetof(Impl_, manifest_activation_generation_) -
+               offsetof(Impl_, robot_revision_) +
+               sizeof(Impl_::manifest_activation_generation_));
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.SimulationParticipantAuthority)
+}
+PROTOBUF_NDEBUG_INLINE SimulationParticipantAuthority::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        robot_id_(arena),
+        actor_id_(arena),
+        manifest_sha256_(arena),
+        consent_event_id_(arena) {}
+
+inline void SimulationParticipantAuthority::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, robot_revision_),
+           0,
+           offsetof(Impl_, manifest_activation_generation_) -
+               offsetof(Impl_, robot_revision_) +
+               sizeof(Impl_::manifest_activation_generation_));
+}
+SimulationParticipantAuthority::~SimulationParticipantAuthority() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.SimulationParticipantAuthority)
+  SharedDtor(*this);
+}
+inline void SimulationParticipantAuthority::SharedDtor(MessageLite& self) {
+  SimulationParticipantAuthority& this_ = static_cast<SimulationParticipantAuthority&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.robot_id_.Destroy();
+  this_._impl_.actor_id_.Destroy();
+  this_._impl_.manifest_sha256_.Destroy();
+  this_._impl_.consent_event_id_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SimulationParticipantAuthority_class_data_ =
+        SimulationParticipantAuthority::InternalGenerateClassData_(SimulationParticipantAuthority_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationParticipantAuthority::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationParticipantAuthority_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SimulationParticipantAuthority_class_data_.tc_table);
+  return SimulationParticipantAuthority_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationParticipantAuthority::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationParticipantAuthority_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SimulationParticipantAuthority_globals_));
+  return SimulationParticipantAuthority_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SimulationParticipantAuthority::ParseTableT_
+    SimulationParticipantAuthority::_table_ =
+        SimulationParticipantAuthority::InternalGenerateParseTable_(SimulationParticipantAuthority_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SimulationParticipantAuthority::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.SimulationParticipantAuthority)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.robot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.actor_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.manifest_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.consent_event_id_.ClearNonDefaultToEmpty();
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00000070U)) {
+    ::memset(&_impl_.robot_revision_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.manifest_activation_generation_) -
+        reinterpret_cast<char*>(&_impl_.robot_revision_)) + sizeof(_impl_.manifest_activation_generation_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SimulationParticipantAuthority::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SimulationParticipantAuthority& this_ = static_cast<const SimulationParticipantAuthority&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SimulationParticipantAuthority::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SimulationParticipantAuthority& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.SimulationParticipantAuthority)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes robot_id = 1 [json_name = "robotId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_robot_id().empty()) {
+      const ::std::string& _s = this_._internal_robot_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // bytes actor_id = 2 [json_name = "actorId"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_actor_id().empty()) {
+      const ::std::string& _s = this_._internal_actor_id();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // uint64 robot_revision = 3 [json_name = "robotRevision"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (this_._internal_robot_revision() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_robot_revision(), target);
+    }
+  }
+
+  // uint64 resource_fence = 4 [json_name = "resourceFence"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (this_._internal_resource_fence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          4, this_._internal_resource_fence(), target);
+    }
+  }
+
+  // uint64 manifest_activation_generation = 5 [json_name = "manifestActivationGeneration"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (this_._internal_manifest_activation_generation() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          5, this_._internal_manifest_activation_generation(), target);
+    }
+  }
+
+  // bytes manifest_sha256 = 6 [json_name = "manifestSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_manifest_sha256().empty()) {
+      const ::std::string& _s = this_._internal_manifest_sha256();
+      target = stream->WriteBytesMaybeAliased(6, _s, target);
+    }
+  }
+
+  // bytes consent_event_id = 7 [json_name = "consentEventId"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_consent_event_id().empty()) {
+      const ::std::string& _s = this_._internal_consent_event_id();
+      target = stream->WriteBytesMaybeAliased(7, _s, target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.SimulationParticipantAuthority)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SimulationParticipantAuthority::ByteSizeLong(const MessageLite& base) {
+  const SimulationParticipantAuthority& this_ = static_cast<const SimulationParticipantAuthority&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SimulationParticipantAuthority::ByteSizeLong() const {
+  const SimulationParticipantAuthority& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.SimulationParticipantAuthority)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    // bytes robot_id = 1 [json_name = "robotId"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_robot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_robot_id());
+      }
+    }
+    // bytes actor_id = 2 [json_name = "actorId"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_actor_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_actor_id());
+      }
+    }
+    // bytes manifest_sha256 = 6 [json_name = "manifestSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_manifest_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_manifest_sha256());
+      }
+    }
+    // bytes consent_event_id = 7 [json_name = "consentEventId"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_consent_event_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_consent_event_id());
+      }
+    }
+    // uint64 robot_revision = 3 [json_name = "robotRevision"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (this_._internal_robot_revision() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_robot_revision());
+      }
+    }
+    // uint64 resource_fence = 4 [json_name = "resourceFence"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (this_._internal_resource_fence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_resource_fence());
+      }
+    }
+    // uint64 manifest_activation_generation = 5 [json_name = "manifestActivationGeneration"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (this_._internal_manifest_activation_generation() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_manifest_activation_generation());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SimulationParticipantAuthority::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SimulationParticipantAuthority*>(&to_msg);
+  auto& from = static_cast<const SimulationParticipantAuthority&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.SimulationParticipantAuthority)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_robot_id().empty()) {
+        _this->_internal_set_robot_id(from._internal_robot_id());
+      } else {
+        if (_this->_impl_.robot_id_.IsDefault()) {
+          _this->_internal_set_robot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_actor_id().empty()) {
+        _this->_internal_set_actor_id(from._internal_actor_id());
+      } else {
+        if (_this->_impl_.actor_id_.IsDefault()) {
+          _this->_internal_set_actor_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_manifest_sha256().empty()) {
+        _this->_internal_set_manifest_sha256(from._internal_manifest_sha256());
+      } else {
+        if (_this->_impl_.manifest_sha256_.IsDefault()) {
+          _this->_internal_set_manifest_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_consent_event_id().empty()) {
+        _this->_internal_set_consent_event_id(from._internal_consent_event_id());
+      } else {
+        if (_this->_impl_.consent_event_id_.IsDefault()) {
+          _this->_internal_set_consent_event_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (from._internal_robot_revision() != 0) {
+        _this->_impl_.robot_revision_ = from._impl_.robot_revision_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (from._internal_resource_fence() != 0) {
+        _this->_impl_.resource_fence_ = from._impl_.resource_fence_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (from._internal_manifest_activation_generation() != 0) {
+        _this->_impl_.manifest_activation_generation_ = from._impl_.manifest_activation_generation_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SimulationParticipantAuthority::CopyFrom(const SimulationParticipantAuthority& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.SimulationParticipantAuthority)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SimulationParticipantAuthority::InternalSwap(SimulationParticipantAuthority* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.robot_id_, &other->_impl_.robot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.actor_id_, &other->_impl_.actor_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.manifest_sha256_, &other->_impl_.manifest_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.consent_event_id_, &other->_impl_.consent_event_id_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.manifest_activation_generation_)
+      + sizeof(SimulationParticipantAuthority::_impl_.manifest_activation_generation_)
+      - PROTOBUF_FIELD_OFFSET(SimulationParticipantAuthority, _impl_.robot_revision_)>(
+          reinterpret_cast<char*>(&_impl_.robot_revision_),
+          reinterpret_cast<char*>(&other->_impl_.robot_revision_));
+}
+
+::google::protobuf::Metadata SimulationParticipantAuthority::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+SimulationCooperativeConsent::SimulationCooperativeConsent(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationCooperativeConsent_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.SimulationCooperativeConsent)
+}
+PROTOBUF_NDEBUG_INLINE SimulationCooperativeConsent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::SimulationCooperativeConsent& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        binding_sha256_(arena, from.binding_sha256_) {}
+
+SimulationCooperativeConsent::SimulationCooperativeConsent(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const SimulationCooperativeConsent& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, SimulationCooperativeConsent_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SimulationCooperativeConsent* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.intent_ = (CheckHasBit(cached_has_bits, 0x00000002U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.intent_)
+                : nullptr;
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, assignment_fence_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, assignment_fence_),
+           offsetof(Impl_, partner_resource_fence_) -
+               offsetof(Impl_, assignment_fence_) +
+               sizeof(Impl_::partner_resource_fence_));
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.SimulationCooperativeConsent)
+}
+PROTOBUF_NDEBUG_INLINE SimulationCooperativeConsent::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        binding_sha256_(arena) {}
+
+inline void SimulationCooperativeConsent::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, intent_),
+           0,
+           offsetof(Impl_, partner_resource_fence_) -
+               offsetof(Impl_, intent_) +
+               sizeof(Impl_::partner_resource_fence_));
+}
+SimulationCooperativeConsent::~SimulationCooperativeConsent() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.SimulationCooperativeConsent)
+  SharedDtor(*this);
+}
+inline void SimulationCooperativeConsent::SharedDtor(MessageLite& self) {
+  SimulationCooperativeConsent& this_ = static_cast<SimulationCooperativeConsent&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.binding_sha256_.Destroy();
+  delete this_._impl_.intent_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SimulationCooperativeConsent_class_data_ =
+        SimulationCooperativeConsent::InternalGenerateClassData_(SimulationCooperativeConsent_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationCooperativeConsent::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationCooperativeConsent_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SimulationCooperativeConsent_class_data_.tc_table);
+  return SimulationCooperativeConsent_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SimulationCooperativeConsent::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SimulationCooperativeConsent_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SimulationCooperativeConsent_globals_));
+  return SimulationCooperativeConsent_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SimulationCooperativeConsent::ParseTableT_
+    SimulationCooperativeConsent::_table_ =
+        SimulationCooperativeConsent::InternalGenerateParseTable_(SimulationCooperativeConsent_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SimulationCooperativeConsent::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.SimulationCooperativeConsent)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.binding_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(_impl_.intent_ != nullptr);
+      _impl_.intent_->Clear();
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003cU)) {
+    ::memset(&_impl_.assignment_fence_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.partner_resource_fence_) -
+        reinterpret_cast<char*>(&_impl_.assignment_fence_)) + sizeof(_impl_.partner_resource_fence_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SimulationCooperativeConsent::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SimulationCooperativeConsent& this_ = static_cast<const SimulationCooperativeConsent&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SimulationCooperativeConsent::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SimulationCooperativeConsent& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.SimulationCooperativeConsent)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        1, *this_._impl_.intent_, this_._impl_.intent_->GetCachedSize(), target,
+        stream);
+  }
+
+  // bytes binding_sha256 = 2 [json_name = "bindingSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_binding_sha256().empty()) {
+      const ::std::string& _s = this_._internal_binding_sha256();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_assignment_fence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_assignment_fence(), target);
+    }
+  }
+
+  // uint64 policy_epoch = 4 [json_name = "policyEpoch"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_policy_epoch() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          4, this_._internal_policy_epoch(), target);
+    }
+  }
+
+  // uint64 partner_robot_revision = 5 [json_name = "partnerRobotRevision"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (this_._internal_partner_robot_revision() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          5, this_._internal_partner_robot_revision(), target);
+    }
+  }
+
+  // uint64 partner_resource_fence = 6 [json_name = "partnerResourceFence"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (this_._internal_partner_resource_fence() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          6, this_._internal_partner_resource_fence(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.SimulationCooperativeConsent)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SimulationCooperativeConsent::ByteSizeLong(const MessageLite& base) {
+  const SimulationCooperativeConsent& this_ = static_cast<const SimulationCooperativeConsent&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SimulationCooperativeConsent::ByteSizeLong() const {
+  const SimulationCooperativeConsent& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.SimulationCooperativeConsent)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    // bytes binding_sha256 = 2 [json_name = "bindingSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_binding_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_binding_sha256());
+      }
+    }
+    // .engram.demo.v1.WorkerIntent intent = 1 [json_name = "intent"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.intent_);
+    }
+    // uint64 assignment_fence = 3 [json_name = "assignmentFence"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_assignment_fence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_assignment_fence());
+      }
+    }
+    // uint64 policy_epoch = 4 [json_name = "policyEpoch"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_policy_epoch() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_policy_epoch());
+      }
+    }
+    // uint64 partner_robot_revision = 5 [json_name = "partnerRobotRevision"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (this_._internal_partner_robot_revision() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_partner_robot_revision());
+      }
+    }
+    // uint64 partner_resource_fence = 6 [json_name = "partnerResourceFence"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (this_._internal_partner_resource_fence() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_partner_resource_fence());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SimulationCooperativeConsent::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SimulationCooperativeConsent*>(&to_msg);
+  auto& from = static_cast<const SimulationCooperativeConsent&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.SimulationCooperativeConsent)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_binding_sha256().empty()) {
+        _this->_internal_set_binding_sha256(from._internal_binding_sha256());
+      } else {
+        if (_this->_impl_.binding_sha256_.IsDefault()) {
+          _this->_internal_set_binding_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(from._impl_.intent_ != nullptr);
+      if (_this->_impl_.intent_ == nullptr) {
+        _this->_impl_.intent_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.intent_);
+      } else {
+        _this->_impl_.intent_->MergeFrom(*from._impl_.intent_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_assignment_fence() != 0) {
+        _this->_impl_.assignment_fence_ = from._impl_.assignment_fence_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_policy_epoch() != 0) {
+        _this->_impl_.policy_epoch_ = from._impl_.policy_epoch_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (from._internal_partner_robot_revision() != 0) {
+        _this->_impl_.partner_robot_revision_ = from._impl_.partner_robot_revision_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (from._internal_partner_resource_fence() != 0) {
+        _this->_impl_.partner_resource_fence_ = from._impl_.partner_resource_fence_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SimulationCooperativeConsent::CopyFrom(const SimulationCooperativeConsent& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.SimulationCooperativeConsent)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SimulationCooperativeConsent::InternalSwap(SimulationCooperativeConsent* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.binding_sha256_, &other->_impl_.binding_sha256_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.partner_resource_fence_)
+      + sizeof(SimulationCooperativeConsent::_impl_.partner_resource_fence_)
+      - PROTOBUF_FIELD_OFFSET(SimulationCooperativeConsent, _impl_.intent_)>(
+          reinterpret_cast<char*>(&_impl_.intent_),
+          reinterpret_cast<char*>(&other->_impl_.intent_));
+}
+
+::google::protobuf::Metadata SimulationCooperativeConsent::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 void SimulationSkillBinding::clear_procedure() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.procedure_ != nullptr) _impl_.procedure_->Clear();
@@ -34712,6 +39681,12 @@ SimulationSkillBinding::SimulationSkillBinding(
   _impl_.manipulation_ = (CheckHasBit(cached_has_bits, 0x00000400U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.manipulation_)
                 : nullptr;
+  _impl_.stage_ = (CheckHasBit(cached_has_bits, 0x00000800U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.stage_)
+                : nullptr;
+  _impl_.cooperative_ = (CheckHasBit(cached_has_bits, 0x00001000U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.cooperative_)
+                : nullptr;
   ::memcpy(reinterpret_cast<char*>(&_impl_) +
                offsetof(Impl_, manifest_activation_generation_),
            reinterpret_cast<const char*>(&from._impl_) +
@@ -34764,6 +39739,8 @@ inline void SimulationSkillBinding::SharedDtor(MessageLite& self) {
   delete this_._impl_.target_pose_;
   delete this_._impl_.lift_;
   delete this_._impl_.manipulation_;
+  delete this_._impl_.stage_;
+  delete this_._impl_.cooperative_;
   this_._impl_.~Impl_();
 }
 
@@ -34829,7 +39806,7 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
       _impl_.procedure_->Clear();
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00000700U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x00001f00U)) {
     if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       ABSL_DCHECK(_impl_.target_pose_ != nullptr);
       _impl_.target_pose_->Clear();
@@ -34842,8 +39819,16 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
       ABSL_DCHECK(_impl_.manipulation_ != nullptr);
       _impl_.manipulation_->Clear();
     }
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      ABSL_DCHECK(_impl_.stage_ != nullptr);
+      _impl_.stage_->Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+      ABSL_DCHECK(_impl_.cooperative_ != nullptr);
+      _impl_.cooperative_->Clear();
+    }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003800U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000e000U)) {
     ::memset(&_impl_.manifest_activation_generation_, 0, static_cast<::size_t>(
         reinterpret_cast<char*>(&_impl_.max_speed_m_s_) -
         reinterpret_cast<char*>(&_impl_.manifest_activation_generation_)) + sizeof(_impl_.max_speed_m_s_));
@@ -34930,7 +39915,7 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
   }
 
   // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
     if (this_._internal_manifest_activation_generation() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -34947,7 +39932,7 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
   }
 
   // uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
-  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00004000U)) {
     if (this_._internal_max_duration_ticks() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -34956,7 +39941,7 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
   }
 
   // double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
-  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00008000U)) {
     if (::absl::bit_cast<::uint64_t>(this_._internal_max_speed_m_s()) != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteDoubleToArray(
@@ -34982,6 +39967,20 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
   if (CheckHasBit(cached_has_bits, 0x00000400U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         14, *this_._impl_.manipulation_, this_._impl_.manipulation_->GetCachedSize(), target,
+        stream);
+  }
+
+  // .engram.demo.v1.SimulationTaskStage stage = 15 [json_name = "stage"];
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        15, *this_._impl_.stage_, this_._impl_.stage_->GetCachedSize(), target,
+        stream);
+  }
+
+  // .engram.demo.v1.SimulationCooperativeQualification cooperative = 16 [json_name = "cooperative"];
+  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        16, *this_._impl_.cooperative_, this_._impl_.cooperative_->GetCachedSize(), target,
         stream);
   }
 
@@ -35064,7 +40063,7 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.procedure_);
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003f00U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
     // .engram.demo.v1.Pose target_pose = 12 [json_name = "targetPose"];
     if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       total_size += 1 +
@@ -35080,22 +40079,32 @@ PROTOBUF_NOINLINE void SimulationSkillBinding::Clear() {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.manipulation_);
     }
-    // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+    // .engram.demo.v1.SimulationTaskStage stage = 15 [json_name = "stage"];
     if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.stage_);
+    }
+    // .engram.demo.v1.SimulationCooperativeQualification cooperative = 16 [json_name = "cooperative"];
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.cooperative_);
+    }
+    // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (this_._internal_manifest_activation_generation() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_manifest_activation_generation());
       }
     }
     // uint64 max_duration_ticks = 10 [json_name = "maxDurationTicks"];
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (this_._internal_max_duration_ticks() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_max_duration_ticks());
       }
     }
     // double max_speed_m_s = 11 [json_name = "maxSpeedMS"];
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (::absl::bit_cast<::uint64_t>(this_._internal_max_speed_m_s()) != 0) {
         total_size += 9;
       }
@@ -35191,7 +40200,7 @@ void SimulationSkillBinding::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x00003f00U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
     if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       ABSL_DCHECK(from._impl_.target_pose_ != nullptr);
       if (_this->_impl_.target_pose_ == nullptr) {
@@ -35217,16 +40226,32 @@ void SimulationSkillBinding::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      ABSL_DCHECK(from._impl_.stage_ != nullptr);
+      if (_this->_impl_.stage_ == nullptr) {
+        _this->_impl_.stage_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.stage_);
+      } else {
+        _this->_impl_.stage_->MergeFrom(*from._impl_.stage_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+      ABSL_DCHECK(from._impl_.cooperative_ != nullptr);
+      if (_this->_impl_.cooperative_ == nullptr) {
+        _this->_impl_.cooperative_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.cooperative_);
+      } else {
+        _this->_impl_.cooperative_->MergeFrom(*from._impl_.cooperative_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (from._internal_manifest_activation_generation() != 0) {
         _this->_impl_.manifest_activation_generation_ = from._impl_.manifest_activation_generation_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (from._internal_max_duration_ticks() != 0) {
         _this->_impl_.max_duration_ticks_ = from._impl_.max_duration_ticks_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (::absl::bit_cast<::uint64_t>(from._internal_max_speed_m_s()) != 0) {
         _this->_impl_.max_speed_m_s_ = from._impl_.max_speed_m_s_;
       }
@@ -36525,13 +41550,21 @@ PROTOBUF_NDEBUG_INLINE SimulationDecisionSnapshot::Impl_::Impl_(
           , from.resource_fences_
         }
         ,
+        participants_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::SimulationDecisionSnapshot,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.participants_)>()
+          , from.participants_
+        }
+        ,
         execution_profile_sha256_(arena, from.execution_profile_sha256_),
         authenticated_actor_id_(arena, from.authenticated_actor_id_),
         task_name_(arena, from.task_name_),
         manifest_sha256_(arena, from.manifest_sha256_),
         authority_grant_id_(arena, from.authority_grant_id_),
         policy_logic_version_(arena, from.policy_logic_version_),
-        current_state_sha256_(arena, from.current_state_sha256_) {}
+        current_state_sha256_(arena, from.current_state_sha256_),
+        stage_name_(arena, from.stage_name_) {}
 
 SimulationDecisionSnapshot::SimulationDecisionSnapshot(
     ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
@@ -36548,7 +41581,7 @@ SimulationDecisionSnapshot::SimulationDecisionSnapshot(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.policy_evaluation_ = (CheckHasBit(cached_has_bits, 0x00000100U))
+  _impl_.policy_evaluation_ = (CheckHasBit(cached_has_bits, 0x00000400U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.policy_evaluation_)
                 : nullptr;
   ::memcpy(reinterpret_cast<char*>(&_impl_) +
@@ -36570,13 +41603,19 @@ PROTOBUF_NDEBUG_INLINE SimulationDecisionSnapshot::Impl_::Impl_(
             PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.resource_fences_)>()
          }
         ,
+        participants_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::SimulationDecisionSnapshot,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationDecisionSnapshot, _impl_.participants_)>()
+         }
+        ,
         execution_profile_sha256_(arena),
         authenticated_actor_id_(arena),
         task_name_(arena),
         manifest_sha256_(arena),
         authority_grant_id_(arena),
         policy_logic_version_(arena),
-        current_state_sha256_(arena) {}
+        current_state_sha256_(arena),
+        stage_name_(arena) {}
 
 inline void SimulationDecisionSnapshot::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
@@ -36605,6 +41644,7 @@ inline void SimulationDecisionSnapshot::SharedDtor(MessageLite& self) {
   this_._impl_.authority_grant_id_.Destroy();
   this_._impl_.policy_logic_version_.Destroy();
   this_._impl_.current_state_sha256_.Destroy();
+  this_._impl_.stage_name_.Destroy();
   delete this_._impl_.policy_evaluation_;
   this_._impl_.~Impl_();
 }
@@ -36648,37 +41688,49 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
       _impl_.resource_fences_.Clear();
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-      _impl_.execution_profile_sha256_.ClearNonDefaultToEmpty();
+      _impl_.participants_.Clear();
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
-      _impl_.authenticated_actor_id_.ClearNonDefaultToEmpty();
+      _impl_.execution_profile_sha256_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000008U)) {
-      _impl_.task_name_.ClearNonDefaultToEmpty();
+      _impl_.authenticated_actor_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000010U)) {
-      _impl_.manifest_sha256_.ClearNonDefaultToEmpty();
+      _impl_.task_name_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000020U)) {
-      _impl_.authority_grant_id_.ClearNonDefaultToEmpty();
+      _impl_.manifest_sha256_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000040U)) {
-      _impl_.policy_logic_version_.ClearNonDefaultToEmpty();
+      _impl_.authority_grant_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000080U)) {
-      _impl_.current_state_sha256_.ClearNonDefaultToEmpty();
+      _impl_.policy_logic_version_.ClearNonDefaultToEmpty();
     }
   }
-  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
-    ABSL_DCHECK(_impl_.policy_evaluation_ != nullptr);
-    _impl_.policy_evaluation_->Clear();
+  if (BatchCheckHasBit(cached_has_bits, 0x00000700U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      _impl_.current_state_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      ABSL_DCHECK(_impl_.policy_evaluation_ != nullptr);
+      _impl_.policy_evaluation_->Clear();
+    }
   }
-  if (BatchCheckHasBit(cached_has_bits, 0x0000fe00U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000f800U)) {
     ::memset(&_impl_.task_revision_, 0, static_cast<::size_t>(
-        reinterpret_cast<char*>(&_impl_.expires_monotonic_ns_) -
-        reinterpret_cast<char*>(&_impl_.task_revision_)) + sizeof(_impl_.expires_monotonic_ns_));
+        reinterpret_cast<char*>(&_impl_.authority_epoch_) -
+        reinterpret_cast<char*>(&_impl_.task_revision_)) + sizeof(_impl_.authority_epoch_));
   }
-  _impl_.run_tick_ = ::uint64_t{0u};
+  if (BatchCheckHasBit(cached_has_bits, 0x00070000U)) {
+    ::memset(&_impl_.gateway_monotonic_ns_, 0, static_cast<::size_t>(
+        reinterpret_cast<char*>(&_impl_.run_tick_) -
+        reinterpret_cast<char*>(&_impl_.gateway_monotonic_ns_)) + sizeof(_impl_.run_tick_));
+  }
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
@@ -36703,7 +41755,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
 
   cached_has_bits = this_._impl_._has_bits_[0];
   // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
     if (!this_._internal_execution_profile_sha256().empty()) {
       const ::std::string& _s = this_._internal_execution_profile_sha256();
       target = stream->WriteBytesMaybeAliased(1, _s, target);
@@ -36711,7 +41763,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     if (!this_._internal_authenticated_actor_id().empty()) {
       const ::std::string& _s = this_._internal_authenticated_actor_id();
       target = stream->WriteBytesMaybeAliased(2, _s, target);
@@ -36719,7 +41771,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // string task_name = 3 [json_name = "taskName"];
-  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
     if (!this_._internal_task_name().empty()) {
       const ::std::string& _s = this_._internal_task_name();
       ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
@@ -36729,7 +41781,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 task_revision = 4 [json_name = "taskRevision"];
-  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
     if (this_._internal_task_revision() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36738,7 +41790,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 robot_revision = 5 [json_name = "robotRevision"];
-  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
     if (this_._internal_robot_revision() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36747,7 +41799,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 assignment_fence = 6 [json_name = "assignmentFence"];
-  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
     if (this_._internal_assignment_fence() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36769,7 +41821,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00004000U)) {
     if (this_._internal_manifest_activation_generation() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36778,7 +41830,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
     if (!this_._internal_manifest_sha256().empty()) {
       const ::std::string& _s = this_._internal_manifest_sha256();
       target = stream->WriteBytesMaybeAliased(9, _s, target);
@@ -36786,7 +41838,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
-  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
     if (!this_._internal_authority_grant_id().empty()) {
       const ::std::string& _s = this_._internal_authority_grant_id();
       target = stream->WriteBytesMaybeAliased(10, _s, target);
@@ -36794,7 +41846,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
-  if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00008000U)) {
     if (this_._internal_authority_epoch() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36803,7 +41855,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
-  if (CheckHasBit(cached_has_bits, 0x00004000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00010000U)) {
     if (this_._internal_gateway_monotonic_ns() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36812,7 +41864,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
-  if (CheckHasBit(cached_has_bits, 0x00008000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00020000U)) {
     if (this_._internal_expires_monotonic_ns() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36821,7 +41873,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // string policy_logic_version = 14 [json_name = "policyLogicVersion"];
-  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
     if (!this_._internal_policy_logic_version().empty()) {
       const ::std::string& _s = this_._internal_policy_logic_version();
       ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
@@ -36831,7 +41883,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
-  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
     if (!this_._internal_current_state_sha256().empty()) {
       const ::std::string& _s = this_._internal_current_state_sha256();
       target = stream->WriteBytesMaybeAliased(15, _s, target);
@@ -36839,7 +41891,7 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // uint64 run_tick = 16 [json_name = "runTick"];
-  if (CheckHasBit(cached_has_bits, 0x00010000U)) {
+  if (CheckHasBit(cached_has_bits, 0x00040000U)) {
     if (this_._internal_run_tick() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
@@ -36848,10 +41900,33 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
   }
 
   // .engram.demo.v1.SimulationCedarEvaluation policy_evaluation = 17 [json_name = "policyEvaluation"];
-  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         17, *this_._impl_.policy_evaluation_, this_._impl_.policy_evaluation_->GetCachedSize(), target,
         stream);
+  }
+
+  // string stage_name = 18 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationDecisionSnapshot.stage_name");
+      target = stream->WriteStringMaybeAliased(18, _s, target);
+    }
+  }
+
+  // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 19 [json_name = "participants"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_participants_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_participants().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              19, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
   }
 
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
@@ -36887,115 +41962,129 @@ PROTOBUF_NOINLINE void SimulationDecisionSnapshot::Clear() {
         total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
       }
     }
-    // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
+    // repeated .engram.demo.v1.SimulationParticipantAuthority participants = 19 [json_name = "participants"];
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 2UL * this_._internal_participants_size();
+      for (const auto& msg : this_._internal_participants()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // bytes execution_profile_sha256 = 1 [json_name = "executionProfileSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!this_._internal_execution_profile_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_execution_profile_sha256());
       }
     }
     // bytes authenticated_actor_id = 2 [json_name = "authenticatedActorId"];
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!this_._internal_authenticated_actor_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_authenticated_actor_id());
       }
     }
     // string task_name = 3 [json_name = "taskName"];
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       if (!this_._internal_task_name().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                         this_._internal_task_name());
       }
     }
     // bytes manifest_sha256 = 9 [json_name = "manifestSha256"];
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (!this_._internal_manifest_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_manifest_sha256());
       }
     }
     // bytes authority_grant_id = 10 [json_name = "authorityGrantId"];
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       if (!this_._internal_authority_grant_id().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_authority_grant_id());
       }
     }
     // string policy_logic_version = 14 [json_name = "policyLogicVersion"];
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (!this_._internal_policy_logic_version().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                         this_._internal_policy_logic_version());
       }
     }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
     // bytes current_state_sha256 = 15 [json_name = "currentStateSha256"];
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       if (!this_._internal_current_state_sha256().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
                                         this_._internal_current_state_sha256());
       }
     }
-  }
-  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
+    // string stage_name = 18 [json_name = "stageName"];
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 2 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
     // .engram.demo.v1.SimulationCedarEvaluation policy_evaluation = 17 [json_name = "policyEvaluation"];
-    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
       total_size += 2 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.policy_evaluation_);
     }
     // uint64 task_revision = 4 [json_name = "taskRevision"];
-    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
       if (this_._internal_task_revision() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_task_revision());
       }
     }
     // uint64 robot_revision = 5 [json_name = "robotRevision"];
-    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
       if (this_._internal_robot_revision() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_robot_revision());
       }
     }
     // uint64 assignment_fence = 6 [json_name = "assignmentFence"];
-    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (this_._internal_assignment_fence() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_assignment_fence());
       }
     }
     // uint64 manifest_activation_generation = 8 [json_name = "manifestActivationGeneration"];
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (this_._internal_manifest_activation_generation() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_manifest_activation_generation());
       }
     }
     // uint64 authority_epoch = 11 [json_name = "authorityEpoch"];
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (this_._internal_authority_epoch() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_authority_epoch());
       }
     }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00070000U)) {
     // uint64 gateway_monotonic_ns = 12 [json_name = "gatewayMonotonicNs"];
-    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00010000U)) {
       if (this_._internal_gateway_monotonic_ns() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_gateway_monotonic_ns());
       }
     }
     // uint64 expires_monotonic_ns = 13 [json_name = "expiresMonotonicNs"];
-    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00020000U)) {
       if (this_._internal_expires_monotonic_ns() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
             this_._internal_expires_monotonic_ns());
       }
     }
-  }
-   {
     // uint64 run_tick = 16 [json_name = "runTick"];
-    if (CheckHasBit(cached_has_bits, 0x00010000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00040000U)) {
       if (this_._internal_run_tick() != 0) {
         total_size += 2 + ::_pbi::WireFormatLite::UInt64Size(
                                         this_._internal_run_tick());
@@ -37027,6 +42116,11 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
           from._internal_resource_fences());
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _this->_internal_mutable_participants()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_participants());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
       if (!from._internal_execution_profile_sha256().empty()) {
         _this->_internal_set_execution_profile_sha256(from._internal_execution_profile_sha256());
       } else {
@@ -37035,7 +42129,7 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (!from._internal_authenticated_actor_id().empty()) {
         _this->_internal_set_authenticated_actor_id(from._internal_authenticated_actor_id());
       } else {
@@ -37044,7 +42138,7 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       if (!from._internal_task_name().empty()) {
         _this->_internal_set_task_name(from._internal_task_name());
       } else {
@@ -37053,7 +42147,7 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
       if (!from._internal_manifest_sha256().empty()) {
         _this->_internal_set_manifest_sha256(from._internal_manifest_sha256());
       } else {
@@ -37062,7 +42156,7 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
       if (!from._internal_authority_grant_id().empty()) {
         _this->_internal_set_authority_grant_id(from._internal_authority_grant_id());
       } else {
@@ -37071,7 +42165,7 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
       if (!from._internal_policy_logic_version().empty()) {
         _this->_internal_set_policy_logic_version(from._internal_policy_logic_version());
       } else {
@@ -37080,7 +42174,9 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
       if (!from._internal_current_state_sha256().empty()) {
         _this->_internal_set_current_state_sha256(from._internal_current_state_sha256());
       } else {
@@ -37089,9 +42185,16 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         }
       }
     }
-  }
-  if (BatchCheckHasBit(cached_has_bits, 0x0000ff00U)) {
-    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
       ABSL_DCHECK(from._impl_.policy_evaluation_ != nullptr);
       if (_this->_impl_.policy_evaluation_ == nullptr) {
         _this->_impl_.policy_evaluation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.policy_evaluation_);
@@ -37099,45 +42202,47 @@ void SimulationDecisionSnapshot::MergeImpl(::google::protobuf::MessageLite& to_m
         _this->_impl_.policy_evaluation_->MergeFrom(*from._impl_.policy_evaluation_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
       if (from._internal_task_revision() != 0) {
         _this->_impl_.task_revision_ = from._impl_.task_revision_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
       if (from._internal_robot_revision() != 0) {
         _this->_impl_.robot_revision_ = from._impl_.robot_revision_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
       if (from._internal_assignment_fence() != 0) {
         _this->_impl_.assignment_fence_ = from._impl_.assignment_fence_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
       if (from._internal_manifest_activation_generation() != 0) {
         _this->_impl_.manifest_activation_generation_ = from._impl_.manifest_activation_generation_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00002000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
       if (from._internal_authority_epoch() != 0) {
         _this->_impl_.authority_epoch_ = from._impl_.authority_epoch_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00004000U)) {
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00070000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00010000U)) {
       if (from._internal_gateway_monotonic_ns() != 0) {
         _this->_impl_.gateway_monotonic_ns_ = from._impl_.gateway_monotonic_ns_;
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00008000U)) {
+    if (CheckHasBit(cached_has_bits, 0x00020000U)) {
       if (from._internal_expires_monotonic_ns() != 0) {
         _this->_impl_.expires_monotonic_ns_ = from._impl_.expires_monotonic_ns_;
       }
     }
-  }
-  if (CheckHasBit(cached_has_bits, 0x00010000U)) {
-    if (from._internal_run_tick() != 0) {
-      _this->_impl_.run_tick_ = from._impl_.run_tick_;
+    if (CheckHasBit(cached_has_bits, 0x00040000U)) {
+      if (from._internal_run_tick() != 0) {
+        _this->_impl_.run_tick_ = from._impl_.run_tick_;
+      }
     }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
@@ -37160,6 +42265,7 @@ void SimulationDecisionSnapshot::InternalSwap(SimulationDecisionSnapshot* PROTOB
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   _impl_.resource_fences_.InternalSwap(&other->_impl_.resource_fences_);
+  _impl_.participants_.InternalSwap(&other->_impl_.participants_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.execution_profile_sha256_, &other->_impl_.execution_profile_sha256_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.authenticated_actor_id_, &other->_impl_.authenticated_actor_id_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.task_name_, &other->_impl_.task_name_, arena);
@@ -37167,6 +42273,7 @@ void SimulationDecisionSnapshot::InternalSwap(SimulationDecisionSnapshot* PROTOB
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.authority_grant_id_, &other->_impl_.authority_grant_id_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.policy_logic_version_, &other->_impl_.policy_logic_version_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.current_state_sha256_, &other->_impl_.current_state_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
   ::google::protobuf::internal::memswap<
       PROTOBUF_FIELD_OFFSET(SimulationDecisionSnapshot, _impl_.run_tick_)
       + sizeof(SimulationDecisionSnapshot::_impl_.run_tick_)
@@ -38672,7 +43779,7 @@ void SimulationExecutionReported::InternalSwap(SimulationExecutionReported* PROT
 void SimulationExecutionVerified::clear_outcome() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   if (_impl_.outcome_ != nullptr) _impl_.outcome_->Clear();
-  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
 SimulationExecutionVerified::SimulationExecutionVerified(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
@@ -38696,7 +43803,8 @@ PROTOBUF_NDEBUG_INLINE SimulationExecutionVerified::Impl_::Impl_(
           , from.observation_event_ids_
         }
         ,
-        outcome_event_id_(arena, from.outcome_event_id_) {}
+        outcome_event_id_(arena, from.outcome_event_id_),
+        stage_name_(arena, from.stage_name_) {}
 
 SimulationExecutionVerified::SimulationExecutionVerified(
     ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
@@ -38713,10 +43821,10 @@ SimulationExecutionVerified::SimulationExecutionVerified(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
   ::uint32_t cached_has_bits = _impl_._has_bits_[0];
-  _impl_.verification_ = (CheckHasBit(cached_has_bits, 0x00000004U))
+  _impl_.verification_ = (CheckHasBit(cached_has_bits, 0x00000008U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.verification_)
                 : nullptr;
-  _impl_.outcome_ = (CheckHasBit(cached_has_bits, 0x00000008U))
+  _impl_.outcome_ = (CheckHasBit(cached_has_bits, 0x00000010U))
                 ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.outcome_)
                 : nullptr;
 
@@ -38731,7 +43839,8 @@ PROTOBUF_NDEBUG_INLINE SimulationExecutionVerified::Impl_::Impl_(
             PROTOBUF_FIELD_OFFSET(::engram::demo::v1::SimulationExecutionVerified, _impl_.observation_event_ids_)>()
          }
         ,
-        outcome_event_id_(arena) {}
+        outcome_event_id_(arena),
+        stage_name_(arena) {}
 
 inline void SimulationExecutionVerified::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
@@ -38754,6 +43863,7 @@ inline void SimulationExecutionVerified::SharedDtor(MessageLite& self) {
   this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
   ABSL_DCHECK(this_.GetArena() == nullptr);
   this_._impl_.outcome_event_id_.Destroy();
+  this_._impl_.stage_name_.Destroy();
   delete this_._impl_.verification_;
   delete this_._impl_.outcome_;
   this_._impl_.~Impl_();
@@ -38793,7 +43903,7 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
   (void) cached_has_bits;
 
   cached_has_bits = _impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _impl_.observation_event_ids_.Clear();
     }
@@ -38801,10 +43911,13 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
       _impl_.outcome_event_id_.ClearNonDefaultToEmpty();
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.stage_name_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       ABSL_DCHECK(_impl_.verification_ != nullptr);
       _impl_.verification_->Clear();
     }
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       ABSL_DCHECK(_impl_.outcome_ != nullptr);
       _impl_.outcome_->Clear();
     }
@@ -38833,14 +43946,14 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
 
   cached_has_bits = this_._impl_._has_bits_[0];
   // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         1, *this_._impl_.verification_, this_._impl_.verification_->GetCachedSize(), target,
         stream);
   }
 
   // .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
-  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
     target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
         2, *this_._impl_.outcome_, this_._impl_.outcome_->GetCachedSize(), target,
         stream);
@@ -38859,6 +43972,16 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
     for (int i = 0, n = this_._internal_observation_event_ids_size(); i < n; ++i) {
       const auto& s = this_._internal_observation_event_ids().Get(i);
       target = stream->WriteBytes(4, s, target);
+    }
+  }
+
+  // string stage_name = 5 [json_name = "stageName"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_stage_name().empty()) {
+      const ::std::string& _s = this_._internal_stage_name();
+      ::google::protobuf::internal::WireFormatLite::VerifyUtf8String(
+          _s.data(), static_cast<int>(_s.length()), ::google::protobuf::internal::WireFormatLite::SERIALIZE, "engram.demo.v1.SimulationExecutionVerified.stage_name");
+      target = stream->WriteStringMaybeAliased(5, _s, target);
     }
   }
 
@@ -38887,7 +44010,7 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     // repeated bytes observation_event_ids = 4 [json_name = "observationEventIds"];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       total_size +=
@@ -38904,13 +44027,20 @@ PROTOBUF_NOINLINE void SimulationExecutionVerified::Clear() {
                                         this_._internal_outcome_event_id());
       }
     }
-    // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
+    // string stage_name = 5 [json_name = "stageName"];
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_stage_name().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
+                                        this_._internal_stage_name());
+      }
+    }
+    // .engram.demo.v1.VerificationResult verification = 1 [json_name = "verification"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.verification_);
     }
     // .engram.v1.ActionOutcome outcome = 2 [json_name = "outcome"];
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.outcome_);
     }
@@ -38933,7 +44063,7 @@ void SimulationExecutionVerified::MergeImpl(::google::protobuf::MessageLite& to_
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000001fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       _this->_internal_mutable_observation_event_ids()->InternalMergeFromWithArena(
           ::google::protobuf::MessageLite::internal_visibility(), arena,
@@ -38949,6 +44079,15 @@ void SimulationExecutionVerified::MergeImpl(::google::protobuf::MessageLite& to_
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_stage_name().empty()) {
+        _this->_internal_set_stage_name(from._internal_stage_name());
+      } else {
+        if (_this->_impl_.stage_name_.IsDefault()) {
+          _this->_internal_set_stage_name("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       ABSL_DCHECK(from._impl_.verification_ != nullptr);
       if (_this->_impl_.verification_ == nullptr) {
         _this->_impl_.verification_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.verification_);
@@ -38956,7 +44095,7 @@ void SimulationExecutionVerified::MergeImpl(::google::protobuf::MessageLite& to_
         _this->_impl_.verification_->MergeFrom(*from._impl_.verification_);
       }
     }
-    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
       ABSL_DCHECK(from._impl_.outcome_ != nullptr);
       if (_this->_impl_.outcome_ == nullptr) {
         _this->_impl_.outcome_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.outcome_);
@@ -38986,6 +44125,7 @@ void SimulationExecutionVerified::InternalSwap(SimulationExecutionVerified* PROT
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   _impl_.observation_event_ids_.InternalSwap(&other->_impl_.observation_event_ids_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.outcome_event_id_, &other->_impl_.outcome_event_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.stage_name_, &other->_impl_.stage_name_, arena);
   ::google::protobuf::internal::memswap<
       PROTOBUF_FIELD_OFFSET(SimulationExecutionVerified, _impl_.outcome_)
       + sizeof(SimulationExecutionVerified::_impl_.outcome_)
