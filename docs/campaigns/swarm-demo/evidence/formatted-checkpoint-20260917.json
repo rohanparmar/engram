@@ -1,0 +1,10 @@
+{
+  "archive": "formatted-checkpoint-20260917.tar.gz",
+  "sha256": "2790b395c133ad182b34a3161f7a2d4c7706dcf01fd468a314fdb5d231dace3c",
+  "profile_sha256": "0516da8e98bf7af80bff7f55037ca6a5974110b31e1f5125813508152622a99e",
+  "root_fmt": "PASS after installed tool path correction",
+  "root_lint": "PASS",
+  "root_test": "PENDING combined freeze",
+  "lift_retest": "PASS5s-class actual result in archive",
+  "scope": "integrated state through afb49e08 with formatting and exact profile repin; excludes pending parallel lane commits"
+}
