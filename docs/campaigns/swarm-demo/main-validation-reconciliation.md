@@ -87,3 +87,9 @@ The 20-entry archive `evidence/main-conformance-reconciliation-20260917.tar.gz`
 and adjacent manifest preserve this failed attempt, native red/green loop,
 tail scripts and terminal outputs. The exact final root run and final review
 remain pending. PR #253 tracks the correction.
+
+## Combined correction freeze
+
+Cleanup commit `58bfcdee` was integrated as `5cf8112c`, preserving its exact code and 313-entry evidence packet. Its three actual Docker failure-path checks and normal six-test mission route passed in the author lane; combined root validation follows.
+
+One ad hoc documentation formatter invocation omitted the established managed-tool environment and was refused as an untrusted mise configuration. The outer shell continued to a commit; the nested formatter exit code was not captured. The managed repeat passed in 0.311 seconds and reported both files unchanged. This command error and managed recovery are retained separately in `evidence/main-format-invocation-20260917.json`; neither is presented as a product failure or an earlier formatting PASS.
