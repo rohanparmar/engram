@@ -1,0 +1,9 @@
+{
+  "accounting": "measured-pack-energy-history-and-physical-postcheck",
+  "descriptor": "0039-swarm-battery-service",
+  "execution": "not-registered-in-this-observation-checkpoint",
+  "maximum_bytes": 1048576,
+  "observation_schema_version": "swarm-robot-observation-v6",
+  "profile": "engram.swarm-mobile-service/v6",
+  "status": "draft-local-simulated-only"
+}
