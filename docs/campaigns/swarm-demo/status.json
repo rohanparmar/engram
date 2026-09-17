@@ -3,13 +3,7 @@
   "status": "IN_PROGRESS",
   "base_commit": "5d808cbf78b883e404950777531360502812a8f4",
   "source_import_sha256": "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
-  "implemented_test_suites": [
-    "SW-00",
-    "SW-01",
-    "SW-06",
-    "SW-11",
-    "SW-18"
-  ],
+  "implemented_test_suites": ["SW-00", "SW-01", "SW-06", "SW-11", "SW-18"],
   "tasks": {
     "SW-00": "IN_PROGRESS",
     "SW-01": "IN_PROGRESS",

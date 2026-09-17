@@ -3,13 +3,7 @@
   "notes": "Lint started2ac94404; the subsequent source delta was only the exact formatter-exclusion self-test list, tested under managed tools. No final full-test PASS is claimed.",
   "receipts": [
     {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "574752d5001dfbef33fbdbc48f4cf3490cde967a",
       "working_tree": false,
@@ -24,13 +18,7 @@
       "original_log_sha256": "f301ccd128b7ed906ce03e3fd4620d8784c29438a5dc7d5b2c3baa7c75031f94"
     },
     {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "lint"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "lint"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "574752d5001dfbef33fbdbc48f4cf3490cde967a",
       "working_tree": false,
@@ -45,13 +33,7 @@
       "original_log_sha256": "1a276277eafe8f265042386633a4e67d5b8051b22316499bb37b19783f842c1d"
     },
     {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "test"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "test"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "574752d5001dfbef33fbdbc48f4cf3490cde967a",
       "working_tree": false,
@@ -66,13 +48,7 @@
       "original_log_sha256": "5a721bfa75d942980e834f426611e7736a270b38096481f0a47cbdc898017395"
     },
     {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "lint"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "lint"],
       "cwd": "/Users/rohanparmar/Desktop/engram",
       "source_head": "2ac94404e490a99ee7fa3b683bb1183e3b3c099c",
       "working_tree": false,
@@ -87,13 +63,7 @@
       "original_log_sha256": "ffb44d9fd889d435c7d7b0e554c90d08730dded0b2c20929f5c107e15418b324"
     },
     {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram",
       "source_head": "0d97a87a837f1b0236e81cb5742f2cd495104d66",
       "working_tree": false,
