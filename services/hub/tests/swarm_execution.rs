@@ -1,6 +1,8 @@
 //! Actual execution owner qualification, using a disposable scoped `PostgreSQL` instance.
 #[path = "../../../tests/swarm/execution_owner/context.rs"]
 mod context;
+#[path = "../../../tests/swarm/execution_owner/driver_work.rs"]
+mod driver_work;
 #[path = "../../../tests/swarm/execution_owner/fixture.rs"]
 mod fixture;
 #[path = "../../../tests/swarm/execution_owner/policy.rs"]
@@ -385,6 +387,10 @@ async fn execution_profile_requires_the_target_zone_in_task_resources() {
 
 #[tokio::test]
 #[ignore = "requires the explicit owned PostgreSQL execution harness"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one manifest activation proves dispatch refusal and retained reconciliation visibility"
+)]
 async fn retained_profile_rechecks_current_manifest_authority() {
     use engram_core::{proto::RobotManifest, robot_manifest::ValidatedRobotManifest};
     use engram_hub::{append::TrustedEventScope, robots::RobotRegistry};
@@ -405,6 +411,25 @@ async fn retained_profile_rechecks_current_manifest_authority() {
         .unwrap();
     store
         .configure_execution(&operator, mission, &profile, "profile")
+        .await
+        .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
+    store
+        .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
+        .await
+        .unwrap();
+    let gateway = GatewaySession::from_authenticated_driver(f.boot, 1, 100, 0, false).unwrap();
+    let receipt = store
+        .request_skill(
+            &f.actor(ProcessRole::Worker),
+            &f.intent("skill", false),
+            &gateway,
+        )
+        .await
+        .unwrap();
+    let execution = uuid::Uuid::from_slice(&receipt.execution_id).unwrap();
+    let pending = store
+        .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 0)
         .await
         .unwrap();
     let before = store.read(&operator, mission).await.unwrap();
@@ -431,6 +456,21 @@ async fn retained_profile_rechecks_current_manifest_authority() {
         .await
         .unwrap();
     assert_eq!(activated.active.activation_generation, 2);
+    assert_eq!(
+        store
+            .dispatch_command(&f.actor(ProcessRole::Driver), mission, execution, &gateway)
+            .await,
+        Err(MissionError::ScopeDenied)
+    );
+    assert_eq!(
+        store
+            .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 0)
+            .await
+            .unwrap(),
+        pending,
+        "changed manifest cannot hide a committed execution needing reconciliation"
+    );
+
     let context_query = engram_core::demo::MissionContextRequest {
         mission_id: mission.as_bytes().to_vec(),
         ..Default::default()
@@ -574,6 +614,23 @@ async fn execution_process() {
     let mut store = f
         .open(&std::env::var("ENGRAM_SWARM_TEST_URL").unwrap(), &registry)
         .await;
+    if spec["operation"] == "read-driver-work" {
+        let page = store
+            .read_driver_work(
+                &f.actor(ProcessRole::Driver),
+                f.definition.scope.mission_id,
+                0,
+                0,
+            )
+            .await
+            .unwrap();
+        std::fs::write(
+            std::env::var("SWARM_EXECUTION_PROCESS_OUTPUT").unwrap(),
+            serde_json::to_vec(&driver_work::page_json(&page)).unwrap(),
+        )
+        .unwrap();
+        return;
+    }
     if ["read-context", "read-result"].contains(&spec["operation"].as_str().unwrap_or("")) {
         let wire: Vec<u8> = serde_json::from_value(spec["query_wire"].clone()).unwrap();
         let actor = f.actor(ProcessRole::Worker);
@@ -1664,6 +1721,18 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
         .await
         .unwrap();
     assert_eq!(unknown.verdict, demo::EffectVerdict::Unknown as i32);
+    let unresolved = store
+        .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        unresolved.items.len(),
+        1,
+        "adapter completion and missing cut retain driver reconciliation work"
+    );
+    assert_eq!(unresolved.items[0].execution_id, execution);
+    assert!(unresolved.items[0].last_report_cursor > 0);
+
     assert!(store
         .read(&operator, mission)
         .await
@@ -1914,6 +1983,15 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     assert_eq!(
         public.tasks[0].latest_execution.as_ref(),
         result.summary.as_ref()
+    );
+    assert!(
+        store
+            .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 0)
+            .await
+            .unwrap()
+            .items
+            .is_empty(),
+        "only VERIFIED removes execution from driver discovery"
     );
     // Only the admitted public verifier's actual success clears the policy
     // transition barrier; adapter completion or an UNKNOWN report cannot.

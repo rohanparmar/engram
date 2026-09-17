@@ -23,11 +23,23 @@ pub(super) enum RequestSelector<'a> {
 pub(super) struct ExecutionRequest {
     pub record: demo::SimulationExecutionRequested,
     event: Uuid,
-    sequence: u64,
+    pub sequence: u64,
     actor: Uuid,
-    robot: Uuid,
+    pub robot: Uuid,
     execution: Option<Uuid>,
     delivery: Option<String>,
+}
+impl ExecutionRequest {
+    pub fn delivery(&self) -> Result<demo::CommandDeliveryState, MissionError> {
+        match (self.execution, self.delivery.as_deref()) {
+            (None, None) => Ok(demo::CommandDeliveryState::Unspecified),
+            (Some(_), Some("PENDING")) => Ok(demo::CommandDeliveryState::Pending),
+            (Some(_), Some("DISPATCHED")) => Ok(demo::CommandDeliveryState::Dispatched),
+            (Some(_), Some("ACKNOWLEDGED")) => Ok(demo::CommandDeliveryState::Acknowledged),
+            (Some(_), Some("UNKNOWN")) => Ok(demo::CommandDeliveryState::Unknown),
+            _ => Err(MissionError::InvalidStoredState),
+        }
+    }
 }
 pub(super) struct ExecutionReader<'a, 'tx, 'registry> {
     pub tx: &'a Transaction<'tx>,
@@ -155,17 +167,9 @@ impl ExecutionReader<'_, '_, '_> {
         &self,
         request: &ExecutionRequest,
     ) -> Result<demo::MissionExecutionSummary, MissionError> {
-        let delivery = match (request.execution, request.delivery.as_deref()) {
-            (None, None) => demo::CommandDeliveryState::Unspecified,
-            (Some(_), Some("PENDING")) => demo::CommandDeliveryState::Pending,
-            (Some(_), Some("DISPATCHED")) => demo::CommandDeliveryState::Dispatched,
-            (Some(_), Some("ACKNOWLEDGED")) => demo::CommandDeliveryState::Acknowledged,
-            (Some(_), Some("UNKNOWN")) => demo::CommandDeliveryState::Unknown,
-            _ => return Err(MissionError::InvalidStoredState),
-        };
         let mut summary = demo::MissionExecutionSummary {
             decision: Some(decision_context(request)?),
-            command_delivery: delivery as i32,
+            command_delivery: request.delivery()? as i32,
             ..Default::default()
         };
         if request.execution.is_some() {

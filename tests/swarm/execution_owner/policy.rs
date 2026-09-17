@@ -414,6 +414,26 @@ async fn policy_epoch_fences_pending_commands_and_holds_released_or_unknown_gran
             );
             assert_eq!(store.read(&operator, mission).await.unwrap(), before);
         }
+        let work = store
+            .read_driver_work(&driver, mission, 0, 0)
+            .await
+            .unwrap();
+        assert_eq!(
+            work.items.len(),
+            1,
+            "policy/dispatch barriers cannot conceal unresolved work: {mode}"
+        );
+        assert_eq!(work.items[0].execution_id, execution);
+        assert_eq!(
+            work.items[0].delivery,
+            match mode {
+                "pending" => demo::CommandDeliveryState::Pending,
+                "released" => demo::CommandDeliveryState::Dispatched,
+                "acknowledged" => demo::CommandDeliveryState::Acknowledged,
+                "unknown" => demo::CommandDeliveryState::Unknown,
+                _ => panic!("unsupported case"),
+            }
+        );
         let current = store.read(&operator, mission).await.unwrap();
         assert!(current
             .resources

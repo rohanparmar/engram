@@ -5,6 +5,7 @@
 
 mod context;
 mod context_history;
+mod driver_work;
 mod execution;
 mod execution_artifacts;
 mod execution_decision;
@@ -17,6 +18,7 @@ mod execution_verification;
 mod execution_wire;
 mod postgres;
 mod wire;
+pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
 pub use execution_wire::execution_schema_registrations;
 pub use wire::mission_schema_registration;
