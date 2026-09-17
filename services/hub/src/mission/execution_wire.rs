@@ -41,7 +41,7 @@ pub fn execution_schema_registrations() -> [EventSchemaRegistration<'static>; 3]
             payload_type_url,
             schema_version,
             descriptor_sha256: Sha256::digest(include_bytes!(
-                "../../../../proto/compatibility/draft-baselines/0028-swarm-report-clock.binpb"
+                "../../../../proto/compatibility/draft-baselines/0029-swarm-cedar-policy.binpb"
             ))
             .into(),
             validator_manifest_sha256: Sha256::digest(include_bytes!(
@@ -74,6 +74,14 @@ fn validate_payload(
         return Err(invalid());
     }
     match event.operation.as_ref().ok_or_else(invalid)? {
+        Operation::PolicyConfigured(bundle) => {
+            super::execution_policy::validate(bundle).map_err(|_| invalid())?;
+            if event.request_sha256
+                != super::execution_policy_owner::request_hash(bundle, bundle.policy_epoch - 1)
+            {
+                return Err(invalid());
+            }
+        }
         Operation::Configured(profile) => {
             validate_profile(profile).map_err(|_| invalid())?;
             if profile.workers.len() + profile.skills.len() > limits.max_collection_items {
@@ -249,6 +257,7 @@ pub(super) fn validate_profile(
 #[derive(Default)]
 pub(super) struct ExecutionReplay {
     profile: Option<demo::SimulationExecutionProfile>,
+    policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
     reports: std::collections::BTreeMap<uuid::Uuid, demo::AdapterReport>,
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
@@ -275,6 +284,24 @@ pub(super) fn replay(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?
     {
+        Operation::PolicyConfigured(bundle) => {
+            let profile = profile.as_ref().ok_or(MissionError::InvalidStoredState)?;
+            if event.actor_id != current.definition.operator_actor_id.as_bytes()
+                || replay
+                    .policy
+                    .as_ref()
+                    .map_or(Some(1), |p| p.policy_epoch.checked_add(1))
+                    != Some(bundle.policy_epoch)
+                || bundle.execution_profile_sha256 != digest(profile)
+                || event.request_sha256
+                    != super::execution_policy_owner::request_hash(bundle, bundle.policy_epoch - 1)
+            {
+                return Err(MissionError::InvalidStoredState);
+            }
+            super::execution_policy::validate(bundle)?;
+            replay.policy = Some(bundle.clone());
+            current.mission_sequence = event.mission_sequence;
+        }
         Operation::Configured(configured) => {
             if profile.is_some()
                 || event.actor_id != current.definition.operator_actor_id.as_bytes()
@@ -302,6 +329,36 @@ pub(super) fn replay(
                 .find(|b| b.task_name == skill.task_name && b.robot_id == skill.robot_id)
                 .ok_or(MissionError::InvalidStoredState)?;
             let resources = current.assignment_resources(&assignment)?;
+            let bundle = replay
+                .policy
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?;
+            let receipt = snapshot
+                .policy_evaluation
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?;
+            super::execution_policy::replay(
+                current,
+                profile,
+                binding,
+                wire::id(&event.actor_id)?,
+                snapshot,
+                bundle,
+            )?;
+            let decision = requested
+                .decision
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?;
+            if decision.policy_result != receipt.result
+                || decision.policy_version.as_ref()
+                    != Some(&engram_core::proto::ArtifactVersion {
+                        name: bundle.policy_name.clone(),
+                        version: bundle.policy_version.clone(),
+                        content_hash: digest(bundle).to_vec(),
+                    })
+            {
+                return Err(MissionError::InvalidStoredState);
+            }
             let task = current
                 .tasks
                 .get(&assignment.task_name)
@@ -500,6 +557,16 @@ fn validate_requested(
     let proposal = requested.proposal.as_ref().ok_or(invalid)?;
     let decision = requested.decision.as_ref().ok_or(invalid)?;
     let input = requested.input.as_ref().ok_or(invalid)?;
+    let policy = input.policy_evaluation.as_ref().ok_or(invalid)?;
+    super::execution_policy::validate_receipt(policy)?;
+    if decision.policy_result != policy.result
+        || decision
+            .policy_version
+            .as_ref()
+            .is_none_or(|v| v.content_hash != policy.policy_bundle_sha256)
+    {
+        return Err(invalid);
+    }
     wire::id(&proposal.action_proposal_id)?;
     wire::id(&decision.decision_id)?;
     if intent.mission_id != scope.mission_id

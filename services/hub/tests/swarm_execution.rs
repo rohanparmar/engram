@@ -1,6 +1,8 @@
 //! Actual execution owner qualification, using a disposable scoped `PostgreSQL` instance.
 #[path = "../../../tests/swarm/execution_owner/fixture.rs"]
 mod fixture;
+#[path = "../../../tests/swarm/execution_owner/policy.rs"]
+mod policy;
 use engram_core::demo::ProcessRole;
 use engram_hub::mission::{mission_schema_registration, GatewaySession};
 use engram_mission::MissionError;
@@ -99,6 +101,46 @@ async fn assignment_without_separate_dispatch_profile_cannot_execute() {
         .unwrap()
         .get(0);
     assert_eq!(count, 2);
+}
+
+#[tokio::test]
+#[ignore = "requires the explicit owned PostgreSQL execution harness"]
+async fn profile_without_evaluated_cedar_policy_cannot_execute() {
+    let f = fixture::Fixture::new();
+    let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    f.setup(&admin).await;
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let profile = f.execution_profile(&url).await;
+    let mut registry = vec![mission_schema_registration()];
+    registry.extend(engram_hub::mission::execution_schema_registrations());
+    let mut store = f.open(&url, &registry).await;
+    let operator = f.actor(ProcessRole::Operator);
+    let mission = f.definition.scope.mission_id;
+    store
+        .create(&operator, &f.definition, "create")
+        .await
+        .unwrap();
+    store
+        .configure_execution(&operator, mission, &profile, "profile")
+        .await
+        .unwrap();
+    store
+        .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
+        .await
+        .unwrap();
+    let before = store.read(&operator, mission).await.unwrap();
+    let gateway = GatewaySession::from_authenticated_driver(f.boot, 1, 100, 0, false).unwrap();
+    assert_eq!(
+        store
+            .request_skill(
+                &f.actor(ProcessRole::Worker),
+                &f.intent("skill", false),
+                &gateway
+            )
+            .await,
+        Err(MissionError::ScopeDenied)
+    );
+    assert_eq!(store.read(&operator, mission).await.unwrap(), before);
 }
 
 #[tokio::test]
@@ -416,6 +458,7 @@ async fn action_decision_outbox_and_running_projection_commit_once() {
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -429,7 +472,7 @@ async fn action_decision_outbox_and_running_projection_commit_once() {
     assert!(receipt.error.is_none());
     assert_eq!(receipt.execution_id.len(), 16);
     assert_eq!(receipt.decision_id.len(), 16);
-    assert_eq!(receipt.event_cursor, 4);
+    assert_eq!(receipt.event_cursor, 5);
     assert_eq!(
         store
             .request_skill(&worker, &intent, &gateway)
@@ -524,6 +567,36 @@ async fn execution_process() {
         }
     }
     let gateway = GatewaySession::from_authenticated_driver(f.boot, 1, 100, 0, false).unwrap();
+    if ["policy-update", "dispatch"].contains(&spec["operation"].as_str().unwrap_or("")) {
+        let result = if spec["operation"] == "policy-update" {
+            let bytes = std::fs::read(spec["bundle_path"].as_str().unwrap()).unwrap();
+            let bundle =
+                engram_core::demo::SimulationCedarPolicy::decode(bytes.as_slice()).unwrap();
+            store
+                .configure_execution_policy(
+                    &f.actor(ProcessRole::Operator),
+                    f.definition.scope.mission_id,
+                    &bundle,
+                    1,
+                    "replace-policy",
+                )
+                .await
+                .map(|_| ())
+        } else {
+            store
+                .dispatch_command(
+                    &f.actor(ProcessRole::Driver),
+                    f.definition.scope.mission_id,
+                    spec["execution_id"].as_str().unwrap().parse().unwrap(),
+                    &gateway,
+                )
+                .await
+                .map(|_| ())
+        };
+        std::fs::write(std::env::var("SWARM_EXECUTION_PROCESS_OUTPUT").unwrap(),
+            serde_json::to_vec(&serde_json::json!({"accepted":result.is_ok(),"error":result.err().map(|e|e.to_string())})).unwrap()).unwrap();
+        return;
+    }
     let result = store
         .request_skill(
             &f.actor(ProcessRole::Worker),
@@ -571,6 +644,7 @@ async fn competing_processes_and_lost_response_keep_one_original_execution() {
             .configure_execution(&operator, mission, &profile, "profile")
             .await
             .unwrap();
+        f.configure_cedar(&mut store, &profile).await;
         store
             .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
             .await
@@ -644,6 +718,7 @@ async fn dispatch_keeps_original_deadline_and_rechecks_gateway_and_generation() 
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -729,6 +804,7 @@ async fn failed_outbox_write_rolls_back_canonical_event_actions_and_projection()
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -746,7 +822,7 @@ async fn failed_outbox_write_rolls_back_canonical_event_actions_and_projection()
     );
     assert_eq!(store.read(&operator, mission).await.unwrap(), before);
     for (table, want) in [
-        ("events", 3_i64),
+        ("events", 4_i64),
         ("action_proposals", 0),
         ("authorization_decisions", 0),
         ("swarm_command_outbox", 0),
@@ -843,6 +919,7 @@ async fn native_public_observation_requires_source_scope_and_reopened_exact_evid
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -1118,6 +1195,7 @@ async fn authenticated_report_history_is_retained_and_cannot_claim_effect_succes
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -1131,6 +1209,7 @@ async fn authenticated_report_history_is_retained_and_cannot_claim_effect_succes
         )
         .await
         .unwrap();
+    fixture::require_execution(&admin, f.definition.scope.tenant_id, &request).await;
     let mut report = AdapterReport {
         schema_version: "engram.swarm-demo/adapter-report.v1".into(),
         execution_id: request.execution_id.clone(),
@@ -1227,7 +1306,7 @@ async fn authenticated_report_history_is_retained_and_cannot_claim_effect_succes
         before.tasks["park-first"].status,
         engram_mission::TaskStatus::Running
     );
-    assert_eq!(before.mission_sequence, 7);
+    assert_eq!(before.mission_sequence, 8);
     assert_eq!(store.rebuild(&operator, mission).await.unwrap(), before);
     drop(store);
     let mut cold = f.open(&url, &registry).await;
@@ -1399,6 +1478,7 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
         .configure_execution(&operator, mission, &profile, "profile")
         .await
         .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     store
         .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
         .await
@@ -1420,6 +1500,7 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
         .request_skill(&f.actor(ProcessRole::Worker), &intent, &gateway)
         .await
         .unwrap();
+    fixture::require_execution(&admin, f.definition.scope.tenant_id, &request).await;
     let execution = Uuid::from_slice(&request.execution_id).unwrap();
     let command = store
         .dispatch_command(&f.actor(ProcessRole::Driver), mission, execution, &gateway)
@@ -1720,6 +1801,26 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     assert!(produced_start.is_some() && produced_end.is_some());
     assert_eq!(canonical[0].started_at, produced_start);
     assert_eq!(canonical[0].ended_at, produced_end);
+    // Only the admitted public verifier's actual success clears the policy
+    // transition barrier; adapter completion or an UNKNOWN report cannot.
+    let mut next_policy = f.cedar_policy(&profile);
+    next_policy.policy_epoch = 2;
+    next_policy.policy_version = "2".into();
+    store
+        .configure_execution_policy(
+            &operator,
+            mission,
+            &next_policy,
+            1,
+            "post-verification-policy",
+        )
+        .await
+        .unwrap();
+    let after_policy = store.read(&operator, mission).await.unwrap();
+    assert_eq!(
+        store.rebuild(&operator, mission).await.unwrap(),
+        after_policy
+    );
     // A genuine canonical Outcome makes this lineage fixture FK-valid. An
     // empty-lineage candidate cannot reuse that immutable Procedure version.
     let procedure = profile.skills[0].procedure.as_ref().unwrap();

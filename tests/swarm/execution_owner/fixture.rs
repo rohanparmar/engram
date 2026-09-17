@@ -25,6 +25,25 @@ pub async fn connect(url: &str) -> Client {
     });
     client
 }
+pub async fn require_execution(admin: &Client, tenant: Uuid, receipt: &demo::IntentReceipt) {
+    if receipt.execution_id.is_empty() {
+        let decision = Uuid::from_slice(&receipt.decision_id).unwrap();
+        let row = admin.query_one("SELECT a.protobuf FROM engram.swarm_execution_requests r JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) WHERE r.tenant_id=$1 AND r.decision_id=$2", &[&tenant,&decision]).await.unwrap();
+        let bytes: Vec<u8> = row.get(0);
+        let event = engram_core::proto::EventEnvelope::decode(bytes.as_slice()).unwrap();
+        let history =
+            demo::MissionExecutionEvent::decode(event.payload.unwrap().value.as_slice()).unwrap();
+        let Some(demo::mission_execution_event::Operation::Requested(record)) = history.operation
+        else {
+            panic!("expected request history");
+        };
+        let decision = record.decision.unwrap();
+        panic!(
+            "expected executable synthetic fixture; policy={} reasons={:?}",
+            decision.policy_result, decision.reason_codes
+        );
+    }
+}
 pub struct Fixture {
     pub definition: MissionDefinition,
     pub source: Uuid,
@@ -35,6 +54,73 @@ pub struct Fixture {
     pub boot: Uuid,
 }
 impl Fixture {
+    /// Concrete synthetic-site candidate only; this helper supplies no human
+    /// policy approval and is never called by an operative runtime launcher.
+    pub fn cedar_policy(
+        &self,
+        profile: &demo::SimulationExecutionProfile,
+    ) -> demo::SimulationCedarPolicy {
+        let schema: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../services/hub/src/mission/execution_policy_schema.json"
+        ))
+        .unwrap();
+        let s = &self.definition.scope;
+        let clauses = profile.skills.iter().map(|binding| {
+            let (skill, zone) = match binding.request.as_ref().unwrap().operation.as_ref().unwrap() {
+                demo::skill_request::Operation::Park(p) => ("park", &p.parking_zone),
+                demo::skill_request::Operation::Navigate(n) => ("navigate", &n.destination_zone),
+            };
+            let procedure = binding.procedure.as_ref().unwrap();
+            let robot = Uuid::from_slice(&binding.robot_id).unwrap();
+            let mut resources = self.definition.tasks.iter().find(|t| t.task_name == binding.task_name).unwrap().resources.clone();
+            resources.extend([format!("robot.{robot}"), format!("task.{}",binding.task_name)]); resources.sort();
+            let fixed = json!({
+                "tenant_id":s.tenant_id.to_string(),"site_id":s.site_id.to_string(),"purpose":s.purpose,
+                "mission_id":s.mission_id.to_string(),"run_id":s.run_id.to_string(),"task_name":binding.task_name,"zone":zone,
+                "profile_sha256":hex(&Sha256::digest(profile.encode_to_vec())),"binding_sha256":hex(&binding.binding_sha256),
+                "procedure_id":Uuid::from_slice(&procedure.procedure_id).unwrap().to_string(),"procedure_version":procedure.version,
+                "procedure_sha256":hex(&binding.procedure_sha256),"manifest_version":binding.manifest_version,
+                "manifest_sha256":hex(&binding.manifest_sha256),"manifest_activation_generation":binding.manifest_activation_generation.to_string(),
+                "coordinator_generation":"1","authority_grant_id":Uuid::from_slice(&profile.authority_grant_id).unwrap().to_string(),
+                "authority_epoch":profile.authority_epoch.to_string(),"gateway_boot_id":Uuid::from_slice(&profile.gateway_boot_id).unwrap().to_string(),
+                "run_epoch":profile.run_epoch.to_string(),"resources":resources,"evidence_class":"SIMULATED","safety_clear":true,
+                "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
+            });
+            // Flat record equality preserves every exact field while avoiding a
+            // deeply left-nested conjunction on large native test futures.
+            let actual = fixed.as_object().unwrap().keys().map(|name|format!("{name}:context.{name}")).collect::<Vec<_>>().join(",");
+            let conditions = format!("{{{actual}}} == {fixed}");
+            format!("permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{skill}\", resource == EngramSwarm::Robot::\"{robot}\") when {{\n  {conditions} &&\n  context.assignment_fence != \"0\"\n}};",self.worker)
+        }).collect::<Vec<_>>().join("\n");
+        demo::SimulationCedarPolicy {
+            schema_version: "engram.swarm-demo/cedar-policy.v1".into(),
+            policy_epoch: 1,
+            execution_profile_sha256: Sha256::digest(profile.encode_to_vec()).to_vec(),
+            cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
+            cedar_policy_text: clauses,
+            engine_version: "cedar-policy/4.12.0".into(),
+            context_mapping_version: "engram-simulation-cedar-context-v1".into(),
+            policy_name: "synthetic-execution-fixture".into(),
+            policy_version: "1".into(),
+        }
+    }
+    pub async fn configure_cedar(
+        &self,
+        store: &mut MissionStore<'_>,
+        profile: &demo::SimulationExecutionProfile,
+    ) {
+        let policy = self.cedar_policy(profile);
+        store
+            .configure_execution_policy(
+                &self.actor(ProcessRole::Operator),
+                self.definition.scope.mission_id,
+                &policy,
+                0,
+                "cedar-policy",
+            )
+            .await
+            .unwrap();
+    }
     pub fn new() -> Self {
         Self {
             definition: MissionDefinition {

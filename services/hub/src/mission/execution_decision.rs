@@ -1,5 +1,6 @@
 use super::{
-    execution::GatewaySession, execution_wire, execution_wire::hex, wire, AuthenticatedActor,
+    execution::GatewaySession, execution_policy::EvaluatedPolicy, execution_wire,
+    execution_wire::hex, wire, AuthenticatedActor,
 };
 use chrono::{DateTime, Utc};
 use engram_core::{demo, proto};
@@ -38,6 +39,7 @@ pub(super) fn request(
 
 #[allow(
     clippy::too_many_lines,
+    clippy::too_many_arguments,
     reason = "assemble the sealed simulation input and exact canonical command together"
 )]
 pub(super) fn prepare(
@@ -48,6 +50,7 @@ pub(super) fn prepare(
     intent: &demo::WorkerIntent,
     gateway: &GatewaySession,
     hash: [u8; 32],
+    evaluated: &EvaluatedPolicy,
 ) -> Result<PreparedRequest, MissionError> {
     let (_, request) = request(intent)?;
     let task = state
@@ -95,6 +98,7 @@ pub(super) fn prepare(
         policy_logic_version: swarm::LOGIC_VERSION.into(),
         current_state_sha256: vec![],
         run_tick: gateway.tick,
+        policy_evaluation: Some(evaluated.receipt.clone()),
     };
     snapshot.current_state_sha256 = wire::request_hash(
         "decision-current",
@@ -145,11 +149,7 @@ pub(super) fn prepare(
         } else {
             policy::SafetyVerdict::Clear
         },
-        policy: policy::PolicyInput {
-            verdict: policy::PolicyVerdict::Allow,
-            version: policy::VersionStamp::new(swarm::LOGIC_VERSION, "1", hex(&profile_hash))
-                .map_err(|_| MissionError::InvalidArgument)?,
-        },
+        policy: evaluated.input.clone(),
         grant: Some(grant),
         memory_stage: Some(swarm::SimulationMemoryStage::MemoryIndependent),
         eligibility: if task.status == TaskStatus::Reserved
@@ -186,6 +186,7 @@ pub(super) fn prepare(
         decision_id,
         now,
         gateway.monotonic_ns,
+        evaluated,
     )?;
     let command = if executable {
         let execution_id = Uuid::now_v7();
@@ -299,6 +300,10 @@ fn canonical_proposal(
     };
     Ok(proposal)
 }
+#[allow(
+    clippy::too_many_arguments,
+    reason = "canonical Decision retains the actual evaluated stage with its execution trace"
+)]
 fn canonical_decision(
     trace: &swarm::SimulationDecisionTrace,
     profile: &demo::SimulationExecutionProfile,
@@ -306,6 +311,7 @@ fn canonical_decision(
     decision_id: Uuid,
     now: DateTime<Utc>,
     monotonic_ns: u64,
+    evaluated: &EvaluatedPolicy,
 ) -> Result<proto::AuthorizationDecision, MissionError> {
     let profile_hash = execution_wire::digest(profile);
     let expiry_utc = now
@@ -317,7 +323,7 @@ fn canonical_decision(
     let decision = proto::AuthorizationDecision {
         decision_id: decision_id.as_bytes().to_vec(),
         action_proposal_id: proposal_id.as_bytes().to_vec(),
-        policy_result: proto::EvaluationResult::Allow as i32,
+        policy_result: evaluated.receipt.result,
         authority_result: if matches!(
             trace.reason(),
             swarm::SimulationReason::GatewayChanged
@@ -351,7 +357,7 @@ fn canonical_decision(
         risk_budget: 1.0,
         risk_upper_bound: 1.0,
         expires_at: Some(timestamp(expiry_utc)),
-        policy_version: Some(artifact(swarm::LOGIC_VERSION, "1", &profile_hash)),
+        policy_version: Some(evaluated.artifact.clone()),
         authority_epoch: profile.authority_epoch,
         decided_at: Some(timestamp(now)),
         risk_profile_version: Some(artifact(

@@ -7,6 +7,8 @@ mod execution;
 mod execution_artifacts;
 mod execution_decision;
 mod execution_observations;
+mod execution_policy;
+mod execution_policy_owner;
 mod execution_postgres;
 mod execution_reports;
 mod execution_verification;
