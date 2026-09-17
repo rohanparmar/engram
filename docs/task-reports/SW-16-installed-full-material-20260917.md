@@ -70,3 +70,12 @@ manifest `427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341`.
 Actual default-start navigation qualification is ongoing. The prior v1 probe's
 first rack-base approach completed after 4770 ticks, but its next approach failed
 `DEADLINE_EXCEEDED`; no full stock route is claimed from offline coverage.
+
+A synthetic final-geometry sensor fixture now checks all six declared I1 final
+viewpoints. Every original part is simultaneously visible through the actual
+native closest-surface ray accessor: four parts per solar assembly and six per
+rack, with measured surface ranges from 1.21 to 2.14 metres. This fixture explicitly
+positions CAD bodies solely to test visibility; it is not construction trajectory,
+released stability or final evaluator acceptance evidence. The complete sensor
+slice, including real wall occlusion and out-of-range negatives, passed three
+tests in 20.207 seconds. No runtime pose-writing path was added.
