@@ -18265,3 +18265,18 @@ Independent Standards and Spec reports cover native bootstrap and mission provis
 ### 2026-09-17 — Reconcile locked formatting of native test helpers
 
 Exact root formatting on merged 2e3603fc returned zero in 4.827 seconds but changed two C test helpers, so lint/test were not started. The bounded correction retains only clang-format 23.1.0 output and preserves all earlier immutable packets and source hashes. Three actual Apple arm64 preflight tests (eight native cases) pass in 2.684 seconds; all owned temporary directories are removed. Subsequent exact just fmt is idempotent in 4.683 seconds. The 81-entry packet a654768b retains the original stop, formatter preimages, native outputs, cleanup and source/tool identities. Both existing consent review axes are retained verbatim. No catalog, lockfile, production logic, operative policy or LIVE change occurs. Independent review and merged root qualification remain pending; this does not complete SW-35 or G1. See the [qualification](campaigns/swarm-demo/native-sync-format-qualification.md).
+
+### 2026-09-17 — Reconcile synthetic withdrawal hash preimages
+
+Merged 1706b822 passed exact root fmt/lint, then failed a historical withdrawal
+case after 715.186 seconds. The public decoder reproduced HashMismatch outside
+owner policy. Canonicalizing both synthetic withdrawal preimages restores the
+unchanged native contract; event-only canonicalization remained red and is
+retained. Two decoder/order regressions and three actual PostgreSQL/operator
+callers pass, with scoped Clippy and formatting. The 50-entry packet 0d2d2e4d
+preserves the original root failure and exact source stages. Production consent,
+expected denial, original material, dependencies and catalog/guard are unchanged.
+The coordinator owns the exact metadata refresh and independent review; a new
+full root run is deferred to the integrated G1 checkpoint by operator direction.
+No operative policy or LIVE work occurred. See the
+[qualification](campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md).
