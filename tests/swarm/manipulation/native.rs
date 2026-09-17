@@ -399,6 +399,29 @@ async fn qualify(version: u32) {
             receipt
         );
         let execution = Uuid::from_slice(&receipt.execution_id).unwrap();
+        if version >= 5 && index == 1 {
+            // A completed intermediate stage belongs to a still-running parent.
+            // The next original execution remains discoverable on the next page.
+            let driver = f.actor(ProcessRole::Driver);
+            let first = store
+                .read_driver_work(&driver, mission, 0, 1)
+                .await
+                .unwrap();
+            assert!(first.has_more);
+            assert_eq!(first.items.len(), 1);
+            assert_ne!(first.items[0].execution_id, execution);
+            assert!(first.items[0].last_report_cursor > 0);
+            let next = store
+                .read_driver_work(&driver, mission, first.next_after_request_sequence, 1)
+                .await
+                .unwrap();
+            assert!(!next.has_more);
+            assert_eq!(next.items.len(), 1);
+            assert_eq!(next.items[0].execution_id, execution);
+            assert_eq!(next.items[0].robot_id, robot);
+            assert_eq!(next.items[0].requested_sequence, receipt.event_cursor);
+            assert_eq!(next.items[0].last_report_cursor, 0);
+        }
         assert_eq!(
             store.read_custody(&operator, mission).await.unwrap().1[0].status,
             CustodyStatus::Unresolved
