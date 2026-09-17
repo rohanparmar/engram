@@ -360,12 +360,22 @@ sys.exit(subprocess.run(['docker','exec','--interactive','--env','PGPASSWORD','-
         descriptor = os.open(executable, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o700)
         with os.fdopen(descriptor, "w") as stream:
             stream.write(script)
-    elif (
-        executable.is_symlink()
-        or executable.read_text() != script
-        or executable.stat().st_mode & 0o777 != 0o700
-    ):
-        raise LaunchError("PSQL_WRAPPER_CONFLICT")
+    else:
+        try:
+            with (
+                assets.directory(workspace) as parent,
+                assets.local_file(parent, executable.name) as source,
+            ):
+                info = os.fstat(source.fileno())
+                if (
+                    info.st_uid != os.getuid()
+                    or info.st_nlink != 1
+                    or stat.S_IMODE(info.st_mode) != 0o700
+                    or source.read(len(script.encode()) + 1) != script.encode()
+                ):
+                    raise LaunchError("PSQL_WRAPPER_CONFLICT")
+        except (OSError, assets.ImportFailure):
+            raise LaunchError("PSQL_WRAPPER_CONFLICT") from None
     await inspect_owner(workspace, receipt)
     await command(
         workspace,

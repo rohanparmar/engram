@@ -131,3 +131,28 @@ class SetupCommandProcessTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WrapperInputTest(unittest.TestCase):
+    def test_fifo_wrapper_refuses_without_waiting_for_writer(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "database-settings.private.json").write_text("{}")
+            (root / "database-owner.json").write_text("{}")
+            os.mkfifo(root / "psql-wrapper", 0o700)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import asyncio,sys; from pathlib import Path; "
+                    "from tools.swarm.local_setup import migrate; "
+                    "asyncio.run(migrate(Path(sys.argv[1]), {}, 'health'))",
+                    str(root),
+                ],
+                capture_output=True,
+                timeout=2,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"PSQL_WRAPPER_CONFLICT", result.stderr)
