@@ -60,13 +60,16 @@ impl Fixture {
         &self,
         profile: &demo::SimulationExecutionProfile,
     ) -> demo::SimulationCedarPolicy {
+        let full_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v6";
         let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
         let manipulation_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v3";
         let construction_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v5";
         let mixed_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v4";
-        let mut schema: serde_json::Value = serde_json::from_str(if construction_profile {
+        let mut schema: serde_json::Value = serde_json::from_str(if full_profile {
+            include_str!("../../../services/hub/src/mission/execution_policy_service_schema.json")
+        } else if construction_profile {
             include_str!(
                 "../../../services/hub/src/mission/execution_policy_construction_schema.json"
             )
@@ -139,7 +142,9 @@ impl Fixture {
             cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
             cedar_policy_text: clauses,
             engine_version: "cedar-policy/4.12.0".into(),
-            context_mapping_version: if construction_profile {
+            context_mapping_version: if full_profile {
+                "engram-simulation-cedar-context-v6"
+            } else if construction_profile {
                 "engram-simulation-cedar-context-v5"
             } else if mixed_profile {
                 "engram-simulation-cedar-context-v4"
