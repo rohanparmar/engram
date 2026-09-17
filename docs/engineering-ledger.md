@@ -18316,3 +18316,24 @@ The coordinator owns the exact metadata refresh and independent review; a new
 full root run is deferred to the integrated G1 checkpoint by operator direction.
 No operative policy or LIVE work occurred. See the
 [qualification](campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md).
+
+## 2026-09-17 — SW-06 construction stepping reuse
+
+- **Status:** Bounded performance correction on `task/SW-06-construction-rtf`,
+  base `9cb914f6`; campaign acceptance remains partial. See
+  [SW-06 report](task-reports/SW-06.md).
+- **Change and cause:** Reuse the completed forward state for unchanged
+  construction inputs, refresh dynamics on changed controls, and retain the
+  original path for callbacks and null construction. Profiling identified the
+  duplicate native forward/contact computation; no physical tuning was used.
+- **Evidence:** Actual ten-tick World stepping improved from 0.5215 RTF (red)
+  to 0.9960 RTF (green) with identical public and integration-state hashes.
+  Canonical 0.65 m/s commands measured 0.9880 RTF. All 25 native physics tests
+  passed; details and bounds are in the
+  [performance qualification](campaigns/swarm-demo/construction-performance.md).
+- **Limits and follow-up:** This is not a wall-lease/gateway or LIVE result.
+  Single-tick snapshot throughput remained below 0.9 in the exploratory probe.
+  Geometry, mass, inertia, apertures, dt and lease/duration bounds are unchanged.
+  Future native-input mutation APIs must invalidate the private dynamics cache.
+  Parent owns integrated checks and independent review. Reverting this commit
+  restores the slower computation without any data migration.

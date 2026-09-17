@@ -441,6 +441,7 @@ class World:
         self._fault_reason: str | None = None
         mujoco.mj_forward(self._model, self._data)
         self._check_native_state()
+        self._forward_controls: bytes | None = None
         if construction is not None:
             part_bodies = {self._model.body(item.body_name).id for item in construction.parts}
             if any(
@@ -604,12 +605,39 @@ class World:
                     zone = self._zones.get(controller.command.zone_name)
                     controls = controller.update(self.observe(name), zone, self.profile, self.tick)
                     self._data.ctrl[list(self._actuators[name])] = controls
+            # Only construction uses cached dynamics. The model remains implicitfast;
+            # World changes controls, never native positions/velocities. An external
+            # callback can change other inputs, so retain the full pipeline in that case.
+            reuse_forward = self._construction is not None and not any(
+                callback() is not None
+                for callback in (
+                    mujoco.get_mjcb_control,
+                    mujoco.get_mjcb_passive,
+                    mujoco.get_mjcb_sensor,
+                    mujoco.get_mjcb_contactfilter,
+                    mujoco.get_mjcb_act_dyn,
+                    mujoco.get_mjcb_act_gain,
+                    mujoco.get_mjcb_act_bias,
+                )
+            )
             try:
-                mujoco.mj_step(self._model, self._data)
+                if reuse_forward and self._forward_controls is not None:
+                    mujoco.mj_checkPos(self._model, self._data)
+                    mujoco.mj_checkVel(self._model, self._data)
+                    if self._data.ctrl.tobytes() == self._forward_controls:
+                        mujoco.mj_checkAcc(self._model, self._data)
+                        mujoco.mj_implicit(self._model, self._data)
+                    else:
+                        # Current position/velocity stages are still valid; changed
+                        # controls require fresh actuation, constraints and acceleration.
+                        mujoco.mj_step2(self._model, self._data)
+                else:
+                    mujoco.mj_step(self._model, self._data)
                 self.tick += 1
                 self._check_native_state()
                 mujoco.mj_forward(self._model, self._data)
                 self._check_native_state()
+                self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
             except PhysicsError:
                 raise
             except Exception:
