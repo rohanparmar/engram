@@ -438,6 +438,7 @@ class World:
         self._manipulation = None
         self._battery_layout = battery_layout
         self._battery_service = None
+        self._transport = None
         if battery_layout is not None:
             from .batteries import MobileBatteryLayout
 
@@ -554,6 +555,29 @@ class World:
 
             self._charging = DockingController(self, charging_layout)
 
+    def submit_transport(self, command):
+        """Trusted bounded loaded travel; canonical joint reservations are separate."""
+        from engram_swarm.controllers.transport import LoadedTransport
+
+        self._require_healthy()
+        if self._transport is None:
+            self._transport = LoadedTransport(self)
+        return self._transport.submit(command)
+
+    def transport_status(self, execution_id):
+        if self._transport is None:
+            raise PhysicsError("UNKNOWN_EXECUTION", "EXECUTION_NOT_ACCEPTED")
+        return self._transport.status(execution_id)
+
+    def cancel_transport(self, execution_id):
+        self._require_healthy()
+        self.transport_status(execution_id)
+        return self._transport.cancel(execution_id)
+
+    def _transport_exclusion(self, robot_name, execution_id):
+        if self._transport is not None:
+            self._transport.exclusion(robot_name, execution_id)
+
     def submit_battery_exchange(self, command):
         """Trusted native finite exchange; no canonical authority or restart claim."""
         from engram_swarm.controllers.battery_service import MobileBatteryService, ExchangeCommand
@@ -565,6 +589,7 @@ class World:
             raise PhysicsError("INVALID_BATTERY_SERVICE", "COMMAND_TYPE")
         if self._battery_service is None:
             for name in ("C1", "S1"):
+                self._transport_exclusion(name, command.execution_id)
                 drive = self._active.get(name)
                 if (
                     (drive and not drive.terminal)
@@ -628,6 +653,7 @@ class World:
         ):
             raise PhysicsError("INVALID_COMMAND", "DOCK_COMMAND")
         self._require_healthy()
+        self._transport_exclusion(command.robot_name, command.execution_id)
         self._service_exclusion(command.robot_name, command.execution_id)
         if self._charging is None:
             raise PhysicsError("INVALID_CHARGER", "CHARGING_DISABLED")
@@ -716,6 +742,7 @@ class World:
             if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
                 raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
             for name in names:
+                self._transport_exclusion(name, command.execution_id)
                 self._service_exclusion(name, command.execution_id)
                 if self._charging is not None and name in self._charging.active:
                     raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
@@ -760,7 +787,13 @@ class World:
 
     def cancel_mechanism(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         self._require_healthy()
-        return self._mechanisms_required().cancel(execution_id, self.tick)
+        controller = self._mechanisms_required()
+        controller.status(execution_id)
+        command = controller.executions[execution_id].command
+        names = command.robot_names if hasattr(command, "robot_names") else (command.robot_name,)
+        for name in names:
+            self._transport_exclusion(name, "")
+        return controller.cancel(execution_id, self.tick)
 
     def mechanism_observation(self, robot_name: str) -> MechanismObservation:
         """Copy declared joint/tool measurements, including retained fault custody."""
@@ -791,6 +824,7 @@ class World:
             if previous.command != command:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
             return previous.status()
+        self._transport_exclusion(command.robot_name, command.execution_id)
         self._service_exclusion(command.robot_name, command.execution_id)
         self._require_healthy()
         if self._charging is not None and command.robot_name in self._charging.active:
@@ -898,7 +932,11 @@ class World:
         controller = self._active.get(robot_name)
         return RobotSample(
             robot_name,
-            controller.command.execution_id if controller else None,
+            self._transport.active[robot_name]
+            if self._transport is not None and robot_name in self._transport.active
+            else controller.command.execution_id
+            if controller
+            else None,
             self.run_id,
             self.epoch,
             self.tick,
@@ -985,6 +1023,8 @@ class World:
                         self._battery_service.after_control()
                     except PhysicsError as error:
                         self._battery_service.fail_closed(str(error))
+                if self._transport is not None:
+                    self._transport.update()
                 if reuse_forward and self._forward_controls is not None:
                     mujoco.mj_checkPos(self._model, self._data)
                     mujoco.mj_checkVel(self._model, self._data)
@@ -1043,6 +1083,8 @@ class World:
         for controller in self._active.values():
             if not controller.terminal:
                 controller.transition("UNKNOWN", self.tick, reason)
+        if self._transport is not None:
+            self._transport.fail_closed(reason)
         if self._charging is not None:
             self._charging.fail_closed(reason)
         if self._manipulation is not None:
@@ -1189,6 +1231,8 @@ class World:
             "plugins": [],
             "external_callbacks": [],
         }
+        if self._transport is not None:
+            metadata["loaded_transport"] = self._transport.checkpoint_state()
         if self._construction is not None:
             metadata["construction_sha256"] = self._construction.sha256
             metadata["construction_stock_sha256"] = self._construction.stock_sha256
