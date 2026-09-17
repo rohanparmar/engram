@@ -18233,3 +18233,20 @@ passed. No private input remains or enters the archive. Evidence is retained in
 `tests/swarm/bootstrap/evidence/bootstrap-child-review.manifest.json`; production
 code and operative policy state are unchanged. Root gates remain with the
 coordinator, and this does not complete G1 or SW-13.
+
+### 2026-09-17 — Prepare original authored C1 mission inputs before native boot
+
+Added a pure production constructor over existing canonical types for the exact
+authored worksite, seven declared bases/sensors and one C1 Navigate task.
+Manifest declarations retain local preimages separately from storage digests;
+no protocol-integrity, calibration, unimplemented mechanism or policy-approval
+claim is made. The native preparation seam now works before host startup and
+final candidate construction repeats identical bytes after its actual boot.
+All fifteen bootstrap cases plus cold child passed, including actual native
+initialization/authenticated read and PostgreSQL provisioning/retry with zero
+operative policies/executions/integrity-verified manifests. Scoped Clippy,
+formatting, Ruff, Prettier and diff checks passed.
+`tests/swarm/bootstrap/evidence/authored-input-review.manifest.json` retains
+commands, failed attempts and source hashes. This remains a startup-only partial
+SW-13 slice; coordinator launcher wiring, operative human approval, model/effect
+and root acceptance remain separate.

@@ -125,38 +125,10 @@ impl G1BootstrapCandidate {
     pub fn build(input: &G1BootstrapInput) -> Result<Self, BootstrapError> {
         validate_inputs(input)?;
         let scope = scope(input.native.scope.as_ref().ok_or(invalid("scope"))?)?;
-        let c1 = input
-            .native
-            .robots
-            .iter()
-            .find(|r| r.robot_name == "C1")
-            .ok_or(invalid("C1"))?;
-        if input.skill.robot_id != c1.robot_id || input.skill.task_name != input.task.task_name {
-            return Err(invalid("C1 task binding"));
-        }
-        let manifest = input
-            .robots
-            .iter()
-            .find(|r| r.worker.robot_id == c1.robot_id)
-            .ok_or(invalid("C1 manifest"))?;
-        let mut binding = input.skill.clone();
-        let procedure = binding.procedure.as_ref().ok_or(invalid("Procedure"))?;
-        let (skill, zone) = skill_zone(binding.request.as_ref().ok_or(invalid("skill request"))?)?;
-        let supported = manifest.manifest.capabilities().skills().iter().any(|c| {
-            c.skill_name == skill
-                && c.status == proto::CapabilityStatus::Available as i32
-                && c.adapter_id == engram_decision::swarm::ADAPTER_ID
-                && c.versions.iter().any(|v| v == &procedure.version)
-                && c.procedure_ids.contains(&procedure.procedure_id)
-        });
-        if !supported || !input.task.resources.contains(&format!("zone.{zone}")) {
-            return Err(invalid("manifest skill or task zone"));
-        }
-        binding.procedure_sha256 = digest(procedure).to_vec();
-        binding.manifest_version = manifest.manifest.identity().manifest_version().into();
-        binding.manifest_activation_generation = 1;
-        binding.manifest_sha256 = manifest.manifest.identity().storage_digest().to_vec();
-        binding.binding_sha256 = digest(&binding).to_vec();
+        let native =
+            prepare_native_initialize(&input.native, &input.task, &input.skill, &input.robots)?;
+        let rule = &native.skills[0];
+        let binding = rule.binding.as_ref().ok_or(invalid("prepared binding"))?;
         let profile = demo::SimulationExecutionProfile {
             schema_version: "engram.swarm-demo/execution-profile.v1".into(),
             scene_sha256: input.native.scene_sha256.clone(),
@@ -189,22 +161,7 @@ impl G1BootstrapCandidate {
                 .collect::<Result<_, _>>()?,
         };
         MissionSnapshot::create(definition.clone())?;
-        let mut resources = input.task.resources.clone();
-        resources.extend([
-            format!("task.{}", input.task.task_name),
-            format!("robot.{}", id(&c1.robot_id)?),
-        ]);
-        resources.sort();
-        resources.dedup();
-        let mut native = input.native.clone();
-        native.skills.push(demo::GatewaySkillBinding {
-            binding: Some(binding),
-            resources: resources.clone(),
-        });
-        if native.encoded_len() > 1_048_576 {
-            return Err(invalid("native configuration budget"));
-        }
-        let policy = candidate_policy(&definition, &profile, &resources)?;
+        let policy = candidate_policy(&definition, &profile, &rule.resources)?;
         validate_simulation_cedar_policy(&policy)?;
         Ok(Self {
             definition,
@@ -223,20 +180,25 @@ impl G1BootstrapCandidate {
         })
     }
 
+    #[must_use]
     pub fn definition(&self) -> &MissionDefinition {
         &self.definition
     }
+    #[must_use]
     pub fn execution_profile(&self) -> &demo::SimulationExecutionProfile {
         &self.profile
     }
+    #[must_use]
     pub fn native_initialize(&self) -> &demo::GatewayInitialize {
         &self.native
     }
     /// Candidate bytes. Human approval and activation are separate obligations;
     /// this accessor makes no claim about a previously provisioned mission.
+    #[must_use]
     pub fn policy_candidate(&self) -> &demo::SimulationCedarPolicy {
         &self.policy
     }
+    #[must_use]
     pub fn source_policy(&self) -> &SourceAdmissionPolicySnapshot {
         &self.source_policy
     }
@@ -246,6 +208,7 @@ impl G1BootstrapCandidate {
     /// u64 byte length followed by exact bytes, in this stated order. Manifest
     /// pairs preserve the supplied roster order. Existing protobuf identities
     /// remain independently meaningful and are never replaced by this digest.
+    #[must_use]
     pub fn candidate_sha256(&self) -> [u8; 32] {
         let mut hash = Sha256::new();
         hash.update(b"engram.swarm-demo/bootstrap-candidate.v1\0");
@@ -274,6 +237,93 @@ impl G1BootstrapCandidate {
             .iter()
             .map(|(manifest, artifact)| (manifest, artifact))
     }
+}
+
+/// Prepare the exact native configuration before a host exists. No boot ID or
+/// private signer is used. Final candidate construction repeats this same pure
+/// operation after the launcher obtains an authenticated real gateway boot.
+/// Native initialization and the final owner profile retain their own validators.
+///
+/// # Errors
+/// Rejects a populated configuration, mismatched C1 binding/provenance or bounds.
+pub fn prepare_native_initialize(
+    native: &demo::GatewayInitialize,
+    task: &TaskDefinition,
+    skill: &demo::SimulationSkillBinding,
+    manifests: &[ManifestInput],
+) -> Result<demo::GatewayInitialize, BootstrapError> {
+    if !native.skills.is_empty()
+        || !skill.procedure_sha256.is_empty()
+        || !skill.binding_sha256.is_empty()
+        || !skill.manifest_sha256.is_empty()
+        || !skill.manifest_version.is_empty()
+        || skill.manifest_activation_generation != 0
+        || native.max_lease_duration_ns == 0
+        || native.max_lease_duration_ns > 10_000_000_000
+        || skill.max_duration_ticks == 0
+        || skill
+            .max_duration_ticks
+            .checked_mul(2_000_000)
+            .is_none_or(|n| n > native.max_lease_duration_ns)
+        || !skill.max_speed_m_s.is_finite()
+        || skill.max_speed_m_s <= 0.0
+        || skill.max_speed_m_s > 1.0
+    {
+        return Err(invalid("fresh native skill bounds"));
+    }
+    let c1 = native
+        .robots
+        .iter()
+        .find(|r| r.robot_name == "C1")
+        .ok_or(invalid("C1"))?;
+    if skill.robot_id != c1.robot_id || skill.task_name != task.task_name {
+        return Err(invalid("C1 task binding"));
+    }
+    let manifest = manifests
+        .iter()
+        .find(|r| r.worker.robot_id == c1.robot_id)
+        .ok_or(invalid("C1 manifest"))?;
+    let mut binding = skill.clone();
+    let procedure = binding.procedure.as_ref().ok_or(invalid("Procedure"))?;
+    let (skill, zone) = skill_zone(binding.request.as_ref().ok_or(invalid("skill request"))?)?;
+    let supported = manifest.manifest.capabilities().skills().iter().any(|c| {
+        c.skill_name == skill
+            && c.status == proto::CapabilityStatus::Available as i32
+            && c.adapter_id == engram_decision::swarm::ADAPTER_ID
+            && c.versions.iter().any(|v| v == &procedure.version)
+            && c.procedure_ids.contains(&procedure.procedure_id)
+    });
+    if !supported || !task.resources.contains(&format!("zone.{zone}")) {
+        return Err(invalid("manifest skill or task zone"));
+    }
+    binding.procedure_sha256 = digest(procedure).to_vec();
+    binding.manifest_version = manifest.manifest.identity().manifest_version().into();
+    binding.manifest_activation_generation = 1;
+    binding.manifest_sha256 = manifest.manifest.identity().storage_digest().to_vec();
+    binding.binding_sha256 = digest(&binding).to_vec();
+
+    if manifest.artifact.content_hash != manifest.manifest.identity().storage_digest()
+        || manifest.manifest.identity().robot_id().into_bytes() != *id(&c1.robot_id)?.as_bytes()
+        || !has_public_sensors(&manifest.manifest, "C1")
+    {
+        return Err(invalid("C1 manifest provenance"));
+    }
+    let mut resources = task.resources.clone();
+    resources.extend([
+        format!("task.{}", task.task_name),
+        format!("robot.{}", id(&c1.robot_id)?),
+    ]);
+    resources.sort();
+    resources.dedup();
+    let mut prepared = native.clone();
+    prepared.skills.push(demo::GatewaySkillBinding {
+        binding: Some(binding),
+        resources,
+    });
+    if prepared.encoded_len() > 1_048_576 {
+        return Err(invalid("native configuration budget"));
+    }
+    Ok(prepared)
 }
 
 fn validate_inputs(input: &G1BootstrapInput) -> Result<(), BootstrapError> {
