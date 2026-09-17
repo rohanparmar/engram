@@ -144,7 +144,12 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
 
     pending = [
         asyncio.create_task(send()),
-        asyncio.create_task(bounded_read(child.stdout, 1_048_576)),
+        asyncio.create_task(
+            bounded_read(
+                child.stdout,
+                2_097_152 if identity.get("native_variant") == "construction-full" else 1_048_576,
+            )
+        ),
         asyncio.create_task(bounded_read(child.stderr, 8_192)),
         asyncio.create_task(child.wait()),
     ]
