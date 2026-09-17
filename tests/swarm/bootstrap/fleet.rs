@@ -40,6 +40,46 @@ fn input() -> InstalledMissionInput {
 }
 
 #[test]
+fn staged_native_preparation_preserves_parent_catalogue_and_unique_stages() {
+    let mut input = input();
+    input.source.native.execution_profile_version = "engram.swarm-demo/execution-profile.v5".into();
+    input.tasks.truncate(1);
+    input.skills[1] = input.skills[0].clone();
+    for (index, skill) in input.skills.iter_mut().enumerate() {
+        skill.stage = Some(engram_core::demo::SimulationTaskStage {
+            stage_name: format!("approach-{index}"),
+            required_predecessors: if index == 0 {
+                vec![]
+            } else {
+                vec!["approach-0".into()]
+            },
+            expected_predicate: "simulation.at-zone-stopped".into(),
+            completes_task: false,
+        });
+    }
+    let prepare = |input: &InstalledMissionInput| {
+        crate::bootstrap::prepare_installed_native_initialize(
+            &input.source.native,
+            &input.tasks,
+            &input.skills,
+            &input.source.robots,
+        )
+    };
+    let prepared = prepare(&input).unwrap();
+    assert_eq!(prepared.skills.len(), 2);
+    assert!(prepared
+        .skills
+        .iter()
+        .all(|r| r.binding.as_ref().unwrap().task_name == input.tasks[0].task_name));
+    // A preparation is not a candidate: navigation-only progress cannot finish construction.
+    assert!(G1BootstrapCandidate::build_installed(&input).is_err());
+    input.skills[1].stage = input.skills[0].stage.clone();
+    assert!(prepare(&input).is_err());
+    input.source.native.execution_profile_version = "engram.swarm-demo/execution-profile.v4".into();
+    assert!(prepare(&input).is_err());
+}
+
+#[test]
 fn installed_fleet_binds_every_task_and_manifest_without_activating_policy() {
     let input = input();
     let prepared = crate::bootstrap::prepare_installed_native_initialize(

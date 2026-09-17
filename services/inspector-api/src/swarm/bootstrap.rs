@@ -200,7 +200,7 @@ impl G1BootstrapCandidate {
         let rule = &native.skills[0];
         let profile = demo::SimulationExecutionProfile {
             schema_version: if installed {
-                "engram.swarm-demo/execution-profile.v4".into()
+                native.execution_profile_version.clone()
             } else {
                 "engram.swarm-demo/execution-profile.v1".into()
             },
@@ -642,7 +642,8 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         | demo::skill_request::Operation::Place(_)
         | demo::skill_request::Operation::CooperativePickup(_)
         | demo::skill_request::Operation::CooperativePlace(_)
-        | demo::skill_request::Operation::LoadedTransport(_) => {
+        | demo::skill_request::Operation::LoadedTransport(_)
+        | demo::skill_request::Operation::BatteryExchange(_) => {
             Err(invalid("unsupported G1 skill"))
         }
     }
