@@ -22,6 +22,8 @@ use super::{DriverReportSource, GatewayBinding};
 const MAX_EVENT_BYTES: u64 = 1_048_576;
 const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_FILES: u32 = 4096;
+const FULL_V6_MAX_FILES: u32 = 131_072;
+const FULL_V6_MAX_BYTES: u64 = 512 * 1024 * 1024;
 
 pub(super) struct ReportJournal {
     files: EventJournal,
@@ -38,10 +40,22 @@ pub(super) struct EventJournal {
     count: u32,
     bytes: u64,
     names: Vec<String>,
+    max_files: u32,
+    max_bytes: u64,
 }
 
 impl EventJournal {
     pub(super) fn open(directory: &Path, uid: u32, expected: &[u8]) -> Result<Self, MissionError> {
+        Self::open_bounded(directory, uid, expected, MAX_FILES, MAX_TOTAL_BYTES)
+    }
+
+    fn open_bounded(
+        directory: &Path,
+        uid: u32,
+        expected: &[u8],
+        max_files: u32,
+        max_bytes: u64,
+    ) -> Result<Self, MissionError> {
         if !directory.is_absolute()
             || std::fs::canonicalize(directory).map_err(io_error)? != directory
         {
@@ -70,6 +84,8 @@ impl EventJournal {
             count: 0,
             bytes: 0,
             names: Vec::new(),
+            max_files,
+            max_bytes,
         };
         // One bounded scan, under the same exclusive lock as every write.
         for entry in std::fs::read_dir(directory).map_err(io_error)? {
@@ -79,7 +95,7 @@ impl EventJournal {
             let bytes = result.read(name)?.ok_or(MissionError::InvalidStoredState)?;
             result.count += 1;
             result.bytes += bytes.len() as u64;
-            if result.count > MAX_FILES || result.bytes > MAX_TOTAL_BYTES {
+            if result.count > result.max_files || result.bytes > result.max_bytes {
                 return Err(MissionError::ResponseBudgetExceeded);
             }
             result.names.push(name.to_owned());
@@ -90,6 +106,25 @@ impl EventJournal {
             _ => return Err(MissionError::ScopeDenied),
         }
         Ok(result)
+    }
+
+    pub(super) fn open_full_v6(
+        directory: &Path,
+        uid: u32,
+        expected: &[u8],
+    ) -> Result<Self, MissionError> {
+        let mut binding = Sha256::new();
+        binding.update(b"engram.swarm-demo/full-profile-journal-quota.v6\0");
+        binding.update(FULL_V6_MAX_FILES.to_le_bytes());
+        binding.update(FULL_V6_MAX_BYTES.to_le_bytes());
+        binding.update(expected);
+        Self::open_bounded(
+            directory,
+            uid,
+            &binding.finalize(),
+            FULL_V6_MAX_FILES,
+            FULL_V6_MAX_BYTES,
+        )
     }
 
     pub(super) fn names(&self) -> &[String] {
@@ -137,8 +172,8 @@ impl EventJournal {
 
     pub(super) fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), MissionError> {
         if bytes.len() as u64 > MAX_EVENT_BYTES
-            || self.count >= MAX_FILES
-            || self.bytes + bytes.len() as u64 > MAX_TOTAL_BYTES
+            || self.count >= self.max_files
+            || self.bytes + bytes.len() as u64 > self.max_bytes
         {
             return Err(MissionError::ResponseBudgetExceeded);
         }
@@ -364,4 +399,61 @@ fn sign_registered(
 
 fn io_error<T>(_: T) -> MissionError {
     MissionError::InvalidStoredState
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt as _;
+
+    #[test]
+    fn full_v6_retains_more_than_legacy_quota_and_reopens_originals() {
+        let directory = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("engram-full-quota-{}", Uuid::now_v7()));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let uid = std::fs::metadata(&directory).unwrap().uid();
+        let mut journal =
+            EventJournal::open_full_v6(&directory, uid, b"exact-full-binding").unwrap();
+        for n in 0_u32..4096 {
+            journal
+                .write(&format!("original-{n}.pb"), &n.to_le_bytes())
+                .unwrap();
+        }
+        drop(journal);
+        let journal = EventJournal::open_full_v6(&directory, uid, b"exact-full-binding").unwrap();
+        assert_eq!(
+            journal.read("original-4095.pb").unwrap(),
+            Some(4095_u32.to_le_bytes().to_vec())
+        );
+        drop(journal);
+        assert!(EventJournal::open(&directory, uid, b"exact-full-binding").is_err());
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+    #[test]
+    fn small_full_v6_and_legacy_journals_cannot_change_quota_domain() {
+        let directory = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("engram-quota-domain-{}", Uuid::now_v7()));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let uid = std::fs::metadata(&directory).unwrap().uid();
+        drop(EventJournal::open_full_v6(&directory, uid, b"scope").unwrap());
+        assert!(matches!(
+            EventJournal::open(&directory, uid, b"scope"),
+            Err(MissionError::ScopeDenied)
+        ));
+        std::fs::remove_dir_all(&directory).unwrap();
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        drop(EventJournal::open(&directory, uid, b"scope").unwrap());
+        assert!(matches!(
+            EventJournal::open_full_v6(&directory, uid, b"scope"),
+            Err(MissionError::ScopeDenied)
+        ));
+        std::fs::remove_dir_all(directory).unwrap();
+    }
 }
