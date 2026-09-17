@@ -1,0 +1,457 @@
+//! Public current mission projections, separated from privileged execution data.
+use super::{
+    authorize,
+    context_history::{ExecutionReader, RequestSelector},
+    database, execution, execution_postgres, postgres, wire, AuthenticatedActor, MissionStore,
+    OwnerConfiguration,
+};
+use crate::events::{require_current_local_candidate, scope_transaction};
+use engram_core::{
+    demo::{self, ProcessRole},
+    event::SchemaAdmission,
+    source_admission::SourceAdmissionPolicySnapshot,
+};
+use engram_mission::{valid_name, MissionError, MissionSnapshot, Task, TaskStatus};
+use prost::Message;
+use tokio_postgres::{IsolationLevel, Transaction};
+use uuid::Uuid;
+
+pub(super) struct PublicScope {
+    pub state: MissionSnapshot,
+    pub profile: Option<demo::SimulationExecutionProfile>,
+    pub worker_robot: Option<Uuid>,
+}
+
+impl MissionStore<'_> {
+    /// Read bounded current task responsibility and frozen public skill choices.
+    /// Workers see only currently assigned tasks; a read grants no authority.
+    /// The complete canonical protobuf response obeys the requested byte cap.
+    /// The HTTP adapter must separately bound its serialized JSON response.
+    ///
+    /// # Errors
+    /// Refuses stale role/generation/source/manifest, invalid bounds or a page
+    /// whose first complete item cannot fit. Reads append no canonical state.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "current authority, task projections and exact page bounds share one read transaction"
+    )]
+    pub async fn read_context(
+        &mut self,
+        actor: &AuthenticatedActor,
+        query: &demo::MissionContextRequest,
+    ) -> Result<demo::MissionContext, MissionError> {
+        self.scope(actor)?;
+        public_role(actor)?;
+        let mission = wire::id(&query.mission_id)?;
+        let count = limit(query.max_tasks, 16, 32)?;
+        let budget = byte_budget(query.max_response_bytes)?;
+        if !query.after_task_name.is_empty() && !valid_name(&query.after_task_name) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .start()
+            .await
+            .map_err(database)?;
+        scope_transaction(&tx, &self.ledger.context)
+            .await
+            .map_err(|_| MissionError::Database)?;
+        require_current_local_candidate(&tx, &self.ledger.context, &self.candidate)
+            .await
+            .map_err(|_| MissionError::AdmissionDenied)?;
+        let view = load_scope(
+            &tx,
+            &self.configuration,
+            &self.candidate,
+            &self.ledger.schema_admission,
+            actor,
+            mission,
+        )
+        .await?;
+        if query.expected_mission_sequence != 0
+            && query.expected_mission_sequence != view.state.mission_sequence
+        {
+            return Err(MissionError::StaleRevision);
+        }
+        let definition = &view.state.definition;
+        let history = ExecutionReader {
+            tx: &tx,
+            view: &view,
+            config: &self.configuration,
+            candidate: &self.candidate,
+            admission: &self.ledger.schema_admission,
+        };
+        let mut response = demo::MissionContext {
+            schema_version: "engram.swarm-demo/context.v1".into(),
+            scope: Some(wire::scope_proto(&definition.scope)),
+            goal_sha256: definition.goal_sha256.to_vec(),
+            design_sha256: definition.design_sha256.to_vec(),
+            scene_sha256: definition.scene_sha256.to_vec(),
+            profile_sha256: definition.profile_sha256.to_vec(),
+            mission_sequence: view.state.mission_sequence,
+            coordinator_generation: view.state.coordinator_generation,
+            evidence_class: "SIMULATED".into(),
+            ..Default::default()
+        };
+        let mut visible = view
+            .state
+            .tasks
+            .iter()
+            .filter(|(name, task)| {
+                name.as_str() > query.after_task_name.as_str()
+                    && view
+                        .worker_robot
+                        .is_none_or(|robot| task.robot_id == Some(robot))
+            })
+            .peekable();
+        while let Some((name, task)) = visible.next() {
+            if response.tasks.len() == count {
+                response.has_more = true;
+                break;
+            }
+            let mut item = task_context(&view, name, task)?;
+            if let Some(request) = history.request(RequestSelector::Task(name)).await? {
+                history.authorize_request(actor, &request)?;
+                item.latest_execution = Some(history.summary(&request).await?);
+            }
+            response.tasks.push(item);
+            // Measure the actual continuation fields, including an exact-fit
+            // final page. Never skip a whole item omitted by the byte budget.
+            response.has_more = visible.peek().is_some();
+            response.next_task_name = if response.has_more {
+                name.clone()
+            } else {
+                String::new()
+            };
+            if response.encoded_len() > budget {
+                response.tasks.pop();
+                if response.tasks.is_empty() {
+                    return Err(MissionError::ResponseBudgetExceeded);
+                }
+                response.has_more = true;
+                break;
+            }
+        }
+        response.next_task_name = if response.has_more {
+            response
+                .tasks
+                .last()
+                .ok_or(MissionError::InvalidStoredState)?
+                .task_name
+                .clone()
+        } else {
+            String::new()
+        };
+        if response.encoded_len() > budget {
+            return Err(MissionError::ResponseBudgetExceeded);
+        }
+        tx.commit().await.map_err(database)?;
+        Ok(response)
+    }
+
+    /// Recover an original own-key receipt or scoped execution history without
+    /// issuing or retrying a command. Current identity and source admission are
+    /// checked even for an absent key or a completed, unassigned worker task.
+    /// The HTTP adapter must also cap its complete serialized JSON bytes.
+    ///
+    /// # Errors
+    /// Refuses unauthorized history, stale generation/registration, invalid
+    /// bounds, corrupt admission/index lineage and undersized response budgets.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "authorization, original receipt and bounded history share one consistent read transaction"
+    )]
+    pub async fn read_result(
+        &mut self,
+        actor: &AuthenticatedActor,
+        query: &demo::MissionResultRequest,
+    ) -> Result<demo::MissionResult, MissionError> {
+        use demo::mission_result_request::Selector;
+        self.scope(actor)?;
+        public_role(actor)?;
+        let mission = wire::id(&query.mission_id)?;
+        let count = limit(query.max_items, 16, 64)?;
+        let budget = byte_budget(query.max_response_bytes)?;
+        let selector = query
+            .selector
+            .as_ref()
+            .ok_or(MissionError::InvalidArgument)?;
+        match selector {
+            Selector::IdempotencyKey(key) if !valid_name(key) => {
+                return Err(MissionError::InvalidArgument)
+            }
+            Selector::ExecutionId(id) => {
+                wire::id(id)?;
+            }
+            Selector::IdempotencyKey(_) => {}
+        }
+        let tx = self
+            .ledger
+            .client
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .start()
+            .await
+            .map_err(database)?;
+        scope_transaction(&tx, &self.ledger.context)
+            .await
+            .map_err(|_| MissionError::Database)?;
+        require_current_local_candidate(&tx, &self.ledger.context, &self.candidate)
+            .await
+            .map_err(|_| MissionError::AdmissionDenied)?;
+        let view = load_scope(
+            &tx,
+            &self.configuration,
+            &self.candidate,
+            &self.ledger.schema_admission,
+            actor,
+            mission,
+        )
+        .await?;
+        if query.after_mission_sequence > view.state.mission_sequence {
+            return Err(MissionError::InvalidArgument);
+        }
+        let reader = ExecutionReader {
+            tx: &tx,
+            view: &view,
+            config: &self.configuration,
+            candidate: &self.candidate,
+            admission: &self.ledger.schema_admission,
+        };
+        let mut response = demo::MissionResult {
+            schema_version: "engram.swarm-demo/result.v1".into(),
+            scope: Some(wire::scope_proto(&view.state.definition.scope)),
+            mission_sequence: view.state.mission_sequence,
+            next_after_mission_sequence: query.after_mission_sequence,
+            ..Default::default()
+        };
+        let request = match selector {
+            Selector::IdempotencyKey(key) => {
+                if let Some(receipt) = reader.receipt(actor, key).await? {
+                    response.found = true;
+                    let request = if receipt.decision_id.is_empty() {
+                        None
+                    } else {
+                        let record = reader
+                            .request(RequestSelector::Decision(wire::id(&receipt.decision_id)?))
+                            .await?
+                            .ok_or(MissionError::InvalidStoredState)?;
+                        ExecutionReader::check_receipt(actor, &receipt, &record)?;
+                        if actor.role == ProcessRole::Worker {
+                            response.original_intent.clone_from(&record.record.intent);
+                        }
+                        Some(record)
+                    };
+                    response.original_receipt = Some(receipt);
+                    request
+                } else {
+                    None
+                }
+            }
+            Selector::ExecutionId(id) => {
+                let record = reader
+                    .request(RequestSelector::Execution(wire::id(id)?))
+                    .await?
+                    .ok_or(MissionError::ScopeDenied)?;
+                response.found = true;
+                Some(record)
+            }
+        };
+        if let Some(request) = request {
+            reader.authorize_request(actor, &request)?;
+            response.summary = Some(reader.summary(&request).await?);
+            let entries = reader
+                .entries(&request, query.after_mission_sequence, count + 1, "", false)
+                .await?;
+            let mut entries = entries.into_iter().peekable();
+            while let Some(entry) = entries.next() {
+                if response.history.len() == count {
+                    response.has_more = true;
+                    break;
+                }
+                response.next_after_mission_sequence = entry.mission_sequence;
+                response.history.push(entry);
+                response.has_more = entries.peek().is_some();
+                if response.encoded_len() > budget {
+                    response.history.pop();
+                    if response.history.is_empty() {
+                        return Err(MissionError::ResponseBudgetExceeded);
+                    }
+                    response.has_more = true;
+                    break;
+                }
+            }
+            response.next_after_mission_sequence = response
+                .history
+                .last()
+                .map_or(query.after_mission_sequence, |entry| entry.mission_sequence);
+        }
+        if response.encoded_len() > budget {
+            return Err(MissionError::ResponseBudgetExceeded);
+        }
+        tx.commit().await.map_err(database)?;
+        Ok(response)
+    }
+}
+
+fn public_role(actor: &AuthenticatedActor) -> Result<(), MissionError> {
+    if matches!(actor.role, ProcessRole::Supervisor | ProcessRole::Worker) {
+        Ok(())
+    } else {
+        Err(MissionError::ScopeDenied)
+    }
+}
+fn limit(value: u32, default: u32, maximum: u32) -> Result<usize, MissionError> {
+    let value = if value == 0 { default } else { value };
+    if value > maximum {
+        return Err(MissionError::InvalidArgument);
+    }
+    usize::try_from(value).map_err(|_| MissionError::InvalidArgument)
+}
+fn byte_budget(value: u32) -> Result<usize, MissionError> {
+    let value = if value == 0 { 32_768 } else { value };
+    if !(4096..=65_536).contains(&value) {
+        return Err(MissionError::InvalidArgument);
+    }
+    usize::try_from(value).map_err(|_| MissionError::InvalidArgument)
+}
+
+async fn load_scope(
+    tx: &Transaction<'_>,
+    config: &OwnerConfiguration,
+    candidate: &SourceAdmissionPolicySnapshot,
+    admission: &SchemaAdmission<'_>,
+    actor: &AuthenticatedActor,
+    mission: Uuid,
+) -> Result<PublicScope, MissionError> {
+    let state = postgres::load(tx, config, mission, false)
+        .await?
+        .ok_or(MissionError::ScopeDenied)?;
+    if actor.role == ProcessRole::Supervisor {
+        authorize(actor, &state, ProcessRole::Supervisor)?;
+    } else if actor.generation != state.coordinator_generation {
+        return Err(MissionError::StaleGeneration);
+    }
+    let profile =
+        execution_postgres::profile(tx, &state, admission, candidate, config.source_actor_id)
+            .await?;
+    let worker_robot = if actor.role == ProcessRole::Worker {
+        Some(wire::id(
+            &profile
+                .as_ref()
+                .ok_or(MissionError::ScopeDenied)?
+                .workers
+                .iter()
+                .find(|worker| worker.actor_id == actor.actor_id.as_bytes())
+                .ok_or(MissionError::ScopeDenied)?
+                .robot_id,
+        )?)
+    } else {
+        None
+    };
+    if let Some(robot) = worker_robot {
+        let scope = crate::append::TrustedEventScope::new(
+            config.tenant_id,
+            config.site_id,
+            config.source_actor_id,
+            robot,
+            &config.purpose,
+        )
+        .map_err(|_| MissionError::ScopeDenied)?;
+        crate::robots::load_active_for_update(tx, &scope)
+            .await
+            .map_err(|_| MissionError::InvalidStoredState)?
+            .ok_or(MissionError::ScopeDenied)?;
+    }
+    if let Some(profile) = &profile {
+        execution::check_sources(candidate, config, profile)?;
+        for binding in &profile.skills {
+            if worker_robot.is_none_or(|robot| binding.robot_id == robot.as_bytes()) {
+                execution::check_manifest(tx, config, binding).await?;
+            }
+        }
+    }
+    Ok(PublicScope {
+        state,
+        profile,
+        worker_robot,
+    })
+}
+
+fn task_context(
+    view: &PublicScope,
+    name: &str,
+    task: &Task,
+) -> Result<demo::MissionTaskContext, MissionError> {
+    let state = match task.status {
+        TaskStatus::Ready => demo::TaskState::Ready,
+        TaskStatus::Reserved => demo::TaskState::Reserved,
+        TaskStatus::Running => demo::TaskState::Running,
+        TaskStatus::OutcomeUnknown => demo::TaskState::OutcomeUnknown,
+        TaskStatus::Verified => demo::TaskState::Verified,
+    } as i32;
+    let mut response = demo::MissionTaskContext {
+        task_name: name.into(),
+        state,
+        task_revision: task.revision,
+        assigned_robot_id: task
+            .robot_id
+            .map(|id| id.as_bytes().to_vec())
+            .unwrap_or_default(),
+        ..Default::default()
+    };
+    if let Some(profile) = &view.profile {
+        for binding in &profile.skills {
+            let robot = wire::id(&binding.robot_id)?;
+            if binding.task_name == name && view.worker_robot.is_none_or(|own| own == robot) {
+                response.skills.push(demo::MissionTaskSkill {
+                    robot_id: binding.robot_id.clone(),
+                    robot_revision: *view
+                        .state
+                        .robots
+                        .get(&robot)
+                        .ok_or(MissionError::InvalidStoredState)?,
+                    request: binding.request.clone(),
+                    robot_available: view
+                        .state
+                        .resources
+                        .get(&format!("robot.{robot}"))
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .owner
+                        .is_none(),
+                });
+            }
+        }
+        response.skills.sort_by(|a, b| a.robot_id.cmp(&b.robot_id));
+    }
+    let mut resources = view
+        .state
+        .definition
+        .tasks
+        .iter()
+        .find(|task| task.task_name == name)
+        .ok_or(MissionError::InvalidStoredState)?
+        .resources
+        .clone();
+    resources.push(format!("task.{name}"));
+    if let Some(robot) = task.robot_id {
+        resources.push(format!("robot.{robot}"));
+    }
+    resources.sort();
+    for resource in resources {
+        let current = view
+            .state
+            .resources
+            .get(&resource)
+            .ok_or(MissionError::InvalidStoredState)?;
+        response.resources.push(demo::MissionTaskResource {
+            resource_name: resource,
+            available: current.owner.is_none(),
+            held_by_task: current.owner.as_deref() == Some(name),
+        });
+    }
+    Ok(response)
+}
