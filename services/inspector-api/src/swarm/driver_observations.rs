@@ -51,6 +51,7 @@ enum SensorKind {
     ConstructionOdometry,
     ConstructionJoints,
     ConstructionManipulation,
+    Service,
 }
 
 impl SensorKind {
@@ -59,6 +60,7 @@ impl SensorKind {
             Self::ConstructionOdometry => 0,
             Self::ConstructionJoints => 1,
             Self::ConstructionManipulation => 2,
+            Self::Service => 3,
             _ => return Ok(tick),
         };
         tick.checked_mul(4)
@@ -67,6 +69,7 @@ impl SensorKind {
     }
     fn domain(self) -> &'static [u8] {
         match self {
+            Self::Service => b"engram.swarm-demo/service-delivery.v6\0",
             Self::Odometry => b"engram.swarm-demo/odometry-delivery.v1\0",
             Self::Joints => b"engram.swarm-demo/joint-delivery.v2\0",
             Self::Manipulation => b"engram.swarm-demo/manipulation-delivery.v3\0",
@@ -190,6 +193,18 @@ impl NativeOdometryCollector {
         )
     }
 
+    /// Explicit v6 battery-service evidence; older constructors cannot sign it.
+    /// # Errors
+    /// Refuses unsafe/incompatible journals and non-service sensor sources.
+    pub fn open_service(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind(binding, driver, sources, directory, SensorKind::Service)
+    }
+
     fn open_kind(
         binding: GatewayBinding,
         driver: GatewayCredentials,
@@ -213,7 +228,9 @@ impl NativeOdometryCollector {
         for source in sources {
             if !valid_id(source.robot_id)
                 || !valid_id(source.source.actor_id)
-                || !(if matches!(
+                || !(if matches!(kind, SensorKind::Service) {
+                    &["S1.battery-service"][..]
+                } else if matches!(
                     kind,
                     SensorKind::Manipulation | SensorKind::ConstructionManipulation
                 ) {
@@ -453,6 +470,7 @@ impl NativeOdometryCollector {
         sample: &demo::RobotObservation,
     ) -> Result<Vec<u8>, MissionError> {
         match self.schema_version(sample) {
+            "swarm-robot-observation-v6" => journal::sign_service(envelope, source),
             "swarm-robot-observation-v4" => {
                 journal::sign_construction_manipulation(envelope, source)
             }
@@ -463,7 +481,9 @@ impl NativeOdometryCollector {
     }
 
     fn schema_version(&self, sample: &demo::RobotObservation) -> &'static str {
-        if matches!(self.kind, SensorKind::ConstructionManipulation)
+        if matches!(self.kind, SensorKind::Service) {
+            "swarm-robot-observation-v6"
+        } else if matches!(self.kind, SensorKind::ConstructionManipulation)
             && sample.schema_version == "engram.swarm-demo/observation.v4"
         {
             "swarm-robot-observation-v4"
@@ -482,7 +502,13 @@ impl NativeOdometryCollector {
         }
     }
     fn accepts(&self, sample: &demo::RobotObservation) -> bool {
-        if matches!(
+        if matches!(self.kind, SensorKind::Service) {
+            sample.schema_version == "engram.swarm-demo/observation.v6"
+                && (matches!(
+                    sample.reading,
+                    Some(demo::robot_observation::Reading::BatteryService(_))
+                ) || (!sample.available && sample.reading.is_none()))
+        } else if matches!(
             self.kind,
             SensorKind::Manipulation | SensorKind::ConstructionManipulation
         ) {
@@ -516,7 +542,9 @@ impl NativeOdometryCollector {
         wire: &[u8],
     ) -> Result<((Uuid, u64), demo::RobotObservation), MissionError> {
         let mut registry = execution_schema_registrations().to_vec();
-        if matches!(
+        if matches!(self.kind, SensorKind::Service) {
+            registry.extend(engram_hub::mission::service_execution_schema_registrations());
+        } else if matches!(
             self.kind,
             SensorKind::Manipulation | SensorKind::ConstructionManipulation
         ) {
@@ -615,6 +643,26 @@ mod tests {
     }
     #[test]
     fn construction_journals_cannot_reopen_as_legacy_sensor_domains() {
+        signed_journal_roundtrip(SensorKind::ConstructionManipulation);
+    }
+    #[test]
+    fn service_signed_journal_roundtrip_preserves_explicit_version_and_sequence() {
+        signed_journal_roundtrip(SensorKind::Service);
+    }
+    fn signed_journal_roundtrip(kind: SensorKind) {
+        let (sensor, payload_version, schema) = if matches!(kind, SensorKind::Service) {
+            (
+                "S1.battery-service",
+                "engram.swarm-demo/observation.v6",
+                "swarm-robot-observation-v6",
+            )
+        } else {
+            (
+                "A1.arm.manipulation",
+                "engram.swarm-demo/observation.v4",
+                "swarm-robot-observation-v4",
+            )
+        };
         use engram_core::signature::KeyValidity;
         use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
         let directory = std::env::temp_dir().canonicalize().unwrap().join(format!(
@@ -659,7 +707,7 @@ mod tests {
                 },
                 vec![OdometrySource {
                     robot_id: robot,
-                    sensor_name: "A1.arm.manipulation".into(),
+                    sensor_name: sensor.into(),
                     actor: AuthenticatedActor::from_authenticated_session(
                         tenant,
                         site,
@@ -679,28 +727,27 @@ mod tests {
                 kind,
             )
         };
-        let mut collector = open(SensorKind::ConstructionManipulation).unwrap();
+        let mut collector = open(kind).unwrap();
         let mut sample = demo::RobotObservation {
-            schema_version: "engram.swarm-demo/observation.v4".into(),
+            schema_version: payload_version.into(),
             available: false,
             ..Default::default()
         };
         assert!(collector.accepts(&sample));
-        assert_eq!(
-            collector.schema_version(&sample),
-            "swarm-robot-observation-v4"
-        );
-        sample.schema_version = "engram.swarm-demo/observation.v3".into();
-        assert!(collector.accepts(&sample));
-        assert_eq!(
-            collector.schema_version(&sample),
-            "swarm-robot-observation-v3"
-        );
-        sample.schema_version = "engram.swarm-demo/observation.v4".into();
+        assert_eq!(collector.schema_version(&sample), schema);
+        if matches!(kind, SensorKind::ConstructionManipulation) {
+            sample.schema_version = "engram.swarm-demo/observation.v3".into();
+            assert!(collector.accepts(&sample));
+            assert_eq!(
+                collector.schema_version(&sample),
+                "swarm-robot-observation-v3"
+            );
+        }
+        sample.schema_version = payload_version.into();
         sample.scope = Some(binding.scope.clone());
         sample.robot_id = robot.as_bytes().to_vec();
         sample.observation_id = Uuid::now_v7().as_bytes().to_vec();
-        sample.sensor_name = "A1.arm.manipulation".into();
+        sample.sensor_name = sensor.into();
         sample.sample_time = Some(demo::SimulationTime {
             run_id: binding.scope.run_id.clone(),
             epoch: 1,
@@ -723,7 +770,7 @@ mod tests {
             source_actor_id: actor.as_bytes().to_vec(),
             robot_id: robot.as_bytes().to_vec(),
             robot_boot_id: binding.boot_id.as_bytes().to_vec(),
-            source_sequence: Some(94),
+            source_sequence: Some(kind.sequence(23).unwrap()),
             observed_at: Some(receipt),
             recorded_at: Some(receipt),
             hlc: Some(HybridLogicalClock {
@@ -732,7 +779,7 @@ mod tests {
                 ..Default::default()
             }),
             event_type: "engram.swarm.robot.observed".into(),
-            schema_version: "swarm-robot-observation-v4".into(),
+            schema_version: schema.into(),
             payload: Some(Any {
                 type_url: "type.googleapis.com/engram.demo.v1.RobotObservation".into(),
                 value: sample.encode_to_vec(),
@@ -742,26 +789,32 @@ mod tests {
             retention_class: RetentionClass::AuditRequired as i32,
             ..Default::default()
         };
-        let wire = journal::sign_construction_manipulation(
-            envelope.clone(),
-            &collector.sources[&robot].source,
-        )
-        .unwrap();
+        let wire = collector
+            .sign_observation(envelope.clone(), &collector.sources[&robot].source, &sample)
+            .unwrap();
         assert_eq!(collector.decode_original(&wire).unwrap().0, (robot, 23));
         collector
             .files
             .write(&file_name((robot, 23)), &wire)
             .unwrap();
         envelope.source_sequence = Some(23);
-        let wrong =
-            journal::sign_construction_manipulation(envelope, &collector.sources[&robot].source)
-                .unwrap();
+        let wrong = collector
+            .sign_observation(envelope, &collector.sources[&robot].source, &sample)
+            .unwrap();
         assert!(collector.decode_original(&wrong).is_err());
-        sample.schema_version = "engram.swarm-demo/observation.v6".into();
+        sample.schema_version = "engram.swarm-demo/observation.v1".into();
         assert!(!collector.accepts(&sample));
         drop(collector);
         assert!(open(SensorKind::Manipulation).is_err());
-        drop(open(SensorKind::ConstructionManipulation).unwrap());
+        drop(open(kind).unwrap());
         std::fs::remove_dir_all(directory).unwrap();
+    }
+    #[test]
+    fn service_sequence_has_its_own_explicit_modality() {
+        assert_eq!(SensorKind::Service.sequence(23).unwrap(), 95);
+        assert_ne!(
+            SensorKind::Service.domain(),
+            SensorKind::ConstructionManipulation.domain()
+        );
     }
 }
