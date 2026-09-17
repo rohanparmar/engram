@@ -48,6 +48,35 @@ enum SensorKind {
     Odometry,
     Joints,
     Manipulation,
+    ConstructionOdometry,
+    ConstructionJoints,
+    ConstructionManipulation,
+}
+
+impl SensorKind {
+    fn sequence(self, tick: u64) -> Result<u64, MissionError> {
+        let ordinal = match self {
+            Self::ConstructionOdometry => 0,
+            Self::ConstructionJoints => 1,
+            Self::ConstructionManipulation => 2,
+            _ => return Ok(tick),
+        };
+        tick.checked_mul(4)
+            .and_then(|v| v.checked_add(ordinal))
+            .ok_or(MissionError::InvalidStoredState)
+    }
+    fn domain(self) -> &'static [u8] {
+        match self {
+            Self::Odometry => b"engram.swarm-demo/odometry-delivery.v1\0",
+            Self::Joints => b"engram.swarm-demo/joint-delivery.v2\0",
+            Self::Manipulation => b"engram.swarm-demo/manipulation-delivery.v3\0",
+            Self::ConstructionJoints => b"engram.swarm-demo/construction-joint-delivery.v5\0",
+            Self::ConstructionOdometry => b"engram.swarm-demo/construction-odometry-delivery.v5\0",
+            Self::ConstructionManipulation => {
+                b"engram.swarm-demo/construction-manipulation-delivery.v5\0"
+            }
+        }
+    }
 }
 
 pub struct NativeOdometryCollector {
@@ -107,6 +136,60 @@ impl NativeOdometryCollector {
         )
     }
 
+    /// Explicit staged-construction odometry, with a separate journal identity.
+    /// # Errors
+    /// Refuses unsafe or incompatible journals and invalid declared sources.
+    pub fn open_construction_odometry(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind(
+            binding,
+            driver,
+            sources,
+            directory,
+            SensorKind::ConstructionOdometry,
+        )
+    }
+
+    /// Staged single/paired manipulation, including explicitly versioned multi-mate readings.
+    /// # Errors
+    /// Refuses unsafe or incompatible journals and invalid declared sources.
+    pub fn open_construction_manipulation(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind(
+            binding,
+            driver,
+            sources,
+            directory,
+            SensorKind::ConstructionManipulation,
+        )
+    }
+
+    /// Staged lift readings with their own journal and modality sequence.
+    /// # Errors
+    /// Refuses unsafe or incompatible journals and invalid declared sources.
+    pub fn open_construction_joints(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+    ) -> Result<Self, MissionError> {
+        Self::open_kind(
+            binding,
+            driver,
+            sources,
+            directory,
+            SensorKind::ConstructionJoints,
+        )
+    }
+
     fn open_kind(
         binding: GatewayBinding,
         driver: GatewayCredentials,
@@ -130,13 +213,16 @@ impl NativeOdometryCollector {
         for source in sources {
             if !valid_id(source.robot_id)
                 || !valid_id(source.source.actor_id)
-                || !(if matches!(kind, SensorKind::Manipulation) {
+                || !(if matches!(
+                    kind,
+                    SensorKind::Manipulation | SensorKind::ConstructionManipulation
+                ) {
                     &[
                         "A1.arm.manipulation",
                         "L1.arm.manipulation",
                         "S1.arm.manipulation",
                     ][..]
-                } else if matches!(kind, SensorKind::Joints) {
+                } else if matches!(kind, SensorKind::Joints | SensorKind::ConstructionJoints) {
                     &["C1.lift.joints", "C2.lift.joints"][..]
                 } else {
                     &[
@@ -158,13 +244,7 @@ impl NativeOdometryCollector {
             }
         }
         let mut digest = Sha256::new();
-        digest.update(if matches!(kind, SensorKind::Manipulation) {
-            &b"engram.swarm-demo/manipulation-delivery.v3\0"[..]
-        } else if matches!(kind, SensorKind::Joints) {
-            &b"engram.swarm-demo/joint-delivery.v2\0"[..]
-        } else {
-            &b"engram.swarm-demo/odometry-delivery.v1\0"[..]
-        });
+        digest.update(kind.domain());
         digest.update(binding.scope.encode_to_vec());
         digest.update(binding.boot_id.as_bytes());
         digest.update(binding.configuration_sha256);
@@ -279,14 +359,7 @@ impl NativeOdometryCollector {
                 seconds: now.timestamp(),
                 nanos: i32::try_from(now.timestamp_subsec_nanos()).map_err(invalid)?,
             };
-            let sign = if matches!(self.kind, SensorKind::Manipulation) {
-                journal::sign_manipulation
-            } else if matches!(self.kind, SensorKind::Joints) {
-                journal::sign_joint
-            } else {
-                journal::sign
-            };
-            let wire = sign(
+            let wire = self.sign_observation(
                 EventEnvelope {
                     event_id: Uuid::now_v7().as_bytes().to_vec(),
                     tenant_id: self.binding.scope.tenant_id.clone(),
@@ -294,7 +367,7 @@ impl NativeOdometryCollector {
                     source_actor_id: source.source.actor_id.as_bytes().to_vec(),
                     robot_id: robot_id.as_bytes().to_vec(),
                     robot_boot_id: self.binding.boot_id.as_bytes().to_vec(),
-                    source_sequence: Some(tick),
+                    source_sequence: Some(self.kind.sequence(tick)?),
                     observed_at: Some(receipt),
                     recorded_at: Some(receipt),
                     hlc: Some(HybridLogicalClock {
@@ -303,7 +376,7 @@ impl NativeOdometryCollector {
                         ..Default::default()
                     }),
                     event_type: "engram.swarm.robot.observed".into(),
-                    schema_version: self.schema_version().into(),
+                    schema_version: self.schema_version(&sample).into(),
                     payload: Some(Any {
                         type_url: "type.googleapis.com/engram.demo.v1.RobotObservation".into(),
                         value: sample.encode_to_vec(),
@@ -314,6 +387,7 @@ impl NativeOdometryCollector {
                     ..Default::default()
                 },
                 &source.source,
+                &sample,
             )?;
             // Keep the original even if file creation/write/sync fails. The
             // next drain must establish durability before attempting admission.
@@ -372,23 +446,57 @@ impl NativeOdometryCollector {
         Ok(())
     }
 
-    fn schema_version(&self) -> &'static str {
-        if matches!(self.kind, SensorKind::Manipulation) {
+    fn sign_observation(
+        &self,
+        envelope: EventEnvelope,
+        source: &DriverReportSource,
+        sample: &demo::RobotObservation,
+    ) -> Result<Vec<u8>, MissionError> {
+        match self.schema_version(sample) {
+            "swarm-robot-observation-v4" => {
+                journal::sign_construction_manipulation(envelope, source)
+            }
+            "swarm-robot-observation-v3" => journal::sign_manipulation(envelope, source),
+            "swarm-robot-observation-v2" => journal::sign_joint(envelope, source),
+            _ => journal::sign(envelope, source),
+        }
+    }
+
+    fn schema_version(&self, sample: &demo::RobotObservation) -> &'static str {
+        if matches!(self.kind, SensorKind::ConstructionManipulation)
+            && sample.schema_version == "engram.swarm-demo/observation.v4"
+        {
+            "swarm-robot-observation-v4"
+        } else if matches!(
+            self.kind,
+            SensorKind::Manipulation | SensorKind::ConstructionManipulation
+        ) {
             "swarm-robot-observation-v3"
-        } else if matches!(self.kind, SensorKind::Joints) {
+        } else if matches!(
+            self.kind,
+            SensorKind::Joints | SensorKind::ConstructionJoints
+        ) {
             "swarm-robot-observation-v2"
         } else {
             "swarm-robot-observation-v1"
         }
     }
     fn accepts(&self, sample: &demo::RobotObservation) -> bool {
-        if matches!(self.kind, SensorKind::Manipulation) {
-            sample.schema_version == "engram.swarm-demo/observation.v3"
+        if matches!(
+            self.kind,
+            SensorKind::Manipulation | SensorKind::ConstructionManipulation
+        ) {
+            (sample.schema_version == "engram.swarm-demo/observation.v3"
+                || matches!(self.kind, SensorKind::ConstructionManipulation)
+                    && sample.schema_version == "engram.swarm-demo/observation.v4")
                 && (matches!(
                     sample.reading,
                     Some(demo::robot_observation::Reading::Manipulation(_))
                 ) || (!sample.available && sample.reading.is_none()))
-        } else if matches!(self.kind, SensorKind::Joints) {
+        } else if matches!(
+            self.kind,
+            SensorKind::Joints | SensorKind::ConstructionJoints
+        ) {
             sample.schema_version == "engram.swarm-demo/observation.v2"
                 && (matches!(
                     sample.reading,
@@ -408,9 +516,18 @@ impl NativeOdometryCollector {
         wire: &[u8],
     ) -> Result<((Uuid, u64), demo::RobotObservation), MissionError> {
         let mut registry = execution_schema_registrations().to_vec();
-        if matches!(self.kind, SensorKind::Manipulation) {
+        if matches!(
+            self.kind,
+            SensorKind::Manipulation | SensorKind::ConstructionManipulation
+        ) {
             registry.extend(engram_hub::mission::manipulation_execution_schema_registrations());
-        } else if matches!(self.kind, SensorKind::Joints) {
+            if matches!(self.kind, SensorKind::ConstructionManipulation) {
+                registry.extend(engram_hub::mission::construction_execution_schema_registrations());
+            }
+        } else if matches!(
+            self.kind,
+            SensorKind::Joints | SensorKind::ConstructionJoints
+        ) {
             registry.extend(engram_hub::mission::lift_execution_schema_registrations());
         }
         let validated = SchemaAdmission::new(&registry)
@@ -430,13 +547,13 @@ impl NativeOdometryCollector {
             .as_ref()
             .ok_or(MissionError::InvalidStoredState)?;
         if event.event_type != "engram.swarm.robot.observed"
-            || event.schema_version != self.schema_version()
+            || event.schema_version != self.schema_version(&sample)
             || payload.type_url != "type.googleapis.com/engram.demo.v1.RobotObservation"
             || event.tenant_id != self.binding.scope.tenant_id
             || event.site_id != self.binding.scope.site_id
             || event.source_actor_id != source.source.actor_id.as_bytes()
             || event.robot_boot_id != self.binding.boot_id.as_bytes()
-            || event.source_sequence != Some(time.tick)
+            || event.source_sequence != Some(self.kind.sequence(time.tick)?)
             || event.observed_at != event.recorded_at
             || sample.scope.as_ref() != Some(&self.binding.scope)
             || sample.robot_id != robot.as_bytes()
@@ -467,4 +584,184 @@ fn file_name((robot, tick): (Uuid, u64)) -> String {
 }
 fn invalid<T>(_: T) -> MissionError {
     MissionError::InvalidStoredState
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn construction_sequences_are_distinct_and_legacy_ticks_are_unchanged() {
+        assert_eq!(SensorKind::Odometry.sequence(23).unwrap(), 23);
+        assert_eq!(SensorKind::Joints.sequence(23).unwrap(), 23);
+        assert_eq!(SensorKind::ConstructionJoints.sequence(23).unwrap(), 93);
+        assert_eq!(SensorKind::Manipulation.sequence(23).unwrap(), 23);
+        assert_eq!(SensorKind::ConstructionOdometry.sequence(23).unwrap(), 92);
+        assert_eq!(
+            SensorKind::ConstructionManipulation.sequence(23).unwrap(),
+            94
+        );
+        assert!(SensorKind::ConstructionManipulation
+            .sequence(u64::MAX)
+            .is_err());
+        assert_ne!(
+            SensorKind::Odometry.domain(),
+            SensorKind::ConstructionOdometry.domain()
+        );
+        assert_ne!(
+            SensorKind::Manipulation.domain(),
+            SensorKind::ConstructionManipulation.domain()
+        );
+    }
+    #[test]
+    fn construction_journals_cannot_reopen_as_legacy_sensor_domains() {
+        use engram_core::signature::KeyValidity;
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+        let directory = std::env::temp_dir().canonicalize().unwrap().join(format!(
+            "engram-construction-observation-{}",
+            Uuid::now_v7()
+        ));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let tenant = Uuid::now_v7();
+        let site = Uuid::now_v7();
+        let actor = Uuid::now_v7();
+        let robot = Uuid::now_v7();
+        let binding = GatewayBinding {
+            boot_id: Uuid::now_v7(),
+            scope: demo::Scope {
+                tenant_id: tenant.as_bytes().to_vec(),
+                site_id: site.as_bytes().to_vec(),
+                mission_id: Uuid::now_v7().as_bytes().to_vec(),
+                run_id: Uuid::now_v7().as_bytes().to_vec(),
+                purpose: "swarm-demo".into(),
+            },
+            run_epoch: 1,
+            configuration_sha256: [5; 32],
+            dt_numerator: 1,
+            dt_denominator: 500,
+        };
+        let open = |kind| {
+            NativeOdometryCollector::open_kind(
+                GatewayBinding {
+                    boot_id: binding.boot_id,
+                    scope: binding.scope.clone(),
+                    run_epoch: binding.run_epoch,
+                    configuration_sha256: binding.configuration_sha256,
+                    dt_numerator: binding.dt_numerator,
+                    dt_denominator: binding.dt_denominator,
+                },
+                GatewayCredentials {
+                    socket_path: directory.join("unused.sock"),
+                    credential_name: "driver".into(),
+                    secret: [3; 32],
+                    peer_uid: std::fs::metadata(&directory).unwrap().uid(),
+                },
+                vec![OdometrySource {
+                    robot_id: robot,
+                    sensor_name: "A1.arm.manipulation".into(),
+                    actor: AuthenticatedActor::from_authenticated_session(
+                        tenant,
+                        site,
+                        "swarm-demo".into(),
+                        actor,
+                        demo::ProcessRole::Driver,
+                        1,
+                    )
+                    .unwrap(),
+                    source: DriverReportSource {
+                        actor_id: actor,
+                        signing_key: ed25519_dalek::SigningKey::from_bytes(&[4; 32]),
+                        key_validity: KeyValidity::new(1_700_000_000, 0, 2_100_000_000, 0).unwrap(),
+                    },
+                }],
+                &directory,
+                kind,
+            )
+        };
+        let mut collector = open(SensorKind::ConstructionManipulation).unwrap();
+        let mut sample = demo::RobotObservation {
+            schema_version: "engram.swarm-demo/observation.v4".into(),
+            available: false,
+            ..Default::default()
+        };
+        assert!(collector.accepts(&sample));
+        assert_eq!(
+            collector.schema_version(&sample),
+            "swarm-robot-observation-v4"
+        );
+        sample.schema_version = "engram.swarm-demo/observation.v3".into();
+        assert!(collector.accepts(&sample));
+        assert_eq!(
+            collector.schema_version(&sample),
+            "swarm-robot-observation-v3"
+        );
+        sample.schema_version = "engram.swarm-demo/observation.v4".into();
+        sample.scope = Some(binding.scope.clone());
+        sample.robot_id = robot.as_bytes().to_vec();
+        sample.observation_id = Uuid::now_v7().as_bytes().to_vec();
+        sample.sensor_name = "A1.arm.manipulation".into();
+        sample.sample_time = Some(demo::SimulationTime {
+            run_id: binding.scope.run_id.clone(),
+            epoch: 1,
+            tick: 23,
+            dt_numerator: 1,
+            dt_denominator: 500,
+        });
+        sample.source_profile_sha256 = vec![7; 32];
+        sample.evidence_sha256 = vec![8; 32];
+        sample.evidence_class = "SIMULATED".into();
+        sample.valid_for_ticks = 10;
+        let receipt = Timestamp {
+            seconds: 1_800_000_000,
+            nanos: 0,
+        };
+        let mut envelope = EventEnvelope {
+            event_id: Uuid::now_v7().as_bytes().to_vec(),
+            tenant_id: binding.scope.tenant_id.clone(),
+            site_id: binding.scope.site_id.clone(),
+            source_actor_id: actor.as_bytes().to_vec(),
+            robot_id: robot.as_bytes().to_vec(),
+            robot_boot_id: binding.boot_id.as_bytes().to_vec(),
+            source_sequence: Some(94),
+            observed_at: Some(receipt),
+            recorded_at: Some(receipt),
+            hlc: Some(HybridLogicalClock {
+                physical_time_ms: 1_800_000_000_000,
+                node_id: actor.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            event_type: "engram.swarm.robot.observed".into(),
+            schema_version: "swarm-robot-observation-v4".into(),
+            payload: Some(Any {
+                type_url: "type.googleapis.com/engram.demo.v1.RobotObservation".into(),
+                value: sample.encode_to_vec(),
+            }),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            privacy_class: PrivacyClass::SiteInternal as i32,
+            retention_class: RetentionClass::AuditRequired as i32,
+            ..Default::default()
+        };
+        let wire = journal::sign_construction_manipulation(
+            envelope.clone(),
+            &collector.sources[&robot].source,
+        )
+        .unwrap();
+        assert_eq!(collector.decode_original(&wire).unwrap().0, (robot, 23));
+        collector
+            .files
+            .write(&file_name((robot, 23)), &wire)
+            .unwrap();
+        envelope.source_sequence = Some(23);
+        let wrong =
+            journal::sign_construction_manipulation(envelope, &collector.sources[&robot].source)
+                .unwrap();
+        assert!(collector.decode_original(&wrong).is_err());
+        sample.schema_version = "engram.swarm-demo/observation.v6".into();
+        assert!(!collector.accepts(&sample));
+        drop(collector);
+        assert!(open(SensorKind::Manipulation).is_err());
+        drop(open(SensorKind::ConstructionManipulation).unwrap());
+        std::fs::remove_dir_all(directory).unwrap();
+    }
 }
