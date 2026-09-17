@@ -18,10 +18,7 @@
   "service_execution": "v10-service-battery-at-443100",
   "service_accepted_tick": 443100,
   "service_phase_at_stop": "APPROACH_STAND",
-  "same_world_concurrent_command_interval_ticks": [
-    443100,
-    447130
-  ],
+  "same_world_concurrent_command_interval_ticks": [443100, 447130],
   "canonical_verification": "NOT_RUN",
   "full_goal_acceptance": "NOT_RUN",
   "live": false,

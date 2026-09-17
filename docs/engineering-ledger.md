@@ -18510,3 +18510,17 @@ in the [restart report](task-reports/SW-29-inflight-service-restart-20260918.md)
 This adds test qualification only; new coordinator fencing, fresh supervisor,
 new dispatch and whole-stack restore remain open. No new LIVE call or policy
 activation occurred. Root lint passes; final root test remains separately required.
+
+## 2026-09-18 — SW-18 exact verified-stage scheduling
+
+PR #267 merged at `4265a2ee`. The next reviewed slice skips repeated result
+and evidence processing only for an exact canonically VERIFIED v6 stage and
+its original execution. Native reconciliation still detects a missing retained
+cut, records UNKNOWN and refuses both fresh grants and execution. All five
+actual native/owned-database cases pass; fixed Standards and Spec reviews have
+no blockers. Root fmt/lint pass. The original 24-stage parent and full-root
+checks remain separate running qualifications. See the
+[scheduling report](task-reports/SW-18-verified-stage-scheduling-20260918.md).
+The v10 fourth-parent self-ray stop and same-World battery completion remain
+retained evidence, with no full-goal or six-worker acceptance claim. No new
+LIVE call, policy activation, physical limit or cumulative budget change.

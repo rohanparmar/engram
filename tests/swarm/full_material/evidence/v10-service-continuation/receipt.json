@@ -9,10 +9,7 @@
   "total_service_physics_ticks": 37765,
   "original_max_ticks": 100000,
   "physics_ticks_after_route_stop": 33665,
-  "concurrent_A1_service_interval_ticks": [
-    443100,
-    447130
-  ],
+  "concurrent_A1_service_interval_ticks": [443100, 447130],
   "fourth_parent_status": "FAILED:OBSTACLE_DETECTED",
   "original_parent_count_completed": 3,
   "public_service_reading": {
@@ -41,8 +38,8 @@
     },
     "old_pack_grasp_connector_active": false,
     "old_pack_name": "pack-C1",
-    "old_pack_orientation_error_rad": 5.430592400583626e-05,
-    "old_pack_position_error_m": 7.03249548724706e-05,
+    "old_pack_orientation_error_rad": 5.430592400583626e-5,
+    "old_pack_position_error_m": 7.03249548724706e-5,
     "old_pack_speed_m_s": 1.1380041104581601e-12,
     "old_pack_support_force_n": 19.619999999999997,
     "postcheck_joint_name": "C1.lift.z",
@@ -52,10 +49,10 @@
     "postcheck_return_position_m": 0.00492582276547185,
     "postcheck_return_tick": 472666,
     "postcheck_start_tick": 471532,
-    "recipient_angular_speed_rad_s": 6.250551274220381e-05,
+    "recipient_angular_speed_rad_s": 6.250551274220381e-5,
     "recipient_departure_distance_m": 0.7985975398300783,
     "recipient_isolated": false,
-    "recipient_speed_m_s": 2.0826559738950492e-05,
+    "recipient_speed_m_s": 2.0826559738950492e-5,
     "replacement_bay_binding_valid": true,
     "replacement_bay_latch_active": true,
     "replacement_before": {
@@ -80,9 +77,9 @@
     "replacement_grasp_connector_active": false,
     "replacement_orientation_error_rad": 0.0,
     "replacement_pack_name": "pack-spare-1",
-    "replacement_position_error_m": 2.1517214671171892e-07,
-    "replacement_relative_angular_speed_rad_s": 1.3164534576809034e-07,
-    "replacement_relative_speed_m_s": 3.492076719949085e-08,
+    "replacement_position_error_m": 2.1517214671171892e-7,
+    "replacement_relative_angular_speed_rad_s": 1.3164534576809034e-7,
+    "replacement_relative_speed_m_s": 3.492076719949085e-8,
     "service_bay_name": "service-bay-1",
     "stand_latch_active": false
   },

@@ -64,3 +64,29 @@ projection test, scoped Rust formatting, `git diff --check`, and strict native
 fixture Clippy (9.99 seconds) also passed. Both independent review axes read the
 frozen production diff without a blocker; final commit/packet confirmation and
 the original full-v10 parent run follow this checkpoint.
+
+## Fixed review and integration
+
+Both independent axes confirmed `c7d58689...824a760f`: Standards and Spec
+reported no blocking findings. The reviewers checked the exact projection,
+unchanged driver reconciliation, historical VERIFIED versus later UNKNOWN,
+original native grant/execute refusal, and public archive identities. They did
+not relabel the narrow mast fixture as full construction acceptance. Integration
+cherry-pick `dfb8b696` preserves those production bytes on merged PR #267.
+
+Root `just fmt` passed in 6.949 seconds and `just lint` in 102.221 seconds at
+that integration pin. Formatting changed only two earlier v10 evidence JSON
+files; parsed-value equality was checked for both. Gate receipts and compressed
+logs are under `tests/swarm/full_material/evidence/verified-stage-gates/`.
+The original full-v10 24-stage parent is running independently at `b04ef33b`;
+its eventual result must retain that exact source and release artifact. No
+completed parent is claimed by this checkpoint.
+
+PR #267 merged at `4265a2eef0d89626848c05ba04238eddd70879a0` on
+2026-09-17 at 22:45:45 UTC. Its frozen full-root run at `eb42a9c8` stopped
+after 384.991 seconds because the moving `origin/main` baseline became the
+new merge commit, which is not an ancestor of the tested PR head. The rerun
+uses the existing `ENGRAM_PROTO_BASE_REF` option pinned to the actual PR base
+`a9270156`; no compatibility check is skipped. That rerun and the earlier
+merged-main root run remain pending. Previous Homewalk ReceiptMismatch results
+remain open; no full-root PASS, full-goal completion or LIVE acceptance follows.
