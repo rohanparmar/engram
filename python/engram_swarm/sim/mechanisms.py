@@ -16,6 +16,13 @@ from tools.swarm import import_assets as assets
 
 from .profiles import PhysicsError
 
+GRASP_CONNECTOR_V2 = {
+    "schema_version": "engram.swarm-demo/grasp-connector.v2",
+    "solref": [0.01, 1.0],
+    "solimp": [0.9999, 0.9999, 0.001, 0.5, 2.0],
+    "torquescale_m": 0.5,
+}
+
 if TYPE_CHECKING:
     from .construction import Construction
     from engram_swarm.cad.types import Part, Mate
@@ -106,12 +113,25 @@ class Mechanisms:
                     "arm",
                     "sensor_model",
                     "mechanical_abstraction",
-                },
+                }
+                | (
+                    {"grasp_connector"}
+                    if isinstance(value, dict)
+                    and value.get("schema_version") == "engram.swarm-demo/actuated-mechanisms.v2"
+                    else set()
+                ),
                 "PROFILE_FIELDS",
             )
             require(
-                value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v1", "VERSION"
+                value["schema_version"]
+                in {
+                    "engram.swarm-demo/actuated-mechanisms.v1",
+                    "engram.swarm-demo/actuated-mechanisms.v2",
+                },
+                "VERSION",
             )
+            if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v2":
+                require(value["grasp_connector"] == GRASP_CONNECTOR_V2, "GRASP_CONNECTOR_PROFILE")
             require(
                 type(value["geometry_revision"]) is int and value["geometry_revision"] == 2,
                 "GEOMETRY_REVISION",
@@ -267,6 +287,7 @@ class Mechanisms:
                         and part.mass_kg <= 2 * record["payload_kg"]
                     ):
                         for i in range(len(part.grasp_frames)):
+                            grasp = self.configuration.get("grasp_connector")
                             ET.SubElement(
                                 equality,
                                 "weld",
@@ -274,8 +295,9 @@ class Mechanisms:
                                 site1=site,
                                 site2=f"part.{part.part_name}.grasp.{i}",
                                 active="false",
-                                solref=".01 1",
-                                torquescale=".1",
+                                solref=numbers(grasp["solref"]) if grasp else ".01 1",
+                                solimp=numbers(grasp["solimp"]) if grasp else ".9 .95 .001 .5 2",
+                                torquescale=str(grasp["torquescale_m"]) if grasp else ".1",
                             )
             robots.append(
                 RobotMechanism(
