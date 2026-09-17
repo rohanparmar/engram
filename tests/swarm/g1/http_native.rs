@@ -10,6 +10,9 @@ mod fixture;
 )]
 mod gateway;
 
+#[path = "driver_quota.rs"]
+mod quota;
+
 use std::net::SocketAddr;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
@@ -224,37 +227,6 @@ async fn authenticated_native_fault_prevents_http_admission_and_dispatches_no_ne
         .await
         .unwrap();
     let owner = Arc::new(Mutex::new(store));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let (state, revokers) = MissionApiState::open(
-        MissionApiConfig {
-            origin: format!("http://{address}"),
-            scope: scope.clone(),
-            sessions: vec![MissionSessionConfig {
-                actor_id: f.worker,
-                role: ProcessRole::Worker,
-                generation: 1,
-                bearer_token: TOKEN.into(),
-                expires_at: Instant::now() + Duration::from_mins(1),
-            }],
-        },
-        owner.clone(),
-        clock.clone(),
-    )
-    .unwrap();
-    let server = tokio::spawn(async move {
-        axum::serve(listener, router(state)).await.unwrap();
-    });
-    let encode = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
-    let mut intent = json!({"schemaVersion":"engram.swarm-demo/intent.v1", "missionId":encode(mission.as_bytes()), "idempotencyKey":"native-http",
-        "expectedRevisions":[{"aggregate":"task.park-first","revision":"2"},{"aggregate":format!("robot.{robot}"),"revision":"2"}],
-        "skill":{"taskName":"park-first","robotId":encode(robot.as_bytes()),"request":{"navigate":{"destinationZone":"work-c1"}}}});
-    let (status, accepted) = request(address, mission, "native-http", &intent).await;
-    assert_eq!(status, 202, "{accepted}");
-    let execution = base64::engine::general_purpose::STANDARD
-        .decode(accepted["executionId"].as_str().unwrap())
-        .unwrap();
-    let execution = Uuid::from_slice(&execution).unwrap();
     let journal = directory.join("delivery");
     std::fs::create_dir(&journal).unwrap();
     std::fs::set_permissions(&journal, std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -290,6 +262,62 @@ async fn authenticated_native_fault_prevents_http_admission_and_dispatches_no_ne
         open_delivery().is_err(),
         "a second driver cannot own the same delivery journal"
     );
+    if std::env::var_os("ENGRAM_SWARM_SYNC_FAULT_MARKER").is_some() {
+        drop(delivery);
+        quota::fill(&journal);
+        delivery = open_delivery().unwrap();
+    }
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let (state, revokers) = MissionApiState::open(
+        MissionApiConfig {
+            origin: format!("http://{address}"),
+            scope: scope.clone(),
+            sessions: vec![MissionSessionConfig {
+                actor_id: f.worker,
+                role: ProcessRole::Worker,
+                generation: 1,
+                bearer_token: TOKEN.into(),
+                expires_at: Instant::now() + Duration::from_mins(1),
+            }],
+        },
+        owner.clone(),
+        clock.clone(),
+    )
+    .unwrap();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, router(state)).await.unwrap();
+    });
+    let encode = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
+    let mut intent = json!({"schemaVersion":"engram.swarm-demo/intent.v1", "missionId":encode(mission.as_bytes()), "idempotencyKey":"native-http",
+        "expectedRevisions":[{"aggregate":"task.park-first","revision":"2"},{"aggregate":format!("robot.{robot}"),"revision":"2"}],
+        "skill":{"taskName":"park-first","robotId":encode(robot.as_bytes()),"request":{"navigate":{"destinationZone":"work-c1"}}}});
+    let (status, accepted) = request(address, mission, "native-http", &intent).await;
+    assert_eq!(status, 202, "{accepted}");
+    let execution = base64::engine::general_purpose::STANDARD
+        .decode(accepted["executionId"].as_str().unwrap())
+        .unwrap();
+    let execution = Uuid::from_slice(&execution).unwrap();
+
+    if std::env::var_os("ENGRAM_SWARM_SYNC_FAULT_MARKER").is_some() {
+        quota::check(
+            &mut delivery,
+            &mut *owner.lock().await,
+            &admin,
+            &journal,
+            &credentials("driver"),
+            execution,
+        )
+        .await;
+        for revoker in revokers {
+            revoker.revoke();
+        }
+        server.abort();
+        assert!(server.await.unwrap_err().is_cancelled());
+        drop(native);
+        return;
+    }
     admin
         .batch_execute("REVOKE INSERT ON engram.swarm_execution_reports FROM engram_app")
         .await

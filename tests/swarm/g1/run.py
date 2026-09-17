@@ -7,13 +7,17 @@ import os
 import hashlib
 import json
 from pathlib import Path
+import platform
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
-if sys.argv[1:] not in ([], ["--http"]):
-    raise SystemExit("usage: run.py [--http]")
-HTTP = sys.argv[1:] == ["--http"]
+if sys.argv[1:] not in ([], ["--http"], ["--http-quota"]):
+    raise SystemExit("usage: run.py [--http | --http-quota]")
+HTTP = bool(sys.argv[1:])
+QUOTA = sys.argv[1:] == ["--http-quota"]
+if QUOTA and (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+    raise SystemExit("--http-quota requires arm64 macOS")
 os.environ.setdefault(
     "ENGRAM_SWARM_EVIDENCE_DIR",
     str(ROOT / ".cache/swarm-evidence/g1-composition" / f"run-{time.time_ns()}"),
@@ -34,6 +38,9 @@ if HTTP:
         for path in (
             "tests/swarm/g1/http_native.rs",
             "tests/swarm/g1/driver_private.rs",
+            "tests/swarm/g1/driver_quota.rs",
+            "tests/swarm/g1/native_sync_fault.c",
+            "tests/swarm/g1/native_sync_fault_preflight.c",
             "services/inspector-api/tests/swarm_native_http.rs",
             "services/inspector-api/src/swarm/gateway.rs",
             "services/inspector-api/src/swarm/mission.rs",
@@ -53,6 +60,37 @@ for path in source_files:
 (EVIDENCE / "source-hashes.json").write_text(json.dumps(source_hashes, indent=2) + "\n")
 run("source-head", ["git", "rev-parse", "HEAD"])
 run("source-diff", ["git", "diff", "--binary", "HEAD"])
+
+if QUOTA:
+    injection = EVIDENCE.resolve() / "sync-fault"
+    injection.mkdir(mode=0o700)
+    library = injection / "native-sync-fault.dylib"
+    run(
+        "build-sync-fault",
+        [
+            "xcrun",
+            "clang",
+            "-arch",
+            "arm64",
+            "-O1",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-dynamiclib",
+            str(ROOT / "tests/swarm/g1/native_sync_fault.c"),
+            "-o",
+            str(library),
+        ],
+    )
+    os.environ.update(
+        {
+            "ENGRAM_SWARM_SYNC_FAULT_LIBRARY": str(library),
+            "ENGRAM_SWARM_SYNC_FAULT_MARKER": str(injection / "arm"),
+            "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER": f"{sys.executable} {ROOT / 'tests/swarm/g1/native_sync_fault_runner.py'}",
+        }
+    )
+elif os.environ.get("ENGRAM_SWARM_SYNC_FAULT_MARKER"):
+    raise SystemExit("controlled sync injection requires --http-quota")
 
 record = setup()
 try:

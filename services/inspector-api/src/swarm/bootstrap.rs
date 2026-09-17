@@ -223,20 +223,25 @@ impl G1BootstrapCandidate {
         })
     }
 
+    #[must_use]
     pub fn definition(&self) -> &MissionDefinition {
         &self.definition
     }
+    #[must_use]
     pub fn execution_profile(&self) -> &demo::SimulationExecutionProfile {
         &self.profile
     }
+    #[must_use]
     pub fn native_initialize(&self) -> &demo::GatewayInitialize {
         &self.native
     }
     /// Candidate bytes. Human approval and activation are separate obligations;
     /// this accessor makes no claim about a previously provisioned mission.
+    #[must_use]
     pub fn policy_candidate(&self) -> &demo::SimulationCedarPolicy {
         &self.policy
     }
+    #[must_use]
     pub fn source_policy(&self) -> &SourceAdmissionPolicySnapshot {
         &self.source_policy
     }
@@ -246,6 +251,7 @@ impl G1BootstrapCandidate {
     /// u64 byte length followed by exact bytes, in this stated order. Manifest
     /// pairs preserve the supplied roster order. Existing protobuf identities
     /// remain independently meaningful and are never replaced by this digest.
+    #[must_use]
     pub fn candidate_sha256(&self) -> [u8; 32] {
         let mut hash = Sha256::new();
         hash.update(b"engram.swarm-demo/bootstrap-candidate.v1\0");

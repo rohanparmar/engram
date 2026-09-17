@@ -174,11 +174,13 @@ impl ReportJournal {
             )
             .map_err(io_error)?,
         );
+        // Creation may survive a later write/sync error. Reserve its full
+        // budget now; reopening recounts any partial file conservatively.
+        self.count += 1;
+        self.bytes += bytes.len() as u64;
         file.write_all(bytes).map_err(io_error)?;
         file.sync_all().map_err(io_error)?;
         self.root.sync_all().map_err(io_error)?;
-        self.count += 1;
-        self.bytes += bytes.len() as u64;
         Ok(())
     }
 
