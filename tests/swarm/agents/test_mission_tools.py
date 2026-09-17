@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import socket
+import stat
+import sys
 import tempfile
 import threading
 import unittest
@@ -20,6 +22,7 @@ from uuid import UUID
 from google.protobuf import json_format
 from engram.demo.v1 import swarm_pb2 as wire
 from engram_swarm.agents.codex import CodexDriver, ToolCall, _closed_schema
+from engram_swarm.agents import mission_tools
 from engram_swarm.agents.mission_tools import MissionToolError, MissionTools
 
 
@@ -127,11 +130,15 @@ def context():
 
 class MissionToolsTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="swarm-tool-journal-")
-        self.directory = Path(self.temporary.name).resolve()
+        child_directory = os.environ.get("ENGRAM_SWARM_FIFO_CHILD_DIRECTORY")
+        self.temporary = (
+            None if child_directory else tempfile.TemporaryDirectory(prefix="swarm-tool-journal-")
+        )
+        self.directory = Path(child_directory or self.temporary.name).resolve()
 
     def tearDown(self):
-        self.temporary.cleanup()
+        if self.temporary is not None:
+            self.temporary.cleanup()
 
     def adapter(self, origin, role="worker", **changes):
         values = dict(
@@ -700,6 +707,86 @@ class MissionToolsTests(unittest.IsolatedAsyncioTestCase):
         name.chmod(0o600)
         with self.assertRaises(MissionToolError):
             self.adapter("http://127.0.0.1:1234")
+
+    async def test_post_revalidation_refuses_fifo_replacement_without_post(self):
+        child_directory = os.environ.get("ENGRAM_SWARM_FIFO_CHILD_DIRECTORY")
+        if child_directory is None:
+            process = await asyncio.create_subprocess_exec(
+                sys.executable,
+                __file__,
+                "MissionToolsTests.test_post_revalidation_refuses_fifo_replacement_without_post",
+                env={**os.environ, "ENGRAM_SWARM_FIFO_CHILD_DIRECTORY": str(self.directory)},
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            pending = asyncio.create_task(process.communicate())
+            timed_out = False
+            try:
+                stdout, stderr = await asyncio.wait_for(asyncio.shield(pending), 3)
+            except TimeoutError:
+                timed_out = True
+                process.kill()
+                stdout, stderr = await pending
+            finally:
+                if process.returncode is None:
+                    process.kill()
+                    await process.wait()
+            if evidence := os.environ.get("ENGRAM_MISSION_TOOL_EVIDENCE_DIR"):
+                directory = Path(evidence)
+                (directory / "fifo-child.stdout").write_bytes(stdout)
+                (directory / "fifo-child.stderr").write_bytes(stderr)
+                (directory / "fifo-child.json").write_text(
+                    json.dumps({"exit_code": process.returncode, "timed_out": timed_out}) + "\n"
+                )
+            self.assertFalse(
+                timed_out, "FIFO replacement blocked the owned child: " + stdout.decode()
+            )
+            self.assertEqual(process.returncode, 0, stderr.decode())
+            return
+
+        self.directory = Path(child_directory)
+        replaced = []
+        decode = mission_tools._decode
+
+        def replace_after_read(raw):
+            record = decode(raw)
+            if (
+                isinstance(record, dict)
+                and record.get("schema") == "engram.swarm-demo/tool-operation.v1"
+            ):
+                path = self.directory / (record["key"] + ".json")
+                if evidence := os.environ.get("ENGRAM_MISSION_TOOL_EVIDENCE_DIR"):
+                    (Path(evidence) / "fifo-original-operation.json").write_bytes(raw)
+                path.unlink()
+                os.mkfifo(path, 0o600)
+                replaced.append(record["key"])
+                print(
+                    json.dumps({"replacement": "FIFO", "operationKey": record["key"]}), flush=True
+                )
+            return record
+
+        with endpoint(lambda _request: (500, b"unexpected POST")) as (server, origin):
+            adapter = self.adapter(origin)
+            with patch.object(mission_tools, "_decode", side_effect=replace_after_read):
+                result = await self.call(
+                    adapter,
+                    "request_skill",
+                    {
+                        "taskName": "move-first",
+                        "taskRevision": "2",
+                        "robotRevision": "3",
+                        "request": {"navigate": {"destinationZone": "work-c1"}},
+                    },
+                )
+            self.assertEqual(len(replaced), 1)
+            self.assertEqual(
+                result, {"error": "INVALID_OPERATION_JOURNAL", "operationKey": replaced[0]}
+            )
+            self.assertTrue(
+                stat.S_ISFIFO((self.directory / (replaced[0] + ".json")).stat().st_mode)
+            )
+            self.assertEqual(server.requests, [])
+            print(json.dumps({"result": result, "http_requests": len(server.requests)}), flush=True)
 
     async def test_concurrent_identical_model_calls_allocate_only_one_original_request(self):
         def reply(request):
