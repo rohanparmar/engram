@@ -31,7 +31,8 @@ from .gateway_checkpoint import (
     read_cas,
 )
 from .gateway_wire import canonical, uuid7
-from .profiles import PhysicsError, load_profile
+from .profiles import PhysicsError
+from .native_material import registered_construction, registered_profile
 from .world import World
 
 
@@ -326,7 +327,10 @@ class NativeOwner:
             return wire.GatewayReply(ready=wire.GatewayReady(configuration_sha256=digest))
         require(self.old_configuration is None, "RESTORE_REQUIRED", wire.ERROR_CODE_UNKNOWN_EFFECT)
         _scope(config.scope)
-        profile = load_profile()
+        try:
+            profile = registered_profile(config.source_profile_sha256)
+        except PhysicsError:
+            raise Denied(wire.ERROR_CODE_UNSUPPORTED_PROFILE, "PROFILE_MISMATCH") from None
         require(
             config.run_epoch > 0 and config.coordinator_generation > 0 and config.policy_epoch > 0
         )
@@ -439,6 +443,7 @@ class NativeOwner:
             profile,
             static_scene_mjcf=config.static_scene_mjcf.decode(),
             static_scene_sha256=config.static_scene_sha256.hex(),
+            construction=registered_construction(profile),
         )
         require(
             world.model_sha256 == config.model_sha256.hex(),
