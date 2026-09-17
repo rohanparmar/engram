@@ -1,0 +1,115 @@
+[
+  {
+    "compressed_bytes": 47680,
+    "compressed_sha256": "7999697785cde5e2fabcd6888835630dc81678a67ebaf63fc95c5c8241b7f0bf",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "tests/swarm/native/run.py"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-integration",
+      "elapsed_seconds": 4062.3293072079978,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:31:24.062570+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/final-native-qualified-environment.log",
+      "pid": 13416,
+      "source_head": "47add100be615dabf2c65cd86cb776718ad068bf",
+      "started_at": "2026-09-17T21:23:41.723372+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "final-native-qualified-environment.log.gz",
+    "raw_bytes": 264440,
+    "raw_sha256": "cfbb4eade29dc545cf5b05ffe0ba4504b9d67d21dd5d99da64cdec8cab58802e"
+  },
+  {
+    "compressed_bytes": 183624,
+    "compressed_sha256": "abf9a46a6b4deeb6fc672d554b73a49d79961ef5ac22dfb9e61284e15b791fb0",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
+      "elapsed_seconds": 3194.637670458,
+      "exit_code": 101,
+      "finished_at": "2026-09-17T22:29:22.117505+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/release-v9-root-test.log",
+      "pid": 45924,
+      "source_head": "cdc6d475e9f9ffde0ae0128764d7f4bcf88316bf",
+      "started_at": "2026-09-17T21:36:07.474479+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "release-v9-root-test.log.gz",
+    "raw_bytes": 2112494,
+    "raw_sha256": "511b009ff65a6958ae43b51da52a039e76034c4d5a60c8f8ec4395e2274ef34f"
+  },
+  {
+    "compressed_bytes": 21995,
+    "compressed_sha256": "6cda42253d2e87ce514d132e2ae3ab118fa9565d5cd96341c657a4a99e224403",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/next-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "elapsed_seconds": 293.5913735840004,
+      "exit_code": 1,
+      "finished_at": "2026-09-17T22:18:19.522236+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-doc-fix-root-test.log",
+      "pid": 25179,
+      "source_head": "acfd978e4471ea5584724e50e218c227a6915318",
+      "started_at": "2026-09-17T22:13:25.929469+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-doc-fix-root-test.log.gz",
+    "raw_bytes": 111273,
+    "raw_sha256": "35cdb4631ee8c0f03721e95f980d8714d17ddb4b3d8c15ad6b1151539cdac60a"
+  },
+  {
+    "compressed_bytes": 1269,
+    "compressed_sha256": "fa7d2ba3b0cba596d8655f6f15c59979a37cfa2a3f260616d529b58bd33006d6",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 5.58734754199395,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:19:51.906726+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-sealed-fmt.log",
+      "pid": 71771,
+      "source_head": "0ff585ff278db9a6150467e0cd8808e4047ac5bf",
+      "started_at": "2026-09-17T22:19:46.319093+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-sealed-fmt.log.gz",
+    "raw_bytes": 6987,
+    "raw_sha256": "cc673ddaa86a737df8d065872f493468b50c4ddf3b7c999baf1d8164de91e74e"
+  }
+]

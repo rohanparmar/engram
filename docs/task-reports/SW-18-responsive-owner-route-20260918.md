@@ -85,3 +85,26 @@ checks. The subsequent `4c52a472` addition retains the independently frozen
 v7 15-stage failure packet and its report; it changes no runtime source.
 The corrected full-root run remains pending at `acfd978e`. Exact log bytes and
 command receipts are retained in the v10-first-parent gate packet.
+
+## Merge and later completed gates
+
+PR #266 merged its reviewed head `0ff585ff` at
+`a9270156e33234e04dbcd81d7c4dea0970433626` on 2026-09-17 at 22:20:46 UTC.
+Final clean format passed in 5.587 seconds. All 14 contribution commits had DCO
+sign-off; the final secret scan passed. No GitHub checks were listed.
+
+The frozen broad native run at `47add100` finished: **183 tests PASS**,
+4,060.198 test seconds / 4,062.329 wrapper seconds. This is its original source
+qualification, not automatic full-v10 or later sensor-fix acceptance.
+
+The v9 full-root run at `cdc6d475` finished after 3,194.638 seconds with exit
+101 at the same Homewalk `ReceiptMismatch`,
+`actual_bounded_artifact_endpoint_and_receipt_count_keep_legacy_ceiling`.
+That test binary had six passes, one failure and one ignored test; downstream
+root checks were not reached. No unrelated Homewalk source was changed.
+
+The next frozen root run at `acfd978e` failed after 293.591 seconds on the
+status report link to the core task YAML. That link was already corrected at
+`15c83aa0`, before merge and the passing final lint. A full-root run is now
+active at merged `a9270156`; its result remains pending. Exact finished logs
+are retained under `tests/swarm/full_material/evidence/post-pr266-gates/`.
