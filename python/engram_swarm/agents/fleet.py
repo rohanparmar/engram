@@ -149,9 +149,15 @@ async def run_fleet(
                         "model_turns": turns,
                         "final_goal_acceptance": "NOT_EVALUATED",
                     }
-                ready = [task for task in tasks if task["state"] == "TASK_STATE_READY"]
-                if ready:
-                    wake("supervisor", "supervisor", supervisor, ready)
+                supervisor_states = {
+                    "TASK_STATE_READY",
+                    "TASK_STATE_NEEDS_REPLAN",
+                    "TASK_STATE_FAILED",
+                    "TASK_STATE_BLOCKED",
+                }
+                actionable = [task for task in tasks if task["state"] in supervisor_states]
+                if actionable:
+                    wake("supervisor", "supervisor", supervisor, actionable)
                 for robot, adapter in workers.items():
                     assigned = [
                         task
@@ -163,8 +169,8 @@ async def run_fleet(
                         wake(robot, "worker_" + robot.hex(), adapter, assigned)
                 if not running and all(
                     task["state"]
-                    in {
-                        "TASK_STATE_READY",
+                    in supervisor_states
+                    | {
                         "TASK_STATE_RESERVED",
                         "TASK_STATE_OUTCOME_UNKNOWN",
                         "TASK_STATE_VERIFIED",

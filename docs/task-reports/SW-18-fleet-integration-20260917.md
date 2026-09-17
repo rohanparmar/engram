@@ -21,3 +21,9 @@ The root native runner now includes manipulation, reorientation, mobile service 
 - Review and final integrated fmt/lint/test results remain pending. Canonical manipulation, cooperative custody, operational inspection, service/lifecycle, handoff/restore, full native concurrency and three LIVE/five held-out runs remain required.
 
 Private development logs and receipts are retained at `~/.local/share/engram/swarm/resume-20260917/validation/`; a sanitized fixed-source packet will accompany integration. No LIVE provider allowance was consumed by this increment.
+
+## Fixed-point review and recovery regression
+
+Independent Standards and Spec reviews used `54dc057c...01c74e6d`. Standards found no blocking implementation violation and required final gate receipts and public provenance. Spec found that NEEDS_REPLAN tasks could silently poll until the deadline. The same issue affected failed/blocked work. A regression first failed with RUN_DEADLINE for all three states; the scheduler now delivers each changed recovery context to the supervisor once, and reports MODEL_NO_PROGRESS when reasoning produces no admitted change. It neither retries unchanged reasoning indefinitely nor asserts recovery from model text. The six scheduler tests passed in 0.466 seconds after this fix.
+
+The unchanged-source full gate subsequently reached proto verification but refused Python import bytecode left in generated directories. Those files were preserved outside the generated tree, and the same gate was restarted with `PYTHONDONTWRITEBYTECODE=1`; no generated source was edited. Integrated lint is still running. Neither run is yet recorded as passing.

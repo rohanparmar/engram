@@ -235,6 +235,59 @@ class FleetRunnerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(activity[-1], 0)
         self.assertEqual(owner.originals, [])
 
+    async def test_replanning_and_failure_states_wake_supervisor_once_with_current_state(self):
+        for state in (
+            wire.TASK_STATE_NEEDS_REPLAN,
+            wire.TASK_STATE_FAILED,
+            wire.TASK_STATE_BLOCKED,
+        ):
+            with self.subTest(state=wire.TaskState.Name(state)):
+                owner = OwnerFixture()
+                for task in owner.state.tasks:
+                    task.state = state
+                seen = []
+
+                class RecoveryProvider:
+                    async def run(self, *, role, tools, **_arguments):
+                        self_role = role
+                        tool = next(t for t in tools if t.name == "get_mission_context")
+                        result = await tool.handler(
+                            ToolCall(
+                                "recovery",
+                                role,
+                                "context",
+                                {
+                                    "afterTaskName": "",
+                                    "expectedMissionSequence": "0",
+                                    "maxTasks": 32,
+                                },
+                            )
+                        )
+                        seen.append((self_role, [t["state"] for t in result["context"]["tasks"]]))
+                        return DriverResult(
+                            final_text="Recovery needs an admitted change",
+                            receipt={"classification": "TEST_PROVIDER"},
+                        )
+
+                with (
+                    tempfile.TemporaryDirectory() as directory,
+                    endpoint(owner.reply) as (_, origin),
+                ):
+                    supervisor, workers = self.adapters(Path(directory).resolve(), origin)
+                    with self.assertRaisesRegex(FleetError, "MODEL_NO_PROGRESS"):
+                        await run_fleet(
+                            goal="Build",
+                            driver=RecoveryProvider(),
+                            supervisor=supervisor,
+                            workers=workers,
+                            max_seconds=0.2,
+                            poll_seconds=0.01,
+                            record_receipt=lambda _r: None,
+                            activity=lambda _n: None,
+                        )
+                self.assertEqual(seen, [("supervisor", [wire.TaskState.Name(state)] * 6)])
+                self.assertEqual(owner.originals, [])
+
     async def test_last_context_page_can_prevent_completion(self):
         owner, driver = OwnerFixture(), ProviderFixture()
         for task in owner.state.tasks:
