@@ -1,0 +1,3649 @@
+{
+  "schema_version": "engram.swarm-demo/evidence.v1",
+  "evidence_class": "RECORDED_NATIVE_PHYSICS_FIXTURE",
+  "base_commit": "0f4063fef8868bf42653ccffce2140c2bc1c5546",
+  "archive_sha256": "4c8935b8d08ac93bccdc039abd4c8fd6356159f54248be439e08efe4f9f82d4b",
+  "archive_bytes": 6912234,
+  "parts": [
+    {
+      "path": "construction-browser-review.tar.gz.part-001",
+      "offset_bytes": 0,
+      "bytes": 3145728,
+      "sha256": "f7d435dcd931ad7e670f78614d17ecbb8f1ae00b7fa354d8c65ca94e860d2d5a"
+    },
+    {
+      "path": "construction-browser-review.tar.gz.part-002",
+      "offset_bytes": 3145728,
+      "bytes": 3145728,
+      "sha256": "f1fe47e33d2db2bcb0d9d55996e2a71a0c23a89f5a4989cb58c8935efcf193b4"
+    },
+    {
+      "path": "construction-browser-review.tar.gz.part-003",
+      "offset_bytes": 6291456,
+      "bytes": 620778,
+      "sha256": "a2751e7ba86a14bef504ee762508c64698b581319a133408b0bf8b0647f98e9e"
+    }
+  ],
+  "files": [
+    {
+      "path": "build-files.json",
+      "bytes": 482,
+      "sha256": "3844f62eb68fdb3afec9129d5fb51e6fa75bb18a8dbba9a6496dc3d5a4243321"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T06-33-08-184Z.log",
+      "bytes": 153,
+      "sha256": "03b0e1fc7dc716d07915f0608fca6dee1bcf5df8b3df8405e39fc52732be4c5b"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T06-34-01-278Z.log",
+      "bytes": 153,
+      "sha256": "b0295344edf16dbedb736eb96af2a3aae2876d41333f7825ab236f70dc8e9130"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T06-34-46-834Z.log",
+      "bytes": 306,
+      "sha256": "9fd90a8dd52c3cec2e64b9a0ddce94a46bcb7fdadb33291f726e3eda11e9c1e1"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T10-16-16-692Z.log",
+      "bytes": 153,
+      "sha256": "ed264edf9bff0a66208c92fe935a00893ecb53dd6b0a70388f3814d8d8f774f1"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T10-17-15-269Z.log",
+      "bytes": 153,
+      "sha256": "a82215be0bf09e88e11dd8bf3cb710f98ad312543814957493dbc4fff356f7b4"
+    },
+    {
+      "path": "cli-artifacts/console-2026-09-17T10-18-09-345Z.log",
+      "bytes": 306,
+      "sha256": "c157f052d10dbdbe659c64aef51b58afc4cdb5e4f9c47fa63816741bfdb9093e"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T06-33-08-369Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T06-34-01-446Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T06-34-47-015Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T06-34-50-442Z.yml",
+      "bytes": 3644,
+      "sha256": "ff35069fdd7a7cd5bfc83953edbb4199ea0f8d03d04399226729ad5b146ef79d"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T10-16-16-853Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T10-17-15-422Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T10-18-09-520Z.yml",
+      "bytes": 3496,
+      "sha256": "9475d9c78434ce2202d35745818374daba617d9d063ac533a80b3849e31a431c"
+    },
+    {
+      "path": "cli-artifacts/page-2026-09-17T10-18-13-850Z.yml",
+      "bytes": 3644,
+      "sha256": "ff35069fdd7a7cd5bfc83953edbb4199ea0f8d03d04399226729ad5b146ef79d"
+    },
+    {
+      "path": "commands/15-diff-check/diff.patch",
+      "bytes": 5808,
+      "sha256": "b1c15fc5ece613918f1f61ea3ec4e492fc29320a25b1fa165c7f9b59a2baf821"
+    },
+    {
+      "path": "commands/15-diff-check/receipt.json",
+      "bytes": 3489,
+      "sha256": "6d5b68f64c89c109a3cea58db3238697bd57b36875f720c5ffb5876f999c74ae"
+    },
+    {
+      "path": "commands/15-diff-check/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/15-diff-check/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/15-diff-check/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/15-diff-check/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/15-diff-check/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/15-diff-check/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/15-diff-check/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/15-diff-check/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/15-diff-check/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/15-diff-check/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/15-diff-check/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/15-diff-check/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/15-diff-check/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/15-diff-check/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/15-diff-check/stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/16-headed-browser/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/16-headed-browser/receipt.json",
+      "bytes": 3909,
+      "sha256": "88020eb2b9b6f1f26277f975691075c6a72064f5b9f8ba81f2fe0f1ecb1c4d18"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2912,
+      "sha256": "dbaebae881575308d8826be40baee76e602a85305d45b1abc92de5237d8c8c80"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/16-headed-browser/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/16-headed-browser/stderr",
+      "bytes": 726,
+      "sha256": "63dfe6ca3a5c573fde82da465c2ab88f01f2146ec536cc35924e017e3ea2d060"
+    },
+    {
+      "path": "commands/16-headed-browser/stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/17-browser-format/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/17-browser-format/receipt.json",
+      "bytes": 3800,
+      "sha256": "61f11e66c746e2580bcafa7053c2fcf8e024c1e80d5c5165c03fc26371496b1c"
+    },
+    {
+      "path": "commands/17-browser-format/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/17-browser-format/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/17-browser-format/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/17-browser-format/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/17-browser-format/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/17-browser-format/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2912,
+      "sha256": "dbaebae881575308d8826be40baee76e602a85305d45b1abc92de5237d8c8c80"
+    },
+    {
+      "path": "commands/17-browser-format/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 7540,
+      "sha256": "be80755035e2238faeca693befb7e9d4c88117b40d24de9ae162c5bde6bf8d46"
+    },
+    {
+      "path": "commands/17-browser-format/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/17-browser-format/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/17-browser-format/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/17-browser-format/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/17-browser-format/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/17-browser-format/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/17-browser-format/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/17-browser-format/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/17-browser-format/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/17-browser-format/stdout",
+      "bytes": 54,
+      "sha256": "97c1fd20ed64ddab3a18e763667b9de85fe2c90007611924ff36d014d99841dd"
+    },
+    {
+      "path": "commands/18-browser-python-format/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/18-browser-python-format/receipt.json",
+      "bytes": 3745,
+      "sha256": "daa126af853948b3915611629640e66049405ab2292b914b0a2b84abdd9f65ca"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2940,
+      "sha256": "24a4701cd05951babcf59353253920652ca71ca1f6a76d0295d95a19c8b27d1f"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 7540,
+      "sha256": "be80755035e2238faeca693befb7e9d4c88117b40d24de9ae162c5bde6bf8d46"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/18-browser-python-format/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/18-browser-python-format/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/18-browser-python-format/stdout",
+      "bytes": 19,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "commands/19-browser-python-lint/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/19-browser-python-lint/receipt.json",
+      "bytes": 3742,
+      "sha256": "f80783b6f33649bc53f50501ade939c9775655af76f884956490d7f178682889"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2940,
+      "sha256": "24a4701cd05951babcf59353253920652ca71ca1f6a76d0295d95a19c8b27d1f"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 8660,
+      "sha256": "740b4d5d0f5553b5fb988c82a6c3f655ff24e0e49424f09bcb1146d9307c457a"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/19-browser-python-lint/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/19-browser-python-lint/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/19-browser-python-lint/stdout",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "commands/20-headed-browser/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/20-headed-browser/receipt.json",
+      "bytes": 4035,
+      "sha256": "1357f33839ce662df30c4ee81f0c46d825e9591d969e474c8a401e4bc1201fa8"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2940,
+      "sha256": "24a4701cd05951babcf59353253920652ca71ca1f6a76d0295d95a19c8b27d1f"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 8660,
+      "sha256": "740b4d5d0f5553b5fb988c82a6c3f655ff24e0e49424f09bcb1146d9307c457a"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/20-headed-browser/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/20-headed-browser/stderr",
+      "bytes": 727,
+      "sha256": "a3ab684e0e4e10793697a8eb9783f75d358394eb02260e277e36da4661cfbf07"
+    },
+    {
+      "path": "commands/20-headed-browser/stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/21-headed-browser/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/21-headed-browser/receipt.json",
+      "bytes": 4035,
+      "sha256": "5d428aa87860acbc80dd99c5fdfd0de84d63009b832baeb87edc3d7afbaf3fa6"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 2957,
+      "sha256": "efb886ea7e3276990dbbee09994b58da21fe8b94bab0c3c6ffa07e82d1420ded"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 8660,
+      "sha256": "740b4d5d0f5553b5fb988c82a6c3f655ff24e0e49424f09bcb1146d9307c457a"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/21-headed-browser/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/21-headed-browser/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/21-headed-browser/stdout",
+      "bytes": 191,
+      "sha256": "c040e7d4e64f999d7bbfcc659cf26e445dc310a0b07af6bf66355dccb71e501e"
+    },
+    {
+      "path": "commands/22-browser-final-format/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/22-browser-final-format/receipt.json",
+      "bytes": 3806,
+      "sha256": "b0802ee40608941d30270d9bd2dce401d8e41320abb8965a6c8f7eaf5103a80d"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3159,
+      "sha256": "950327276031c7123b018b430a6fe8cdea9659b65a81de1b179af00d88c974b0"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9376,
+      "sha256": "e437369586f28087a59b777aea4ea898ebc3a258a3d58c142c08e341a601d5f6"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/22-browser-final-format/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/22-browser-final-format/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/22-browser-final-format/stdout",
+      "bytes": 66,
+      "sha256": "279b3758e8135b5c3b14c9c947c64cd7cc405040d02c7b63c7fadc6c947056b2"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/receipt.json",
+      "bytes": 3751,
+      "sha256": "46de79f9ed40a72a307e3d1c6fef521e43a38aa2ad77e03e5ca3ecff6e507e51"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3159,
+      "sha256": "950327276031c7123b018b430a6fe8cdea9659b65a81de1b179af00d88c974b0"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9376,
+      "sha256": "e437369586f28087a59b777aea4ea898ebc3a258a3d58c142c08e341a601d5f6"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/23-browser-final-python-format/stdout",
+      "bytes": 19,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "commands/24-browser-final-lint/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/24-browser-final-lint/receipt.json",
+      "bytes": 3741,
+      "sha256": "caf0c63dc89cd26cc8af5a12183811906e2afbf58409764553ae7c7206167307"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3159,
+      "sha256": "950327276031c7123b018b430a6fe8cdea9659b65a81de1b179af00d88c974b0"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9465,
+      "sha256": "d676ec9c0ae68bd0b2ec60fb9663fa3206e38869a27d604dc8f34b9a651c6cc2"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/24-browser-final-lint/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/24-browser-final-lint/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/24-browser-final-lint/stdout",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "commands/25-headed-browser-final/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/25-headed-browser-final/receipt.json",
+      "bytes": 4040,
+      "sha256": "d81b1f0fcf5edc2ff345dae3da8948eba3dc70b98bda4b79be4d1707de980f17"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3159,
+      "sha256": "950327276031c7123b018b430a6fe8cdea9659b65a81de1b179af00d88c974b0"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9465,
+      "sha256": "d676ec9c0ae68bd0b2ec60fb9663fa3206e38869a27d604dc8f34b9a651c6cc2"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/25-headed-browser-final/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/25-headed-browser-final/stderr",
+      "bytes": 695,
+      "sha256": "24cc7ca677e47f3d08d4ebd5efcfb5447cb8b44d8ecde68a338655edf8969b7a"
+    },
+    {
+      "path": "commands/25-headed-browser-final/stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/26-headed-browser-final/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/26-headed-browser-final/receipt.json",
+      "bytes": 4041,
+      "sha256": "e96da33e37b989914cabbdd5cccbbf277347c36024082e6aebe504157fd9e2e1"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9465,
+      "sha256": "d676ec9c0ae68bd0b2ec60fb9663fa3206e38869a27d604dc8f34b9a651c6cc2"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/26-headed-browser-final/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/26-headed-browser-final/stderr",
+      "bytes": 664,
+      "sha256": "ef30accc4b2f76894cdf35d8d2ff407750aafe975c7378f17f7c691bc8d5c056"
+    },
+    {
+      "path": "commands/26-headed-browser-final/stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/27-browser-format/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/27-browser-format/receipt.json",
+      "bytes": 3738,
+      "sha256": "3dd1e46b09abad6b586ef1610426a9aa2984beed3b7759418724b07d5657c24d"
+    },
+    {
+      "path": "commands/27-browser-format/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/27-browser-format/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/27-browser-format/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/27-browser-format/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/27-browser-format/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/27-browser-format/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/27-browser-format/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9682,
+      "sha256": "6365e4af001927e3ee065db1d11e83381b0d71d0b50934847fbe57ce83b043e2"
+    },
+    {
+      "path": "commands/27-browser-format/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/27-browser-format/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/27-browser-format/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/27-browser-format/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/27-browser-format/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/27-browser-format/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/27-browser-format/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/27-browser-format/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/27-browser-format/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/27-browser-format/stdout",
+      "bytes": 19,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "commands/28-browser-lint/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/28-browser-lint/receipt.json",
+      "bytes": 3735,
+      "sha256": "5215a23e4f42a88fd2b3eae7f89db06d417e783a9b40d38c71c575d436990519"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/28-browser-lint/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/28-browser-lint/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/28-browser-lint/stdout",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "commands/29-headed-browser-final/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/29-headed-browser-final/receipt.json",
+      "bytes": 4041,
+      "sha256": "811313425e93ce406c012bb152dbe8ca66b260ed767c61b1557b25ea27dde93d"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/29-headed-browser-final/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/29-headed-browser-final/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/29-headed-browser-final/stdout",
+      "bytes": 191,
+      "sha256": "5c3e631a6c87a6fe488de1e7a3844e7f85a8785b398625c1fddffd0a299ce102"
+    },
+    {
+      "path": "commands/30-browser-format-check/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/30-browser-format-check/receipt.json",
+      "bytes": 3806,
+      "sha256": "2567b4866269f77a5ea9cacd1a9d6b566ef309498d44ac5e43b8bfb62ccff7a2"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/30-browser-format-check/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/30-browser-format-check/stderr",
+      "bytes": 140,
+      "sha256": "989734731974d60e4c35a04b8498d7f17465ecf9fb0ea59e860683bf2925933b"
+    },
+    {
+      "path": "commands/30-browser-format-check/stdout",
+      "bytes": 23,
+      "sha256": "ebe82dad128d5e5d8936334ceac09492f3c60bd9e0b4a16cc7fd7075513b33de"
+    },
+    {
+      "path": "commands/31-browser-python-check/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/31-browser-python-check/receipt.json",
+      "bytes": 3759,
+      "sha256": "1476e7202a0c8ae5e859841a57b4f82a1b96209dac5ee88b90870b23869e8e9f"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/31-browser-python-check/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/31-browser-python-check/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/31-browser-python-check/stdout",
+      "bytes": 25,
+      "sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/receipt.json",
+      "bytes": 3742,
+      "sha256": "07759aa222ffab1084763bba922e04646a25ac559a53a7924ede815e1485e7f5"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/32-browser-scoped-lint/stdout",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "commands/33-browser-prettier/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/33-browser-prettier/receipt.json",
+      "bytes": 3801,
+      "sha256": "5307bef289c41a21104292512a22bb9498b5560c3fcdc92d5541142735d7ac8f"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3248,
+      "sha256": "1a82597568aa5433eccdcf4cd2e85d2e46b11967b8582c802a077da7e8e5f9c1"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/33-browser-prettier/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/33-browser-prettier/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/33-browser-prettier/stdout",
+      "bytes": 54,
+      "sha256": "7ceeb214396f738e5e79ebe99c41f51753da70ba786fb324dac12733eaf79b0b"
+    },
+    {
+      "path": "commands/34-browser-format-check/diff.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/34-browser-format-check/receipt.json",
+      "bytes": 3806,
+      "sha256": "94798ab277a37798659c63ced3dad1571f0b4da013f116c5625f073d8873cc67"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/config/swarm/scene.schema.json",
+      "bytes": 5520,
+      "sha256": "b00371b323def4f28991eb85f313d1b5b32796fda6b0d81f2dc034af1168c1e4"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/assets/author_construction.py",
+      "bytes": 6387,
+      "sha256": "c7ca22413225e574434e81402c0dcce4f40401096d0ccd2b1033c504af5f6aff"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "bytes": 465571,
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "bytes": 7080,
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/cad/design-v1/export/manifest.json",
+      "bytes": 14947,
+      "sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/physics/construction-v1/profile.json",
+      "bytes": 4274,
+      "sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/physics/construction-v1/stock.json",
+      "bytes": 7580,
+      "sha256": "24068c7428283897abe14f329e66ac0d0a912a84f4a62bc43fe9ed856ba0203b"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/demo/swarm/robots/g1-visuals.json",
+      "bytes": 21172,
+      "sha256": "8b24407b28343ae2f8dce94e4c86ddc7c1857b72442b7c8a9dcfc4e60cf365fd"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/pnpm-lock.yaml",
+      "bytes": 28604,
+      "sha256": "8019359f38f2df503f5a00ed513e65faafbb61dadab1835d98e07c5688efb06e"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/python/engram_swarm/sim/construction.py",
+      "bytes": 16252,
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/python/engram_swarm/sim/world.py",
+      "bytes": 31483,
+      "sha256": "04af80369a50c2d09ced732d84715be2e458cfe66977b8ef830bc61deb43c01c"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3257,
+      "sha256": "141e80802b8154eb9dfd0ab0a16e7d5b6f9e45061906bd2ec3190e1127e214be"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/tests/swarm/viewer/test_construction_assets.py",
+      "bytes": 6221,
+      "sha256": "6095c296817344c61260a17b80bd7244ba0fa7aa71a49d2595cdc07fcfcc77d3"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/tests/swarm/viewer/visual-export.test.ts",
+      "bytes": 5207,
+      "sha256": "97d72bb77af7c30726d03d5810144022fe834fc0881613d8468184c4833f7236"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/tools/swarm/import_assets.py",
+      "bytes": 20117,
+      "sha256": "b4495898f56f82ad0077b75bba8d353146ff900844df2b568ef8f68b3c10275e"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/ui/swarm/package.json",
+      "bytes": 479,
+      "sha256": "277684813abd088d1c13c6bf8b6f94a22a73620261153055288c8607ea4ad7bc"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "commands/34-browser-format-check/sources/ui/swarm/tools/export-robot-visuals.mjs",
+      "bytes": 8270,
+      "sha256": "991afc27487c91b089d0bef4aafa14c78fd98c78cf9d86b4d3a0f92f6edbfeb7"
+    },
+    {
+      "path": "commands/34-browser-format-check/stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/34-browser-format-check/stdout",
+      "bytes": 66,
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+    },
+    {
+      "path": "construction-visuals-01/browser-01.json",
+      "bytes": 346,
+      "sha256": "6f28e885c196b60b595f46e53596908a2edc05c33cd341d532fb8fa5a8068a02"
+    },
+    {
+      "path": "construction-visuals-01/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-01/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "036f7c8eb0e1b014368c350bbe1af3f9caed875dd8aec95647ff13604fcfaf99"
+    },
+    {
+      "path": "construction-visuals-01/browser-02.json",
+      "bytes": 250,
+      "sha256": "f44860265a9fb280148e5005e120ea6c4db85d44054ce640d055f45eaa72ab02"
+    },
+    {
+      "path": "construction-visuals-01/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-01/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-01/browser-03.json",
+      "bytes": 227,
+      "sha256": "06a15646b5bfd99d7ce7879ac8c5f12af3b5514d3bd1900ad635677a43562ece"
+    },
+    {
+      "path": "construction-visuals-01/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-01/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "36ff2b06004f6b731232bb7e164df875265582ef6a3b52d85afee3f19e2fcb89"
+    },
+    {
+      "path": "construction-visuals-01/browser-04.json",
+      "bytes": 3272,
+      "sha256": "46dc72e3390de85636bb97e9188e5d5906fd3d68a0ab399781f6bdbd734b24dc"
+    },
+    {
+      "path": "construction-visuals-01/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-01/browser-04.stdout",
+      "bytes": 44,
+      "sha256": "1fde928de1867445806093b96b1fde1d2c2e4ae924c0e3a07965321363731340"
+    },
+    {
+      "path": "construction-visuals-01/browser-05.json",
+      "bytes": 225,
+      "sha256": "9920626922ea833e379279089416bc70545521bc5f6bbb66de8cf5f966dee8f5"
+    },
+    {
+      "path": "construction-visuals-01/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-01/browser-05.stdout",
+      "bytes": 37,
+      "sha256": "4ef4a4b7a9c61b6c3e72db819ca4eb39f318d69a5865cfae32264940c87c1366"
+    },
+    {
+      "path": "construction-visuals-01/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-01/import-config.json",
+      "bytes": 350,
+      "sha256": "3495b94a0cfa43baf99471218f62356324b8df5fc74d03c1ff455d2c0dc657e6"
+    },
+    {
+      "path": "construction-visuals-01/import-receipt.json",
+      "bytes": 416,
+      "sha256": "b81973a629d8b6a15ffbd2d0b3583baed5a47159e7c65ce6d791fb848e4af47a"
+    },
+    {
+      "path": "construction-visuals-01/server.stderr",
+      "bytes": 1173,
+      "sha256": "8e99fc3b13e775e59c4fc500a200ab402ce0a29c5858de149a7f53721887e054"
+    },
+    {
+      "path": "construction-visuals-01/server.stdout",
+      "bytes": 55,
+      "sha256": "03fc3401a5ddbfa59853172352246d5d02a3988941baacd3fbfaf0124220b17c"
+    },
+    {
+      "path": "construction-visuals-01/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-01/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-01/snapshot.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-01/unchanged-harness-source.py",
+      "bytes": 7514,
+      "sha256": "e85c662adca65a21d20561cb54b5c3e1fd7c41291ebc5e93cb818b664167a869"
+    },
+    {
+      "path": "construction-visuals-02/browser-01.json",
+      "bytes": 345,
+      "sha256": "0f05702301dec616ad431dc3d3cd0eaed036fb2604899cadde7f4545a48e477b"
+    },
+    {
+      "path": "construction-visuals-02/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-02/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "fe52f03ab9a72b28be2322add1cda5f823bd767ed8dc9aa1977b912a33eb8b0f"
+    },
+    {
+      "path": "construction-visuals-02/browser-02.json",
+      "bytes": 249,
+      "sha256": "b87a89efe707c910f01921863dc17c0987fcfe43a8bcf4cdace7482dbfc8e626"
+    },
+    {
+      "path": "construction-visuals-02/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-02/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-02/browser-03.json",
+      "bytes": 228,
+      "sha256": "e183b35705b6eeecd1af33a9ae4723b4a3131e07cee896d3e8f0c8d578ef0bb3"
+    },
+    {
+      "path": "construction-visuals-02/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-02/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "004875b634b7f136ee6d732dbd3c78fbd8971edc57e5342275cfac9f094da92c"
+    },
+    {
+      "path": "construction-visuals-02/browser-04.json",
+      "bytes": 3300,
+      "sha256": "ed0b24fcbddf2040bd322b0713cb3faa04091b1339bcf7cb3115bab715674484"
+    },
+    {
+      "path": "construction-visuals-02/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-02/browser-04.stdout",
+      "bytes": 45,
+      "sha256": "b907b5813047be5c84182df51426c3ba7eff45875caa69300c611ec5df4d54db"
+    },
+    {
+      "path": "construction-visuals-02/browser-05.json",
+      "bytes": 225,
+      "sha256": "0260e225efcc50a2053790e19874da3e79d4bd5fa4c2ac38a0b213b73ebcbe84"
+    },
+    {
+      "path": "construction-visuals-02/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-02/browser-05.stdout",
+      "bytes": 37,
+      "sha256": "f2cabe12e8456cd2c60e7fac4a24fb1a181beac458fcc919864015148e86aa55"
+    },
+    {
+      "path": "construction-visuals-02/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-02/import-config.json",
+      "bytes": 350,
+      "sha256": "4c78dff32e61685da47949dea380af3bdb6d0a3ec1768c63760f460c9c31d571"
+    },
+    {
+      "path": "construction-visuals-02/import-receipt.json",
+      "bytes": 416,
+      "sha256": "8f80d6dc6e3f4432810632b79f41b77116335921677f2ffdef060155655f2c64"
+    },
+    {
+      "path": "construction-visuals-02/server.stderr",
+      "bytes": 1173,
+      "sha256": "a37cc69dbc68a7e679d1292948413c526f9dd589c0a17a1eff0f03a5ed4245bb"
+    },
+    {
+      "path": "construction-visuals-02/server.stdout",
+      "bytes": 55,
+      "sha256": "4ac6c0d1faa85a326667d257be914dd9c70531ce24a1f76a7e6225c75743abd2"
+    },
+    {
+      "path": "construction-visuals-02/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-02/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-02/snapshot.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-03/browser-01.json",
+      "bytes": 346,
+      "sha256": "a4635e221b7d6219705e5de74e2faa09cd3198bd23328fb4bdd66d79ab6d21ad"
+    },
+    {
+      "path": "construction-visuals-03/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "9ba20eb65c4d62887820d6e5072bd65faedbbcc46abd048dd059d6de14cb39df"
+    },
+    {
+      "path": "construction-visuals-03/browser-02.json",
+      "bytes": 250,
+      "sha256": "daef20209cb0bcea0b5a0d59cb8c93f526ba071fda863d8a0ec65cf9eee02f4a"
+    },
+    {
+      "path": "construction-visuals-03/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-03/browser-03.json",
+      "bytes": 228,
+      "sha256": "8ac0e467ee0ab8bce0914d482c38367a30c954d3c50e645264a6e11761f499a2"
+    },
+    {
+      "path": "construction-visuals-03/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "2b3261b5b1007f8978d9b8bb7faad641eca8c66db1eb989007eb421d4dc08f08"
+    },
+    {
+      "path": "construction-visuals-03/browser-04.json",
+      "bytes": 3320,
+      "sha256": "9b81059d7193d9db832dd335d3b2cf727dca2e1a963264c89e31494f6612cc16"
+    },
+    {
+      "path": "construction-visuals-03/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-04.stdout",
+      "bytes": 7464,
+      "sha256": "9b4b2f1894d4792294402cbb4d2d29290bb01e67946b912346a8c03fd194deda"
+    },
+    {
+      "path": "construction-visuals-03/browser-05.json",
+      "bytes": 357,
+      "sha256": "93edad1717d047b4ed4e6ddc2372dac222583bc2fdb0f5692a7e8869ac2fe28b"
+    },
+    {
+      "path": "construction-visuals-03/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-05.stdout",
+      "bytes": 345,
+      "sha256": "f098d741085eda9e93d1915b5b0dd8db4a48848ef16990aaac19ce013dcb4842"
+    },
+    {
+      "path": "construction-visuals-03/browser-06.json",
+      "bytes": 3322,
+      "sha256": "5f4e750a4b4cc097faabe6624db0aa7e71ab3f8bf366a3a2f0a9bfc5ed6043a6"
+    },
+    {
+      "path": "construction-visuals-03/browser-06.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-06.stdout",
+      "bytes": 7485,
+      "sha256": "b9680915259d9adb4479d94acbb47501b19a3f40506b23ba277e44db04252e1e"
+    },
+    {
+      "path": "construction-visuals-03/browser-07.json",
+      "bytes": 360,
+      "sha256": "52bea749da5e35a199977a5f58f92042f7cc588594b836b014543e2121ed9812"
+    },
+    {
+      "path": "construction-visuals-03/browser-07.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-07.stdout",
+      "bytes": 354,
+      "sha256": "83631fb564cb5efed2fde2e36b29448257c870924e0d2742d641b26627f07b66"
+    },
+    {
+      "path": "construction-visuals-03/browser-08.json",
+      "bytes": 225,
+      "sha256": "5eed8b78215e2580c93b67a2e2d3e831243d1e40e49f58e2a85aea6ce6995f8b"
+    },
+    {
+      "path": "construction-visuals-03/browser-08.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-08.stdout",
+      "bytes": 383,
+      "sha256": "8ae36100d7b0475e87610cbc1adc0e7b533d86c5be486b066ca804495aa70b4a"
+    },
+    {
+      "path": "construction-visuals-03/browser-09.json",
+      "bytes": 226,
+      "sha256": "d2e2d4803e06fefb71f622760aa8cf8cb7bcdbb8c0ee1b3eb08059572912bd37"
+    },
+    {
+      "path": "construction-visuals-03/browser-09.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-09.stdout",
+      "bytes": 10941,
+      "sha256": "274ae0bfddbb4343d7ec7bdc0bd12becc75692dec7629fdddee4ec31e2d847bd"
+    },
+    {
+      "path": "construction-visuals-03/browser-10.json",
+      "bytes": 3323,
+      "sha256": "d6ab13afe5794c038d311e608332fb5d1670c5b767789eb7807ae38ae3a156d1"
+    },
+    {
+      "path": "construction-visuals-03/browser-10.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-10.stdout",
+      "bytes": 7485,
+      "sha256": "e3b57292e96f97059c84d324e0e621212adeed8b345e86f6c5a3a7462fa11a45"
+    },
+    {
+      "path": "construction-visuals-03/browser-11.json",
+      "bytes": 223,
+      "sha256": "cad0a37dc983f1779b18cf81c071216a80903673ca2fe718eb036cf47cdad7d5"
+    },
+    {
+      "path": "construction-visuals-03/browser-11.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-03/browser-11.stdout",
+      "bytes": 37,
+      "sha256": "a8ebcd36662e87e2f171f13e343abb93312941ca1b0a1727b18bbec13202f740"
+    },
+    {
+      "path": "construction-visuals-03/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-03/import-config.json",
+      "bytes": 350,
+      "sha256": "a28879bf682b5087529daa35d0951b4abe7558aa32399bc7e7e3cdda9b9ed382"
+    },
+    {
+      "path": "construction-visuals-03/import-receipt.json",
+      "bytes": 416,
+      "sha256": "efc9de9c83f1acff51f9fb773228830cc45300693efb1373386e4f8662899f49"
+    },
+    {
+      "path": "construction-visuals-03/native-0.png",
+      "bytes": 593811,
+      "sha256": "d6a21def045ed9b204479fb67542422aab533f2a96b8a5c20a9720b54e82596d"
+    },
+    {
+      "path": "construction-visuals-03/native-5600.png",
+      "bytes": 594501,
+      "sha256": "c5a60295e0fa289e25e77675bfd0ff2ebef3d18139744f36c1ea7993ea44b63e"
+    },
+    {
+      "path": "construction-visuals-03/server.stderr",
+      "bytes": 1568,
+      "sha256": "a1fd39b3d931f5a2c0902c73511efc4a8ede996d1695613c7568a7f25072b820"
+    },
+    {
+      "path": "construction-visuals-03/server.stdout",
+      "bytes": 55,
+      "sha256": "0ad09a9b3966b52eb4a8c52d263d0f255a79404f7e332d3af76c9c7f398cc008"
+    },
+    {
+      "path": "construction-visuals-03/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-03/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-03/snapshot.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-04/browser-01.json",
+      "bytes": 346,
+      "sha256": "e6b7f66a3198e33a3f306e799b9fed4a6eaa76de5e1dbe54bbfb913e4ff6b4c6"
+    },
+    {
+      "path": "construction-visuals-04/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-04/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "e85f358179be43d658745c19478d08ec10b3f11428436eb515dac1337e23ecb3"
+    },
+    {
+      "path": "construction-visuals-04/browser-02.json",
+      "bytes": 249,
+      "sha256": "afd18f4c812c6ee31b6d1e680ef9957782f7057751b97a698b2a4d05925c0355"
+    },
+    {
+      "path": "construction-visuals-04/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-04/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-04/browser-03.json",
+      "bytes": 228,
+      "sha256": "02216868f7913ec9860ed4fbcf0806fe1989057b434ab89173263ed783c0aa9b"
+    },
+    {
+      "path": "construction-visuals-04/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-04/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "46b47c52085929af9094a91b6326611024d9889505c007f38d3e5e93af196d0a"
+    },
+    {
+      "path": "construction-visuals-04/browser-04.json",
+      "bytes": 7102,
+      "sha256": "d2d87ba7e60f40d84f0ac1c360af882c08214b78c0b10c936f16dd5e714cdbf0"
+    },
+    {
+      "path": "construction-visuals-04/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-04/browser-04.stdout",
+      "bytes": 72,
+      "sha256": "c2f48970b5cc0cf83fb9cb8409822329059ee8adfd0a3e22b07a526e86b21c90"
+    },
+    {
+      "path": "construction-visuals-04/browser-05.json",
+      "bytes": 224,
+      "sha256": "6e76654aae6cfdadc2c3eda93a2fc8dcda7978c9bcea7c39e3fb3c4a3cc6e74f"
+    },
+    {
+      "path": "construction-visuals-04/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-04/browser-05.stdout",
+      "bytes": 37,
+      "sha256": "747096ad1cee1ade3ff05a368f3656129b0a856699d4cf703b82b2c63b181a35"
+    },
+    {
+      "path": "construction-visuals-04/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-04/import-config.json",
+      "bytes": 350,
+      "sha256": "26030fd9aca09c016d48b68c5acdf82caf932ab7994ddaf8b047548c5b128703"
+    },
+    {
+      "path": "construction-visuals-04/import-receipt.json",
+      "bytes": 416,
+      "sha256": "699cfd4a1716961c97f811ef02d2a3291b96b49ced4cfdaafb10f3767401dd8e"
+    },
+    {
+      "path": "construction-visuals-04/server.stderr",
+      "bytes": 1173,
+      "sha256": "1d80832c48c448fe44459090b9c9ac7146e8ef227dca3cc518ef73567cf7a61f"
+    },
+    {
+      "path": "construction-visuals-04/server.stdout",
+      "bytes": 55,
+      "sha256": "23644396022046ab03073691441ed0810133fdc8a8561abe2742e59e21c1ae8e"
+    },
+    {
+      "path": "construction-visuals-04/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-04/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-04/snapshot.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-05/browser-01.json",
+      "bytes": 346,
+      "sha256": "58753469f83e629f17bff8e8672801fdfada6fd08d429df3a111bd21311009f1"
+    },
+    {
+      "path": "construction-visuals-05/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "71e2e24039a4e810a06e264dd3cd821e9263fef64cd98c266384828726592710"
+    },
+    {
+      "path": "construction-visuals-05/browser-02.json",
+      "bytes": 250,
+      "sha256": "01d8709320c87cb4736a25a7e6048eb4af3491ef5659250ee1516d1cb7b0f3e6"
+    },
+    {
+      "path": "construction-visuals-05/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-05/browser-03.json",
+      "bytes": 228,
+      "sha256": "d5654ae90ae66ebdafcabb66a517068cb7a17db88d39a7d09bb8903e629901f9"
+    },
+    {
+      "path": "construction-visuals-05/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "25b89f717aff98584964dd75c7b4140064a7f2a315c2dc8c03ef9dd369b8a775"
+    },
+    {
+      "path": "construction-visuals-05/browser-04.json",
+      "bytes": 7191,
+      "sha256": "8d01476dd9086bd8f3dc9369a125e23b3a8adcdee23317c8579577a45f381414"
+    },
+    {
+      "path": "construction-visuals-05/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-04.stdout",
+      "bytes": 10937,
+      "sha256": "6e7fa5fadcf53895c0eb3ea3af049f8e572e3e13dc0b7043799fa64cc2eac7f0"
+    },
+    {
+      "path": "construction-visuals-05/browser-05.json",
+      "bytes": 357,
+      "sha256": "763560fa1f518ae74862066aa14bc7534f0e4bfe362763851e9f00135f747dbb"
+    },
+    {
+      "path": "construction-visuals-05/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-05.stdout",
+      "bytes": 345,
+      "sha256": "7523c18156352a0456cfad1980ad57f841bbb85eff106ff72a43edc57c401f06"
+    },
+    {
+      "path": "construction-visuals-05/browser-06.json",
+      "bytes": 7209,
+      "sha256": "745645f979374aee23ce5a28851463702757d07e1a652276b94abea1e506b9ba"
+    },
+    {
+      "path": "construction-visuals-05/browser-06.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-06.stdout",
+      "bytes": 10973,
+      "sha256": "f5640ba19301b2ffaf16bbc79280d54f426caba7189fa3cb18c00d2504d23f15"
+    },
+    {
+      "path": "construction-visuals-05/browser-07.json",
+      "bytes": 360,
+      "sha256": "2603dc4c5393f100436c6d7a3400c69fa894aab0af9c65f84bccce7271712bd7"
+    },
+    {
+      "path": "construction-visuals-05/browser-07.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-07.stdout",
+      "bytes": 354,
+      "sha256": "062df8bb0074ac30ac1d50248829e85887b8526fceec5a5cd996abe850d624b1"
+    },
+    {
+      "path": "construction-visuals-05/browser-08.json",
+      "bytes": 308,
+      "sha256": "c648267a893451761d6aeb24085eb751aacedbc5871598bc552474679683fb57"
+    },
+    {
+      "path": "construction-visuals-05/browser-08.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-08.stdout",
+      "bytes": 52,
+      "sha256": "520fde27f9eedc2b4e08b45d4c5616421f582102317828e83927d2f046d850d8"
+    },
+    {
+      "path": "construction-visuals-05/browser-09.json",
+      "bytes": 225,
+      "sha256": "078a32d8d9cd32c6e7992d110f475eb3a94f3016e4fc28bf95fb8e26fe805f6e"
+    },
+    {
+      "path": "construction-visuals-05/browser-09.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-05/browser-09.stdout",
+      "bytes": 37,
+      "sha256": "e740028bf5135f6abab7a6cfdb531258592a52f7be6b3c29291ed4194721ad34"
+    },
+    {
+      "path": "construction-visuals-05/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-05/import-config.json",
+      "bytes": 350,
+      "sha256": "95f23c7f34bd771f5c26d2ef468a4b860b3a5fc2bf5c8f9a877956c608fba2dd"
+    },
+    {
+      "path": "construction-visuals-05/import-receipt.json",
+      "bytes": 416,
+      "sha256": "b60151c04fc5aad2307088587962141da02ffbbd83d7bacef81855e56004682e"
+    },
+    {
+      "path": "construction-visuals-05/native-0.png",
+      "bytes": 593864,
+      "sha256": "b84bafbe4b12947ee2e8b0ca5370819a27b0dc6c727a2cef2c81f6fb17637c5d"
+    },
+    {
+      "path": "construction-visuals-05/native-5600.png",
+      "bytes": 594501,
+      "sha256": "c5a60295e0fa289e25e77675bfd0ff2ebef3d18139744f36c1ea7993ea44b63e"
+    },
+    {
+      "path": "construction-visuals-05/server.stderr",
+      "bytes": 1173,
+      "sha256": "abf9b8b87f4aa69a396a6deb7be99abc711b73bb39d4fbc6bf29fca3c9260292"
+    },
+    {
+      "path": "construction-visuals-05/server.stdout",
+      "bytes": 55,
+      "sha256": "02d8b529b9714e33364036255b3841ddccd32a5fb817be336680fd1332e1b212"
+    },
+    {
+      "path": "construction-visuals-05/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-05/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-05/snapshot.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-06/browser-01.json",
+      "bytes": 346,
+      "sha256": "5cae7c0eb703eb7ae776c1b91949968b8df19d9066e124f9d21faa7cc7138b45"
+    },
+    {
+      "path": "construction-visuals-06/browser-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-01.stdout",
+      "bytes": 507,
+      "sha256": "a14d5f1aa6b7bc410d326ae3bfa43ba9e36f390e049bbc2ba4eaff49905d341a"
+    },
+    {
+      "path": "construction-visuals-06/browser-02.json",
+      "bytes": 250,
+      "sha256": "78250b5f9ec1eac18a4e00c4cbf98e448d5328777a465a36f6263674163ec4f0"
+    },
+    {
+      "path": "construction-visuals-06/browser-02.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-02.stdout",
+      "bytes": 93,
+      "sha256": "a716f9901d4683e6e2cb200c5ae597ac7e1be5305a005f19da2b2545cf31eb23"
+    },
+    {
+      "path": "construction-visuals-06/browser-03.json",
+      "bytes": 228,
+      "sha256": "ffd8681ead585e36852a9b3bfb5579f6f54901f75ee321dd040de1cc6cbf5704"
+    },
+    {
+      "path": "construction-visuals-06/browser-03.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-03.stdout",
+      "bytes": 10492,
+      "sha256": "377893527c1d591d95a4b57d03d86da001e83e9c97e1343d251f83848f4a21bb"
+    },
+    {
+      "path": "construction-visuals-06/browser-04.json",
+      "bytes": 7191,
+      "sha256": "c59a9fc573b81bba3ad677ee0facb16900f5a9cde281dc56fd3279573b050cd3"
+    },
+    {
+      "path": "construction-visuals-06/browser-04.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-04.stdout",
+      "bytes": 10937,
+      "sha256": "0234b1bd476da333fd78cccb92639c740dbf48f89678777322cfb28f86f7f694"
+    },
+    {
+      "path": "construction-visuals-06/browser-05.json",
+      "bytes": 357,
+      "sha256": "3adb41bae622afc923fbf1f4997166505ab6779386f45b227c368fc7c44e02ba"
+    },
+    {
+      "path": "construction-visuals-06/browser-05.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-05.stdout",
+      "bytes": 345,
+      "sha256": "89ae92840dbe8b7814794b2afcfbbb4665c31862fa4ab12dcd0366671993dafb"
+    },
+    {
+      "path": "construction-visuals-06/browser-06.json",
+      "bytes": 7209,
+      "sha256": "e244157935e45130bf5c809d3c29388cd65346df4f1293549a233e9e08625d70"
+    },
+    {
+      "path": "construction-visuals-06/browser-06.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-06.stdout",
+      "bytes": 10973,
+      "sha256": "32210c3b10902448dc1117c329b5ede5a053f6264457dfe271508b45f4386332"
+    },
+    {
+      "path": "construction-visuals-06/browser-07.json",
+      "bytes": 361,
+      "sha256": "2e974bd4a1f32f7b68c4ab21c908790942d0d76727737d4f4da22304929ac722"
+    },
+    {
+      "path": "construction-visuals-06/browser-07.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-07.stdout",
+      "bytes": 354,
+      "sha256": "c1e9e2dee55c5e5dbfb34f74867b5132408682536d45b29a6bd1a9d474a118c8"
+    },
+    {
+      "path": "construction-visuals-06/browser-08.json",
+      "bytes": 327,
+      "sha256": "01617ae084c5485da47feefd168eadcf25bc991f03f0288efb4deec5168f766f"
+    },
+    {
+      "path": "construction-visuals-06/browser-08.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-08.stdout",
+      "bytes": 142,
+      "sha256": "94d7e4bb284cc9a9381ba0db6d9a474c7fa91993f74957a09169eb9d68c44cae"
+    },
+    {
+      "path": "construction-visuals-06/browser-09.json",
+      "bytes": 365,
+      "sha256": "eb628fd8acc41c76f45339ff8a86382c2735e57fe95beeac371714935e17ebd2"
+    },
+    {
+      "path": "construction-visuals-06/browser-09.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-09.stdout",
+      "bytes": 369,
+      "sha256": "53bd23f07d6b30781c100eed1f12f192367b443c1c3e9739af37f20e824c449c"
+    },
+    {
+      "path": "construction-visuals-06/browser-10.json",
+      "bytes": 226,
+      "sha256": "83d18d94b49c88cf77e5d79bb2421743bc9a877b685c1ff3b68e27401234ce99"
+    },
+    {
+      "path": "construction-visuals-06/browser-10.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-10.stdout",
+      "bytes": 383,
+      "sha256": "672e857ec1aeb95cc6d665afd558bbbcc146aee81e3bfb17ece2982999983fac"
+    },
+    {
+      "path": "construction-visuals-06/browser-11.json",
+      "bytes": 228,
+      "sha256": "81c63fa70557f97453cfd9f8cfe1fdec2d3008b80ceb21f85e26f5b56f0b950e"
+    },
+    {
+      "path": "construction-visuals-06/browser-11.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-11.stdout",
+      "bytes": 10941,
+      "sha256": "ef6c9169a612557a4ca4ca6109da131e1a21855dc3caefbd8c33700a04af80c2"
+    },
+    {
+      "path": "construction-visuals-06/browser-12.json",
+      "bytes": 7209,
+      "sha256": "673e599dbc9a85e4b26ab08763012cf9dfddb77fbff5a7c252456be55b92f859"
+    },
+    {
+      "path": "construction-visuals-06/browser-12.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-12.stdout",
+      "bytes": 10973,
+      "sha256": "183774a7085927fcb324e3c063bd432c2bee472023ad6616213b1e607b86f0df"
+    },
+    {
+      "path": "construction-visuals-06/browser-13.json",
+      "bytes": 225,
+      "sha256": "6bb2e64e994a0ce1d6c088413d41101259c92a78ec1c710b0fc568a80cdb455e"
+    },
+    {
+      "path": "construction-visuals-06/browser-13.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "construction-visuals-06/browser-13.stdout",
+      "bytes": 37,
+      "sha256": "0060961deb3b67560f67566d655ccd9ba1c17b927cb76068e26bfa26ee9494cd"
+    },
+    {
+      "path": "construction-visuals-06/fixture-config.raw",
+      "bytes": 344,
+      "sha256": "66cbfae1599142500f3dbf6e10b9692db0d9b137245ba074c91d4a40b3b9caab"
+    },
+    {
+      "path": "construction-visuals-06/import-config.json",
+      "bytes": 350,
+      "sha256": "77197843ce0fec8f6cf1d35bba84062c74e066252e4607a4bf194bda51f18360"
+    },
+    {
+      "path": "construction-visuals-06/import-receipt.json",
+      "bytes": 416,
+      "sha256": "3ed340958ff87dd74919f9436e6eb5244aa8a4d6f599fc35aafa8db7dcc77e11"
+    },
+    {
+      "path": "construction-visuals-06/native-0.png",
+      "bytes": 593864,
+      "sha256": "b00e9e730cd0f881bf5e3d2b975e1113d7ec9283f15d2cefdc5b166fca391f2c"
+    },
+    {
+      "path": "construction-visuals-06/native-5600.png",
+      "bytes": 594501,
+      "sha256": "c5a60295e0fa289e25e77675bfd0ff2ebef3d18139744f36c1ea7993ea44b63e"
+    },
+    {
+      "path": "construction-visuals-06/native-stock-top.png",
+      "bytes": 531015,
+      "sha256": "689d8e8eb6ec96b041e4e6edd08c45e15dcaee949b95ef6cbfc38b86b6d1c228"
+    },
+    {
+      "path": "construction-visuals-06/server-cleanup.json",
+      "bytes": 49,
+      "sha256": "821f4c18ddeaea1a94a540cbb66d8e30cc5bc90246dda217fe4b5700620f810a"
+    },
+    {
+      "path": "construction-visuals-06/server.stderr",
+      "bytes": 1568,
+      "sha256": "d95c9b4f00e1577d7d1c91b45041b0db033c71547982cf9a4aa16280ae371692"
+    },
+    {
+      "path": "construction-visuals-06/server.stdout",
+      "bytes": 55,
+      "sha256": "a6e0bf50974bce5989822644c2294200b67e2262701c0ac2044c27832008cf65"
+    },
+    {
+      "path": "construction-visuals-06/snapshot-0.raw",
+      "bytes": 11811,
+      "sha256": "0c851570fb09d14ff34612e9ac7abbfc34e2e4f3993169aed59a8a56908c374b"
+    },
+    {
+      "path": "construction-visuals-06/snapshot-5600.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "construction-visuals-06/snapshot.raw",
+      "bytes": 16935,
+      "sha256": "f7da6808d3dba5cfbeb7caddaa4b84cb012c2a57c8a932fe5a5fe034da52d46a"
+    },
+    {
+      "path": "final-sources/tests/swarm/viewer/construction-browser-check.js",
+      "bytes": 3257,
+      "sha256": "141e80802b8154eb9dfd0ab0a16e7d5b6f9e45061906bd2ec3190e1127e214be"
+    },
+    {
+      "path": "final-sources/tests/swarm/viewer/qualify_construction_browser.py",
+      "bytes": 9760,
+      "sha256": "a6c7fe7f8425c2d942a3e0cb3ad143929e000f9f6dc235cad36b1c2658ac3bef"
+    },
+    {
+      "path": "final-sources/tests/swarm/viewer/serve_recorded_fixture.py",
+      "bytes": 2887,
+      "sha256": "6fd03fc23434cf86773815056e2499db729e2e2ceaeac99f146944cc285888e0"
+    },
+    {
+      "path": "final-sources/ui/swarm/src/assets.ts",
+      "bytes": 3872,
+      "sha256": "be52f00175e18714cfc8fc9b347e3a91dbdd6abf171f78b70b5591557dceac38"
+    },
+    {
+      "path": "final-sources/ui/swarm/src/main.ts",
+      "bytes": 6885,
+      "sha256": "b0f921b8f8fc5786f5ac4dc100f6c0d0570de3f23f7b61384c35ec0666b6ed40"
+    },
+    {
+      "path": "final-sources/ui/swarm/src/presentation.ts",
+      "bytes": 10624,
+      "sha256": "d9def112667fe49cc5445db73004c4f367218b66c261a302265cfb5851916262"
+    },
+    {
+      "path": "final-sources/ui/swarm/src/viewer.ts",
+      "bytes": 11312,
+      "sha256": "e687fbb624019eb1a811d80bb6d3c5f5b77a6098871fee35a54d95777d1aee7d"
+    },
+    {
+      "path": "native-qualification-summary.json",
+      "bytes": 7414,
+      "sha256": "7d3f3e3e069ca8ae71ab82be9caddf2f04fa1a1884a9963ef7d6cd899e13d0cb"
+    },
+    {
+      "path": "original-native-presentation.jsonl",
+      "bytes": 3085152,
+      "sha256": "ff7e043d5e4508511ac34c0c9fb367f615c00836f533fff970fe5b347392ff2f"
+    },
+    {
+      "path": "receipt-runner.py",
+      "bytes": 3233,
+      "sha256": "d107a84474bad96369a23a5a55d01d398c58be7f7a00612d1c01fc2f954c18b5"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 1176,
+      "sha256": "819b9d47c8d2c73899333933bc944b3bc37374e71b0914165f8e666c567ed484"
+    }
+  ]
+}
