@@ -10,12 +10,20 @@ pub struct Capture {
 }
 impl Capture {
     pub fn start(root: &Path, directory: &Path, identities: &Value) -> Self {
+        Self::start_script(
+            root,
+            directory,
+            identities,
+            "tests/swarm/execution_owner/gateway_capture.py",
+        )
+    }
+    pub fn start_script(root: &Path, directory: &Path, identities: &Value, script: &str) -> Self {
         std::fs::create_dir_all(directory).unwrap();
         let mut child = Command::new(root.join("scripts/mise.sh"))
             .args(["exec", "--"])
             .arg(root.join(".venv/bin/python"))
             .arg("-B")
-            .arg(root.join("tests/swarm/execution_owner/gateway_capture.py"))
+            .arg(root.join(script))
             .arg(directory)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

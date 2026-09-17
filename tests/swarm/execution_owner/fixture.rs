@@ -267,11 +267,26 @@ impl Fixture {
 }
 
 impl Fixture {
+    pub async fn execution_profile(&self, url: &str) -> demo::SimulationExecutionProfile {
+        self.execution_profile_for_skill(
+            url,
+            demo::SkillRequest {
+                operation: Some(demo::skill_request::Operation::Park(demo::Park {
+                    parking_zone: "work-c1".into(),
+                })),
+            },
+        )
+        .await
+    }
     #[allow(
         clippy::too_many_lines,
         reason = "this fixture registers a real immutable manifest and exact canonical Procedure/profile tuple"
     )]
-    pub async fn execution_profile(&self, url: &str) -> demo::SimulationExecutionProfile {
+    pub async fn execution_profile_for_skill(
+        &self,
+        url: &str,
+        request: demo::SkillRequest,
+    ) -> demo::SimulationExecutionProfile {
         use engram_core::proto::{
             self, CapabilityStatus, CoordinateFrameDefinition, NetworkCapability, PrivacyClass,
             RobotManifest, SafetyProfile, SkillCapability,
@@ -280,6 +295,14 @@ impl Fixture {
         use engram_hub::append::TrustedEventScope;
         use engram_hub::robots::RobotRegistry;
         let s = &self.definition.scope;
+        let skill_name = match request
+            .operation
+            .as_ref()
+            .expect("fixture requires a typed skill")
+        {
+            demo::skill_request::Operation::Park(_) => "park",
+            demo::skill_request::Operation::Navigate(_) => "navigate",
+        };
         let robot = self.definition.robot_ids[0];
         let procedure_id = Uuid::now_v7();
         let manifest = ValidatedRobotManifest::try_from_proto(RobotManifest {
@@ -303,7 +326,7 @@ impl Fixture {
             })
             .collect(),
             skills: vec![SkillCapability {
-                skill_name: "park".into(),
+                skill_name: skill_name.into(),
                 versions: vec!["1".into()],
                 procedure_ids: vec![procedure_id.as_bytes().to_vec()],
                 adapter_id: engram_decision::swarm::ADAPTER_ID.into(),
@@ -358,15 +381,10 @@ impl Fixture {
             skill_slots: vec![proto::SkillSlot {
                 slot_name: "move".into(),
                 kind: proto::SkillSlotKind::Effector as i32,
-                compatible_skill_names: vec!["park".into()],
+                compatible_skill_names: vec![skill_name.into()],
                 ..Default::default()
             }],
             ..Default::default()
-        };
-        let request = demo::SkillRequest {
-            operation: Some(demo::skill_request::Operation::Park(demo::Park {
-                parking_zone: "work-c1".into(),
-            })),
         };
         let mut binding = demo::SimulationSkillBinding {
             task_name: "park-first".into(),
