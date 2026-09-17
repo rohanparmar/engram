@@ -1399,7 +1399,7 @@ pub struct GatewayFrame {
     pub session_nonce: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="7")]
     pub authentication_tag: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20")]
+    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21")]
     pub payload: ::core::option::Option<gateway_frame::Payload>,
 }
 /// Nested message and enum types in `GatewayFrame`.
@@ -1428,6 +1428,8 @@ pub mod gateway_frame {
         Reply(super::GatewayReply),
         #[prost(message, tag="20")]
         Revoke(super::GatewayRevoke),
+        #[prost(message, tag="21")]
+        GenerationTransition(super::GatewayGenerationTransition),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1524,6 +1526,48 @@ pub struct GatewayPresentation {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GatewayShutdown {
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayExecutionReconciliation {
+    #[prost(bytes="vec", tag="1")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub report_cursor: u64,
+    /// Exact canonical AdapterReport bytes; not VERIFIED truth.
+    #[prost(bytes="vec", tag="3")]
+    pub report_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayGenerationTransition {
+    /// UUIDv7; retained across response loss and API restart.
+    #[prost(bytes="vec", tag="1")]
+    pub transition_id: ::prost::alloc::vec::Vec<u8>,
+    /// Exact initialized native binding.
+    #[prost(bytes="vec", tag="2")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub expected_generation: u64,
+    /// Exactly expected_generation + 1; no wraparound.
+    #[prost(uint64, tag="4")]
+    pub next_generation: u64,
+    #[prost(enumeration="GatewayGenerationPhase", tag="5")]
+    pub phase: i32,
+    /// ACTIVATE only: complete sorted unique accepted-ID set, at most 4096.
+    /// Each cursor/digest must still match the latest native report at activation.
+    #[prost(message, repeated, tag="6")]
+    pub reconciled: ::prost::alloc::vec::Vec<GatewayExecutionReconciliation>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayGenerationState {
+    #[prost(bytes="vec", tag="1")]
+    pub transition_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub current_generation: u64,
+    #[prost(bool, tag="3")]
+    pub dispatch_blocked: bool,
+    /// Fresh native reconciliation requirements, not permission or canonical truth.
+    #[prost(message, repeated, tag="4")]
+    pub required_reconciliation: ::prost::alloc::vec::Vec<GatewayExecutionReconciliation>,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GatewayReply {
     #[prost(uint64, tag="1")]
@@ -1532,7 +1576,7 @@ pub struct GatewayReply {
     /// unavailable/pre-restore state omit it. Absence never means safe to dispatch.
     #[prost(message, optional, tag="10")]
     pub status: ::core::option::Option<GatewayStatus>,
-    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9, 11")]
     pub result: ::core::option::Option<gateway_reply::Result>,
 }
 /// Nested message and enum types in `GatewayReply`.
@@ -1555,6 +1599,8 @@ pub mod gateway_reply {
         Error(super::Error),
         #[prost(message, tag="9")]
         Ack(super::GatewayAck),
+        #[prost(message, tag="11")]
+        Generation(super::GatewayGenerationState),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2513,6 +2559,39 @@ impl EffectVerdict {
             "EFFECT_VERDICT_VERIFIED" => Some(Self::Verified),
             "EFFECT_VERDICT_FAILED" => Some(Self::Failed),
             "EFFECT_VERDICT_UNKNOWN" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+}
+/// Operator-only restart barrier; never a model intent or policy approval.
+/// BEGIN durably blocks fresh effects and revokes unaccepted old grants.
+/// ACTIVATE follows canonical reconciliation of every retained accepted ID.
+/// A changed payload under the same transition/phase identity is a conflict.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum GatewayGenerationPhase {
+    Unspecified = 0,
+    Begin = 1,
+    Activate = 2,
+}
+impl GatewayGenerationPhase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "GATEWAY_GENERATION_PHASE_UNSPECIFIED",
+            Self::Begin => "GATEWAY_GENERATION_PHASE_BEGIN",
+            Self::Activate => "GATEWAY_GENERATION_PHASE_ACTIVATE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "GATEWAY_GENERATION_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "GATEWAY_GENERATION_PHASE_BEGIN" => Some(Self::Begin),
+            "GATEWAY_GENERATION_PHASE_ACTIVATE" => Some(Self::Activate),
             _ => None,
         }
     }

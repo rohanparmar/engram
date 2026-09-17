@@ -110,6 +110,7 @@ def implementation_identity() -> dict:
             "construction.py",
             "gateway_wire.py",
             "gateway_state.py",
+            "gateway_generation.py",
             "gateway_checkpoint.py",
             "transport.py",
         )

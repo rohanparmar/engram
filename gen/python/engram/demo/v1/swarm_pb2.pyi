@@ -120,6 +120,12 @@ class EffectVerdict(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     EFFECT_VERDICT_FAILED: _ClassVar[EffectVerdict]
     EFFECT_VERDICT_UNKNOWN: _ClassVar[EffectVerdict]
 
+class GatewayGenerationPhase(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    GATEWAY_GENERATION_PHASE_UNSPECIFIED: _ClassVar[GatewayGenerationPhase]
+    GATEWAY_GENERATION_PHASE_BEGIN: _ClassVar[GatewayGenerationPhase]
+    GATEWAY_GENERATION_PHASE_ACTIVATE: _ClassVar[GatewayGenerationPhase]
+
 class CommandDeliveryState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     COMMAND_DELIVERY_STATE_UNSPECIFIED: _ClassVar[CommandDeliveryState]
@@ -207,6 +213,9 @@ EFFECT_VERDICT_UNSPECIFIED: EffectVerdict
 EFFECT_VERDICT_VERIFIED: EffectVerdict
 EFFECT_VERDICT_FAILED: EffectVerdict
 EFFECT_VERDICT_UNKNOWN: EffectVerdict
+GATEWAY_GENERATION_PHASE_UNSPECIFIED: GatewayGenerationPhase
+GATEWAY_GENERATION_PHASE_BEGIN: GatewayGenerationPhase
+GATEWAY_GENERATION_PHASE_ACTIVATE: GatewayGenerationPhase
 COMMAND_DELIVERY_STATE_UNSPECIFIED: CommandDeliveryState
 COMMAND_DELIVERY_STATE_PENDING: CommandDeliveryState
 COMMAND_DELIVERY_STATE_DISPATCHED: CommandDeliveryState
@@ -1486,7 +1495,7 @@ class SimulationExecutionVerified(_message.Message):
     def __init__(self, verification: _Optional[_Union[VerificationResult, _Mapping]] = ..., outcome: _Optional[_Union[_authorization_pb2.ActionOutcome, _Mapping]] = ..., outcome_event_id: _Optional[bytes] = ..., observation_event_ids: _Optional[_Iterable[bytes]] = ..., stage_name: _Optional[str] = ..., execution_profile_version: _Optional[str] = ...) -> None: ...
 
 class GatewayFrame(_message.Message):
-    __slots__ = ("schema_version", "credential_name", "sequence", "request_id", "gateway_boot_id", "session_nonce", "authentication_tag", "hello", "initialize", "grant", "execute", "observe", "cancel", "reconcile", "presentation", "shutdown", "reply", "revoke")
+    __slots__ = ("schema_version", "credential_name", "sequence", "request_id", "gateway_boot_id", "session_nonce", "authentication_tag", "hello", "initialize", "grant", "execute", "observe", "cancel", "reconcile", "presentation", "shutdown", "reply", "revoke", "generation_transition")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     CREDENTIAL_NAME_FIELD_NUMBER: _ClassVar[int]
     SEQUENCE_FIELD_NUMBER: _ClassVar[int]
@@ -1505,6 +1514,7 @@ class GatewayFrame(_message.Message):
     SHUTDOWN_FIELD_NUMBER: _ClassVar[int]
     REPLY_FIELD_NUMBER: _ClassVar[int]
     REVOKE_FIELD_NUMBER: _ClassVar[int]
+    GENERATION_TRANSITION_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     credential_name: str
     sequence: int
@@ -1523,7 +1533,8 @@ class GatewayFrame(_message.Message):
     shutdown: GatewayShutdown
     reply: GatewayReply
     revoke: GatewayRevoke
-    def __init__(self, schema_version: _Optional[str] = ..., credential_name: _Optional[str] = ..., sequence: _Optional[int] = ..., request_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., session_nonce: _Optional[bytes] = ..., authentication_tag: _Optional[bytes] = ..., hello: _Optional[_Union[GatewayHello, _Mapping]] = ..., initialize: _Optional[_Union[GatewayInitialize, _Mapping]] = ..., grant: _Optional[_Union[GatewayGrant, _Mapping]] = ..., execute: _Optional[_Union[SkillCommand, _Mapping]] = ..., observe: _Optional[_Union[GatewayObserve, _Mapping]] = ..., cancel: _Optional[_Union[GatewayCancel, _Mapping]] = ..., reconcile: _Optional[_Union[GatewayReconcile, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentation, _Mapping]] = ..., shutdown: _Optional[_Union[GatewayShutdown, _Mapping]] = ..., reply: _Optional[_Union[GatewayReply, _Mapping]] = ..., revoke: _Optional[_Union[GatewayRevoke, _Mapping]] = ...) -> None: ...
+    generation_transition: GatewayGenerationTransition
+    def __init__(self, schema_version: _Optional[str] = ..., credential_name: _Optional[str] = ..., sequence: _Optional[int] = ..., request_id: _Optional[bytes] = ..., gateway_boot_id: _Optional[bytes] = ..., session_nonce: _Optional[bytes] = ..., authentication_tag: _Optional[bytes] = ..., hello: _Optional[_Union[GatewayHello, _Mapping]] = ..., initialize: _Optional[_Union[GatewayInitialize, _Mapping]] = ..., grant: _Optional[_Union[GatewayGrant, _Mapping]] = ..., execute: _Optional[_Union[SkillCommand, _Mapping]] = ..., observe: _Optional[_Union[GatewayObserve, _Mapping]] = ..., cancel: _Optional[_Union[GatewayCancel, _Mapping]] = ..., reconcile: _Optional[_Union[GatewayReconcile, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentation, _Mapping]] = ..., shutdown: _Optional[_Union[GatewayShutdown, _Mapping]] = ..., reply: _Optional[_Union[GatewayReply, _Mapping]] = ..., revoke: _Optional[_Union[GatewayRevoke, _Mapping]] = ..., generation_transition: _Optional[_Union[GatewayGenerationTransition, _Mapping]] = ...) -> None: ...
 
 class GatewayHello(_message.Message):
     __slots__ = ("client_nonce",)
@@ -1621,8 +1632,46 @@ class GatewayShutdown(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
 
+class GatewayExecutionReconciliation(_message.Message):
+    __slots__ = ("execution_id", "report_cursor", "report_sha256")
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    REPORT_CURSOR_FIELD_NUMBER: _ClassVar[int]
+    REPORT_SHA256_FIELD_NUMBER: _ClassVar[int]
+    execution_id: bytes
+    report_cursor: int
+    report_sha256: bytes
+    def __init__(self, execution_id: _Optional[bytes] = ..., report_cursor: _Optional[int] = ..., report_sha256: _Optional[bytes] = ...) -> None: ...
+
+class GatewayGenerationTransition(_message.Message):
+    __slots__ = ("transition_id", "configuration_sha256", "expected_generation", "next_generation", "phase", "reconciled")
+    TRANSITION_ID_FIELD_NUMBER: _ClassVar[int]
+    CONFIGURATION_SHA256_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    NEXT_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    PHASE_FIELD_NUMBER: _ClassVar[int]
+    RECONCILED_FIELD_NUMBER: _ClassVar[int]
+    transition_id: bytes
+    configuration_sha256: bytes
+    expected_generation: int
+    next_generation: int
+    phase: GatewayGenerationPhase
+    reconciled: _containers.RepeatedCompositeFieldContainer[GatewayExecutionReconciliation]
+    def __init__(self, transition_id: _Optional[bytes] = ..., configuration_sha256: _Optional[bytes] = ..., expected_generation: _Optional[int] = ..., next_generation: _Optional[int] = ..., phase: _Optional[_Union[GatewayGenerationPhase, str]] = ..., reconciled: _Optional[_Iterable[_Union[GatewayExecutionReconciliation, _Mapping]]] = ...) -> None: ...
+
+class GatewayGenerationState(_message.Message):
+    __slots__ = ("transition_id", "current_generation", "dispatch_blocked", "required_reconciliation")
+    TRANSITION_ID_FIELD_NUMBER: _ClassVar[int]
+    CURRENT_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    DISPATCH_BLOCKED_FIELD_NUMBER: _ClassVar[int]
+    REQUIRED_RECONCILIATION_FIELD_NUMBER: _ClassVar[int]
+    transition_id: bytes
+    current_generation: int
+    dispatch_blocked: bool
+    required_reconciliation: _containers.RepeatedCompositeFieldContainer[GatewayExecutionReconciliation]
+    def __init__(self, transition_id: _Optional[bytes] = ..., current_generation: _Optional[int] = ..., dispatch_blocked: _Optional[bool] = ..., required_reconciliation: _Optional[_Iterable[_Union[GatewayExecutionReconciliation, _Mapping]]] = ...) -> None: ...
+
 class GatewayReply(_message.Message):
-    __slots__ = ("gateway_monotonic_ns", "hello", "ready", "grant", "reports", "observations", "presentation", "error", "ack", "status")
+    __slots__ = ("gateway_monotonic_ns", "hello", "ready", "grant", "reports", "observations", "presentation", "error", "ack", "generation", "status")
     GATEWAY_MONOTONIC_NS_FIELD_NUMBER: _ClassVar[int]
     HELLO_FIELD_NUMBER: _ClassVar[int]
     READY_FIELD_NUMBER: _ClassVar[int]
@@ -1632,6 +1681,7 @@ class GatewayReply(_message.Message):
     PRESENTATION_FIELD_NUMBER: _ClassVar[int]
     ERROR_FIELD_NUMBER: _ClassVar[int]
     ACK_FIELD_NUMBER: _ClassVar[int]
+    GENERATION_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
     gateway_monotonic_ns: int
     hello: GatewayHelloReply
@@ -1642,8 +1692,9 @@ class GatewayReply(_message.Message):
     presentation: GatewayPresentationFrame
     error: Error
     ack: GatewayAck
+    generation: GatewayGenerationState
     status: GatewayStatus
-    def __init__(self, gateway_monotonic_ns: _Optional[int] = ..., hello: _Optional[_Union[GatewayHelloReply, _Mapping]] = ..., ready: _Optional[_Union[GatewayReady, _Mapping]] = ..., grant: _Optional[_Union[SkillCommand, _Mapping]] = ..., reports: _Optional[_Union[GatewayReports, _Mapping]] = ..., observations: _Optional[_Union[GatewayObservations, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentationFrame, _Mapping]] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., ack: _Optional[_Union[GatewayAck, _Mapping]] = ..., status: _Optional[_Union[GatewayStatus, _Mapping]] = ...) -> None: ...
+    def __init__(self, gateway_monotonic_ns: _Optional[int] = ..., hello: _Optional[_Union[GatewayHelloReply, _Mapping]] = ..., ready: _Optional[_Union[GatewayReady, _Mapping]] = ..., grant: _Optional[_Union[SkillCommand, _Mapping]] = ..., reports: _Optional[_Union[GatewayReports, _Mapping]] = ..., observations: _Optional[_Union[GatewayObservations, _Mapping]] = ..., presentation: _Optional[_Union[GatewayPresentationFrame, _Mapping]] = ..., error: _Optional[_Union[Error, _Mapping]] = ..., ack: _Optional[_Union[GatewayAck, _Mapping]] = ..., generation: _Optional[_Union[GatewayGenerationState, _Mapping]] = ..., status: _Optional[_Union[GatewayStatus, _Mapping]] = ...) -> None: ...
 
 class GatewayStatus(_message.Message):
     __slots__ = ("time", "dispatch_fault", "configuration_sha256")
