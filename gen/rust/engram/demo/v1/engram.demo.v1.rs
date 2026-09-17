@@ -129,9 +129,20 @@ pub struct LoadedTransport {
     #[prost(bool, tag="6")]
     pub reverse: bool,
 }
+/// Named finite exchange intent. Authority, old installed pack and bay are
+/// supplied separately by the trusted v6 service qualification.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BatteryExchange {
+    #[prost(bytes="vec", tag="1")]
+    pub recipient_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub replacement_pack_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub depleted_cradle_name: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SkillRequest {
-    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5, 6, 7, 8")]
+    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5, 6, 7, 8, 9")]
     pub operation: ::core::option::Option<skill_request::Operation>,
 }
 /// Nested message and enum types in `SkillRequest`.
@@ -154,6 +165,8 @@ pub mod skill_request {
         CooperativePlace(super::CooperativePlace),
         #[prost(message, tag="8")]
         LoadedTransport(super::LoadedTransport),
+        #[prost(message, tag="9")]
+        BatteryExchange(super::BatteryExchange),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -290,8 +303,8 @@ pub struct SkillCommand {
     /// Must equal SIMULATED. No physical endpoint or executable path is accepted.
     #[prost(string, tag="14")]
     pub evidence_class: ::prost::alloc::string::String,
-    /// v5 only: exact two current participant authority bindings. The shared
-    /// command has one execution identity and retains both reservations on UNKNOWN.
+    /// v5+: exactly one primary, or ordered primary + partner authority bindings.
+    /// Empty remains legacy v1-v4. One execution retains all reservations on UNKNOWN.
     #[prost(message, repeated, tag="15")]
     pub participants: ::prost::alloc::vec::Vec<SimulationParticipantAuthority>,
     #[prost(string, tag="16")]
@@ -442,7 +455,7 @@ pub struct RobotObservation {
     pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(string, tag="12")]
     pub evidence_class: ::prost::alloc::string::String,
-    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16")]
+    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16, 17")]
     pub reading: ::core::option::Option<robot_observation::Reading>,
 }
 /// Nested message and enum types in `RobotObservation`.
@@ -457,6 +470,8 @@ pub mod robot_observation {
         Joints(super::JointReadings),
         #[prost(message, tag="16")]
         Manipulation(super::ManipulationReadings),
+        #[prost(message, tag="17")]
+        BatteryService(super::BatteryServiceReadings),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -902,6 +917,169 @@ pub struct SimulationSkillBinding {
     pub stage: ::core::option::Option<SimulationTaskStage>,
     #[prost(message, optional, tag="16")]
     pub cooperative: ::core::option::Option<SimulationCooperativeQualification>,
+    /// Explicit v6 service only; never widens v1-v5 operation/lease semantics.
+    #[prost(message, optional, tag="17")]
+    pub service: ::core::option::Option<SimulationBatteryServiceQualification>,
+}
+/// Trusted named mobile service tuple, separate from model intent and results.
+/// v6 service uses <=100000 ticks (200 simulated seconds) and a separately
+/// bounded <=600 second monotonic lease; neither extends any earlier profile.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationBatteryServiceQualification {
+    #[prost(bytes="vec", tag="1")]
+    pub recipient_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub recipient_robot_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub service_worker_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub old_pack_name: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub replacement_pack_name: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub depleted_cradle_name: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub service_bay_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="8")]
+    pub layout_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="9")]
+    pub sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="10")]
+    pub sensor_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(double, tag="11")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="12")]
+    pub orientation_tolerance_rad: f64,
+    #[prost(double, tag="13")]
+    pub stopped_velocity_m_s: f64,
+    #[prost(double, tag="14")]
+    pub stopped_angular_velocity_rad_s: f64,
+    #[prost(double, tag="15")]
+    pub min_old_pack_support_force_n: f64,
+    #[prost(double, tag="16")]
+    pub min_connector_contact_force_n: f64,
+    #[prost(string, tag="17")]
+    pub postcheck_joint_name: ::prost::alloc::string::String,
+    #[prost(double, tag="18")]
+    pub postcheck_min_peak_position_m: f64,
+    #[prost(double, tag="19")]
+    pub postcheck_return_position_m: f64,
+    #[prost(double, tag="20")]
+    pub postcheck_position_tolerance_m: f64,
+    #[prost(double, tag="21")]
+    pub min_departure_distance_m: f64,
+    #[prost(uint64, tag="22")]
+    pub stable_duration_ticks: u64,
+    #[prost(string, tag="23")]
+    pub recipient_manifest_version: ::prost::alloc::string::String,
+    #[prost(uint64, tag="24")]
+    pub recipient_manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="25")]
+    pub recipient_manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Explicit server-monotonic limit, independent of max_duration_ticks.
+    #[prost(uint64, tag="26")]
+    pub max_wall_duration_ns: u64,
+}
+/// Monotonic physical pack accounting from the declared simulator source. Values
+/// retain the same physical pack identity through removal and installation.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ServicePackAccounting {
+    #[prost(string, tag="1")]
+    pub pack_name: ::prost::alloc::string::String,
+    #[prost(double, tag="2")]
+    pub energy_wh: f64,
+    #[prost(double, tag="3")]
+    pub draw_wh: f64,
+    #[prost(double, tag="4")]
+    pub charge_input_wh: f64,
+    #[prost(double, tag="5")]
+    pub charge_loss_wh: f64,
+    #[prost(double, tag="6")]
+    pub spill_wh: f64,
+    #[prost(double, tag="7")]
+    pub unserved_wh: f64,
+}
+/// Fresh contact/pose/load plus retained measured postcheck history, never an
+/// adapter success flag. Generic RobotObservation supplies execution/run/time.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BatteryServiceReadings {
+    #[prost(bytes="vec", tag="1")]
+    pub recipient_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub old_pack_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub replacement_pack_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub depleted_cradle_name: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub service_bay_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="6")]
+    pub old_pack_cradle_binding_valid: bool,
+    #[prost(double, tag="7")]
+    pub old_pack_support_force_n: f64,
+    #[prost(double, tag="8")]
+    pub old_pack_position_error_m: f64,
+    #[prost(double, tag="9")]
+    pub old_pack_orientation_error_rad: f64,
+    #[prost(double, tag="10")]
+    pub old_pack_speed_m_s: f64,
+    #[prost(double, tag="11")]
+    pub old_pack_angular_speed_rad_s: f64,
+    #[prost(bool, tag="12")]
+    pub old_pack_grasp_connector_active: bool,
+    #[prost(bool, tag="13")]
+    pub old_pack_bay_connector_active: bool,
+    #[prost(bool, tag="14")]
+    pub replacement_bay_binding_valid: bool,
+    #[prost(bool, tag="15")]
+    pub replacement_bay_latch_active: bool,
+    #[prost(double, tag="16")]
+    pub replacement_contact_force_n: f64,
+    #[prost(double, tag="17")]
+    pub replacement_position_error_m: f64,
+    #[prost(double, tag="18")]
+    pub replacement_orientation_error_rad: f64,
+    #[prost(double, tag="19")]
+    pub replacement_relative_speed_m_s: f64,
+    #[prost(double, tag="20")]
+    pub replacement_relative_angular_speed_rad_s: f64,
+    #[prost(bool, tag="21")]
+    pub replacement_grasp_connector_active: bool,
+    #[prost(bool, tag="22")]
+    pub stand_latch_active: bool,
+    #[prost(double, tag="23")]
+    pub recipient_departure_distance_m: f64,
+    #[prost(double, tag="24")]
+    pub recipient_speed_m_s: f64,
+    #[prost(double, tag="25")]
+    pub recipient_angular_speed_rad_s: f64,
+    #[prost(string, tag="26")]
+    pub postcheck_joint_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag="27")]
+    pub postcheck_start_tick: u64,
+    #[prost(uint64, tag="28")]
+    pub postcheck_peak_tick: u64,
+    #[prost(uint64, tag="29")]
+    pub postcheck_return_tick: u64,
+    #[prost(double, tag="30")]
+    pub postcheck_peak_position_m: f64,
+    #[prost(double, tag="31")]
+    pub postcheck_return_position_m: f64,
+    #[prost(double, tag="32")]
+    pub postcheck_joint_speed_m_s: f64,
+    #[prost(message, optional, tag="33")]
+    pub old_pack_at_isolation: ::core::option::Option<ServicePackAccounting>,
+    #[prost(message, optional, tag="34")]
+    pub old_pack_current: ::core::option::Option<ServicePackAccounting>,
+    #[prost(message, optional, tag="35")]
+    pub replacement_before: ::core::option::Option<ServicePackAccounting>,
+    #[prost(message, optional, tag="36")]
+    pub replacement_current: ::core::option::Option<ServicePackAccounting>,
+    /// Current measured installed association, distinct from controller completion.
+    #[prost(string, tag="37")]
+    pub installed_pack_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="38")]
+    pub recipient_isolated: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationVerificationProfile {
@@ -1398,6 +1576,27 @@ pub struct MissionTaskContext {
     /// attempt cannot hide a running or uncertain original execution.
     #[prost(message, optional, tag="7")]
     pub latest_execution: ::core::option::Option<MissionExecutionSummary>,
+    #[prost(message, repeated, tag="8")]
+    pub stages: ::prost::alloc::vec::Vec<MissionTaskStageContext>,
+}
+/// Read-only projection of one immutable canonical cut; grants no authority.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MissionTaskStageContext {
+    #[prost(message, optional, tag="1")]
+    pub definition: ::core::option::Option<SimulationTaskStage>,
+    /// exactly READY, RUNNING, UNKNOWN or VERIFIED
+    #[prost(string, tag="2")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub execution_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub revision: u64,
+    #[prost(bytes="vec", tag="5")]
+    pub primary_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag="7")]
+    pub partner_consent_current: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MissionTaskSkill {
