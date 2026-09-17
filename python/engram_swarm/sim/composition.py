@@ -15,15 +15,20 @@ PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e
 MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
 DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
 FULL_V1_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a89574fa3cf7a5"
-FULL_PROFILE_SHA256 = "02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e"
-FULL_MANIFEST_SHA256 = "427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v2"
-FULL_PROFILES = {FULL_V1_PROFILE_SHA256, FULL_PROFILE_SHA256}
+FULL_V2_PROFILE_SHA256 = "02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e"
+FULL_PROFILE_SHA256 = "86f466dadccd412a7217fdff074c739c93ee044521f76fd645aa969f50f84cb5"
+FULL_MANIFEST_SHA256 = "69bc535fbaceeda07a023cbd618e0a76b54e871967d2ae9d8bd7415090bc2f3e"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v3"
+FULL_PROFILES = {FULL_V1_PROFILE_SHA256, FULL_V2_PROFILE_SHA256, FULL_PROFILE_SHA256}
 INSTALLED_TUPLES = {
     PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
     FULL_V1_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v1",
         "3603082882c92ad39f5c282d318c0c89448a57764743d7296e903a571b1fa019",
+    ),
+    FULL_V2_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v2",
+        "427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
@@ -91,6 +96,9 @@ def construction_service_components(profile_digest: bytes):
         from engram_swarm.controllers.manipulation import SupportTarget
 
         routes = installed_full_routes(profile.sha256)
+        components["loaded_single_yaw_rate_rad_s"] = routes.get(
+            "loaded_single_yaw_rate_rad_s", 0.15
+        )
         components["support_targets"] = tuple(
             SupportTarget(
                 parent["destination_name"],

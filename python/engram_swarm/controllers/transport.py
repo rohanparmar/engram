@@ -76,7 +76,7 @@ class _Execution:
 
 
 class LoadedTransport:
-    VERSION = "engram.swarm-demo/loaded-transport.v2"
+    VERSION = "engram.swarm-demo/loaded-transport.v3"
     MAX_SPEED = 0.12
     MAX_YAW_RATE = 0.15
     ACCELERATION = 0.05
@@ -84,8 +84,15 @@ class LoadedTransport:
     POSITION_TOLERANCE = 0.02
     ANGLE_TOLERANCE = 0.025
 
-    def __init__(self, world):
+    def __init__(self, world, single_yaw_rate_rad_s=0.15):
         self.world = world
+        self._require(
+            type(single_yaw_rate_rad_s) in {int, float}
+            and math.isfinite(single_yaw_rate_rad_s)
+            and 0 < single_yaw_rate_rad_s <= self.MAX_YAW_RATE,
+            "INVALID_SINGLE_YAW_LIMIT",
+        )
+        self.single_yaw_rate_rad_s = single_yaw_rate_rad_s
         self._require(
             not world._model.opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_NATIVECCD),
             "NATIVE_CCD_REQUIRED",
@@ -397,7 +404,10 @@ class LoadedTransport:
             if e.aligning and distance > 0.005:
                 projection = float(delta @ np.array((math.cos(yaw), math.sin(yaw))))
                 linear = max(-0.01, min(0.01, projection * 0.5))
-            angular = max(-self.MAX_YAW_RATE, min(self.MAX_YAW_RATE, heading * 1.5))
+            yaw_limit = (
+                self.single_yaw_rate_rad_s if len(e.command.robot_names) == 1 else self.MAX_YAW_RATE
+            )
+            angular = max(-yaw_limit, min(yaw_limit, heading * 1.5))
             at_target = distance <= self.POSITION_TOLERANCE
             at_target = at_target and abs(heading) <= self.ANGLE_TOLERANCE
             # Brake inside the acceptance band, then hold while still inside it.
@@ -445,8 +455,8 @@ class LoadedTransport:
                     ),
                 )
                 omega = max(
-                    -self.MAX_YAW_RATE,
-                    min(self.MAX_YAW_RATE, e.angular + angle_delta(yaw, s.pose.yaw_rad) * 1.5),
+                    -yaw_limit,
+                    min(yaw_limit, e.angular + angle_delta(yaw, s.pose.yaw_rad) * 1.5),
                 )
                 half = omega * w.profile.track_width_m / 2
                 w._data.ctrl[list(w._actuators[s.robot_name])] = np.clip(
@@ -468,6 +478,7 @@ class LoadedTransport:
             "limits": {
                 "max_speed_m_s": self.MAX_SPEED,
                 "max_yaw_rate_rad_s": self.MAX_YAW_RATE,
+                "single_yaw_rate_rad_s": self.single_yaw_rate_rad_s,
                 "acceleration_m_s2": self.ACCELERATION,
                 "yaw_acceleration_rad_s2": self.YAW_ACCELERATION,
             },

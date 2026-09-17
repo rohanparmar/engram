@@ -402,6 +402,7 @@ class World:
         wear_profile: WearProfile | None = None,
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
+        loaded_single_yaw_rate_rad_s: float = 0.15,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -439,6 +440,7 @@ class World:
         self._battery_layout = battery_layout
         self._battery_service = None
         self._transport = None
+        self._loaded_single_yaw_rate_rad_s = loaded_single_yaw_rate_rad_s
         if battery_layout is not None:
             from .batteries import MobileBatteryLayout
 
@@ -585,7 +587,7 @@ class World:
 
         self._require_healthy()
         if self._transport is None:
-            self._transport = LoadedTransport(self)
+            self._transport = LoadedTransport(self, self._loaded_single_yaw_rate_rad_s)
         return self._transport.submit(command)
 
     def transport_status(self, execution_id):

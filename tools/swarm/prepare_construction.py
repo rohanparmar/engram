@@ -28,6 +28,7 @@ from engram_swarm.sim.construction import GOAL_SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "construction-full.v1"
+FULL_SCENE_SHA256 = "316852e5306658a6c4057e6e887b965c1212b65a08f9e0ec732712f927aea631"
 
 
 def _json(value):
@@ -332,7 +333,7 @@ def prepare_material(identity):
             purpose=identity["purpose"],
         ),
         run_epoch=1,
-        scene_sha256=bytes.fromhex(components["static_scene_sha256"]),
+        scene_sha256=bytes.fromhex(FULL_SCENE_SHA256),
         source_profile_sha256=bytes.fromhex(profile.sha256),
         model_sha256=bytes.fromhex(world.model_sha256),
         static_scene_sha256=bytes.fromhex(components["static_scene_sha256"]),

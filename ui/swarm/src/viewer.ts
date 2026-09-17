@@ -206,6 +206,21 @@ export class SwarmViewer {
       label.renderOrder = 1100;
       this.content.add(label);
     }
+    const fixedVisual = manifest.assets.find(
+      (a) => a.kind === "MESH_GLB" && a.path === "fixed-visuals.glb",
+    );
+    if (fixedVisual) {
+      const fixed = await new GLTFLoader().parseAsync(
+        await read(fixedVisual),
+        "",
+      );
+      fixed.scene.rotateX(Math.PI / 2);
+      fixed.scene.traverse((object) => {
+        if (object instanceof THREE.Mesh)
+          object.castShadow = object.receiveShadow = true;
+      });
+      this.content.add(fixed.scene);
+    }
     const visual = manifest.assets.find(
       (a) => a.kind === "MESH_GLB" && a.path === "robot-visuals.glb",
     );
