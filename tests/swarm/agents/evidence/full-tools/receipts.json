@@ -1,0 +1,49 @@
+{
+  "classification": "LOCAL_HTTP_AND_FORCED_PROVIDER_NOT_LIVE",
+  "source_base": "fdbeed0f",
+  "logs": [
+    {
+      "file": "red.log.gz",
+      "raw_sha256": "e5d1922782448a219b9c0d376ba5380b8804d4d09759d87b9e3270a6743f854c",
+      "raw_bytes": 2593,
+      "gzip_sha256": "d6fdbc735efdd934bb11bf682c99127d6ff922b4bece8c9f6f5ec1a29db02bb3"
+    },
+    {
+      "file": "green.log.gz",
+      "raw_sha256": "e84af6fb3183f2e6c929d3188feaa38c20151c825192a5117c1911fec8992ee5",
+      "raw_bytes": 100,
+      "gzip_sha256": "427ac5966cbf2bfd2a1076a95bf47dd92ab2dfa77331aa53ceda16c671bf4875"
+    },
+    {
+      "file": "regressions.log.gz",
+      "raw_sha256": "f3560a610117c5c4647fe25a82074bd8de93e4b750bd9e01feae2cafc359886e",
+      "raw_bytes": 1321,
+      "gzip_sha256": "5713b83493ff05f320aa17e5fa281ececfc7b954067cdbc5e1960c3288543d22"
+    },
+    {
+      "file": "expanded.log.gz",
+      "raw_sha256": "091177b8a56be58e1da838f9cf63f82ede4558759a48f9505d44db088ac0a672",
+      "raw_bytes": 4202,
+      "gzip_sha256": "0fbfaf2fbda0ff9578d7ff4c68e0660eef7d6027c72cf0e67b45dedf69dafbcb"
+    },
+    {
+      "file": "expanded2.log.gz",
+      "raw_sha256": "87609601099aa076d05db84fe500e378f1ec8a954f57c2948bd60aa9ddee83c9",
+      "raw_bytes": 3284,
+      "gzip_sha256": "619aa73fc3d5d8b1fc6d56328a1ae030329936fa2075690664089a7d32558901"
+    },
+    {
+      "file": "final.log.gz",
+      "raw_sha256": "057a0babcd11b4f558f9921c3ff789b811d5c29b87fd89a6f372af2af8b6caac",
+      "raw_bytes": 3236,
+      "gzip_sha256": "62da2605b1216df634b6637692dfbaa7dd2a136dc1bf952f47d92a9679134a31"
+    }
+  ],
+  "actual_material_plan": {
+    "nodes": 69,
+    "canonical_argument_bytes": 8679,
+    "sha256": "e5df32a9a6fadc615a8b5067ee37dc1d3b965b114536403ba2183abbc02bfdac"
+  },
+  "final_exit_code": 0,
+  "final_command": "PYTHONPATH=.:python:gen/python .venv/bin/python -B -m unittest tests.swarm.agents.test_full_tools tests.swarm.agents.test_mission_tools tests.swarm.agents.test_staged_tools tests.swarm.agents.test_fleet_tools tests.swarm.fleet.test_stages tests.swarm.planning_api.test_tools tests.swarm.agents.test_codex_driver"
+}

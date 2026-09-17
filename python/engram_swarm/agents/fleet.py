@@ -23,6 +23,18 @@ def _worker_actionable(task, robot):
         return False
     stages = task.get("stages", [])
     if not stages:
+        for skill in task.get("skills", []):
+            partner = skill.get("partnerRobotId", "")
+            if partner and "batteryExchange" in skill.get("request", {}):
+                if task["state"] == "TASK_STATE_OUTCOME_UNKNOWN":
+                    return robot in {partner, task["assignedRobotId"]}
+                if task["state"] == "TASK_STATE_RUNNING":
+                    return False
+                return robot == (
+                    task["assignedRobotId"]
+                    if skill.get("partnerConsentCurrent", False)
+                    else partner
+                )
         return task["assignedRobotId"] == robot and task["state"] != "TASK_STATE_RUNNING"
     verified = {s["definition"]["stageName"] for s in stages if s["status"] == "VERIFIED"}
     for stage in stages:
