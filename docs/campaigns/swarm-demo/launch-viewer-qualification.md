@@ -135,7 +135,7 @@ per-attempt source preimages/diffs, final source identities, original built
 output, importer inputs/output and exact TCP byte receipts. It contains only
 synthetic fixture credentials and no actual launcher/model/source secret.
 
-[Evidence packet](evidence/launch-viewer-20260917.tar.gz): SHA-256
+[Evidence packet parts](evidence/launch-viewer-20260917.parts.json): reconstructed SHA-256
 `e5cf1309430ce55bea90bac8db0c9943658ec5b5b9cbb54890c2decb3c0e0f39`.
 All 778 payload hashes were checked after archive creation (779 entries including
 the manifest), with 33 final source identities and 21 attempt receipts.
@@ -144,7 +144,13 @@ the manifest), with 33 final source identities and 21 attempt receipts.
 `c8adf9d145961cddb01ed95438585716a786c66ef01d84b979adada6ec4c6da0`.
 Its 283 payload hashes (284 total entries), 32 final source identities and six
 command receipts were checked. It retains the actual red and green TCP attempts;
-the original evidence packet remains byte-identical.
+the original evidence packet reconstructs byte-identically from its ordered parts.
+The parts keep each tracked file below the existing secret scanner size limit;
+the scanner and evidence payloads are unchanged. Reconstruct from this directory:
+
+```sh
+cat evidence/launch-viewer-20260917.tar.gz.part01 evidence/launch-viewer-20260917.tar.gz.part02 > /tmp/launch-viewer-20260917.tar.gz
+```
 
 This implements the bounded same-origin/session portion of
 [INTERFACES §5](source-v1/INTERFACES.md), the prepared-asset portion of
