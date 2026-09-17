@@ -154,7 +154,7 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
             imported = import_assets(source / "scene-package.json", settings)
             workspace = root / "run"
             workspace.mkdir(mode=0o700)
-            identity = new_identity("swarm-launch-qualification", valid_for_seconds=3600)
+            identity = new_identity("swarm-launch-qualification", valid_for_seconds=86_400)
             if variant != "g1":
                 identity["native_variant"] = variant
             binary = Path(os.environ["ENGRAM_SWARM_LAUNCH_BINARY"])
