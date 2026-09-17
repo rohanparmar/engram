@@ -492,5 +492,51 @@
     "raw_sha256": "aaef68f54efeaca1e31cd08d9d5267570136889e4ff2628815a62919c84e35c4",
     "gzip_sha256": "7897491337969af2a4f7db7d2eb0d8b9103179224d1fe9386b8ad491b879e1b4",
     "gzip_path": "native-child-import-green.log.gz"
+  },
+  {
+    "label": "pr265-final-fmt",
+    "receipt": {
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "source_head": "2fc249913035b7d60a4284cc744e3f81eb20c48f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:49:32.285295+00:00",
+      "status": "FINISHED",
+      "pid": 42561,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr265-final-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 6.592923291,
+      "finished_at": "2026-09-17T21:49:38.878611+00:00"
+    },
+    "raw_sha256": "0a943b537637706b2d926281f146a3f20cc0d9c90ee3f3d8a505a3421e747a17",
+    "gzip_sha256": "dd638942ef57f4210680268406235302ceafddb17f7b2814d65d35dd169162bb",
+    "gzip_path": "pr265-final-fmt.log.gz"
+  },
+  {
+    "label": "pr265-final-lint",
+    "receipt": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "source_head": "2fc249913035b7d60a4284cc744e3f81eb20c48f",
+      "working_tree": false,
+      "started_at": "2026-09-17T21:49:48.347767+00:00",
+      "status": "FINISHED",
+      "pid": 43100,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr265-final-lint.log",
+      "exit_code": 0,
+      "elapsed_seconds": 84.31464133300001,
+      "finished_at": "2026-09-17T21:51:12.662950+00:00"
+    },
+    "raw_sha256": "6bf30898454b1038673dbe32c879bc9ed74530318499e860f17a3cb5c59ad68f",
+    "gzip_sha256": "9c79e17e7d48c25998c0861ec26f546e65a1eadb1672ecbc6b32b66d6d21a3ce",
+    "gzip_path": "pr265-final-lint.log.gz"
   }
 ]
