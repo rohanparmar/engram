@@ -1639,8 +1639,8 @@ pub struct MissionContext {
     pub mission_sequence: u64,
     #[prost(uint64, tag="8")]
     pub coordinator_generation: u64,
-    /// Supervisor: bounded mission tasks. Worker: currently assigned tasks only,
-    /// and only its current registered actor/robot binding and generation.
+    /// Supervisor: bounded mission tasks. Worker: assigned tasks and exact frozen
+    /// partner consent contexts, under its current registered actor and generation.
     #[prost(message, repeated, tag="9")]
     pub tasks: ::prost::alloc::vec::Vec<MissionTaskContext>,
     /// Last returned task name for the next request; empty when no further page.
@@ -1712,6 +1712,13 @@ pub struct MissionTaskSkill {
     pub robot_available: bool,
     #[prost(string, tag="5")]
     pub stage_name: ::prost::alloc::string::String,
+    /// Also populated for standalone service; never grants peer authority.
+    #[prost(bytes="vec", tag="6")]
+    pub partner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub partner_robot_revision: u64,
+    #[prost(bool, tag="8")]
+    pub partner_consent_current: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MissionTaskResource {
@@ -1890,6 +1897,16 @@ pub struct ConstructionPlanCatalogue {
     /// Exact standalone service tasks; never contribute to CAD requirement credit.
     #[prost(string, repeated, tag="6")]
     pub ancillary_task_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="7")]
+    pub ancillary_tasks: ::prost::alloc::vec::Vec<ConstructionPlanAncillaryTaskDefinition>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanAncillaryTaskDefinition {
+    #[prost(string, tag="1")]
+    pub task_name: ::prost::alloc::string::String,
+    /// Frozen required predecessors may be goal or ancillary tasks.
+    #[prost(string, repeated, tag="2")]
+    pub required_predecessors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConstructionPlanTaskDefinition {
