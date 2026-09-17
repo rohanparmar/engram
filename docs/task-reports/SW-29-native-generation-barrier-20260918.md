@@ -92,3 +92,39 @@ by the barrier's checkpoint validation. Both `proximity.py` and
 `gateway_generation.py` remain in the source identity. Combined native regression
 and final root gates are pending below; earlier component results are not
 relabeled as combined qualification.
+
+## Combined qualification checkpoint
+
+At clean `4157483d`, all 30 native gateway cases passed in 87.750 seconds
+(88.136 wrapper seconds). This includes five compressed-cut cases, all five
+new generation cases and existing native transport/checkpoint regressions.
+Root formatting passed in 7.528 seconds without changing tracked bytes. Root lint
+passed in 70.244 seconds. The earlier isolated component lint also passed in
+140.130 seconds. The full root test is running on that same clean source in an
+independent clone, with its local accepted `origin/main` baseline pinned to
+`e4a47447`; later pushes/merges cannot change its reference. It is not a PASS.
+
+Combined Spec review of `e4a47447...4157483d` found no new blocker. It verified
+that generation reconciliation uses the strict shared cut reader, that faults
+still block ACTIVATE, and that both new source identity entries and the complete
+authority snapshot remain. The generation helper is byte-identical to reviewed
+`c7e50421`; the merge preserves both previously reviewed behaviors and limits.
+
+Repository formatting changed only the layout of the storage throughput JSON.
+Parsed values are identical. Its original bytes and pre-format receipt are
+retained as separate gzip artifacts; the current receipt records both hashes.
+All archived generation and storage entries were checked again after formatting.
+
+The separate root-checkpoint evidence packet preserves the actual broader runs:
+PR #266's merged source failed the existing Homewalk bounded-artifact receipt
+assertion (`ReceiptMismatch`); two service-restart attempts failed moving proto
+and DCO comparisons, and the later service/sensor runs failed a moving migration
+baseline. Those are actual failures, with commands, source IDs, durations and
+full public logs retained. No Homewalk implementation, migration guard, secret
+rule, timeout or accepted baseline was weakened to obtain a green label.
+
+Combined Standards review of `e4a47447...4157483d` found no new blocker or
+smell. It verified the unchanged generation helper, shared bounded reader,
+retained source identity entries, all 48 generation receipt entries and all 13
+storage entries including pre-format originals. It kept full-root and runtime
+acceptance pending and did not repeat tests.

@@ -1,4 +1,6 @@
 {
+  "combined_gateway_seconds": 87.75,
+  "combined_gateway_tests": 30,
   "entries": {
     "native-generation-activate-green.json": {
       "raw_bytes": 711,
@@ -49,6 +51,26 @@
       "raw_bytes": 1077,
       "raw_sha256": "ca7d4405ec3515c55367bb75798ca77f99e310236052e2c74f3def9a7bfa3459",
       "sha256": "2817e5a1076a30a90002b86adcb901f09be77e7e7d63c1c1f89c1a2056172113"
+    },
+    "native-generation-combined-fmt.json": {
+      "raw_bytes": 595,
+      "raw_sha256": "07cff924b35aa83fd85ac997cb05f4b744e15e33bd6bf5f92c2e60c41d856fd9",
+      "sha256": "07cff924b35aa83fd85ac997cb05f4b744e15e33bd6bf5f92c2e60c41d856fd9"
+    },
+    "native-generation-combined-fmt.log.gz": {
+      "raw_bytes": 8105,
+      "raw_sha256": "a375ee49526652f5df736a329b75890dff2a9fdb35095cd3bc119fb70cc62e2d",
+      "sha256": "c156810a1635f89a5692f068fe37ccb7fcb769fd1038ebe2fe2ab558344e0024"
+    },
+    "native-generation-combined-gateway.json": {
+      "raw_bytes": 761,
+      "raw_sha256": "966d3ff97d6fe699c897d0aa927c6f50eaec74bb61f6939c2e458d1063500c29",
+      "sha256": "966d3ff97d6fe699c897d0aa927c6f50eaec74bb61f6939c2e458d1063500c29"
+    },
+    "native-generation-combined-gateway.log.gz": {
+      "raw_bytes": 5755,
+      "raw_sha256": "1478b8696da8aff05a3e61f105e6fb30b5c696e49f374ac040d053debda3fb87",
+      "sha256": "6715cfc245ef4d50bb60779d61346db196b86c11656b3121579fc9a7376598d9"
     },
     "native-generation-committed-proto-check.json": {
       "raw_bytes": 625,
@@ -109,6 +131,36 @@
       "raw_bytes": 4771,
       "raw_sha256": "79bbc507055387b849ceb82d6f1abc103ddea724f0b233aed0c55d1454a6a0f4",
       "sha256": "9633b3f106822abf887d51f5fc11b40e1c3d8de28b98720c1d4cb85eeef07b25"
+    },
+    "native-generation-integrated-fmt.json": {
+      "raw_bytes": 593,
+      "raw_sha256": "8ad0d65a11268e7ee9cf272039f4549df7cb7abbcd96d6c5c424dbaa4ec7e6ea",
+      "sha256": "8ad0d65a11268e7ee9cf272039f4549df7cb7abbcd96d6c5c424dbaa4ec7e6ea"
+    },
+    "native-generation-integrated-fmt.log.gz": {
+      "raw_bytes": 8117,
+      "raw_sha256": "756d6cd293f4f4c3498b5f3268df8efcfb903a46119f2c842017320bbc1343a4",
+      "sha256": "799e14c468b5babbf31e2b739155ad12b13dd4bca218bcf7ef0d36cac1c51a92"
+    },
+    "native-generation-integrated-lint.json": {
+      "raw_bytes": 793,
+      "raw_sha256": "71e28a12bef475bb2a032bec3ac245c228cadc4f44aa5f4396dec136f5ae4f1b",
+      "sha256": "71e28a12bef475bb2a032bec3ac245c228cadc4f44aa5f4396dec136f5ae4f1b"
+    },
+    "native-generation-integrated-lint.log.gz": {
+      "raw_bytes": 42103,
+      "raw_sha256": "792c8524760d5de35d5b3e843102f51add01955190378f25dcecd0b4a26a03ea",
+      "sha256": "4ec1da290119928718697b7807a5048246b7d7d30db3299c7d828cc31f885561"
+    },
+    "native-generation-isolated-lint.json": {
+      "raw_bytes": 867,
+      "raw_sha256": "3c7447f664521c5cc5983f742138f4b335a59b412d5bf61c1c94fe44b0dbd6b0",
+      "sha256": "3c7447f664521c5cc5983f742138f4b335a59b412d5bf61c1c94fe44b0dbd6b0"
+    },
+    "native-generation-isolated-lint.log.gz": {
+      "raw_bytes": 497,
+      "raw_sha256": "4310a92a5d2c172a87098afab889398e476afd49ac6d4e09c88bfe53f8f737a1",
+      "sha256": "22b7fac017fda9765a73ba93a6c202e1b27a88264798aedc8e1de78faa49b39e"
     },
     "native-generation-lint.json": {
       "raw_bytes": 861,
@@ -179,13 +231,26 @@
       "raw_bytes": 4842,
       "raw_sha256": "342160bb0a418e828d550b61af7bccc88d6ce0271a8ab95bfa8c43afb3b38753",
       "sha256": "3b0e78dc81f67c1d1e4dd42f65096a32f3898c4f41a975d056be1fbc60b28435"
+    },
+    "native-generation-trusted-isolated-lint.json": {
+      "raw_bytes": 874,
+      "raw_sha256": "fa3cb855043e64f7c2fc14512979391f52ec2d7beee79a47cc19b0dbca4cb615",
+      "sha256": "fa3cb855043e64f7c2fc14512979391f52ec2d7beee79a47cc19b0dbca4cb615"
+    },
+    "native-generation-trusted-isolated-lint.log.gz": {
+      "raw_bytes": 48594,
+      "raw_sha256": "7b21452a806e8d104f167dd760e04121843f3249d311e09d9f59027ef938f54b",
+      "sha256": "ef9137c7ca27f5c8afaeef1f0c98c7af84e82f6a7be077cacdacf31900516bf4"
     }
   },
+  "integrated_fmt": "PASS_7.527698_SECONDS",
+  "integrated_lint": "PASS_70.243611_SECONDS",
+  "integrated_source_commit": "4157483daa2e1f3d672e4aa250aa4a755bb289a1",
   "native_gateway_seconds": 85.754,
   "native_gateway_tests": 25,
   "proto_check": "PASS_20.921816_SECONDS",
   "root_lint": "FAIL_MOVING_SHARED_ORIGIN_MAIN_BASELINE",
-  "root_test": "PENDING_ISOLATED_CLONE",
+  "root_test": "RUNNING_4157483d_ISOLATED_CLONE_FIXED_BASE_e4a47447",
   "schema": "engram.swarm-demo/native-generation-barrier-evidence.v1",
   "source_boundary": "Initial RED/GREEN dirty-source runs retain their exact wrapper receipts; final25-case gateway regression and committed proto check ran clean c7e50421. All public log texts scanned before compression. No private native journal/checkpoint/key material included.",
   "source_commit": "c7e50421ebb82da232836edc9859f27b3e2ef3ff",

@@ -1,0 +1,23 @@
+{
+  "command": [
+    "env",
+    "UV_PROJECT_ENVIRONMENT=.cache/restart-gate-venv",
+    "CARGO_TARGET_DIR=/Users/rohanparmar/Desktop/engram-swarm-service-restart/.cache/restart-root-target",
+    "CARGO_BUILD_JOBS=1",
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "just",
+    "test"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-service-restart",
+  "source_head": "eb42a9c85e24abed0990bca84785470803a9425a",
+  "working_tree": false,
+  "started_at": "2026-09-17T22:44:12.499314+00:00",
+  "status": "FINISHED",
+  "pid": 85180,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/service-restart-root-test.log",
+  "exit_code": 1,
+  "elapsed_seconds": 384.9913700409961,
+  "finished_at": "2026-09-17T22:50:37.493842+00:00"
+}
