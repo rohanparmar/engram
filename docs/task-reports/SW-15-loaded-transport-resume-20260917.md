@@ -60,6 +60,11 @@ explicit static aisle blocker between the bases, preserving original parts.
   stopping, retaining both grasps, with no blocker contact over 0.05 N.
 
 Exact raw outputs are gzip archives with content and archive digests in adjacent
-receipts. A frozen all-three test rerun, longer turning/carry route, broader
-regression, independent review and root fmt/lint/test remain pending. This slice
+receipts. The frozen all-three rerun at `66fb2755` passed in 234.646 s with unchanged
+source. The first longer route failed on its initial turn: position drift crossed
+the arrival boundary and selected a position bearing instead of the requested
+final yaw. The retained trace shows yaw passing through zero without stopping.
+A latched final-alignment phase now uses a tighter 5 mm internal arrival band;
+actual final acceptance stays 2 cm / 0.025 rad. Longer-route qualification,
+broader regression, review closure and root fmt/lint/test remain pending. This slice
 is not a complete construction demonstration or canonical dispatch acceptance.
