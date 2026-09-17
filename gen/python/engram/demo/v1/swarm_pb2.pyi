@@ -528,7 +528,7 @@ class JointReadings(_message.Message):
     def __init__(self, joint_names: _Optional[_Iterable[str]] = ..., positions: _Optional[_Iterable[float]] = ..., velocities: _Optional[_Iterable[float]] = ..., efforts: _Optional[_Iterable[float]] = ...) -> None: ...
 
 class ManipulationReadings(_message.Message):
-    __slots__ = ("part_name", "grasp_name", "destination_name", "tool_pose", "part_pose", "position_error_m", "orientation_error_rad", "relative_speed_m_s", "part_speed_m_s", "tool_contact_force_n", "support_force_n", "support_name", "grasp_connector_active", "grasp_connector_binding_valid", "grasp_connector_force_n", "support_connector_active", "support_connector_binding_valid", "support_position_error_m", "support_orientation_error_rad", "support_contact_force_n", "support_relative_speed_m_s", "support_relative_angular_speed_rad_s", "support_observed", "support_latch_fault", "relative_angular_speed_rad_s", "part_angular_speed_rad_s")
+    __slots__ = ("part_name", "grasp_name", "destination_name", "tool_pose", "part_pose", "position_error_m", "orientation_error_rad", "relative_speed_m_s", "part_speed_m_s", "tool_contact_force_n", "support_force_n", "support_name", "grasp_connector_active", "grasp_connector_binding_valid", "grasp_connector_force_n", "support_connector_active", "support_connector_binding_valid", "support_position_error_m", "support_orientation_error_rad", "support_contact_force_n", "support_relative_speed_m_s", "support_relative_angular_speed_rad_s", "support_observed", "support_latch_fault", "relative_angular_speed_rad_s", "part_angular_speed_rad_s", "additional_mates")
     PART_NAME_FIELD_NUMBER: _ClassVar[int]
     GRASP_NAME_FIELD_NUMBER: _ClassVar[int]
     DESTINATION_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -555,6 +555,7 @@ class ManipulationReadings(_message.Message):
     SUPPORT_LATCH_FAULT_FIELD_NUMBER: _ClassVar[int]
     RELATIVE_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
     PART_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    ADDITIONAL_MATES_FIELD_NUMBER: _ClassVar[int]
     part_name: str
     grasp_name: str
     destination_name: str
@@ -581,7 +582,32 @@ class ManipulationReadings(_message.Message):
     support_latch_fault: bool
     relative_angular_speed_rad_s: float
     part_angular_speed_rad_s: float
-    def __init__(self, part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., destination_name: _Optional[str] = ..., tool_pose: _Optional[_Union[Pose, _Mapping]] = ..., part_pose: _Optional[_Union[Pose, _Mapping]] = ..., position_error_m: _Optional[float] = ..., orientation_error_rad: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., part_speed_m_s: _Optional[float] = ..., tool_contact_force_n: _Optional[float] = ..., support_force_n: _Optional[float] = ..., support_name: _Optional[str] = ..., grasp_connector_active: _Optional[bool] = ..., grasp_connector_binding_valid: _Optional[bool] = ..., grasp_connector_force_n: _Optional[float] = ..., support_connector_active: _Optional[bool] = ..., support_connector_binding_valid: _Optional[bool] = ..., support_position_error_m: _Optional[float] = ..., support_orientation_error_rad: _Optional[float] = ..., support_contact_force_n: _Optional[float] = ..., support_relative_speed_m_s: _Optional[float] = ..., support_relative_angular_speed_rad_s: _Optional[float] = ..., support_observed: _Optional[bool] = ..., support_latch_fault: _Optional[bool] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., part_angular_speed_rad_s: _Optional[float] = ...) -> None: ...
+    additional_mates: _containers.RepeatedCompositeFieldContainer[AssemblyMateReadings]
+    def __init__(self, part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., destination_name: _Optional[str] = ..., tool_pose: _Optional[_Union[Pose, _Mapping]] = ..., part_pose: _Optional[_Union[Pose, _Mapping]] = ..., position_error_m: _Optional[float] = ..., orientation_error_rad: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., part_speed_m_s: _Optional[float] = ..., tool_contact_force_n: _Optional[float] = ..., support_force_n: _Optional[float] = ..., support_name: _Optional[str] = ..., grasp_connector_active: _Optional[bool] = ..., grasp_connector_binding_valid: _Optional[bool] = ..., grasp_connector_force_n: _Optional[float] = ..., support_connector_active: _Optional[bool] = ..., support_connector_binding_valid: _Optional[bool] = ..., support_position_error_m: _Optional[float] = ..., support_orientation_error_rad: _Optional[float] = ..., support_contact_force_n: _Optional[float] = ..., support_relative_speed_m_s: _Optional[float] = ..., support_relative_angular_speed_rad_s: _Optional[float] = ..., support_observed: _Optional[bool] = ..., support_latch_fault: _Optional[bool] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., part_angular_speed_rad_s: _Optional[float] = ..., additional_mates: _Optional[_Iterable[_Union[AssemblyMateReadings, _Mapping]]] = ...) -> None: ...
+
+class AssemblyMateReadings(_message.Message):
+    __slots__ = ("mate_name", "connector_active", "connector_binding_valid", "position_error_m", "orientation_error_rad", "contact_force_n", "relative_speed_m_s", "relative_angular_speed_rad_s", "observed", "latch_fault")
+    MATE_NAME_FIELD_NUMBER: _ClassVar[int]
+    CONNECTOR_ACTIVE_FIELD_NUMBER: _ClassVar[int]
+    CONNECTOR_BINDING_VALID_FIELD_NUMBER: _ClassVar[int]
+    POSITION_ERROR_M_FIELD_NUMBER: _ClassVar[int]
+    ORIENTATION_ERROR_RAD_FIELD_NUMBER: _ClassVar[int]
+    CONTACT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    RELATIVE_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    RELATIVE_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    OBSERVED_FIELD_NUMBER: _ClassVar[int]
+    LATCH_FAULT_FIELD_NUMBER: _ClassVar[int]
+    mate_name: str
+    connector_active: bool
+    connector_binding_valid: bool
+    position_error_m: float
+    orientation_error_rad: float
+    contact_force_n: float
+    relative_speed_m_s: float
+    relative_angular_speed_rad_s: float
+    observed: bool
+    latch_fault: bool
+    def __init__(self, mate_name: _Optional[str] = ..., connector_active: _Optional[bool] = ..., connector_binding_valid: _Optional[bool] = ..., position_error_m: _Optional[float] = ..., orientation_error_rad: _Optional[float] = ..., contact_force_n: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., observed: _Optional[bool] = ..., latch_fault: _Optional[bool] = ...) -> None: ...
 
 class RobotObservation(_message.Message):
     __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints", "manipulation")
@@ -884,7 +910,7 @@ class SimulationLiftQualification(_message.Message):
     def __init__(self, joint_name: _Optional[str] = ..., target_position_m: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_effort_n: _Optional[float] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ...) -> None: ...
 
 class SimulationManipulationQualification(_message.Message):
-    __slots__ = ("robot_name", "part_name", "grasp_name", "grasp_index", "destination_name", "sensor_name", "sensor_profile_sha256", "part_mass_kg", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "max_tool_force_n", "min_support_force_n", "stable_duration_ticks", "stopped_angular_velocity_rad_s")
+    __slots__ = ("robot_name", "part_name", "grasp_name", "grasp_index", "destination_name", "sensor_name", "sensor_profile_sha256", "part_mass_kg", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "max_tool_force_n", "min_support_force_n", "stable_duration_ticks", "stopped_angular_velocity_rad_s", "additional_mate_names")
     ROBOT_NAME_FIELD_NUMBER: _ClassVar[int]
     PART_NAME_FIELD_NUMBER: _ClassVar[int]
     GRASP_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -900,6 +926,7 @@ class SimulationManipulationQualification(_message.Message):
     MIN_SUPPORT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
     STABLE_DURATION_TICKS_FIELD_NUMBER: _ClassVar[int]
     STOPPED_ANGULAR_VELOCITY_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    ADDITIONAL_MATE_NAMES_FIELD_NUMBER: _ClassVar[int]
     robot_name: str
     part_name: str
     grasp_name: str
@@ -915,7 +942,8 @@ class SimulationManipulationQualification(_message.Message):
     min_support_force_n: float
     stable_duration_ticks: int
     stopped_angular_velocity_rad_s: float
-    def __init__(self, robot_name: _Optional[str] = ..., part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., grasp_index: _Optional[int] = ..., destination_name: _Optional[str] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ..., part_mass_kg: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., orientation_tolerance_rad: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_tool_force_n: _Optional[float] = ..., min_support_force_n: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ..., stopped_angular_velocity_rad_s: _Optional[float] = ...) -> None: ...
+    additional_mate_names: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, robot_name: _Optional[str] = ..., part_name: _Optional[str] = ..., grasp_name: _Optional[str] = ..., grasp_index: _Optional[int] = ..., destination_name: _Optional[str] = ..., sensor_name: _Optional[str] = ..., sensor_profile_sha256: _Optional[bytes] = ..., part_mass_kg: _Optional[float] = ..., position_tolerance_m: _Optional[float] = ..., orientation_tolerance_rad: _Optional[float] = ..., stopped_velocity_m_s: _Optional[float] = ..., max_tool_force_n: _Optional[float] = ..., min_support_force_n: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ..., stopped_angular_velocity_rad_s: _Optional[float] = ..., additional_mate_names: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class SimulationTaskStage(_message.Message):
     __slots__ = ("stage_name", "required_predecessors", "expected_predicate", "completes_task")
