@@ -10,6 +10,7 @@ use engram_decision::{PolicyInput, PolicyVerdict, VersionStamp};
 use engram_mission::{AssignmentRequest, MissionError, MissionSnapshot};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
@@ -41,7 +42,40 @@ pub(super) fn validate(bundle: &demo::SimulationCedarPolicy) -> Result<(), Missi
     compile(bundle).map(|_| ())
 }
 
-fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), MissionError> {
+struct CompiledPolicy {
+    bundle: demo::SimulationCedarPolicy,
+    schema: Schema,
+    policies: PolicySet,
+}
+
+// One successful exact bundle only. Replays still rebuild every request and
+// evaluate current authority; this contains no decision, receipt, or admission.
+static COMPILED_POLICY: Mutex<Option<Arc<CompiledPolicy>>> = Mutex::new(None);
+
+fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<Arc<CompiledPolicy>, MissionError> {
+    // Poisoning affects reuse only; the original validator remains authoritative.
+    if let Ok(cached) = COMPILED_POLICY.lock() {
+        if let Some(compiled) = cached.as_ref().filter(|entry| entry.bundle == *bundle) {
+            return Ok(Arc::clone(compiled));
+        }
+    }
+    let (schema, policies) = compile_uncached(bundle)?;
+    let compiled = Arc::new(CompiledPolicy {
+        bundle: bundle.clone(),
+        schema,
+        policies,
+    });
+    // Compile outside the lock: simultaneous misses may repeat work, but cannot
+    // hold up an unrelated scope's validation or exceed the one-entry cache.
+    if let Ok(mut cached) = COMPILED_POLICY.lock() {
+        *cached = Some(Arc::clone(&compiled));
+    }
+    Ok(compiled)
+}
+
+fn compile_uncached(
+    bundle: &demo::SimulationCedarPolicy,
+) -> Result<(Schema, PolicySet), MissionError> {
     let invalid = |_| MissionError::InvalidArgument;
     if bundle.schema_version != VERSION
         || bundle.engine_version != ENGINE
@@ -367,9 +401,9 @@ pub(super) fn evaluate(
     bundle: &demo::SimulationCedarPolicy,
     request_bytes: &[u8],
 ) -> Result<EvaluatedPolicy, MissionError> {
-    let (schema, policies) = compile(bundle)?;
-    let (request, entities) = decode_request(&schema, request_bytes)?;
-    let response = Authorizer::new().is_authorized(&request, &policies, &entities);
+    let compiled = compile(bundle)?;
+    let (request, entities) = decode_request(&compiled.schema, request_bytes)?;
+    let response = Authorizer::new().is_authorized(&request, &compiled.policies, &entities);
     // Cedar skips an erroring policy. An ALLOW alongside any diagnostic error
     // therefore still fails this protected stage, recorded honestly as ERROR.
     let result = if response.diagnostics().errors().next().is_some() {
@@ -560,4 +594,101 @@ pub(super) fn replay(
         return Err(MissionError::InvalidStoredState);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bundle() -> demo::SimulationCedarPolicy {
+        demo::SimulationCedarPolicy {
+            schema_version: VERSION.into(),
+            policy_epoch: 1,
+            execution_profile_sha256: vec![1; 32],
+            cedar_schema_json: canonical_json(&serde_json::from_str(SCHEMA).unwrap()).unwrap(),
+            cedar_policy_text: "permit(principal, action, resource) when { context.safety_clear };"
+                .into(),
+            engine_version: ENGINE.into(),
+            context_mapping_version: MAPPING.into(),
+            policy_name: "fresh-evaluation".into(),
+            policy_version: "1".into(),
+        }
+    }
+
+    fn input(clear: bool) -> Vec<u8> {
+        let schema: Value = serde_json::from_str(SCHEMA).unwrap();
+        let fields = schema["EngramSwarm"]["actions"]["navigate"]["appliesTo"]["context"]
+            ["attributes"]
+            .as_object()
+            .unwrap();
+        let mut context = serde_json::Map::new();
+        for (name, field) in fields {
+            let value = match field["type"].as_str().unwrap() {
+                "String" => json!("synthetic"),
+                "Long" => json!(1),
+                "Boolean" => json!(clear),
+                "Set" => json!([]),
+                _ => panic!("unsupported fixture field"),
+            };
+            context.insert(name.clone(), value);
+        }
+        canonical_json(&json!({
+            "principal": {"type": "EngramSwarm::Worker", "id": "worker"},
+            "action": {"type": "EngramSwarm::Action", "id": "navigate"},
+            "resource": {"type": "EngramSwarm::Robot", "id": "robot"},
+            "context": context,
+            "entities": []
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn reused_compilation_still_evaluates_each_request_and_bundle() {
+        let mut policy = bundle();
+        let safe = input(true);
+        let unsafe_request = input(false);
+        let first = evaluate(&policy, &safe).unwrap();
+        assert_eq!(first.receipt.result, proto::EvaluationResult::Allow as i32);
+        let denied = evaluate(&policy, &unsafe_request).unwrap();
+        assert_eq!(denied.receipt.result, proto::EvaluationResult::Deny as i32);
+        assert_ne!(denied.receipt.request_sha256, first.receipt.request_sha256);
+        policy.policy_epoch = 2;
+        policy.cedar_policy_text = "forbid(principal, action, resource);".into();
+        let changed = evaluate(&policy, &safe).unwrap();
+        assert_eq!(changed.receipt.result, proto::EvaluationResult::Deny as i32);
+        assert_eq!(changed.receipt.policy_epoch, 2);
+        assert_ne!(changed.artifact.content_hash, first.artifact.content_hash);
+        assert_eq!(evaluate(&bundle(), &safe).unwrap().receipt, first.receipt);
+    }
+
+    #[test]
+    fn concurrent_distinct_bundles_cannot_share_a_verdict() {
+        let threads: Vec<_> = (0..4)
+            .map(|index| {
+                std::thread::spawn(move || {
+                    let mut policy = bundle();
+                    policy.policy_epoch = index + 1;
+                    let expected = if index % 2 == 0 {
+                        proto::EvaluationResult::Allow
+                    } else {
+                        policy.cedar_policy_text = "forbid(principal, action, resource);".into();
+                        proto::EvaluationResult::Deny
+                    };
+                    let request = input(true);
+                    for _ in 0..8 {
+                        let receipt = evaluate(&policy, &request).unwrap().receipt;
+                        assert_eq!(receipt.result, expected as i32);
+                        assert_eq!(receipt.policy_epoch, index + 1);
+                        assert_eq!(
+                            receipt.policy_bundle_sha256,
+                            execution_wire::digest(&policy)
+                        );
+                    }
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+    }
 }

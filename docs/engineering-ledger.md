@@ -18449,3 +18449,14 @@ limits and UNKNOWN semantics. Full-v7 clears one post but retains a parked-C3
 route blocker. Independent component reviews are complete; integrated gates
 remain running. No full-route or new LIVE acceptance is claimed. See
 [checkpoint report](task-reports/SW-16-release-service-integration-20260918.md).
+
+## 2026-09-18 — SW-21 exact policy compilation reuse
+
+One successful full Cedar bundle compilation is retained with exact field/byte
+identity and a one-entry process bound. Every request evaluation, authority
+recheck and admitted history replay remains. Public validator RED to GREEN:
+32 repeated validations 214.362 ms to 0.012 ms; cold compilation remains about
+211 ms per 32. Five focused validation/evaluation/timing tests pass; strict
+scoped Clippy passes. This is seam evidence, not actual HTTP latency acceptance.
+Root gates and independent review remain integration work. Report and receipts:
+[policy compilation cache](task-reports/SW-21-policy-compile-cache-20260918.md).
