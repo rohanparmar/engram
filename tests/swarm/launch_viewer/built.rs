@@ -73,18 +73,16 @@ async fn built_ui_and_imported_authored_assets_roundtrip_over_same_origin_tcp() 
         axum::serve(listener, app).await.unwrap();
     }));
     let nav = "Sec-Fetch-Site: none\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\nSec-Fetch-User: ?1\r\n";
-    let (head, html) = exchange(address, &format!("/?mission={MISSION}"), nav).await;
+    let (anonymous, _) = exchange(address, &format!("/?mission={MISSION}"), nav).await;
+    assert!(anonymous.starts_with("HTTP/1.1 403"));
+    assert!(!anonymous.contains("set-cookie:"));
+    let cookie = format!("engram_swarm_presentation={TOKEN}");
+    let nav = format!("Cookie: {cookie}\r\n{nav}");
+    let (head, html) = exchange(address, &format!("/?mission={MISSION}"), &nav).await;
     assert!(head.starts_with("HTTP/1.1 200"));
     assert_eq!(html, std::fs::read(built.join("index.html")).unwrap());
     assert!(!String::from_utf8_lossy(&html).contains(TOKEN));
-    assert!(head.contains("HttpOnly; SameSite=Strict; Path=/; Max-Age="));
-    let cookie = head
-        .lines()
-        .find_map(|line| line.strip_prefix("set-cookie: "))
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap();
+    assert!(!head.contains("set-cookie:"));
     let public =
         format!("Cookie: {cookie}\r\nSec-Fetch-Site: same-origin\r\nOrigin: http://{address}\r\n");
     let mut receipts =
@@ -112,7 +110,7 @@ async fn built_ui_and_imported_authored_assets_roundtrip_over_same_origin_tcp() 
         receipts.push(json!({"path":path,"sha256":format!("{:x}",Sha256::digest(&bytes)),"bytes":bytes.len()}));
     }
     revoker.revoke();
-    assert!(exchange(address, &format!("/?mission={MISSION}"), nav)
+    assert!(exchange(address, &format!("/?mission={MISSION}"), &nav)
         .await
         .0
         .starts_with("HTTP/1.1 403"));
