@@ -172,6 +172,71 @@ class ConstructionWorldTests(unittest.TestCase):
                 atol=1e-10,
             )
 
+    def test_world_step_matches_independent_full_native_pipeline_after_control_changes(self):
+        world = make_world(self.construction)
+        world.step(1000)
+        cut = world.checkpoint_state()
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "reference.mjb"
+            path.write_bytes(cut.model_mjb)
+            model = mujoco.MjModel.from_binary_path(str(path))
+        data = mujoco.MjData(model)
+        state = np.frombuffer(cut.integration_state_le_f64, dtype="<f8").copy()
+        mujoco.mj_setState(model, data, state, cut.state_spec)
+        mujoco.mj_forward(model, data)
+        for name in ("C1", "C2"):
+            world.submit(
+                MotionCommand(
+                    f"compare-{name}", name, "navigate", f"work-{name.lower()}", 5000, 0.6
+                )
+            )
+        for tick in range(60):
+            if tick == 30:
+                world.cancel("compare-C1")
+            frame = world.step()
+            native = world.evaluator_snapshot()
+            data.ctrl[:] = native.wheel_controls_rad_s
+            mujoco.mj_step(model, data)
+            mujoco.mj_forward(model, data)
+            np.testing.assert_array_equal(data.qpos, native.qpos)
+            np.testing.assert_array_equal(data.qvel, native.qvel)
+            np.testing.assert_array_equal(data.qacc, native.qacc)
+            np.testing.assert_array_equal(data.actuator_force, native.actuator_forces_nm)
+            for sample in frame.robots:
+                base = model.body(f"{sample.robot_name}.base").id
+                np.testing.assert_array_equal(
+                    data.xpos[base], (sample.pose.x_m, sample.pose.y_m, sample.pose.z_m)
+                )
+            for index, contact in enumerate(native.contacts):
+                self.assertEqual(data.contact[index].dist, contact.distance_m)
+                force = np.empty(6)
+                mujoco.mj_contactForce(model, data, index, force)
+                self.assertEqual(abs(float(force[0])), contact.normal_force_n)
+        self.assertEqual(data.ncon, len(native.contacts))
+        actual = world.checkpoint_state()
+        mujoco.mj_getState(model, data, state, cut.state_spec)
+        self.assertEqual(state.astype("<f8").tobytes(), actual.integration_state_le_f64)
+
+    def test_construction_callback_fault_still_latches_unknown(self):
+        world = make_world(self.construction)
+        world.step(1000)
+        world.submit(MotionCommand("callback-fault", "C1", "hold", None, 1000, 0.0))
+        previous = mujoco.get_mjcb_control()
+        try:
+
+            def native_failure(_model, _data):
+                raise RuntimeError("qualification native callback failure")
+
+            mujoco.set_mjcb_control(native_failure)
+            with self.assertRaises(PhysicsError) as caught:
+                world.step()
+            self.assertEqual(caught.exception.reason, "NATIVE_EXCEPTION")
+        finally:
+            mujoco.set_mjcb_control(previous)
+        self.assertEqual(world.command_status("callback-fault").phase, "UNKNOWN")
+        with self.assertRaises(PhysicsError):
+            world.observe("C1")
+
     def test_native_contacts_preserve_holes_and_frame_openings(self):
         world = make_world(self.construction)
         root = ET.fromstring(world.mjcf)
