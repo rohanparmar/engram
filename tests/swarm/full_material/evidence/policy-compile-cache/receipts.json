@@ -1,0 +1,26 @@
+{
+  "base": "199aff9b4240ed1c456c7fc4d51d8fbc843e0c87",
+  "classification": "Synthetic real Cedar compile/evaluate seam; not actual service latency or policy activation",
+  "receipts": [
+    {
+      "file": "red.log",
+      "sha256": "78e57b78654c72b464ebcb76453233d8af2df90568e0232819e4f450f03de3ac"
+    },
+    {
+      "file": "green.log",
+      "sha256": "cf6d0e02e2377d0b828fe7a3fd8839ad4842cf6bba833c714eb6ec935c1bfa6a"
+    },
+    {
+      "file": "evaluation.log",
+      "sha256": "6263d43beb6ed107ea12a8b3f09b357ee34084cfd668ec1f78658d1557648f46"
+    },
+    {
+      "file": "clippy.log",
+      "sha256": "69c86c46c0aa53502c1d2912b1a892f6867b652dca1ab510596207f62db6e02c"
+    },
+    {
+      "file": "compatibility.log",
+      "sha256": "923731356852b1ae2b7f62ca97374e736d9c8bfbd405023820eb1766ee40e071"
+    }
+  ]
+}

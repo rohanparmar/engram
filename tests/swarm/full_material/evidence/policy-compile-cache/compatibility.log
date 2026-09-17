@@ -1,0 +1,36 @@
+   Compiling engram-version v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-policy-compile-cache/crates/engram-version)
+   Compiling engram-hub v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-policy-compile-cache/services/hub)
+   Compiling engram-edge v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-policy-compile-cache/crates/engram-edge)
+   Compiling engram-projection-engine v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-policy-compile-cache/services/projection-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
+     Running tests/swarm_lift.rs (/Users/rohanparmar/Desktop/engram-swarm-service-canonical-resume/.cache/swarm-cargo-target/debug/deps/swarm_lift-e5c6e2eefd64690b)
+
+running 3 tests
+test lift_cedar_requires_separate_mapping_and_schema_without_widening_v1 ... ok
+test public_joint_observation_schema_admits_bounded_finite_named_readings ... ok
+test qualified_profile_requires_opt_in_and_closed_native_detent_bounds ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/swarm_manipulation.rs (/Users/rohanparmar/Desktop/engram-swarm-service-canonical-resume/.cache/swarm-cargo-target/debug/deps/swarm_manipulation-dc363878be6571a6)
+
+running 7 tests
+test construction_stages_require_explicit_v5_and_exact_bound_effects ... ok
+test cooperative_qualification_requires_two_distinct_original_grasps_and_full_mass ... ok
+test full_composition_bounds_ancillary_navigation_and_explicit_floor_support ... ok
+test mixed_profile_composes_explicit_qualifications_without_extending_legacy_leases ... ok
+test multiple_mates_require_explicit_staged_placement_and_unique_exact_names ... ok
+test named_manipulation_requires_explicit_v3_and_bounded_qualification ... ok
+test public_inspection_requires_v6_exact_sensor_and_finite_stage_window ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/swarm_policy_compile.rs (/Users/rohanparmar/Desktop/engram-swarm-service-canonical-resume/.cache/swarm-cargo-target/debug/deps/swarm_policy_compile-55c85e919dcce204)
+
+running 3 tests
+test previously_valid_bundle_does_not_admit_changed_invalid_fields ... ok
+test repeated_policy_validation_avoids_compilation_cost ... ignored, bounded manual timing comparison; run alone with --ignored --nocapture
+test valid_replacement_and_original_bundles_both_remain_valid ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
