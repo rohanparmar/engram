@@ -24,3 +24,42 @@ The preceding checkpoint and unchanged-main baseline both reproduce the existing
 ## Open acceptance
 
 Canonical LIVE runs remain 0/3 and held-out runs 0/5. Six-worker useful participation, full continuous construction, canonical maintenance requalification and full-route acceptance remain open. No new LIVE call, policy activation, commissioning or cumulative-budget change is included. The original exact G1c approval is not transferred to this material. Reverting the isolated implementation commits is the rollback path; preserve journals, ledgers and prior evidence.
+
+## Frozen integration results and follow-up
+
+At clean `6390b26e`, root formatting PASS 6.759 s and lint PASS 88.071 s.
+All 40 focused native checks PASS 143.597 s (145.465 s wrapper). Twelve
+mechanism compatibility checks passed in 36.368 s. Actual v7 installed launcher
+startup passed all three tests in 46.196 s. Headed production-browser startup
+passed in 35.897 s: authenticated stream, 81 native poses, exact native geometry,
+98,684 Gaussian primitives, five active/two parked robots and no console errors.
+This is startup evidence, with no dispatch, policy activation or model call.
+Exact logs/receipts and the visual packet are in
+`tests/swarm/full_material/evidence/release-service-checkpoint/`.
+
+The first integrated narrow command had both a nonexistent-module invocation
+error and an obsolete expected heading. A second command had loaded that old
+assertion before its correction, and also failed. The immutable first clearance
+stage faces north; corrected assertions preserve the 0.06-radian tolerance and
+passed separately, followed by the clean forty-test pass. All failures remain
+in the evidence packet.
+
+The reviewed terminal collector actually verified service on full-v5. Its v7
+rerun failed in 175.443 s: native UNKNOWN at tick 41270 with SERVICE_STAND_LOST.
+The backend then rejected the human-readable error string as an invalid machine
+reason. The fault-token correction retains that old report unchanged, preserves
+UNKNOWN/isolation and leaves the Rust validator strict; it does not fix physical
+stand loss. Independent Spec and Standards reviews found no blocker in this
+small correction. Causal native probes and exact-admission reproduction remain
+separate evidence; v5 service success is not transferred to v7 or v8.
+
+A subsequent route-only v8 candidate encodes a western approach for rack-02.base
+and a lower 0.05 m/s final-leg cap, preserving its original CAD target, starts,
+C3 lifecycle and 30,000-tick stage bounds. It retains 739 bindings and 89 tasks.
+The retained-world diagnostic placed both base parts, but a fresh original-start
+prefix is still running. Independent Standards and Spec source review passed.
+Installed fixtures and exact immutable formatter exclusions now select v8.
+Module-repair regressions also join the regular native component suite so future
+root runs cover their measured-motion guard. Full root and native suites on this
+final integration remain pending; canonical/held-out LIVE counts remain 0/3 and
+0/5.
