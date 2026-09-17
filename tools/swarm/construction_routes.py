@@ -40,7 +40,12 @@ def expand_routes():
                 for index in range(1, steps + 1):
                     xy = [start[i] + (target[i] - start[i]) * index / steps for i in (0, 1)]
                     stage = f"s{len(stages):02d}-{robot}-{'carry' if loaded else 'navigate'}"
-                    key = tuple(round(v, 9) for v in (*xy, target[2]))
+                    heading = (
+                        math.atan2(target[1] - start[1], target[0] - start[0])
+                        if not loaded and index < steps
+                        else target[2]
+                    )
+                    key = tuple(round(v, 9) for v in (*xy, heading))
                     zone = zone_names.get(key)
                     if zone is None:
                         zone = f"full-route-{len(zones):03d}"
@@ -53,7 +58,7 @@ def expand_routes():
                             operation="loaded_transport" if loaded else "navigate",
                             zone_name=zone,
                             reverse=reverse,
-                            target_xy_yaw=[*xy, target[2]],
+                            target_xy_yaw=[*xy, heading],
                             max_duration_ticks=30000 if loaded else 5000,
                             max_speed_m_s=0.12 if loaded else 0.45,
                             completes_task=False,
