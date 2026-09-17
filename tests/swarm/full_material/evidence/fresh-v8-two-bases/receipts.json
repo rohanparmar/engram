@@ -13,14 +13,8 @@
     "reason": "CONTACT_DETECTED",
     "tick": 323540,
     "contact_pairs": [
-      [
-        "A1.arm.roll",
-        "C3.chassis"
-      ],
-      [
-        "A1.arm.pitch",
-        "C3.chassis"
-      ]
+      ["A1.arm.roll", "C3.chassis"],
+      ["A1.arm.pitch", "C3.chassis"]
     ]
   },
   "full_goal_acceptance": "NOT_RUN",

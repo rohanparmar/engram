@@ -2,13 +2,7 @@
   {
     "label": "final-root-test-exclusions",
     "receipt": {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "test"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "test"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "0d97a87a837f1b0236e81cb5742f2cd495104d66",
       "working_tree": false,
@@ -125,13 +119,7 @@
   {
     "label": "release-v9-fmt",
     "receipt": {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "9ca16e447d17fa5e2004e189ec4717435ef1c53c",
       "working_tree": false,
@@ -150,13 +138,7 @@
   {
     "label": "release-v9-fmt-archive",
     "receipt": {
-      "command": [
-        "./scripts/mise.sh",
-        "exec",
-        "--",
-        "just",
-        "fmt"
-      ],
+      "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
       "cwd": "/Users/rohanparmar/Desktop/engram-swarm-final-gates",
       "source_head": "6a635c700415a8b000e03866c257b6de6469e3aa",
       "working_tree": false,

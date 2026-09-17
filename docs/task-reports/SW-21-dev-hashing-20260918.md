@@ -17,7 +17,7 @@ subsequently failed on a read-only original-key recovery timeout. This is one
 stage of 24; the parent and its two goal requirements are not completed.
 
 The workspace dev package override now makes ordinary local builds reproduce the
-measured dependency optimization, without changing release profiles or the 
+measured dependency optimization, without changing release profiles or the
 configured absolute binary chosen by `tools/swarm/launch.py`. That launcher does
 not compile binaries itself. The first-parent runner returns to normal Cargo
 configuration. Both the explicit override and the persistent normal configuration
