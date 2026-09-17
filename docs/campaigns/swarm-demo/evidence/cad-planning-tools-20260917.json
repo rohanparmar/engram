@@ -1,0 +1,190 @@
+{
+  "classification": "LOCAL_FORCED_TOOL_FIXTURE_NOT_LIVE",
+  "base": "90f924422622e58e437e663b4ca2e609d73e11dd",
+  "limitations": [
+    "Intermediate red/green source preimages were not retained; final check has nine exact before/after sources.",
+    "Nominal test-only manifest bindings; no current physical arm capability or canonical plan admission."
+  ],
+  "files": [
+    {
+      "path": "01-cad-tools-red.json",
+      "sha256": "6a8284e891ba6e754b56176a8c1c1f6566afafa3b3d36abdc250825e8e3785c3",
+      "bytes": 2929
+    },
+    {
+      "path": "01-cad-tools-red.stderr",
+      "sha256": "37c6ad142a283c8caee38ac084081818e659d270b3a566f34d9cab1e1b27da78",
+      "bytes": 1165
+    },
+    {
+      "path": "01-cad-tools-red.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "02-cad-tools-green.json",
+      "sha256": "f38debb467e2592157c688731a0ee20b4eb9c3807f673dada0a0a4bdd3bbfea5",
+      "bytes": 3016
+    },
+    {
+      "path": "02-cad-tools-green.stderr",
+      "sha256": "1249ba611092402e676555793ff9e7e9a0746a775deb9cc4ddc68d97f6929d69",
+      "bytes": 452
+    },
+    {
+      "path": "02-cad-tools-green.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "03-cad-tools-refusals.json",
+      "sha256": "ffacf85b1ec8fee0359311aa4e6cac59934de8ec750d3d76851fcab3738e12ca",
+      "bytes": 3022
+    },
+    {
+      "path": "03-cad-tools-refusals.stderr",
+      "sha256": "4f882d9e29d7da8869056d7db3b4a7c9c1ed39ddc0ca98e7fcd1c5f78d9c9c23",
+      "bytes": 1017
+    },
+    {
+      "path": "03-cad-tools-refusals.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "04-installed-cad-tool.json",
+      "sha256": "0fd006b21f8ca635967aa681fbd69246bc97b789520beed89e4dff242b17107b",
+      "bytes": 3023
+    },
+    {
+      "path": "04-installed-cad-tool.stderr",
+      "sha256": "b0f54662bce4f89fe791044323da57daebb03ea4e512151576cdf596a59bebf3",
+      "bytes": 2321
+    },
+    {
+      "path": "04-installed-cad-tool.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "05-format.json",
+      "sha256": "fb576741a0b0a76e6be439a3e0bccbb1048e5fb8d1281ec9537693185a4e9e9a",
+      "bytes": 2926
+    },
+    {
+      "path": "05-format.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "05-format.stdout",
+      "sha256": "96a977f329ec3c59092d40e041a019b49dcf03ca04055e177aa0ccb8c27234df",
+      "bytes": 20
+    },
+    {
+      "path": "06-lint.json",
+      "sha256": "389e2825ba835d97079b4550d283bdf7c5500fbba65d67579f0dffc877107b2e",
+      "bytes": 2921
+    },
+    {
+      "path": "06-lint.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "06-lint.stdout",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19
+    },
+    {
+      "path": "07-final-format.json",
+      "sha256": "361d02be0e91efb3b027f7716004f6c34018fd3d7d7cba575fee6833de15671e",
+      "bytes": 2938
+    },
+    {
+      "path": "07-final-format.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "07-final-format.stdout",
+      "sha256": "10869b88a75066aa23546ef1f95fcd4678c3fb92a56ed46ef91688052b67976a",
+      "bytes": 42
+    },
+    {
+      "path": "08-final-cad-tools.json",
+      "sha256": "aeb42853a6f4edc31a320fe3ec8eb2f3a5487f10469796fad927059ab6cd2e1d",
+      "bytes": 3113
+    },
+    {
+      "path": "08-final-cad-tools.stderr",
+      "sha256": "793cfbd2686f3fa1b8df6d4e000fcd7c4e74dfca318be85b5323fce63b6dda16",
+      "bytes": 2321
+    },
+    {
+      "path": "08-final-cad-tools.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "final-source-after.json",
+      "sha256": "48eb8f2cda1d9a74ec830fe16e96c645f46c0e44cd54f0bad0e35194d55b605c",
+      "bytes": 1270
+    },
+    {
+      "path": "final-source-before.json",
+      "sha256": "48eb8f2cda1d9a74ec830fe16e96c645f46c0e44cd54f0bad0e35194d55b605c",
+      "bytes": 1270
+    },
+    {
+      "path": "installed-driver.json",
+      "sha256": "d2bf420e8941951442061dc6026e983e35ce58487da30e9bd825aa786ed3668b",
+      "bytes": 9431
+    },
+    {
+      "path": "sources/10da4ce293574d14cff3290ec8fe5966467e6c5256081fd450751654889f6f1c",
+      "sha256": "10da4ce293574d14cff3290ec8fe5966467e6c5256081fd450751654889f6f1c",
+      "bytes": 4775
+    },
+    {
+      "path": "sources/1c55674c5bbf41b5c044d5f5cb83c6e2caab161cdd748375806c6265c00c6ff6",
+      "sha256": "1c55674c5bbf41b5c044d5f5cb83c6e2caab161cdd748375806c6265c00c6ff6",
+      "bytes": 26944
+    },
+    {
+      "path": "sources/3e4691cabe0e04a37d46aed1113eb4517b422f097108464ec240cec7226020de",
+      "sha256": "3e4691cabe0e04a37d46aed1113eb4517b422f097108464ec240cec7226020de",
+      "bytes": 336
+    },
+    {
+      "path": "sources/6cd89b94339ba5ea23d44d0f5d07aff127fcd66c6c80657ed7099c742498a350",
+      "sha256": "6cd89b94339ba5ea23d44d0f5d07aff127fcd66c6c80657ed7099c742498a350",
+      "bytes": 9053
+    },
+    {
+      "path": "sources/735379dcef13082dd174c6bb217965c8b7aba15cba84e8e689cc2403cc7878fb",
+      "sha256": "735379dcef13082dd174c6bb217965c8b7aba15cba84e8e689cc2403cc7878fb",
+      "bytes": 1824
+    },
+    {
+      "path": "sources/83f5034216cec485b4342b0eba4b0c6ce0cee402c7b8e648a4423549201c1a13",
+      "sha256": "83f5034216cec485b4342b0eba4b0c6ce0cee402c7b8e648a4423549201c1a13",
+      "bytes": 8007
+    },
+    {
+      "path": "sources/abbeb04954d47890466fcbb982643333e6741fea62cd545d84c2e92605a322f2",
+      "sha256": "abbeb04954d47890466fcbb982643333e6741fea62cd545d84c2e92605a322f2",
+      "bytes": 32528
+    },
+    {
+      "path": "sources/ebe7ca3ab99a8e1a5b0470e7d78fe75cebdd7f00018fd4222542901733805eb3",
+      "sha256": "ebe7ca3ab99a8e1a5b0470e7d78fe75cebdd7f00018fd4222542901733805eb3",
+      "bytes": 26476
+    },
+    {
+      "path": "sources/f3629e6a4e095f5f30b3bd3a2819570313c74fc12cdad6886762938090776102",
+      "sha256": "f3629e6a4e095f5f30b3bd3a2819570313c74fc12cdad6886762938090776102",
+      "bytes": 41593
+    }
+  ]
+}
