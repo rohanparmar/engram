@@ -4,6 +4,7 @@ mod assets;
 pub mod bootstrap;
 pub mod driver;
 pub mod gateway;
+pub mod launch_viewer;
 pub mod mission;
 mod stream;
 
