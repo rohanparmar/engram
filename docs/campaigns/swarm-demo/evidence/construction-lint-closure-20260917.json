@@ -1,0 +1,51 @@
+{
+  "source_revision": "67706d86",
+  "result": "just lint PASS108.930s after exact recipe whitespace correction",
+  "entries": [
+    {
+      "path": "20-integrated-lint.json",
+      "sha256": "7f90379561805ec0c5b6c90078839690159ab925357d2f5478ee28b43c25c0f9",
+      "bytes": 2707
+    },
+    {
+      "path": "20-integrated-lint.stderr",
+      "sha256": "c70afb62d6adb0e807ea35bf98305a3a48f209dea4a2d907e27f1fc0d2691c47",
+      "bytes": 246
+    },
+    {
+      "path": "20-integrated-lint.stdout",
+      "sha256": "f630d178bcc297f89de48937f74166d8c7957ae9271236952411250115ea212b",
+      "bytes": 16222
+    },
+    {
+      "path": "21-justfile-format.json",
+      "sha256": "b7a29f9fc61efae349becccc9f76a10aafbc1d372c9ca6c5782145e61302a62e",
+      "bytes": 2688
+    },
+    {
+      "path": "21-justfile-format.stderr",
+      "sha256": "afa198fee9812772e932d60b161c8eea3504b2faf6a436f902b669b13773078c",
+      "bytes": 82
+    },
+    {
+      "path": "21-justfile-format.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "22-integrated-lint.json",
+      "sha256": "9982d683e07fd1572320178b1bd2ba1aa475439aa18f39b46a8e14af25fe5b36",
+      "bytes": 2707
+    },
+    {
+      "path": "22-integrated-lint.stderr",
+      "sha256": "a36ef00dfb54a6db4f680528a9f7506b4104d52c8be18dd940b0ed92397ed537",
+      "bytes": 42181
+    },
+    {
+      "path": "22-integrated-lint.stdout",
+      "sha256": "3253458ec7f6fb85600ea7df2acd74ad67dc898124cf6698997e86bfdfd6c931",
+      "bytes": 2635
+    }
+  ]
+}

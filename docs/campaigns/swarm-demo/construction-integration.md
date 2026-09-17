@@ -59,3 +59,15 @@ loader validation from unmeasured copy causality and startup/cleanup timing.
 Integrated lint attempt20 stopped after 2.749 seconds on five existing swarm
 recipe interpolation-spacing differences. Pinned `just --fmt` corrected only
 that whitespace in 0.061 seconds; the next lint result is recorded separately.
+
+Exact `just lint` then passed in 108.930 seconds on frozen `67706d86`,
+with no tracked edits during the run. The [lint closure packet](evidence/construction-lint-closure-20260917.tar.gz)
+preserves the failed attempt, whitespace-only correction and passing command.
+Full-root `just test` remains deferred; the focused construction result stands
+separately from the earlier whole-suite failure.
+
+Independent [Standards](reviews/construction-07ef-standards.md) and
+[Spec](reviews/construction-07ef-spec.md) reviews found no confirmed blocker
+in their independently reviewed scope. Authorship exclusions and incomplete
+full-campaign requirements are explicit in both reports. No new runtime edits
+follow the passing integration and frozen lint revision.

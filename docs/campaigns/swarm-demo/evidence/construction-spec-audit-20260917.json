@@ -1,0 +1,123 @@
+{
+  "head": "07ef91c2774b48a7237121215d6c9554ec03cd64",
+  "archive_sha256": "a4b1fee0ce6233398ca86d9e6ec31f1b58fcbd8baf4a7cfd0ccd59b98822c759",
+  "verified_artifacts": 461,
+  "verified_command_output_pairs": 56,
+  "fixed_sources": [
+    {
+      "path": "python/engram_swarm/sim/world.py",
+      "sha256": "072d6bf70bc3f7c205bc545ad2a7ef8fca06f1e40ff65eb3fd4b2b126ecd90fe",
+      "match_fixed_head": true
+    },
+    {
+      "path": "python/engram_swarm/sim/native_material.py",
+      "sha256": "d730461106846162eeaeb9f6c64e7b05b63519b4acfe9c0349a73fe8b3e6d236",
+      "match_fixed_head": true
+    },
+    {
+      "path": "python/engram_swarm/sim/construction.py",
+      "sha256": "7eadbfdeb658fb2727b476e091474942ce69e3d2209631a2e66d65b90ee5a46f",
+      "match_fixed_head": true
+    },
+    {
+      "path": "python/engram_swarm/sim/bootstrap.py",
+      "sha256": "c5535755c13e90edf492094391a936db45100497943d5e185322104f5e547d32",
+      "match_fixed_head": true
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_state.py",
+      "sha256": "99c43742f3dc5a280f0c94298b5489b6e0c0fb2b439f9a9255c2aa25ac50fa30",
+      "match_fixed_head": true
+    },
+    {
+      "path": "demo/swarm/assets/construction-worksite-v1/native-visuals.json",
+      "sha256": "b5b71a0903e11f9d315c281a8cfa4dab96a6e834bc9b276c442ddd155d37466f",
+      "match_fixed_head": true
+    },
+    {
+      "path": "demo/swarm/assets/construction-worksite-v1/scene-package.json",
+      "sha256": "9300d2b976b015da3751d2502352977d068d488e7e0193f0250ca4e7651e43c9",
+      "match_fixed_head": true
+    },
+    {
+      "path": "demo/swarm/missions/construction-c1-navigate-v1.json",
+      "sha256": "14c663874fdf38b9ae5681185dcb02dff70cd120a3b0f02aee78603d699511f2",
+      "match_fixed_head": true
+    },
+    {
+      "path": "tools/swarm/launch.py",
+      "sha256": "1eb3866e60cae54091959ba687577652c4bcc11b6b4d64e7617d02204a5fbf80",
+      "match_fixed_head": true
+    },
+    {
+      "path": "tests/swarm/g1/test_launch.py",
+      "sha256": "41726cd74bf670985a69e27b61ab26f95fca4b7cafd52c92fb8688de16d83266",
+      "match_fixed_head": true
+    },
+    {
+      "path": "tests/swarm/g1/run_launch.py",
+      "sha256": "36c26f429b4374855214397636dbe1c906e978b4a8594d990afd8e471ba33419",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/launch.rs",
+      "sha256": "baf9e5ece31e2b57a935d868efe8a0129378ddc0f45f48da3e7ee45ec6b4fa9b",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/launch_runtime.rs",
+      "sha256": "6749ffd744a3609fd5d6181f749ab951db448184811ea929737a3a7791791e14",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/bootstrap.rs",
+      "sha256": "3b5925a44b14aaaad24c25103221e91816540cb8d5ddc28a3de16d064c74210e",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/launch_viewer.rs",
+      "sha256": "750d9fc98ee9f05c17a092d008ace8c2ab51de8350f705bdf4d7dbc3eac609cc",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/driver.rs",
+      "sha256": "f92c863be88e1009b7d1a01765492b852a88ac7668f6f6ce1b4475eeb9221c94",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/swarm/driver_observations.rs",
+      "sha256": "583cb60f30b17158f0a4c5081edab167752c15a6437362aef9162f1bce7d61e0",
+      "match_fixed_head": true
+    },
+    {
+      "path": "services/inspector-api/src/bin/engram-swarm.rs",
+      "sha256": "e26f8b48359ed53a5d8a4ece6c0a5b03eae2cfb323715631047e846555b0b1dc",
+      "match_fixed_head": true
+    },
+    {
+      "path": ".cache/swarm-cargo-target/debug/engram-swarm",
+      "sha256": "01843b9b0bf8c9d99c6e80b2481cb9447529e905304938be3fcd75095b6a5fa3",
+      "binary_hash_only": true
+    }
+  ],
+  "result_files": [
+    "canonical-17/canonical-context.json",
+    "canonical-17/native-terminal-reports.json"
+  ],
+  "diff_base": "2fd14aa7542d651cba4232dcbb9a70c357677e7f",
+  "commits": [
+    "07ef91c2774b48a7237121215d6c9554ec03cd64 Verify connected construction action and avoid unused native snapshots",
+    "572542bb88abc24e5c715b7e13b2fd310a993176 Qualify construction CAD visuals in the actual headed GPU viewer",
+    "5a3fea91885517c2a6812d2859df82232acfc974 Separate native advancement from observation frame construction",
+    "05285edd37cc7b1db66798f1c4df2eb03a1aa9fe Reconcile exact foundation source identities and preserve guard coverage",
+    "d4dde30d7f8d51ebfefd6e55b7607dc5033a4a30 Select the construction scene and native tuple through the launcher",
+    "e8af15615cba24258d9e1f75aac67e92ff05a671 Reuse completed construction dynamics without changing native results",
+    "cee0f21308f4fc440deaa7cf7ca6f5868db45305 Restore canonical key order in app-source verification",
+    "dc485ec61ba0ac2b35760a32260e5414cbc94f85 Render native construction CAD through the existing body visual bundle",
+    "bf3a5e22aa5335fd33b13a3a4c524dcf7f7617c5 Clarify construction geometry and source provenance bindings",
+    "946b92df30c4f31e00b53637b0f0a477e18d1a20 Initialize the frozen construction tuple through the native gateway",
+    "0c3ec6ac3e366bcb45d4e28f56ce738a2b8ae5c5 Split construction evidence within repository scan bounds",
+    "203473e28123c89094e9779df489bae09798a441 Load frozen CAD parts into the shared native world"
+  ],
+  "addendum": "67706d86f20bd72504064919e8072d112c324d5f"
+}
