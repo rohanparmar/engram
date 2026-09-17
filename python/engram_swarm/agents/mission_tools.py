@@ -29,6 +29,7 @@ from engram_swarm.contracts import ContractError, INTENT_VERSION, _scope, _uuid,
 from .codex import DriverError, MAX_TOOL_BYTES, MAX_PLAN_ARGUMENT_BYTES, Tool, _decode, _json
 
 HTTP_BYTES = 7168  # Reserve space for the trusted recovery-key summary/wrapper.
+FULL_RESULT_HTTP_BYTES = 65536  # Trusted v6 audit read; model output stays 8192.
 RECORD_BYTES = 32768
 RECORD_COUNT = 128
 NAME = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$", "maxLength": 128}
@@ -665,7 +666,15 @@ class MissionTools:
             return {"error": "JOURNAL_UNAVAILABLE", "operationKey": key}
 
     async def _result(self, query, record=None):
-        result = await self._get("results", query, wire.MissionResult)
+        if self._full:
+            query.max_items = 1
+            query.max_response_bytes = FULL_RESULT_HTTP_BYTES
+        result = await self._get(
+            "results",
+            query,
+            wire.MissionResult,
+            response_limit=FULL_RESULT_HTTP_BYTES if self._full else HTTP_BYTES,
+        )
         if result.schema_version != "engram.swarm-demo/result.v1":
             raise MissionToolError("INVALID_HTTP_RESPONSE")
         by_key = query.WhichOneof("selector") == "idempotency_key"
@@ -713,6 +722,71 @@ class MissionTools:
             raise MissionToolError("INVALID_HTTP_RESPONSE")
         return result
 
+    def _model_result(self, result, key=None):
+        """Bound presentation only after full scope/original-request validation."""
+        document = _document(result)
+        response = {"result": document, **({"operationKey": key} if key else {})}
+        if not self._full or len(_json(response)) <= MAX_TOOL_BYTES:
+            return response
+        omitted = []
+        outcomes = []
+        if result.HasField("summary") and result.summary.HasField("latest_outcome"):
+            outcomes.append(
+                (
+                    "/result/summary/latestOutcome/observationIds",
+                    result.summary.latest_outcome,
+                    document["summary"]["latestOutcome"],
+                )
+            )
+        for index, entry in enumerate(result.history):
+            if entry.WhichOneof("operation") == "outcome":
+                outcomes.append(
+                    (
+                        f"/result/history/{index}/outcome/observationIds",
+                        entry.outcome,
+                        document["history"][index]["outcome"],
+                    )
+                )
+        for location, outcome, public in outcomes:
+            if not outcome.observation_ids:
+                continue
+            if len(outcome.observation_ids) > 512:
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+            digest = hashlib.sha256(b"engram.swarm-demo/ordered-observation-ids.v1\0")
+            for ident in outcome.observation_ids:
+                _uuid(ident)
+                digest.update(ident)
+            omitted.append(
+                {
+                    "jsonPointer": location,
+                    "count": len(outcome.observation_ids),
+                    "orderedIdsSha256": digest.hexdigest(),
+                    "verificationId": public["verificationId"],
+                    "outcomeId": public["outcomeId"],
+                }
+            )
+            del public["observationIds"]
+        if omitted:
+            response["evidenceProjection"] = {
+                "schemaVersion": "engram.swarm-demo/model-evidence-projection.v1",
+                "omittedObservationLists": omitted,
+                "fullResultProtobufSha256": hashlib.sha256(
+                    result.SerializeToString(deterministic=True)
+                ).hexdigest(),
+                "auditRead": {
+                    "method": "GET",
+                    "path": self._path + "/results",
+                    "executionId": document["summary"]["decision"]["executionId"],
+                    "afterMissionSequence": str(max(0, result.history[0].mission_sequence - 1))
+                    if result.history
+                    else str(result.next_after_mission_sequence),
+                    "maxItems": 1,
+                    "maxResponseBytes": FULL_RESULT_HTTP_BYTES,
+                    "instructions": "Authenticated audit HTTP read returns complete original observation IDs. This model view omits only the listed arrays; canonical history is unchanged. Match the referenced original outcome and verification IDs when the latest summary advances.",
+                },
+            }
+        return response
+
     async def _retry(self, key):
         try:
             with self._journal() as directory:
@@ -729,7 +803,7 @@ class MissionTools:
             )
             result = await self._result(query, record)
             if result.found:
-                return {"result": _document(result), "operationKey": key}
+                return self._model_result(result, key)
             return await self._post(record)
         except (MissionToolError, ContractError) as error:
             if isinstance(error, MissionToolError):
@@ -971,7 +1045,7 @@ class MissionTools:
                         != call.arguments["selector"]["executionId"]
                     ):
                         raise MissionToolError("INVALID_ARGUMENT")
-                result = {"result": _document(await self._result(query))}
+                result = self._model_result(await self._result(query))
             elif name == "get_plan_context":
                 query = json_format.ParseDict(call.arguments, wire.ConstructionPlanContextRequest())
                 query.mission_id = self._scope.mission_id
@@ -1032,11 +1106,15 @@ class MissionTools:
         except (ValueError, TypeError, OverflowError, ContractError, json_format.ParseError):
             return {"error": "INVALID_ARGUMENT"}
 
-    async def _get(self, route, message, kind):
+    async def _get(self, route, message, kind, *, response_limit=HTTP_BYTES):
         query = _document(message)
         query.pop("missionId")
         result = await self._http(
-            "GET", self._path + "/" + route + "?" + urlencode(query), b"", kind
+            "GET",
+            self._path + "/" + route + "?" + urlencode(query),
+            b"",
+            kind,
+            response_limit=response_limit,
         )
         if result.scope != self._scope:
             raise MissionToolError("HTTP_SCOPE_MISMATCH")
