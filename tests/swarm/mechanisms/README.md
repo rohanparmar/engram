@@ -121,3 +121,37 @@ after execution; the final receipt separately contains argv, exit status and
 matching before/after source hashes. Standards/Spec independent review and
 combined root gates are still delegated to the coordinator. World wiring,
 canonical execution/custody, cooperative lifting and assembly are not yet present.
+
+## Optional World integration slice (2026-09-17)
+
+`World(..., mechanisms=trusted_mechanisms, support_targets=...)` now composes the
+mechanisms before its single native compilation and runs their controller every
+native tick. `submit_mechanism`, `mechanism_status`, `cancel_mechanism`, and
+`mechanism_observation` expose bounded trusted-native dispatch and measured local
+state. These methods confer no canonical authority. Drive and manipulation share
+execution-ID collision checks and mutually exclusive worker ownership; a held or
+unknown grasp prevents new drive work. Admission also requires a stationary base.
+
+Controller control/equality changes invalidate World's cached forward state.
+World validates wheel command/torque limits only for wheel motors and validates
+mechanism efforts against each physical axis bound. Evaluator wheel arrays retain
+their original units and 14 entries; mechanism joint/tool/effort observations use
+the separate accessor. A World fault marks active mechanism custody unknown and
+zeros controls. Private native cuts include bindings, source/profile digests,
+execution phases, attachments, destinations and bounded-controller target state.
+This is an export, not a claim of enabled-state restoration.
+
+The integration preserves matched native work samples before `mj_forward`.
+An enabled mechanism world refuses the original wheel-only energy profile as
+`UNACCOUNTED_ACTUATOR`; the focused test explicitly binds all 35 motors in its
+own derived profile and compares actual lift energy with a separate native
+full-pipeline integration. Coordinator retains ownership of campaign energy and
+manifest activation. No shared campaign profile, gateway or wire codec was changed.
+
+World-seam checks cover real lift motion, shared busy/idempotency boundaries,
+nonfinite fault retention, observation tick alignment, complete 35-actuator energy
+accounting, and an actual original CAD pickup/cancel/release with all 70 bodies
+through the cached construction path. The CAD commissioning fixture declares a
+new initial robot pose and matching stock/profile digest; the 28 parts and CAD
+shapes remain unchanged. Raw logs and frozen receipts are under `evidence/world/`.
+Root gates, independent review and canonical/LIVE construction remain outstanding.
