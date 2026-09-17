@@ -23,8 +23,8 @@ from tools.swarm.prepare_construction import prepare_material
 ROOT = Path(__file__).resolve().parents[3]
 
 
-class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
-    async def test_original_full_world_service_has_canonical_verified_outcome(self):
+class CanonicalServiceScenario(unittest.IsolatedAsyncioTestCase):
+    async def run_service(self, restart=None):
         # Preserve failed native state privately for diagnosis; publish only public receipts.
         directory = Path(tempfile.mkdtemp(prefix="sw-canonical-service-", dir="/tmp")).resolve()
         evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
@@ -179,6 +179,7 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(len(base64.b64decode(execution)), 16)
                 deadline = time.monotonic() + 660
                 result = None
+                restart_receipt = None
                 unavailable_reads = 0
                 while time.monotonic() < deadline:
                     self.assertIsNone(backend.child.returncode, "canonical backend exited")
@@ -202,6 +203,15 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                         await asyncio.sleep(1)
                         continue
                     summary = result["result"]["summary"]
+                    if (
+                        restart is not None
+                        and restart_receipt is None
+                        and summary.get("latestReport", {}).get("phase") == "ADAPTER_PHASE_STARTED"
+                    ):
+                        restart_receipt = await restart(backend, result["result"])
+                        supervisor = backend.mission_tools("supervisor")
+                        primary = backend.mission_tools("worker", robot_name="S1")
+                        continue
                     outcome = summary.get("latestOutcome")
                     if outcome and outcome["verdict"] == "EFFECT_VERDICT_VERIFIED":
                         break
@@ -211,6 +221,8 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                         "service never reached canonical VERIFIED within its bounded fixture deadline"
                     )
                 self.assertEqual(outcome["status"], "ACTION_OUTCOME_STATUS_SUCCEEDED")
+                if restart is not None:
+                    self.assertIsNotNone(restart_receipt, "restart must occur during actual service")
                 self.assertGreater(len(outcome["observationIds"]), 1)
                 self.assertEqual(summary["decision"]["executionId"], execution)
                 recovered = await invoke(
@@ -239,11 +251,17 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                             "execution": result["result"],
                             "final_service_task": task,
                             "full_goal_acceptance": "NOT_RUN",
+                            **({"restart": restart_receipt} if restart_receipt is not None else {}),
                         },
                         indent=2,
                     )
                     + "\n"
                 )
+
+
+class CanonicalServiceTest(CanonicalServiceScenario):
+    async def test_original_full_world_service_has_canonical_verified_outcome(self):
+        await self.run_service()
 
 
 if __name__ == "__main__":
