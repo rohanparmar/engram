@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
+from pathlib import Path
 from typing import TYPE_CHECKING
 import xml.etree.ElementTree as ET
 
@@ -21,6 +22,7 @@ from .profiles import PhysicsError, WorldProfile, load_profile
 
 if TYPE_CHECKING:
     from .construction import Construction
+    from .energy import EnergyObservation, EnergyProfile, EnergySnapshot
 
 
 @dataclass(frozen=True)
@@ -384,6 +386,7 @@ class World:
         static_scene_mjcf: str | None = None,
         static_scene_sha256: str | None = None,
         construction: Construction | None = None,
+        energy_profile: EnergyProfile | None = None,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -450,10 +453,41 @@ class World:
                 for g in contact.geom
             ):
                 raise PhysicsError("INVALID_CONSTRUCTION", "INITIAL_PART_CONTACT")
+        self._energy = None
+        self._energy_profile = energy_profile
+        if energy_profile is not None:
+            from .energy import EnergySystem
+
+            self._energy = EnergySystem(
+                self._model, energy_profile, run_id=self.run_id, epoch=self.epoch
+            )
+            if {r.robot_name for r in energy_profile.robots} != set(self._robots):
+                raise PhysicsError("INVALID_ENERGY", "ENERGY_ROBOT_BINDING")
+            for robot in energy_profile.robots:
+                for name in robot.actuator_names:
+                    actuator = self._model.actuator(name).id
+                    joint = int(self._model.actuator_trnid[actuator, 0])
+                    body = int(self._model.jnt_bodyid[joint])
+                    if self._model.body_rootid[body] != self._body_ids[robot.robot_name]:
+                        raise PhysicsError("INVALID_ENERGY", "ENERGY_ACTUATOR_OWNERSHIP")
+            self._energy_source_sha256 = hashlib.sha256(
+                Path(__file__).with_name("energy.py").read_bytes()
+            ).hexdigest()
 
     @property
     def sim_time_s(self) -> float:
         return float(self._data.time)
+
+    def energy_observation(self, robot_name: str) -> EnergyObservation:
+        """Declared local estimate; no canonical/public transport is implied."""
+        self._require_healthy()
+        if self._energy is None:
+            raise PhysicsError("INVALID_ENERGY", "ENERGY_DISABLED")
+        return self._energy.observation(robot_name)
+
+    def energy_snapshot(self) -> EnergySnapshot | None:
+        """Private accounting copy, including after fault; never an agent input."""
+        return None if self._energy is None else self._energy.snapshot()
 
     def submit(self, command: MotionCommand) -> CommandStatus:
         if (
@@ -599,6 +633,12 @@ class World:
         self._require_healthy()
         if type(ticks) is not int or not 1 <= ticks <= self.profile.max_command_ticks:
             raise PhysicsError("INVALID_STEP", "TICKS_OUT_OF_BOUNDS")
+        if self._energy is not None and self.tick == 0:
+            if any(
+                pack.energy_wh == 0 and pack.custody in self._robots
+                for pack in self._energy.snapshot().packs
+            ):
+                self._fail_closed("ENERGY_DEPLETED")
         for _ in range(ticks):
             for controller in self._active.values():
                 if self.tick >= controller.accepted_tick + controller.command.max_duration_ticks:
@@ -643,6 +683,19 @@ class World:
                     mujoco.mj_step(self._model, self._data)
                 self.tick += 1
                 self._check_native_state()
+                if self._energy is not None:
+                    # Matched actuator force/velocity still describe this step.
+                    # The existing forward below would replace those samples.
+                    # No charge connections are supplied here: contacts are the
+                    # force-evaluation sample, not fresh end-of-step evidence.
+                    try:
+                        result = self._energy.advance(self._data, end_tick=self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
+                    if result.depleted_robots:
+                        # Preserve this completed tick and its accounting deficit.
+                        # This pause is not evidence of a physical stopping effect.
+                        self._fail_closed("ENERGY_DEPLETED")
                 mujoco.mj_forward(self._model, self._data)
                 self._check_native_state()
                 self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
@@ -657,6 +710,7 @@ class World:
 
     def _fail_closed(self, reason: str) -> None:
         self._fault_reason = reason
+        self._forward_controls = None
         self._data.ctrl[:] = 0.0
         for controller in self._active.values():
             if not controller.terminal:
@@ -796,6 +850,12 @@ class World:
             metadata["construction_sha256"] = self._construction.sha256
             metadata["construction_stock_sha256"] = self._construction.stock_sha256
             metadata["construction_source_sha256"] = self._construction.source_sha256
+        if self._energy is not None:
+            metadata["energy"] = {
+                "profile": asdict(self._energy_profile),
+                "state": asdict(self._energy.snapshot()),
+                "source_sha256": self._energy_source_sha256,
+            }
         return NativeCheckpoint(
             model.tobytes(),
             state.astype("<f8").tobytes(),

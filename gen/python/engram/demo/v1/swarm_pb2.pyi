@@ -1296,3 +1296,125 @@ class MissionResult(_message.Message):
     found: bool
     original_intent: WorkerIntent
     def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., original_receipt: _Optional[_Union[IntentReceipt, _Mapping]] = ..., summary: _Optional[_Union[MissionExecutionSummary, _Mapping]] = ..., history: _Optional[_Iterable[_Union[MissionExecutionEntry, _Mapping]]] = ..., next_after_mission_sequence: _Optional[int] = ..., has_more: _Optional[bool] = ..., found: _Optional[bool] = ..., original_intent: _Optional[_Union[WorkerIntent, _Mapping]] = ...) -> None: ...
+
+class ConstructionPlanCatalogue(_message.Message):
+    __slots__ = ("catalogue_sha256", "goal_sha256", "design_sha256", "requirement_names", "tasks")
+    CATALOGUE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    GOAL_SHA256_FIELD_NUMBER: _ClassVar[int]
+    DESIGN_SHA256_FIELD_NUMBER: _ClassVar[int]
+    REQUIREMENT_NAMES_FIELD_NUMBER: _ClassVar[int]
+    TASKS_FIELD_NUMBER: _ClassVar[int]
+    catalogue_sha256: bytes
+    goal_sha256: bytes
+    design_sha256: bytes
+    requirement_names: _containers.RepeatedScalarFieldContainer[str]
+    tasks: _containers.RepeatedCompositeFieldContainer[ConstructionPlanTaskDefinition]
+    def __init__(self, catalogue_sha256: _Optional[bytes] = ..., goal_sha256: _Optional[bytes] = ..., design_sha256: _Optional[bytes] = ..., requirement_names: _Optional[_Iterable[str]] = ..., tasks: _Optional[_Iterable[_Union[ConstructionPlanTaskDefinition, _Mapping]]] = ...) -> None: ...
+
+class ConstructionPlanTaskDefinition(_message.Message):
+    __slots__ = ("task_name", "requirement_names", "required_predecessors", "stock_part_name")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    REQUIREMENT_NAMES_FIELD_NUMBER: _ClassVar[int]
+    REQUIRED_PREDECESSORS_FIELD_NUMBER: _ClassVar[int]
+    STOCK_PART_NAME_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    requirement_names: _containers.RepeatedScalarFieldContainer[str]
+    required_predecessors: _containers.RepeatedScalarFieldContainer[str]
+    stock_part_name: str
+    def __init__(self, task_name: _Optional[str] = ..., requirement_names: _Optional[_Iterable[str]] = ..., required_predecessors: _Optional[_Iterable[str]] = ..., stock_part_name: _Optional[str] = ...) -> None: ...
+
+class ConstructionPlanNode(_message.Message):
+    __slots__ = ("task_name", "depends_on", "preferred_worker_names")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    DEPENDS_ON_FIELD_NUMBER: _ClassVar[int]
+    PREFERRED_WORKER_NAMES_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    depends_on: _containers.RepeatedScalarFieldContainer[str]
+    preferred_worker_names: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, task_name: _Optional[str] = ..., depends_on: _Optional[_Iterable[str]] = ..., preferred_worker_names: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class ConstructionPlanIntent(_message.Message):
+    __slots__ = ("schema_version", "mission_id", "idempotency_key", "expected_revision", "nodes")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    MISSION_ID_FIELD_NUMBER: _ClassVar[int]
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    EXPECTED_REVISION_FIELD_NUMBER: _ClassVar[int]
+    NODES_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    mission_id: bytes
+    idempotency_key: str
+    expected_revision: int
+    nodes: _containers.RepeatedCompositeFieldContainer[ConstructionPlanNode]
+    def __init__(self, schema_version: _Optional[str] = ..., mission_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., expected_revision: _Optional[int] = ..., nodes: _Optional[_Iterable[_Union[ConstructionPlanNode, _Mapping]]] = ...) -> None: ...
+
+class ConstructionPlanWorkerBinding(_message.Message):
+    __slots__ = ("worker_name", "robot_id", "manifest_sha256")
+    WORKER_NAME_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    MANIFEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    worker_name: str
+    robot_id: bytes
+    manifest_sha256: bytes
+    def __init__(self, worker_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., manifest_sha256: _Optional[bytes] = ...) -> None: ...
+
+class ConstructionPlanWorkerCombination(_message.Message):
+    __slots__ = ("worker_names",)
+    WORKER_NAMES_FIELD_NUMBER: _ClassVar[int]
+    worker_names: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, worker_names: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class ConstructionPlanTaskQualification(_message.Message):
+    __slots__ = ("task_name", "allowed_combinations")
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    ALLOWED_COMBINATIONS_FIELD_NUMBER: _ClassVar[int]
+    task_name: str
+    allowed_combinations: _containers.RepeatedCompositeFieldContainer[ConstructionPlanWorkerCombination]
+    def __init__(self, task_name: _Optional[str] = ..., allowed_combinations: _Optional[_Iterable[_Union[ConstructionPlanWorkerCombination, _Mapping]]] = ...) -> None: ...
+
+class ConstructionPlanNominalInputs(_message.Message):
+    __slots__ = ("inputs_sha256", "workers", "stock_part_names", "task_qualifications")
+    INPUTS_SHA256_FIELD_NUMBER: _ClassVar[int]
+    WORKERS_FIELD_NUMBER: _ClassVar[int]
+    STOCK_PART_NAMES_FIELD_NUMBER: _ClassVar[int]
+    TASK_QUALIFICATIONS_FIELD_NUMBER: _ClassVar[int]
+    inputs_sha256: bytes
+    workers: _containers.RepeatedCompositeFieldContainer[ConstructionPlanWorkerBinding]
+    stock_part_names: _containers.RepeatedScalarFieldContainer[str]
+    task_qualifications: _containers.RepeatedCompositeFieldContainer[ConstructionPlanTaskQualification]
+    def __init__(self, inputs_sha256: _Optional[bytes] = ..., workers: _Optional[_Iterable[_Union[ConstructionPlanWorkerBinding, _Mapping]]] = ..., stock_part_names: _Optional[_Iterable[str]] = ..., task_qualifications: _Optional[_Iterable[_Union[ConstructionPlanTaskQualification, _Mapping]]] = ...) -> None: ...
+
+class ConstructionPlanAccepted(_message.Message):
+    __slots__ = ("catalogue_sha256", "previous_revision", "revision", "nodes", "nominal_inputs")
+    CATALOGUE_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PREVIOUS_REVISION_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    NODES_FIELD_NUMBER: _ClassVar[int]
+    NOMINAL_INPUTS_FIELD_NUMBER: _ClassVar[int]
+    catalogue_sha256: bytes
+    previous_revision: int
+    revision: int
+    nodes: _containers.RepeatedCompositeFieldContainer[ConstructionPlanNode]
+    nominal_inputs: ConstructionPlanNominalInputs
+    def __init__(self, catalogue_sha256: _Optional[bytes] = ..., previous_revision: _Optional[int] = ..., revision: _Optional[int] = ..., nodes: _Optional[_Iterable[_Union[ConstructionPlanNode, _Mapping]]] = ..., nominal_inputs: _Optional[_Union[ConstructionPlanNominalInputs, _Mapping]] = ...) -> None: ...
+
+class MissionPlanHistoryEvent(_message.Message):
+    __slots__ = ("schema_version", "scope", "mission_sequence", "coordinator_generation", "actor_id", "idempotency_key", "request_sha256", "catalogue_frozen", "plan_accepted")
+    SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    MISSION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    COORDINATOR_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    IDEMPOTENCY_KEY_FIELD_NUMBER: _ClassVar[int]
+    REQUEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    CATALOGUE_FROZEN_FIELD_NUMBER: _ClassVar[int]
+    PLAN_ACCEPTED_FIELD_NUMBER: _ClassVar[int]
+    schema_version: str
+    scope: Scope
+    mission_sequence: int
+    coordinator_generation: int
+    actor_id: bytes
+    idempotency_key: str
+    request_sha256: bytes
+    catalogue_frozen: ConstructionPlanCatalogue
+    plan_accepted: ConstructionPlanAccepted
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., mission_sequence: _Optional[int] = ..., coordinator_generation: _Optional[int] = ..., actor_id: _Optional[bytes] = ..., idempotency_key: _Optional[str] = ..., request_sha256: _Optional[bytes] = ..., catalogue_frozen: _Optional[_Union[ConstructionPlanCatalogue, _Mapping]] = ..., plan_accepted: _Optional[_Union[ConstructionPlanAccepted, _Mapping]] = ...) -> None: ...

@@ -807,3 +807,93 @@ message MissionResult {
   // old expected revisions/bytes on retry; new context must not rewrite them.
   WorkerIntent original_intent = 10;
 }
+
+// Frozen operator/owner input, never accepted from a supervisor proposal. The
+// catalogue digest commits its authenticated canonical preimage; goal/design
+// digests must equal the immutable MissionCreated values. Requirements cannot
+// disappear during resequencing. Stock names identify retained CAD parts.
+message ConstructionPlanCatalogue {
+  bytes catalogue_sha256 = 1;
+  bytes goal_sha256 = 2;
+  bytes design_sha256 = 3;
+  repeated string requirement_names = 4;
+  repeated ConstructionPlanTaskDefinition tasks = 5;
+}
+
+message ConstructionPlanTaskDefinition {
+  string task_name = 1;
+  repeated string requirement_names = 2;
+  repeated string required_predecessors = 3;
+  // Empty only for a non-stock operation such as assembly inspection.
+  string stock_part_name = 4;
+}
+
+// Model proposal: no capability, stock, authority or completion assertions.
+// Worker order is significant for cooperative roles. These are preferences,
+// not assignments or grants. Dependencies require actual VERIFIED predecessors.
+message ConstructionPlanNode {
+  string task_name = 1;
+  repeated string depends_on = 2;
+  repeated string preferred_worker_names = 3;
+}
+
+message ConstructionPlanIntent {
+  string schema_version = 1;
+  bytes mission_id = 2;
+  string idempotency_key = 3;
+  uint64 expected_revision = 4;
+  repeated ConstructionPlanNode nodes = 5;
+}
+
+// Trusted current manifest bindings and native CAD nominal qualification.
+// Geometry qualification is not inferred from a model-supplied feasible flag.
+// No route, energy, custody or physical-effect verdict is implied.
+message ConstructionPlanWorkerBinding {
+  string worker_name = 1;
+  bytes robot_id = 2;
+  bytes manifest_sha256 = 3;
+}
+
+message ConstructionPlanWorkerCombination {
+  repeated string worker_names = 1;
+}
+
+message ConstructionPlanTaskQualification {
+  string task_name = 1;
+  repeated ConstructionPlanWorkerCombination allowed_combinations = 2;
+}
+
+message ConstructionPlanNominalInputs {
+  bytes inputs_sha256 = 1;
+  repeated ConstructionPlanWorkerBinding workers = 2;
+  repeated string stock_part_names = 3;
+  repeated ConstructionPlanTaskQualification task_qualifications = 4;
+}
+
+// Owner-produced accepted revision; does not assign or execute a task. Started,
+// unknown and verified nodes retain their dependencies and bound worker identity
+// across revisions. Only idle work may be resequenced under the same catalogue.
+message ConstructionPlanAccepted {
+  bytes catalogue_sha256 = 1;
+  uint64 previous_revision = 2;
+  uint64 revision = 3;
+  repeated ConstructionPlanNode nodes = 4;
+  ConstructionPlanNominalInputs nominal_inputs = 5;
+}
+
+// Separate exact schema admission from MissionHistoryEvent v1. Adding plan
+// operations must not widen that event's descriptor-pinned validator. This event
+// shares the canonical mission sequence, transaction and original-request receipt.
+message MissionPlanHistoryEvent {
+  string schema_version = 1;
+  Scope scope = 2;
+  uint64 mission_sequence = 3;
+  uint64 coordinator_generation = 4;
+  bytes actor_id = 5;
+  string idempotency_key = 6;
+  bytes request_sha256 = 7;
+  oneof operation {
+    ConstructionPlanCatalogue catalogue_frozen = 8;
+    ConstructionPlanAccepted plan_accepted = 9;
+  }
+}

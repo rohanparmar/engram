@@ -1,0 +1,15 @@
+{
+  "packet": "construction-energy-integration-20260917.tar.gz",
+  "sha256": "cd7d83deec223556b1c76dffa02b12eebe1ece921dd69e73548f22c3f16b7c8c",
+  "files": {
+    "01-combined-energy.json": "090a99c13ed097d81a46bab102c5cfdf04f076901ea5a0b6a25c85798472e27c",
+    "01-combined-energy.stderr": "e82d9bd6d3bffa237cb29760924c2eadd84fa5dda986e384d95cb6d98e8fe848",
+    "01-combined-energy.stdout": "3faf446650d80af72f7d65e886b5e8b7b6d09592475dd9ec8d1af9effe37c9be",
+    "sources/demo/swarm/physics/energy-v1.json": "0c7dae569a7d11f014783efe041d0d4cf18115a07161b86dd8e05d5f9be88b89",
+    "sources/python/engram_swarm/sim/energy.py": "554accbe19012e4f7a05afba6583504d9b489530a3a117a4cf9a9869c32fe311",
+    "sources/python/engram_swarm/sim/world.py": "21c9a2ef981106eb2707e50a60cb7dfc652616e2a88d3634c0c0fde9bd9f53a9",
+    "sources/tests/swarm/energy/test_energy.py": "c55b172ad89ebe354feb88883011e529d1fcf7ef21955f9c389f2ec9a773ebaa",
+    "sources/tests/swarm/physics/test_energy_world.py": "6dd35ce664a6397f216f5541bfe05dbbf9b31653a96b0e0d3e6465a3d7d855cf"
+  },
+  "world_owner_packet_sha256": "e8f19ba45e1a65c5cd5d925644661fc45c1dbd088c26f17704ec93b7bc25f33d"
+}
