@@ -23,9 +23,10 @@ FULL_V6_PROFILE_SHA256 = "d7453c9596acd3e3bd496b846e8f833cb2222155c9abec228b17c1
 FULL_V7_PROFILE_SHA256 = "9369c56214f415e378aee1b21a4ec4b8cfc9661be5b7850fa5d9242e061887a9"
 FULL_V8_PROFILE_SHA256 = "95c5e020ac6ed0d23a0d4f4ca4cd79bdba31b27c139071a55968efa7efff84d9"
 FULL_V9_PROFILE_SHA256 = "60d19ac0aaf30c65e77c5437336756a5efa9c6cfb819c78a8466bc2444ae2ca9"
-FULL_PROFILE_SHA256 = "7efd4e7ed24536a7709468f37df0a8c385abe9c23675e7ac9e7b7a7ba3cad162"
-FULL_MANIFEST_SHA256 = "b4ea8f4226803a970b80579dd9041e3b7efcc417e1f889490d2e089986ff7d1f"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v10"
+FULL_V10_PROFILE_SHA256 = "7efd4e7ed24536a7709468f37df0a8c385abe9c23675e7ac9e7b7a7ba3cad162"
+FULL_PROFILE_SHA256 = "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f"
+FULL_MANIFEST_SHA256 = "4e14df22ef981ca13dd7e4e1608a751cc4beb4d01844eba4dc9296fefc824907"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v11"
 FULL_PROFILES = {
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -36,6 +37,7 @@ FULL_PROFILES = {
     FULL_V7_PROFILE_SHA256,
     FULL_V8_PROFILE_SHA256,
     FULL_V9_PROFILE_SHA256,
+    FULL_V10_PROFILE_SHA256,
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
@@ -75,6 +77,10 @@ INSTALLED_TUPLES = {
     FULL_V9_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v9",
         "481b8827474e69e247920f445a9ba2c157801799b7eaea534e0b10fb189193b3",
+    ),
+    FULL_V10_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v10",
+        "b4ea8f4226803a970b80579dd9041e3b7efcc417e1f889490d2e089986ff7d1f",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
@@ -146,6 +152,7 @@ def construction_service_components(profile_digest: bytes):
             "loaded_single_yaw_rate_rad_s", 0.15
         )
         components["stow_after_release"] = routes.get("stow_after_release", False)
+        components["proximity_self_filter"] = routes.get("proximity_self_filter", False)
         if "release_stow_part_names" in routes:
             names = routes["release_stow_part_names"]
             expected = sorted(part.part.part_name for part in construction.parts)

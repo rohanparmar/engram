@@ -20,7 +20,7 @@ from tools.swarm.launch import new_identity
 from tools.swarm.prepare_construction import prepare_material
 
 ROOT = Path(__file__).resolve().parents[3]
-PACKAGE = ROOT / "demo/swarm/assets/construction-full-worksite-v10"
+PACKAGE = ROOT / "demo/swarm/assets/construction-full-worksite-v11"
 
 
 def glb_document(path):
