@@ -83,4 +83,5 @@ Exact commands, terminal exits, output hashes, synthetic cold-process artifacts,
 environment declarations and source hashes are retained in
 `tests/swarm/execution_owner/evidence/context-review.json.gz` and
 `tests/swarm/execution_owner/evidence/context-review.manifest.json`. No native
-cut, sensor payload, credential or operative bundle is published in this archive.
+cut, sensor payload, private credential or operative bundle is published. Fixed
+synthetic database login values remain in the recorded setup arguments.
