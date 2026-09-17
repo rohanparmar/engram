@@ -79,9 +79,15 @@ def transport_world(
 class LoadedTransportTests(unittest.TestCase):
     def test_original_panel_retreats_on_two_bounded_drives_then_is_physically_placed(self):
         from engram_swarm.controllers.transport import LoadedTransportCommand
+        from engram_swarm.sim import MotionCommand
 
         native = transport_world()
         native.advance(500)
+        for name in ("A1", "L1"):
+            native.submit(MotionCommand("prior-" + name, name, "hold", None, 1000, 0))
+        native.advance(500)
+        for name in ("A1", "L1"):
+            self.assertEqual(native.command_status("prior-" + name).phase, "COMPLETED")
         native.submit_mechanism(
             CooperativeManipulationCommand(
                 "pair", ("A1", "L1"), "pickup", "solar-01.panel", (0, 1), None, 14000
@@ -104,6 +110,21 @@ class LoadedTransportTests(unittest.TestCase):
         print("loaded transport", status, native.observe("A1"), native.observe("L1"))
         self.assertEqual(status.phase, "COMPLETED")
         self.assertEqual(native.submit_transport(command), status)
+        for name in command.robot_names:
+            self.assertEqual(native.observe(name).execution_id, command.execution_id)
+        # A later admission replaces both participants' correlation. An exact
+        # historical retry must not make the prior execution current again.
+        second = replace(command, execution_id="cancelled-retreat")
+        native.submit_transport(second)
+        self.assertEqual(native.submit_transport(command), status)
+        native.cancel_transport(second.execution_id)
+        for _ in range(20):
+            native.advance(50)
+            if native.transport_status(second.execution_id).phase == "STOPPED":
+                break
+        self.assertEqual(native.transport_status(second.execution_id).phase, "STOPPED")
+        for name in command.robot_names:
+            self.assertEqual(native.observe(name).execution_id, second.execution_id)
         panel = next(
             p.pose for p in native.presentation_poses() if p.body_name == "part.solar-01.panel"
         )
@@ -130,6 +151,16 @@ class LoadedTransportTests(unittest.TestCase):
                 for name in ("A1", "L1")
             )
         )
+        for name in command.robot_names:
+            later = MotionCommand("later-" + name, name, "hold", None, 1000, 0)
+            native.submit(later)
+            native.submit_transport(command)
+            native.submit_transport(second)
+            self.assertEqual(native.observe(name).execution_id, later.execution_id)
+        native.advance(500)
+        for name in command.robot_names:
+            self.assertEqual(native.command_status("later-" + name).phase, "COMPLETED")
+            self.assertEqual(native.observe(name).execution_id, "later-" + name)
 
     def _moving_pair(self, obstructed=False):
         from engram_swarm.controllers.transport import LoadedTransportCommand
@@ -166,6 +197,7 @@ class LoadedTransportTests(unittest.TestCase):
         self.assertEqual(status.reason, "LOADED_CUSTODY_LOST")
         self.assertEqual(native.submit_transport(command), status)
         for name in command.robot_names:
+            self.assertEqual(native.observe(name).execution_id, command.execution_id)
             # Native fault diagnostic: both actual wheel outputs stop together.
             np.testing.assert_array_equal(native._data.ctrl[list(native._actuators[name])], 0)
             self.assertEqual(

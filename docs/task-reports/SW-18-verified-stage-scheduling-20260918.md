@@ -90,3 +90,40 @@ uses the existing `ENGRAM_PROTO_BASE_REF` option pinned to the actual PR base
 `a9270156`; no compatibility check is skipped. That rerun and the earlier
 merged-main root run remain pending. Previous Homewalk ReceiptMismatch results
 remain open; no full-root PASS, full-goal completion or LIVE acceptance follows.
+
+## Subsequent full-v10 canonical negative
+
+The subsequent original full-v10 run at `b04ef33b` used the normal release
+artifact `e413b4b6e0ebe380114415bbb9f956a71d8bdcc97eb6f5a3fd2b1e31bedfeeca`.
+It verified all 15 approach stages and the actual rack-base pickup: 16 of 24
+stages, pickup at 367.086 seconds. The next loaded transport physically reported
+COMPLETED at tick 110990, but terminal odometry reverted to the older navigation
+execution after native transport removed its active-map entry. The verifier
+correctly retained UNKNOWN. Its last correctly correlated odometry was tick
+110790, before completion; continued manipulation readings cannot replace that
+missing modality. A separate native-source correction is required.
+
+The run was stopped after diagnosis and the unchanged recovery horizon expired.
+Its original 1800-second allowance was not extended. Parent verdict remains
+NOT_VERIFIED, with no credit for either of its final goal requirements. All
+2,127 admitted Events and 17,847 public evidence/log payloads, including the
+explicit identity diagnosis, are archived in
+`tests/swarm/full_material/evidence/v10-stage-verified/receipt.json`.
+Archive SHA256 is
+`e780df78bd090595815a854d6e28ddcd86e17d26d0bd33fcc26a2cbbea526da5`.
+Every payload hash was checked. The controlled stop, Event export and owned
+PostgreSQL cleanup are retained. This is a v10 negative result, not qualification
+of the later v11 sensor tuple. The scheduling fix advanced beyond the previous
+15-stage admission barrier; it does not establish a complete construction parent.
+
+The sensor/identity integration initially failed the unchanged repository secret
+scanner because the compressed archive is 5,591,217 bytes, above its 5 MiB
+tracked-file limit. The receipt now describes two ordered byte chunks, each at
+most 4 MiB; concatenating them reproduces the exact archive hash above. All
+17,847 payload hashes were rechecked. Before chunking, the unchanged
+`scripts.check_secrets.scan_text` rules scanned all 124 complete UTF-8 non-NUL
+members, including the 5,564,239-byte event export and the manifest, with zero
+findings. The remaining 17,724 binary members were hash-verified, matching the
+existing scanner's binary exclusion. No archive member, scanner rule or limit
+changed. The archive path in the receipt is its logical reconstructed name;
+`archive.chunks` gives the physical files, lengths and hashes.

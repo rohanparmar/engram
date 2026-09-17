@@ -244,5 +244,6 @@ def expand_routes():
         "parents": parents,
         "loaded_single_yaw_rate_rad_s": 0.08,
         "stow_after_release": True,
+        "proximity_self_filter": True,
         "release_stow_part_names": sorted(p["part_name"] for p in parents if "part_name" in p),
     }, zones

@@ -19,6 +19,7 @@ import numpy as np
 
 from .controllers import CommandStatus, DriveController, MotionCommand
 from .profiles import PhysicsError, WorldProfile, load_profile
+from .proximity import external_ray
 
 if TYPE_CHECKING:
     from .construction import Construction
@@ -406,9 +407,18 @@ class World:
         loaded_single_yaw_rate_rad_s: float = 0.15,
         stow_after_release: bool = False,
         release_stow_part_names: tuple[str, ...] | None = None,
+        proximity_self_filter: bool = False,
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
+        if type(proximity_self_filter) is not bool:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_PROXIMITY_SELF_FILTER")
+        self._proximity_self_filter = proximity_self_filter
+        self.sensor_profile_id = (
+            "engram.swarm.ideal-own-subtree-rays-contact.v2"
+            if proximity_self_filter
+            else "engram.swarm.ideal-own-odometry-rays-contact.v1"
+        )
         if (
             not isinstance(run_id, str)
             or not 1 <= len(run_id) <= 128
@@ -1045,6 +1055,19 @@ class World:
         binding = self._mounted_pack(robot_name)
         return () if binding is None else (binding[1],)
 
+    def _motion_execution_id(self, robot_name: str) -> str | None:
+        # Terminal transport remains the source of its settling observations.
+        # Only a newer admission supersedes it; retries and later status changes
+        # do not change acceptance order or reclaim observation correlation.
+        motion = self._active.get(robot_name)
+        if self._transport is not None:
+            for transport in self._transport.commands.values():
+                if robot_name in transport.command.robot_names and (
+                    motion is None or transport.accepted_tick > motion.accepted_tick
+                ):
+                    motion = transport
+        return motion.command.execution_id if motion is not None else None
+
     def observe(self, robot_name: str) -> RobotSample:
         self._require_healthy()
         if robot_name not in self._robots:
@@ -1053,21 +1076,27 @@ class World:
         pose = self._pose(
             self._sensor(f"{robot_name}.position"), self._sensor(f"{robot_name}.quaternion")
         )
+        if self._proximity_self_filter and not all(
+            math.isfinite(value) for value in (pose.x_m, pose.y_m, pose.z_m, *pose.quaternion_xyzw)
+        ):
+            self._fail_closed("NONFINITE_RAY_GEOMETRY")
         origin = np.array((pose.x_m, pose.y_m, pose.z_m + 0.03))
         ranges = []
         for label, offset in (("front-left", 0.3), ("front", 0.0), ("front-right", -0.3)):
             heading = pose.yaw_rad + offset
-            distance = mujoco.mj_ray(
-                self._model,
-                self._data,
-                origin,
-                np.array((math.cos(heading), math.sin(heading), 0.0)),
-                None,
-                True,
-                body_id,
-                None,
-            )
             maximum = self.profile.proximity_max_range_m
+            direction = np.array((math.cos(heading), math.sin(heading), 0.0))
+            if self._proximity_self_filter:
+                try:
+                    distance = external_ray(
+                        self._model, self._data, origin, direction, body_id, maximum
+                    )
+                except PhysicsError as error:
+                    self._fail_closed(error.reason)
+            else:
+                distance = mujoco.mj_ray(
+                    self._model, self._data, origin, direction, None, True, body_id, None
+                )
             ranges.append(
                 ProximityReading(
                     f"{robot_name}.proximity.{label}",
@@ -1092,14 +1121,9 @@ class World:
             mujoco.mj_contactForce(self._model, self._data, index, force)
             normal_force += abs(float(force[0]))
         velocity = self._sensor(f"{robot_name}.velocity")
-        controller = self._active.get(robot_name)
         return RobotSample(
             robot_name,
-            self._transport.active[robot_name]
-            if self._transport is not None and robot_name in self._transport.active
-            else controller.command.execution_id
-            if controller
-            else None,
+            self._motion_execution_id(robot_name),
             self.run_id,
             self.epoch,
             self.tick,
@@ -1118,6 +1142,7 @@ class World:
             ),
             tuple(float(self._data.actuator_force[i]) for i in self._actuators[robot_name]),
             self.profile.sha256,
+            self.sensor_profile_id,
         )
 
     def step(self, ticks: int = 1) -> WorldFrame:
@@ -1429,7 +1454,7 @@ class World:
                 name: control.command.execution_id for name, control in sorted(self._active.items())
             },
             "fault_reason": self._fault_reason,
-            "sensor_profile_id": "engram.swarm.ideal-own-odometry-rays-contact.v1",
+            "sensor_profile_id": self.sensor_profile_id,
             "rng": "NOT_USED_BY_THIS_DETERMINISTIC_BASE_PROFILE",
             "plugins": [],
             "external_callbacks": [],
