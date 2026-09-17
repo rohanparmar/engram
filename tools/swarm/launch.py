@@ -559,6 +559,13 @@ class BrowserRun:
     async def command(self, *arguments):
         import shutil
 
+        async def bounded_read(stream, limit):
+            try:
+                await stream.readexactly(limit + 1)
+            except asyncio.IncompleteReadError as end:
+                return end.partial
+            raise LaunchError("BROWSER_COMMAND_FAILED")
+
         node = shutil.which("node")
         if node is None or not self.cli.is_absolute() or self.cli.resolve() != self.cli:
             raise LaunchError("PINNED_BROWSER_CLI_REQUIRED")
@@ -573,8 +580,15 @@ class BrowserRun:
             stderr=asyncio.subprocess.PIPE,
         )
         try:
-            output, error = await asyncio.wait_for(child.communicate(), timeout=30)
-            if child.returncode or len(output) > 1_048_576 or len(error) > 65_536:
+            output, _, code = await asyncio.wait_for(
+                asyncio.gather(
+                    bounded_read(child.stdout, 1_048_576),
+                    bounded_read(child.stderr, 65_536),
+                    child.wait(),
+                ),
+                timeout=30,
+            )
+            if code:
                 raise LaunchError("BROWSER_COMMAND_FAILED")
             # CLI-generated cookie-loading code may contain private values.
             # Never forward its output into model context or public logs.
