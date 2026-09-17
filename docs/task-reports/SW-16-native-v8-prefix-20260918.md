@@ -47,3 +47,24 @@ approach. No next route or recovery is accepted by this receipt. The World is
 retained at tick 323600 for diagnosis without a reset. Exact full logs, actual
 three native frames, continuation source and the 49-stage measured timing are
 archived in `tests/swarm/full_material/evidence/fresh-v8-two-bases/receipts.json`.
+
+The retained World subsequently placed solar-01.base through an explicitly
+diagnostic recovery. After the original contact stop, passive simulation let
+the contact separate; bounded new navigation commands used declared diagnostic
+waypoints. A second diagnostic turn stopped CONTACT_DETECTED at tick 330210;
+its contact identity was not captured before separation. A fresh bounded
+recovery completed at tick 339930, observed 339940, and the unchanged original
+third-parent stages 4 onward then physically placed the base at tick 444136,
+observed 444140. No robot, stock, or installed-part pose was reset.
+
+The final public reading reports position
+(-8.000001550,6.999988585,-0.000000600) metres, actual floor support
+64.478058871 N, inactive grasp, part speed 2.73e-13 m/s and angular speed
+2.22e-12 rad/s. physical_effect_verified remains false. The completed original
+parent prefix remains exactly two parents: the third base is a diagnostic
+physical placement after retained failures, not a passing original route or
+canonical task. The exact full log, all four actual native frames, diagnostic
+probe sources, public reading, and archive/raw hashes are retained in
+`tests/swarm/full_material/evidence/v8-third-base-diagnostic/receipts.json`.
+Six archive/raw pairs were independently decompressed and hash checked during
+this evidence-only update; no source behavior changed or acceptance gate reran.
