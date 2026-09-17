@@ -17,7 +17,9 @@ from tests.swarm.mechanisms.test_mechanisms import mechanism_profile
 from tests.swarm.physics.test_construction import load_stock, PROFILE, SCENE, STOCK
 
 
-def transport_world(obstructed=False, extra_zones=(), extra_targets=(), combined=False):
+def transport_world(
+    obstructed=False, extra_zones=(), extra_targets=(), combined=False, mechanisms=None
+):
     components = {}
     if combined:
         from engram_swarm.sim.composition import construction_service_components, PROFILE_SHA256
@@ -64,7 +66,7 @@ def transport_world(obstructed=False, extra_zones=(), extra_targets=(), combined
         },
         profile=profile,
         construction=load_stock(json.dumps(stock).encode()),
-        mechanisms=mechanism_profile(),
+        mechanisms=mechanisms or mechanism_profile(),
         support_targets=(
             SupportTarget("retreat-stage", "solar-01.panel", Pose((-12.3, 2.5, 0)), "floor"),
         )
