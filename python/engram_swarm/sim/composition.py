@@ -1,4 +1,4 @@
-"""One installed, hash-bound construction/service/charging tuple; no caller paths."""
+"""Installed hash-bound construction/service/charging tuples; no caller paths."""
 
 import hashlib
 from pathlib import Path
@@ -14,11 +14,17 @@ ROOT = Path(__file__).resolve().parents[3]
 PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
 MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
 DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
-FULL_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a89574fa3cf7a5"
-FULL_MANIFEST_SHA256 = "3603082882c92ad39f5c282d318c0c89448a57764743d7296e903a571b1fa019"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v1"
+FULL_V1_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a89574fa3cf7a5"
+FULL_PROFILE_SHA256 = "02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e"
+FULL_MANIFEST_SHA256 = "427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v2"
+FULL_PROFILES = {FULL_V1_PROFILE_SHA256, FULL_PROFILE_SHA256}
 INSTALLED_TUPLES = {
     PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
+    FULL_V1_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v1",
+        "3603082882c92ad39f5c282d318c0c89448a57764743d7296e903a571b1fa019",
+    ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
 
@@ -35,7 +41,7 @@ def _read(directory, name, digest, limit=65536):
 
 
 def construction_service_components(profile_digest: bytes):
-    """Return trusted World constructor inputs for the one exact installed tuple.
+    """Return trusted World constructor inputs for an exact installed tuple.
 
     Original CAD stock poses/shapes remain unchanged. These inputs contain no
     command, execution grant, verified effect or hidden preassembled result.
@@ -56,7 +62,7 @@ def construction_service_components(profile_digest: bytes):
     )
     mechanism = _read(
         ROOT / "demo/swarm/robots",
-        "mechanisms-v4.json" if profile.sha256 == FULL_PROFILE_SHA256 else "mechanisms-v3.json",
+        "mechanisms-v4.json" if profile.sha256 in FULL_PROFILES else "mechanisms-v3.json",
         manifest["mechanisms_sha256"],
     )
     from .construction import Construction
@@ -80,11 +86,11 @@ def construction_service_components(profile_digest: bytes):
         charging_layout=load_charging_layout(raw["charging.json"]),
     )
 
-    if profile.sha256 == FULL_PROFILE_SHA256:
+    if profile.sha256 in FULL_PROFILES:
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import SupportTarget
 
-        routes = installed_full_routes()
+        routes = installed_full_routes(profile.sha256)
         components["support_targets"] = tuple(
             SupportTarget(
                 parent["destination_name"],
@@ -101,8 +107,11 @@ def construction_service_components(profile_digest: bytes):
     return components
 
 
-def installed_full_routes():
-    manifest = assets.strict_json(_read(FULL_DIRECTORY, "manifest.json", FULL_MANIFEST_SHA256))
+def installed_full_routes(profile_digest=FULL_PROFILE_SHA256):
+    if profile_digest not in FULL_PROFILES:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "COMPOSITION_PROFILE_MISMATCH")
+    directory, digest = INSTALLED_TUPLES[profile_digest]
+    manifest = assets.strict_json(_read(directory, "manifest.json", digest))
     return assets.strict_json(
-        _read(FULL_DIRECTORY, "routes.json", manifest["files"]["routes.json"], 1048576)
+        _read(directory, "routes.json", manifest["files"]["routes.json"], 1048576)
     )

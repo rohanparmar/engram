@@ -57,3 +57,16 @@ physical bound is unchanged. Floor support and inspection require at least half
 the actual base weight, and I1 uses the dotted sensor identity and sorted part
 targets. The material test passed in 2.611 seconds. Integrated launcher/owner
 admission and full native route acceptance remain pending.
+
+`construction-full-v2` is an additive tuple: intermediate unladen waypoints now
+face the corridor's travel direction, while each corner retains its authored
+final heading. The v1 bytes remain installed and unchanged. The regression first
+failed on the rack-base westbound intermediate heading, then passed; all four
+material/route/public-inspection checks passed in 3.813 seconds. Stage count,
+original stock, geometry, six goal anchors and every finite motion bound are
+unchanged. The new physics profile is
+`02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e`,
+manifest `427612b5a55979f3c031504fef1fcf5a06f59a42a3814799b9022b7307e05341`.
+Actual default-start navigation qualification is ongoing. The prior v1 probe's
+first rack-base approach completed after 4770 ticks, but its next approach failed
+`DEADLINE_EXCEEDED`; no full stock route is claimed from offline coverage.
