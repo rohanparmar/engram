@@ -41,7 +41,7 @@ class InstalledLaunchTests(unittest.TestCase):
         raw = base64.b64decode(public["native_initialize"], validate=True)
         self.assertEqual(public["configuration_sha256"], hashlib.sha256(raw).hexdigest())
         config = wire.GatewayInitialize.FromString(raw)
-        self.assertEqual(len(config.skills), 735)
+        self.assertEqual(len(config.skills), 739)
         self.assertEqual(len({r.binding.task_name for r in config.skills}), 89)
         self.assertEqual(config.execution_profile_version, "engram.swarm-demo/execution-profile.v6")
         self.assertEqual(len(config.robots), 7)
@@ -91,7 +91,7 @@ class FullRuntimeTests(unittest.IsolatedAsyncioTestCase):
         from engram_swarm.agents.codex import ToolCall
 
         root = Path(__file__).resolve().parents[3]
-        source = root / "demo/swarm/assets/construction-full-worksite-v5"
+        source = root / "demo/swarm/assets/construction-full-worksite-v7"
         # Preserve owned synthetic inputs/diagnostics for failed admission audits.
         with tempfile.TemporaryDirectory(
             prefix="full-launch-", dir="/tmp", delete=False

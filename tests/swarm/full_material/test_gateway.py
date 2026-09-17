@@ -119,7 +119,7 @@ class FullGatewayTests(unittest.TestCase):
 
     def test_original_full_plan_initializes_only_with_exact_floor_and_inspection_bindings(self):
         config = native_material()
-        self.assertEqual(len(config.skills), 560)
+        self.assertEqual(len(config.skills), 739)
         with tempfile.TemporaryDirectory(prefix="full-native-", dir="/tmp") as directory:
             host = NativeHost(directory)
             try:

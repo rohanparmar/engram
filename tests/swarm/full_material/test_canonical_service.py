@@ -29,7 +29,7 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
         directory = Path(tempfile.mkdtemp(prefix="sw-canonical-service-", dir="/tmp")).resolve()
         evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
         (evidence / "private-fixture-path.txt").write_text(str(directory) + "\n")
-        source = ROOT / "demo/swarm/assets/construction-full-worksite-v5"
+        source = ROOT / "demo/swarm/assets/construction-full-worksite-v7"
         settings = directory / "import.json"
         settings.write_text(
             json.dumps(
