@@ -15,3 +15,7 @@ declared loose-part inventory, and retains failed physical goal checks and
 NOT_EVALUATED operational inspection. A subsequent combined rerun with 18 model
 tool tests passed 19 tests in 5.923 seconds. These are development checks;
 full assembly, canonical inspection and final acceptance are not established.
+
+Standards review found that mutable geometry ownership needed an explicit check.
+The signature now refuses a pack geometry assigned to another body; the native
+mutation regression passed in 2.519 seconds.

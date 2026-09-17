@@ -28,6 +28,8 @@ def body_signature(model, name):
             key=lambda geom: geom.name,
         )
         for geom in geoms:
+            if geom.bodyid[0] != body.id:
+                return None
             digest.update(geom.name.encode() + b"\0")
             for field in ("type", "size", "pos", "quat", "contype", "conaffinity"):
                 digest.update(getattr(geom, field).tobytes())

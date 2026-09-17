@@ -35,6 +35,14 @@ class CombinedEvaluatorTests(unittest.TestCase):
         self.assertTrue(all(r.status == "PASS" for r in presence))
         self.assertFalse(result.physical_checks_passed)
         self.assertEqual(result.operational_inspection, "NOT_EVALUATED")
+        geometry = world._model.geom("pack-geom.pack-spare-1")
+        original_body = int(geometry.bodyid[0])
+        world._model.geom_bodyid[geometry.id] = world._model.body("part.pack-spare-2").id
+        wrong_owner = evaluator.sample(world._data)
+        self.assertTrue(
+            all(r.status == "FAIL" for r in wrong_owner.requirements if r.kind == "part-present")
+        )
+        world._model.geom_bodyid[geometry.id] = original_body
         world._model.geom("pack-geom.pack-spare-1").size[0] *= 0.5
         changed = evaluator.sample(world._data)
         self.assertTrue(
