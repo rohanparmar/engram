@@ -399,6 +399,7 @@ class World:
         energy_profile: EnergyProfile | None = None,
         charging_layout=None,
         battery_layout=None,
+        module_layout=None,
         wear_profile: WearProfile | None = None,
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
@@ -466,6 +467,25 @@ class World:
             self.mjcf = ET.tostring(root, encoding="unicode")
         elif support_targets:
             raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
+        self._module_layout = module_layout
+        self._module_service = None
+        if module_layout is not None:
+            from .module_layout import ModuleLayout
+
+            if (
+                not isinstance(module_layout, ModuleLayout)
+                or mechanism_bindings is None
+                or battery_layout is not None
+                or construction is not None
+                or charging_layout is not None
+                or energy_profile is not None
+                or wear_profile is None
+            ):
+                raise PhysicsError("INVALID_MODULE_LAYOUT", "COMPONENT_TUPLE_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            mechanism_bindings = module_layout.compose(root, mechanism_bindings)
+            support_targets += module_layout.destinations
+            self.mjcf = ET.tostring(root, encoding="unicode")
         if battery_layout is not None:
             root = ET.fromstring(self.mjcf)
             inventory_energy = battery_layout.energy_profile_from_actuators(
@@ -610,6 +630,48 @@ class World:
         if self._transport is not None:
             self._transport.exclusion(robot_name, execution_id)
 
+    def _module_service_required(self):
+        self._require_healthy()
+        if self._module_layout is None:
+            raise PhysicsError("INVALID_MODULE_SERVICE", "MODULE_LAYOUT_REQUIRED")
+        if self._module_service is None:
+            from engram_swarm.controllers.module_service import ModuleService
+
+            self._module_service = ModuleService(
+                self._model, self._data, self._mechanisms_required()
+            )
+            self._module_service.tick = self.tick
+        return self._module_service
+
+    def module_service_reading(self):
+        """Measured component state, not operational eligibility or ground wear."""
+        return self._module_service_required().reading()
+
+    def submit_module_repair(self, command):
+        """Separate native component; successful postcheck grants no capability."""
+        from engram_swarm.controllers.module_service import RepairCommand
+
+        if not isinstance(command, RepairCommand) or not isinstance(command.execution_id, str):
+            raise PhysicsError("INVALID_MODULE_SERVICE", "COMMAND_TYPE")
+        service = self._module_service_required()
+        if service.command is None:
+            if any(
+                key == command.execution_id or key.startswith(command.execution_id + ":")
+                for key in (*self._commands, *self._manipulation.executions)
+            ):
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+            for name in ("A1", "S1"):
+                active = self._active.get(name)
+                if active and not active.terminal:
+                    raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+                sample = self.observe(name)
+                if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
+                    raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
+        return service.submit(command, self.tick)
+
+    def cancel_module_repair(self, execution_id):
+        return self._module_service_required().cancel(execution_id)
+
     def submit_battery_exchange(self, command):
         """Trusted native finite exchange; no canonical authority or restart claim."""
         from engram_swarm.controllers.battery_service import MobileBatteryService, ExchangeCommand
@@ -673,6 +735,14 @@ class World:
         return self._battery_service.cancel(execution_id)
 
     def _service_exclusion(self, robot_name, execution_id):
+        module = self._module_service
+        if module is not None and module.command is not None:
+            if execution_id == module.command.execution_id or execution_id.startswith(
+                module.command.execution_id + ":"
+            ):
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+            if robot_name in {"A1", "S1"}:
+                raise PhysicsError("ROBOT_BUSY", "MODULE_REQUALIFICATION_REQUIRED")
         service = self._battery_service
         if service is not None and service.mobile_command is not None:
             if execution_id == service.mobile_command.execution_id or execution_id.startswith(
@@ -1110,9 +1180,19 @@ class World:
                         self._battery_service.before_control()
                     except PhysicsError as error:
                         self._battery_service.fail_closed(str(error))
+                if self._module_service is not None:
+                    try:
+                        self._module_service.before_control(self.tick)
+                    except PhysicsError as error:
+                        self._module_service.fail_closed(str(error))
                 if self._manipulation is not None:
                     try:
-                        self._manipulation.update(self.tick)
+                        self._manipulation.update(
+                            self.tick,
+                            service_goals=None
+                            if self._module_service is None
+                            else self._module_service.goals,
+                        )
                     except PhysicsError as error:
                         self._fail_closed(f"MECHANISM_{error.reason}")
                 if self._battery_service is not None:
@@ -1165,6 +1245,8 @@ class World:
                         self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
                     if result.depleted_robots:
                         self._fail_closed("ENERGY_DEPLETED")
+                if self._module_service is not None:
+                    self._module_service.tick = self.tick
                 if self._battery_service is not None:
                     self._battery_service.tick = self.tick
                 self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
@@ -1350,6 +1432,22 @@ class World:
             "plugins": [],
             "external_callbacks": [],
         }
+        if self._module_service is not None:
+            metadata["module_service"] = {
+                "reading": self._module_service.reading(),
+                "command": None
+                if self._module_service.command is None
+                else asdict(self._module_service.command),
+                "source_sha256": hashlib.sha256(
+                    (
+                        Path(__file__).parent.parent / "controllers" / "module_service.py"
+                    ).read_bytes()
+                ).hexdigest(),
+                "layout_sha256": hashlib.sha256(
+                    Path(__file__).with_name("module_layout.py").read_bytes()
+                ).hexdigest(),
+                "restore": "UNSUPPORTED",
+            }
         if self._transport is not None:
             metadata["loaded_transport"] = self._transport.checkpoint_state()
         if self._construction is not None:
