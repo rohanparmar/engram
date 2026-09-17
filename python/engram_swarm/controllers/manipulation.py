@@ -345,7 +345,10 @@ class ManipulationController:
             target_pose = None
             if all(e.phase in {"LIFT", "PLACE_APPROACH"} for e in members):
                 target_pose = offset_pose(
-                    members[0].original_support.pose, self.bindings.lift_clearance_m
+                    members[0].original_support.pose,
+                    self.bindings.cooperative_lift_clearance_m
+                    if all(e.phase == "LIFT" for e in members)
+                    else self.bindings.lift_clearance_m,
                 )
             elif all(
                 e.phase in {"LOWER", "STOP_REQUESTED", "RELEASE_READY"} for e in members
@@ -1024,7 +1027,12 @@ class ManipulationController:
         if e.phase == "PLACE_READY":
             return self._cooperative_goal(e)
         if e.phase == "LIFT":
-            final_goal = offset_pose(e.goal, self.bindings.lift_clearance_m)
+            final_goal = offset_pose(
+                e.goal,
+                self.bindings.cooperative_lift_clearance_m
+                if e.cooperative_id
+                else self.bindings.lift_clearance_m,
+            )
             goal = self._cooperative_goal(e) if e.cooperative_id else final_goal
             part_z = self.data.body(f"part.{e.command.part_name}").xpos[2]
             if self._stable(
