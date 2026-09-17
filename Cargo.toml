@@ -41,3 +41,9 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = "deny"
 pedantic = "warn"
+
+# The installed full-world profile is rehashed on each protected history read.
+# Keep its unchanged SHA-256 implementation optimized in local debug binaries;
+# this changes neither validation, policy evaluation, nor release profiles.
+[profile.dev.package."sha2@0.10.9"]
+opt-level = 3
