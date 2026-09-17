@@ -127,6 +127,9 @@ class ModuleService:
         self.reason = reason
         self.goals = {}
         self.arm.fail_closed(self.tick, reason)
+        for name in ("A1", "S1"):
+            self.arm.targets[name] = self.data.qpos[self.arm.qadr[name]].copy()
+            self.arm.velocities[name].fill(0)
         for module in MODULES:
             self.data.ctrl[self.model.actuator(axis(module)).id] = 0
         self.transition("UNKNOWN")
@@ -170,6 +173,9 @@ class ModuleService:
         if self.phase in {"IDLE", "COMPLETED", "UNKNOWN"}:
             return
         self.require(tick - self.started <= 70000, "SERVICE_DEADLINE")
+        for name in ("A1", "S1"):
+            reason = self.arm.motion_fault(name)
+            self.require(reason is None, reason)
         self.service_contact_guard()
         if self.phase in {"RETREAT_RECIPIENT", "RETURN_RECIPIENT", "RETURN_ABOVE", "CLEAR_SERVICE"}:
             self.require(tick - self.journal[-1]["tick"] <= 5000, "TOOL_DETENT_TIMEOUT")

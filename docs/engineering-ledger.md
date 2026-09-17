@@ -18427,3 +18427,16 @@ LIVE acceptance claim. Root gates and independent review pending. No frozen
 physical tuple/limits/asset/authority changes. See
 [task report](task-reports/SW-06-native-forward-cache-20260918.md) for safety,
 compatibility, exact evidence, limitations and rollback.
+
+## 2026-09-18 — SW-23 measured service-motion correction
+
+Review reproduced missing measured overspeed/tilt guards for isolated module
+service detents at `4728df24`. Shared existing predicates now fail the component
+UNKNOWN before the next service control step; targets freeze without moving
+native state or releasing uncertain custody. Actual overspeed and tilt RED to
+GREEN, all nine module tests PASS 50.577 s, seventeen mechanism/World checks PASS
+6.525 s, and final formatted regressions PASS 3.950 s. Positive repair remains
+tick 23367; no canonical requalification or LIVE claimed. Full root gates and
+independent correction review remain integration work. Report and exact receipts:
+`docs/task-reports/SW-23-module-repair-component-20260918.md` and
+`tests/swarm/repair/evidence/motion-guard/receipts.json`.

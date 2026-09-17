@@ -46,6 +46,70 @@ class ModuleServiceTests(unittest.TestCase):
         self.assertEqual(world.module_service_reading()["installed_module"], OLD)
         self.assertEqual(world.module_service_reading()["phase"], "IDLE")
 
+    def test_service_detent_measured_overspeed_and_tilt_stay_unknown(self):
+        import math
+        import mujoco
+
+        for fault in ("MECHANISM_OVERSPEED", "MECHANISM_BASE_TILT"):
+            with self.subTest(fault=fault):
+                world = self.world()
+                command = RepairCommand("detent-fault")
+                world.submit_module_repair(command)
+                # Explicit native fault injection; this is never service control.
+                if fault == "MECHANISM_OVERSPEED":
+                    joint = world._model.joint("A1.arm.x")
+                    world._data.qvel[joint.dofadr[0]] = 0.33
+                else:
+                    address = world._model.joint("A1.free").qposadr[0]
+                    world._data.qpos[address + 3 : address + 7] = (
+                        math.cos(0.1),
+                        math.sin(0.1),
+                        0,
+                        0,
+                    )
+                mujoco.mj_forward(world._model, world._data)
+                world.advance(1)
+                reading = world.module_service_reading()
+                print(fault, reading, flush=True)
+                self.assertEqual(reading["phase"], "UNKNOWN")
+                self.assertIn(fault, reading["reason"])
+                self.assertEqual(reading["module_count"], 2)
+                support_force = sum(
+                    c.normal_force_n
+                    for c in world.evaluator_snapshot().contacts
+                    if set(c.geometry_names) == {"module." + OLD + ".casing", "module-stand-A1"}
+                )
+                self.assertGreater(support_force, 4.905)
+                self.assertEqual(world.submit_module_repair(command), reading)
+                with self.assertRaisesRegex(PhysicsError, "MODULE_REQUALIFICATION_REQUIRED"):
+                    world.submit_mechanism(LiftCommand("new-work", "A1", 0.1, 1000))
+
+    def test_service_motion_fault_preserves_held_module_and_stops_repair(self):
+        import mujoco
+        from engram_swarm.sim.mechanisms import connector_name
+
+        world = self.world()
+        command = RepairCommand("held-motion-fault")
+        world.submit_module_repair(command)
+        for _ in range(100):
+            world.advance(100)
+            if world.module_service_reading()["phase"] == "STAGE_OLD":
+                break
+        self.assertEqual(world.module_service_reading()["phase"], "STAGE_OLD")
+        # Disturb the isolated recipient while S1 actually holds the removed module.
+        world._data.qvel[world._model.joint("A1.arm.x").dofadr[0]] = 0.33
+        mujoco.mj_forward(world._model, world._data)
+        world.advance(1)
+        reading = world.module_service_reading()
+        self.assertEqual(reading["phase"], "UNKNOWN")
+        self.assertIn("MECHANISM_OVERSPEED", reading["reason"])
+        world.advance(500)
+        self.assertEqual(world.module_service_reading()["phase"], "UNKNOWN")
+        self.assertEqual(world.module_service_reading()["module_count"], 2)
+        # Actual native custody audit after stopping, not attachment-map inference.
+        equality = world._model.equality(connector_name("S1", OLD, 0)).id
+        self.assertTrue(world._data.eq_active[equality])
+
     def test_cancel_isolates_preserves_inventory_and_exact_retry(self):
         world = self.world()
         command = RepairCommand("cancel-repair")

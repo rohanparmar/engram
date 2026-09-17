@@ -59,3 +59,36 @@ policy activation is produced. Checkpoint metadata retains the service reading,
 original command and source pins but explicitly supplies no restore support.
 Root fmt/lint/test and both independent review axes remain coordinator-owned
 integration checks. No generated files, dependencies or locked protocol changed.
+
+## Measured service-motion guard correction
+
+Independent Standards review of `4728df24` reproduced a safety regression:
+isolated service detents had no manipulation execution, so their actual joint
+overspeed and base tilt bypassed the existing skill runtime guard. A one-tick
+fault probe continued RETREAT_RECIPIENT with a 0.3033155 rad/s measured joint
+velocity against the 0.15 rad/s declared axis limit. Target slew and bounded
+effort did not substitute for the missing measured-motion guard.
+
+The existing overspeed and tilt predicates now have one shared implementation.
+Active module service checks both reserved workers before its next control step;
+a violation retains UNKNOWN, freezes arm targets at their measured positions,
+and clears target velocities. Native body positions, native velocities, supports
+and grasp/coupler constraints are not reset. Skill guard ordering and thresholds
+are unchanged. This correction confers no canonical capability or READY state.
+
+The actual World regression was RED for both overspeed and tilt, then GREEN.
+It checks UNKNOWN, exact retry identity, continued dispatch isolation, two-body
+inventory and more than 4.905 N actual original-module support. A second actual
+test injects a recipient disturbance while S1 holds the removed module; the
+real grasp remains active after 500 further ticks and service remains UNKNOWN.
+All nine module tests PASS in 50.577 s; positive exchange still reaches COMPLETED
+at its original tick 23367. Seventeen shared mechanism/World compatibility tests
+PASS in 6.525 s. The two new regressions rerun after formatting PASS in 3.950 s.
+Scoped Ruff format/check and `git diff --check` PASS. Exact commands, source
+hashes and unmodified compressed logs are in
+`tests/swarm/repair/evidence/motion-guard/receipts.json`.
+
+Root `just fmt`, `just lint`, `just test`, integration with release-stow/cache
+changes, and independent review of this correction remain coordinator-owned.
+They were not rerun in this bounded lane. No new dependency, generated binding,
+scene/profile bytes, policy activation or LIVE execution is included.
