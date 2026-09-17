@@ -185,7 +185,7 @@ class MissionTools:
             if fd is not None:
                 os.close(fd)
 
-    def _read_record(self, directory, name):
+    def _read_record(self, directory, name, *, sync=False):
         try:
             if not re.fullmatch(KEY["pattern"], name.removesuffix(".json")) or not name.endswith(
                 ".json"
@@ -203,45 +203,56 @@ class MissionTools:
                 ):
                     raise ValueError("private record")
                 raw = stream.read(RECORD_BYTES + 1)
-            record = _decode(raw)
-            if (
-                set(record)
-                != {
-                    "schema",
-                    "binding",
-                    "call",
-                    "tool",
-                    "arguments_sha256",
-                    "key",
-                    "request",
-                    "request_sha256",
-                }
-                or record["schema"] != "engram.swarm-demo/tool-operation.v1"
-                or record["key"] + ".json" != name
-                or record["binding"] != self._binding
-                or record["tool"]
-                != ("request_assignment" if self._role == "supervisor" else "request_skill")
-                or not isinstance(record["call"], list)
-                or len(record["call"]) != 3
-                or any(not isinstance(v, str) or not 1 <= len(v) <= 256 for v in record["call"])
-            ):
-                raise ValueError("record scope")
-            body = base64.b64decode(record["request"], validate=True)
-            if hashlib.sha256(body).hexdigest() != record["request_sha256"]:
-                raise ValueError("request checksum")
-            intent = decode_intent_json(body)
-            operation = "assignment" if self._role == "supervisor" else "skill"
-            if (
-                intent.mission_id != self._scope.mission_id
-                or intent.idempotency_key != record["key"]
-                or intent.WhichOneof("operation") != operation
-                or getattr(intent, operation).robot_id != self._robot
-                or _json(_document(intent)) != body
-                or self._fingerprint(record["tool"], self._proposal(intent))
-                != record["arguments_sha256"]
-            ):
-                raise ValueError("request mismatch")
-            return record
+                record = _decode(raw)
+                if (
+                    set(record)
+                    != {
+                        "schema",
+                        "binding",
+                        "call",
+                        "tool",
+                        "arguments_sha256",
+                        "key",
+                        "request",
+                        "request_sha256",
+                    }
+                    or record["schema"] != "engram.swarm-demo/tool-operation.v1"
+                    or record["key"] + ".json" != name
+                    or record["binding"] != self._binding
+                    or record["tool"]
+                    != ("request_assignment" if self._role == "supervisor" else "request_skill")
+                    or not isinstance(record["call"], list)
+                    or len(record["call"]) != 3
+                    or any(not isinstance(v, str) or not 1 <= len(v) <= 256 for v in record["call"])
+                ):
+                    raise ValueError("record scope")
+                body = base64.b64decode(record["request"], validate=True)
+                if hashlib.sha256(body).hexdigest() != record["request_sha256"]:
+                    raise ValueError("request checksum")
+                intent = decode_intent_json(body)
+                operation = "assignment" if self._role == "supervisor" else "skill"
+                if (
+                    intent.mission_id != self._scope.mission_id
+                    or intent.idempotency_key != record["key"]
+                    or intent.WhichOneof("operation") != operation
+                    or getattr(intent, operation).robot_id != self._robot
+                    or _json(_document(intent)) != body
+                    or self._fingerprint(record["tool"], self._proposal(intent))
+                    != record["arguments_sha256"]
+                ):
+                    raise ValueError("request mismatch")
+                if sync:
+                    current = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                    if not os.path.samestat(info, current):
+                        raise ValueError("record replaced")
+                    try:
+                        os.fsync(stream.fileno())
+                        os.fsync(directory)
+                    except OSError:
+                        raise MissionToolError("JOURNAL_UNAVAILABLE") from None
+                return record
+        except MissionToolError:
+            raise
         except (OSError, ValueError, TypeError, KeyError, DriverError, ContractError):
             raise MissionToolError("INVALID_OPERATION_JOURNAL") from None
 
@@ -345,15 +356,9 @@ class MissionTools:
         try:
             # Recheck and sync even after a prior partial fsync failure or restart.
             with self._journal() as directory:
-                retained = self._read_record(directory, key + ".json")
+                retained = self._read_record(directory, key + ".json", sync=True)
                 if retained != record:
                     raise MissionToolError("INVALID_OPERATION_JOURNAL")
-                fd = os.open(key + ".json", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory)
-                try:
-                    os.fsync(fd)
-                    os.fsync(directory)
-                finally:
-                    os.close(fd)
             route = (
                 "assignments:request"
                 if record["tool"] == "request_assignment"

@@ -144,3 +144,50 @@ and fixture-response bytes with Authorization headers omitted; deliberately
 hostile bodies contain only the public synthetic test token. The final Codex
 fixture receipt and delivered fixture requests are also retained. No operative
 credential or private runtime CAS is included.
+
+## Journal replacement review correction
+
+The Standards review of `082569d515af6c04cecb19d4ff87e511385bccf9` found a
+boundedness defect: POST revalidation closed its validated receipt descriptor,
+then reopened the pathname for fsync. A FIFO replacing the entry in that gap
+could block synchronously before the HTTP timeout.
+
+The correction keeps the nonblocking, validated descriptor open through record
+validation and fsync. It compares the current directory entry with that
+descriptor before syncing, then returns the validated record for the existing
+exact-request equality check. There is no second pathname open in `_post`.
+An observed replacement is refused with `INVALID_OPERATION_JOURNAL` and the
+original operation key. The journal remains private retry bookkeeping; this
+does not change canonical idempotency, authority, recovery keys or HTTP fields.
+
+The new regression replaces the actual owned regular file with a mode-0600 FIFO
+after its bounded read. A separate child process keeps the test runner alive
+when the old code blocks. Red `43-journal-fifo-red` reached the FIFO, exceeded
+the three-second child deadline and failed; the parent killed and reaped that
+owned child and cleaned its temporary directory. Green `44-journal-fifo-green`
+refused the replacement, retained the original key and sent no TCP request
+(0.282823 seconds including child startup). The original synthetic receipt,
+child output/exit and empty green TCP transcript are retained.
+
+All 17 tool tests, including the original 16 cases and installed Codex fixture,
+pass after formatting: `49-journal-module-full`, 3.586818 seconds including
+startup (unittest: 3.455 seconds). Use the module invocation:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=python:gen/python \
+  .venv/bin/python -m unittest tests.swarm.agents.test_mission_tools
+```
+
+The earlier direct-script full-suite invocation `46-journal-full` failed one
+fixture import because the repository root was absent from its module search
+path; all other 16 cases passed. That attempt is retained. No source change was
+needed for the corrected invocation. Scoped Ruff lint and format checks pass
+(`47`/`48`) on the same final source. `codex.py`, generated contracts and the
+original evidence packet retain their exact bytes. No broader driver or root
+tests were rerun; this slice makes no LIVE, G1 or canonical owner claim.
+
+[The additive correction manifest](evidence/mission-tools-journal-20260917.manifest.json)
+authenticates [the correction packet](evidence/mission-tools-journal-20260917.tar.gz),
+all seven attempt receipts, source preimages and the original review. The packet
+also binds the unchanged original evidence digest. Independent correction
+closure and coordinator integration remain required.
