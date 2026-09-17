@@ -65,3 +65,25 @@ initial direct invocation lacked rustfmt/buf and is not a passing full result.
 Standards:0 hard implementation findings, root gate evidence required. Spec:0
 new hidden implementation findings,1 known route blocker and explicit unfinished
 campaign acceptance retained. These axes remain separate.
+
+## Completed gate receipts and remaining runs
+
+Root `just lint` passed in100.139s at clean `8ca7e3ea`. The full-v6 ambient
+courier/service-recipient source correction received independent Standards and
+Spec review with no blocker: exact recipient UUID/sensor/mechanism pin and empty
+execution correlation are required, active source/manifest checks remain, and
+service-only qualification grants no lift-effect verification.
+
+The completed full `just test` at clean `1d8581d6` failed after2991.211s at
+`actual_bounded_artifact_endpoint_and_receipt_count_keep_legacy_ceiling`,
+`crates/engram-core/tests/homewalk_bounded_manifest.rs:233`, with ReceiptMismatch.
+The unchanged `54dc057c` main baseline had already failed at the identical test,
+line and error after3122.278s. This is retained as a pre-existing full-suite
+failure, not a passing gate or a reason to edit the protected Homewalk boundary.
+The newer isolated full gate at `0d97a87a` remains running separately.
+
+The fleet suite passed at `8ca7e3ea` in0.609s. The earlier complete native
+component suite passed147 tests at `f4848087` (2199.224s test time,
+2337.800s wrapper). A new complete native run at `8ca7e3ea` is in progress;
+earlier evidence does not substitute for its terminal result. All completed
+raw logs/source receipts above are retained in the checkpoint-gates packet.
