@@ -1,0 +1,137 @@
+{
+  "source_commit": "3cbfd081b540ca142070290528f68f72d8f2f204",
+  "result": "PASS",
+  "tests": 51,
+  "elapsed_seconds": 451.67,
+  "exit_code": 0,
+  "command": "ENGRAM_COMPOSITION_EVIDENCE_DIR=tests/swarm/composition/evidence PYTHONPATH=.:python:gen/python ./scripts/mise.sh exec -- .venv/bin/python -B -m unittest tests.swarm.composition.test_world tests.swarm.composition.test_pack_charger tests.swarm.mobile_service.test_mobile_service tests.swarm.mobile_service.test_stand_energy tests.swarm.battery_swap.test_exchange tests.swarm.battery_swap.test_service_energy tests.swarm.energy.test_energy tests.swarm.charging.test_boundaries tests.swarm.charging.test_world",
+  "artifacts": [
+    {
+      "path": "tests/swarm/composition/evidence/sw21-3cbfd081-qualification.log.gz",
+      "raw_sha256": "1ea99a86cf5099dcee59ef95cbd0862139a6c868c4b174ab867cb9eb37186f18",
+      "gzip_sha256": "6093806ee6a35d7e6f377c44868ae65062441d645edcbfa373b3a1bffef4980c",
+      "phase": "fixed-source qualification"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-combined-mobile.log.gz",
+      "raw_sha256": "d00bf98a7fd5f37126a5b2d7c3bb3dc969ddcfeda38c47e8853154bb9ec25635",
+      "gzip_sha256": "c0bb29ee371cdb693c5ac19fff695491744367f91c65ea5d07d398d7c5cb38d0",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composed-packcharger.log.gz",
+      "raw_sha256": "b5e8d9896d2680156277789cafa83be2790aa71819e47886437ae15f58a2c395",
+      "gzip_sha256": "a97f5a6b6a7b18370ab6809a0d66b006622a9e1508bfe1073b903e2f7de0e42f",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composed-packcharger2.log.gz",
+      "raw_sha256": "d1b8e4dfa1458872b37a2caf4d7c494022ec93b4b09843e2020a220c62863319",
+      "gzip_sha256": "a12ea42fb68315cf4cb87f4feeecb3046eec29af4fa589975b24889436021c45",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composed-packcharger3.log.gz",
+      "raw_sha256": "7e348667f505cc6d9a86f8380692b68ab74fd6bc316fa8664d1e92f118ccc33f",
+      "gzip_sha256": "5fbb3a65a6190e4fd7796893c0168de251bdc16254ae31b66bafd6fa70d17f49",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composition-green.log.gz",
+      "raw_sha256": "00f8e8c83072ea9a4e9494d9d83cffc612311849e117763f6b70ecbe0cb814b4",
+      "gzip_sha256": "8d216163e30ed1e9a5b1956ea4ca90d7ddcd52bf03434a895cc7f063db510c45",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composition-narrow.log.gz",
+      "raw_sha256": "e4b78dd40aa97c41b4543a2c59ea36ee84f5571fe0faea7fe2ed0b88b0f8e5ea",
+      "gzip_sha256": "72fceeda314fbb8f1bc1bc259633e73812fcff334bfc6808add920406eed2a4e",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composition-narrow2.log.gz",
+      "raw_sha256": "01f865102cf2be29f224cdb6fb6c3ec35290b7a11d66a275e4c53cb4839c4921",
+      "gzip_sha256": "17dd7b56445763d49133ef231a677b68f19cb8f7c377711a50f8aa98ead0e174",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composition-profile.log.gz",
+      "raw_sha256": "1b85e714d9b13eff80f14ba07bd35fe0f03f1c18c26ff9b8e9c812539c94bf24",
+      "gzip_sha256": "56da0768508f0622e326a684be064682c7fd19e4fff5c503ba42f19cd64b4aed",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-composition-red.log.gz",
+      "raw_sha256": "1ba6f05af803e49d07c9e32667ed54691404826b23702cd930c8735c21ad6ede",
+      "gzip_sha256": "8aba5e369129b358ec4997335214551409262b158a673044e478195a9cc5b228",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-packcharger-boundaries.log.gz",
+      "raw_sha256": "b2300d1aafe0595c9c54a615ef485e8d42fbb732d33a076b213da446a6aafe8f",
+      "gzip_sha256": "8c3a31237f8124f0edbf21929a6186e7d2b64a9723f726d5ea7fd78a843c07fe",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-packcharger-green.log.gz",
+      "raw_sha256": "62c10afc5cfb6e31acfa1036fc8e0a9522c9357f8dd657306edd0f6c7d7e01ee",
+      "gzip_sha256": "aac841555f38d395daf9b74a8f33a5cb2fb93bd39e05ddbfbd7153e276af2bf2",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-packcharger-green2.log.gz",
+      "raw_sha256": "a3e9aac645f87ccc1098753a72e44cba59bc61221f843ae3ee83aa0eb1ee81d5",
+      "gzip_sha256": "907a326470db36bca1e8c605e364c3c8a468f0481190c16a6ebb33c2bc3e2cfa",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-packcharger-red.log.gz",
+      "raw_sha256": "8917036cb91fde08a1589edbc949deb54ee2369d639782b309254f9d66ea55c8",
+      "gzip_sha256": "08b7ac11406b4a10849cff7343f09e12b3cc80c064d5a64a55bcc0119be7c0d7",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/sw21-packcharger-stopped.log.gz",
+      "raw_sha256": "4860f0ce756a61ab5f308f538481cdeb10dd47fd1189fdad59a3e73a073d45e8",
+      "gzip_sha256": "f816d8dc95ee2c13c2488bde9538b647840f622d2dad957395defabea2be727b",
+      "phase": "diagnostic; may precede final source"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/final-metadata.json.gz",
+      "raw_sha256": "abc121a0dd153e32a70385729c5df569a9de873d5fbc9919b2712a17b2bb9c37",
+      "gzip_sha256": "2652deda2e9a5569b5617b4988628458098d8cd77df3e7db1f46b51046169cc5",
+      "phase": "fixed-source final native checkpoint"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/final-model.mjb.gz",
+      "raw_sha256": "3583291900555a94fbfc586a05294c69e9293de30d035025fafbca671dc8c492",
+      "gzip_sha256": "3655b43e7f38efc440f91951a08f3b334728aea745c65b2f16cac7304a560525",
+      "phase": "fixed-source final native checkpoint"
+    },
+    {
+      "path": "tests/swarm/composition/evidence/final-state.f64.gz",
+      "raw_sha256": "09587dbf3547bc682dbe488982b18de999252c37396e5cd736a6e1b0d9d21c53",
+      "gzip_sha256": "c509cb4caa5d4d454c80db3afd964f96aa9408bd5f8047c007075a926c4f4078",
+      "phase": "fixed-source final native checkpoint"
+    }
+  ],
+  "source_sha256": {
+    "demo/swarm/physics/construction-service-v1/battery.json": "bd3c25292db2d5db9978010eacf7447765a43f187623b17641664b8cd8579a52",
+    "demo/swarm/physics/construction-service-v1/charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "demo/swarm/physics/construction-service-v1/energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "demo/swarm/physics/construction-service-v1/manifest.json": "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc",
+    "demo/swarm/physics/construction-service-v1/profile.json": "1cee689f6be7de8c5049af65b580f60d52c17be148c5513668fdb014de6f3b7a",
+    "demo/swarm/physics/construction-service-v1/stock.json": "750b13203456f7a84d1e59383823f92f64f44537e03bb67dbad109529c31dffc",
+    "docs/task-reports/SW-21-composed-world-20260917.md": "36d1c4fc0011acd603a94b1829504610ca7851230aab8b855159242414b82197",
+    "python/engram_swarm/controllers/docking.py": "78b87e957121ab494a3cdbdaf20089e32e808b06e6ef1c4791d9e608b7cb00a0",
+    "python/engram_swarm/sim/batteries.py": "c182860c135178d3983845c2ad6b1c4ec181e2a6e5450fe4d4d32e7ffe879fd7",
+    "python/engram_swarm/sim/chargers.py": "d73d876fab42d2863a69ef454a99202e1c2911e2a824ff1e06e6667e402298ff",
+    "python/engram_swarm/sim/composition.py": "e65e29df2687e86326797030816b8d0b397cc44a0e39833eaaa190a03a061827",
+    "python/engram_swarm/sim/energy.py": "f71724058618410bc610d096024a60e6eda21766ead1b883b6f7926cde03dae1",
+    "python/engram_swarm/sim/profiles.py": "96703ef05f3a55be1b2df6a0e520bef65f7097e43a0fe81945e8517aaf8f94e2",
+    "python/engram_swarm/sim/world.py": "86917d8663ff6b3dd56efbbb6e4f95ef927a5bf54e4bc462321d1a19797e4dcb",
+    "tests/swarm/composition/test_pack_charger.py": "53e654e3dd6f0ddf017352d61a12d68f10e9da2a68ba8de4b3927db8ca1e8629",
+    "tests/swarm/composition/test_world.py": "861e28a514bcffe4f670323209de18bd9b440443cb45feed25ae626bdff2500c",
+    "tests/swarm/mobile_service/test_stand_energy.py": "13b5d352e16f3f72c04698af98471c7d47b671052c13824106538c239e097e49"
+  }
+}

@@ -94,3 +94,16 @@ RED: two missing-accessor tests failed in 9.442 s. GREEN: the two actual native
 World tests passed in 18.390 s, including real unladen motion, lost active latch,
 wrong compiled connector binding and lost physical contact. The separate loaded
 transport lane consumes these accessors for its footprint/contact safety checks.
+
+## Frozen-source qualification
+
+Source 3cbfd081 completed all 51 composition, native mobile exchange, legacy
+anchored exchange, stand energy, charging and energy tests in 451.670 s (exit 0).
+The original-stock combined World completed at tick 38134 / 76.268 simulated
+seconds. Old pack retained 11.782411390486375 Wh; the replacement supplied
+0.13301581597849446 Wh for postcheck/departure. Concurrent spare charging
+received 5.047976667566414 Wh, with 0.5047976667566394 Wh conversion loss.
+Exact logs, failed diagnostic attempts, final native model/state and metadata,
+command, source hashes and compressed-byte receipts are retained under
+`tests/swarm/composition/evidence/qualification.json`. This is physical component
+qualification; the canonical signed service Outcome remains a separate slice.
