@@ -23,6 +23,7 @@ from .profiles import PhysicsError, WorldProfile, load_profile
 if TYPE_CHECKING:
     from .construction import Construction
     from .energy import EnergyObservation, EnergyProfile, EnergySnapshot
+    from .wear import WearProfile, WearObservation
     from .mechanisms import Mechanisms
     from engram_swarm.controllers.manipulation import (
         LiftCommand,
@@ -397,6 +398,7 @@ class World:
         construction: Construction | None = None,
         energy_profile: EnergyProfile | None = None,
         charging_layout=None,
+        wear_profile: WearProfile | None = None,
         mechanisms: Mechanisms | None = None,
         support_targets: tuple[SupportTarget, ...] = (),
     ):
@@ -494,6 +496,16 @@ class World:
                 for g in contact.geom
             ):
                 raise PhysicsError("INVALID_CONSTRUCTION", "INITIAL_PART_CONTACT")
+        self._wear = None
+        if wear_profile is not None:
+            from .wear import WearSystem
+
+            self._wear = WearSystem(self._model, wear_profile)
+            self._wear_source_sha256 = hashlib.sha256(
+                Path(__file__).with_name("wear.py").read_bytes()
+            ).hexdigest()
+            mujoco.mj_forward(self._model, self._data)
+
         self._energy = None
         self._energy_profile = energy_profile
         if energy_profile is not None:
@@ -567,6 +579,12 @@ class World:
     @property
     def sim_time_s(self) -> float:
         return float(self._data.time)
+
+    def wear_observation(self, module_id: str) -> WearObservation:
+        """Measured actuator symptoms; ground wear stays in private cuts."""
+        if self._wear is None:
+            raise PhysicsError("INVALID_WEAR", "WEAR_DISABLED")
+        return self._wear.observation(module_id)
 
     def energy_observation(self, robot_name: str) -> EnergyObservation:
         """Declared local estimate; no canonical/public transport is implied."""
@@ -861,6 +879,12 @@ class World:
                         sample = self._energy.sample_step(self._data, end_tick=self.tick)
                     except PhysicsError as error:
                         self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
+                if self._wear is not None:
+                    try:
+                        self._wear.advance(self._data, end_tick=self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"WEAR_{error.reason}")
+                # Recompute actuation after force-limit mutation before caching dynamics.
                 mujoco.mj_forward(self._model, self._data)
                 self._check_native_state()
                 if self._charging is not None:
@@ -1056,6 +1080,12 @@ class World:
                 },
                 "commands": [asdict(c) for c in self._charging.commands.values()],
                 "statuses": [asdict(v) for v in self._charging.statuses.values()],
+            }
+        if self._wear is not None:
+            metadata["wear"] = {
+                "state": self._wear.checkpoint_state(),
+                "source_sha256": self._wear_source_sha256,
+                "model_mjb_sha256": hashlib.sha256(model.tobytes()).hexdigest(),
             }
         if self._energy is not None:
             metadata["energy"] = {
