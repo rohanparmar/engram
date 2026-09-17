@@ -789,7 +789,14 @@ fn validate_requested(
         || input.manifest_sha256.len() != 32
         || input.manifest_activation_generation == 0
         || input.authority_epoch == 0
-        || input.policy_logic_version != engram_decision::swarm::LOGIC_VERSION
+        || input.policy_logic_version
+            != if super::execution_manipulation::names(skill.request.as_ref().ok_or(invalid)?)
+                .is_some()
+            {
+                engram_decision::swarm::MANIPULATION_LOGIC_VERSION
+            } else {
+                engram_decision::swarm::LOGIC_VERSION
+            }
         || input.resource_fences.is_empty()
         || input.resource_fences.len() > 64
         || input

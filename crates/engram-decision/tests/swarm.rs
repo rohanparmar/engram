@@ -168,3 +168,52 @@ fn an_absent_or_abstaining_simulation_memory_stage_prevents_use() {
         .is_err());
     }
 }
+
+#[test]
+fn explicit_manipulation_decision_is_bounded_and_has_a_distinct_receipt() {
+    let mut request = input();
+    request.monotonic_ns = 0;
+    request.requested_expires_monotonic_ns = 70_000_000_000;
+    request.state.grant.as_mut().unwrap().expires_monotonic_ns = 80_000_000_000;
+    let legacy = swarm::evaluate(request.clone()).unwrap();
+    assert_eq!(legacy.expires_monotonic_ns(), 10_000_000_000);
+    let manipulation = swarm::evaluate_manipulation(request.clone()).unwrap();
+    assert_eq!(manipulation.expires_monotonic_ns(), 60_000_000_000);
+    assert_ne!(
+        legacy.input_snapshot_hash(),
+        manipulation.input_snapshot_hash()
+    );
+    assert!(swarm::commit(
+        &manipulation,
+        &request.state,
+        59_000_000_000,
+        UnixMillis::new(1_700_000_059_000),
+        id("execution"),
+    )
+    .is_ok());
+    assert_eq!(
+        swarm::commit(
+            &manipulation,
+            &request.state,
+            60_000_000_000,
+            UnixMillis::new(1_700_000_060_000),
+            id("execution"),
+        )
+        .unwrap_err(),
+        SimulationReason::DecisionExpired
+    );
+    request.state.grant.as_mut().unwrap().expires_monotonic_ns = 20_000_000_000;
+    assert_eq!(
+        swarm::evaluate_manipulation(request.clone())
+            .unwrap()
+            .expires_monotonic_ns(),
+        20_000_000_000
+    );
+    request.state.policy.verdict = PolicyVerdict::Deny;
+    assert_eq!(
+        swarm::evaluate_manipulation(request)
+            .unwrap()
+            .final_decision(),
+        Decision::Deny
+    );
+}

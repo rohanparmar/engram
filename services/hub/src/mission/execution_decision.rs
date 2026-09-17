@@ -95,7 +95,12 @@ pub(super) fn prepare(
         authority_epoch: profile.authority_epoch,
         gateway_monotonic_ns: gateway.monotonic_ns,
         expires_monotonic_ns: expires,
-        policy_logic_version: swarm::LOGIC_VERSION.into(),
+        policy_logic_version: if profile.schema_version == super::execution_manipulation::PROFILE {
+            swarm::MANIPULATION_LOGIC_VERSION
+        } else {
+            swarm::LOGIC_VERSION
+        }
+        .into(),
         current_state_sha256: vec![],
         run_tick: gateway.tick,
         policy_evaluation: Some(evaluated.receipt.clone()),
@@ -167,7 +172,12 @@ pub(super) fn prepare(
     };
     let proposal_id = Uuid::now_v7();
     let decision_id = Uuid::now_v7();
-    let trace = swarm::evaluate(swarm::SimulationDecisionInput {
+    let evaluate = if profile.schema_version == super::execution_manipulation::PROFILE {
+        swarm::evaluate_manipulation
+    } else {
+        swarm::evaluate
+    };
+    let trace = evaluate(swarm::SimulationDecisionInput {
         proposal_id: id(proposal_id)?,
         decision_id: id(decision_id)?,
         now: millis,
