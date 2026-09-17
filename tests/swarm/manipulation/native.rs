@@ -371,6 +371,28 @@ async fn qualify(version: u32) {
             .as_ref()
             .map_or(b.task_name.as_str(), |s| s.stage_name.as_str());
         let before = store.read(&operator, mission).await.unwrap();
+        if version == 6 {
+            let context = store
+                .read_context(
+                    &f.actor(ProcessRole::Supervisor),
+                    &demo::MissionContextRequest {
+                        mission_id: mission.as_bytes().to_vec(),
+                        max_tasks: 1,
+                        max_response_bytes: 7168,
+                        expected_mission_sequence: before.mission_sequence,
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(context.tasks.len(), 1);
+            assert_eq!(context.tasks[0].skills.len(), 1);
+            assert_eq!(context.tasks[0].skills[0].stage_name, label);
+            assert_eq!(context.tasks[0].stages.len(), index + 1);
+            if index == 1 {
+                assert_eq!(context.tasks[0].stages[0].status, "VERIFIED");
+            }
+        }
         if version < 5 || index == 0 {
             store
                 .assign(

@@ -1,0 +1,17 @@
+{
+  "scope": "Pure v6 public context projection, legacy compatibility, and exact peer stage visibility; native/HTTP follow-up pending",
+  "files": {
+    "red.log.gz": {
+      "sha256": "dd74bea1b6b1751ada9bb7d84888e0e19ab1648025d9e1ee5ec68b9b7287c29a",
+      "uncompressed_sha256": "5f092b828f43817d531540046771f8725bc5d4056a6bf4c9ef7cf27fff45810d"
+    },
+    "green.log.gz": {
+      "sha256": "041c230ff6a30c9a3625b864034b14021149fd3f826cf7ded10be5e61bfa56d1",
+      "uncompressed_sha256": "6326dcf03a69c803a61049a9e6383bf8669782c3a57c0d2e6c6abaf81c0a8542"
+    },
+    "clippy.log.gz": {
+      "sha256": "fe89507e50d6282f45e94f73377c0bb6fbff1e4c8c5322fab3818bbe132caf34",
+      "uncompressed_sha256": "be671f44418bb4034c4d3cb859fd1d279035feda9d96cc2ef7423ff06d7b4eb2"
+    }
+  }
+}

@@ -105,3 +105,28 @@ and link tests pass: 2 tests, 0 failures. Strict hub test-target Clippy passes.
 Exact RED/GREEN/lint receipts are under
 `tests/swarm/inspection_verifier/evidence/atomic-index/`. These file-system checks
 do not qualify native operation or the full construction campaign.
+
+### Bounded full-profile current stage context — 2026-09-18
+
+The generated 24-stage parent exceeded the HTTP/model JSON limit when every
+frozen request and every historical stage was repeated in current context. For
+execution-profile.v6 only, current context now emits actionable READY stages
+whose exact predecessors are canonically VERIFIED, and current RUNNING/UNKNOWN
+stages. It includes the direct VERIFIED predecessor contexts needed by the fleet
+readiness check, but gives skill requests only for current stages. Completed
+parents retain their terminal stage context. Omitted historical stages are never
+inferred VERIFIED; paginated execution results retain original history.
+
+A peer sees the parent only when its exact joint stage is current (or the retained
+terminal stage belongs to it); the primary predecessor witness stays visible
+without giving the peer that earlier skill. Standalone service consent visibility,
+all parent resources, immutable goal, 32-stage bound, authorization, and v1–v5
+context behavior are unchanged.
+
+The 24-stage projection reproduced RED (24 requests instead of one), then two
+focused tests passed covering readiness, prior verification, UNKNOWN identity,
+peer visibility and unchanged v5 projection. Strict hub test-target Clippy passed.
+Receipts: `tests/swarm/inspection_verifier/evidence/context-window/`. An owned
+native v6 fixture now additionally checks the public supervisor context before
+pickup and after its intermediate verified outcome; that new run is pending.
+The HTTP adapter separately must page whole parents by serialized JSON size.
