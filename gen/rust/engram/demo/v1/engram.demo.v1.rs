@@ -142,7 +142,7 @@ pub struct BatteryExchange {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SkillRequest {
-    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5, 6, 7, 8, 9, 10")]
     pub operation: ::core::option::Option<skill_request::Operation>,
 }
 /// Nested message and enum types in `SkillRequest`.
@@ -167,7 +167,15 @@ pub mod skill_request {
         LoadedTransport(super::LoadedTransport),
         #[prost(message, tag="9")]
         BatteryExchange(super::BatteryExchange),
+        #[prost(message, tag="10")]
+        Inspect(super::Inspect),
     }
+}
+/// Read-only sensor operation; no model-supplied completion assertions.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Inspect {
+    #[prost(string, tag="1")]
+    pub assembly_name: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AssignmentIntent {
@@ -455,7 +463,7 @@ pub struct RobotObservation {
     pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(string, tag="12")]
     pub evidence_class: ::prost::alloc::string::String,
-    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16, 17")]
+    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16, 17, 18")]
     pub reading: ::core::option::Option<robot_observation::Reading>,
 }
 /// Nested message and enum types in `RobotObservation`.
@@ -472,6 +480,8 @@ pub mod robot_observation {
         Manipulation(super::ManipulationReadings),
         #[prost(message, tag="17")]
         BatteryService(super::BatteryServiceReadings),
+        #[prost(message, tag="18")]
+        ConstructionInspection(super::ConstructionInspectionReadings),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -812,6 +822,12 @@ pub struct SimulationManipulationQualification {
     /// The existing destination_name remains the primary mate.
     #[prost(string, repeated, tag="16")]
     pub additional_mate_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Explicit installed floor support, absent for legacy CAD-mate placement.
+    /// Must equal destination_name and an immutable installed SupportTarget.
+    #[prost(string, tag="17")]
+    pub support_target_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="18")]
+    pub support_target_pose: ::core::option::Option<Pose>,
 }
 /// Stages refine work beneath the unchanged parent task catalogue. Completing
 /// a pickup stage is progress only; only a frozen final physical predicate can
@@ -920,6 +936,85 @@ pub struct SimulationSkillBinding {
     /// Explicit v6 service only; never widens v1-v5 operation/lease semantics.
     #[prost(message, optional, tag="17")]
     pub service: ::core::option::Option<SimulationBatteryServiceQualification>,
+    #[prost(message, optional, tag="18")]
+    pub inspection: ::core::option::Option<SimulationInspectionQualification>,
+}
+/// Frozen sensor-only inspection tuple. Public measurements do not replace the
+/// separately scoped independent final evaluator.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationInspectionQualification {
+    #[prost(string, tag="1")]
+    pub assembly_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub robot_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="4")]
+    pub sensor_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, repeated, tag="7")]
+    pub parts: ::prost::alloc::vec::Vec<InspectionPartTarget>,
+    #[prost(string, repeated, tag="8")]
+    pub mate_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(double, tag="9")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="10")]
+    pub orientation_tolerance_rad: f64,
+    #[prost(double, tag="11")]
+    pub stopped_velocity_m_s: f64,
+    #[prost(double, tag="12")]
+    pub stopped_angular_velocity_rad_s: f64,
+    #[prost(double, tag="13")]
+    pub maximum_view_range_m: f64,
+    #[prost(uint64, tag="14")]
+    pub stable_duration_ticks: u64,
+    #[prost(string, repeated, tag="15")]
+    pub requirement_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InspectionPartTarget {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub target_pose: ::core::option::Option<Pose>,
+    /// Only a floor-supported base requires direct floor force. Higher parts are
+    /// supported by the independently observed exact declared CAD mate set.
+    #[prost(double, tag="3")]
+    pub minimum_floor_support_force_n: f64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionInspectionReadings {
+    #[prost(string, tag="1")]
+    pub assembly_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub sensor_pose: ::core::option::Option<Pose>,
+    #[prost(message, repeated, tag="3")]
+    pub parts: ::prost::alloc::vec::Vec<InspectionPartReadings>,
+    #[prost(message, repeated, tag="4")]
+    pub mates: ::prost::alloc::vec::Vec<AssemblyMateReadings>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InspectionPartReadings {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub pose: ::core::option::Option<Pose>,
+    #[prost(double, tag="3")]
+    pub speed_m_s: f64,
+    #[prost(double, tag="4")]
+    pub angular_speed_rad_s: f64,
+    #[prost(double, tag="5")]
+    pub floor_support_force_n: f64,
+    #[prost(bool, tag="6")]
+    pub grasp_released: bool,
+    /// Direct named sensor ray/range observations, never evaluator verdicts.
+    #[prost(bool, tag="7")]
+    pub visible: bool,
+    #[prost(double, tag="8")]
+    pub view_range_m: f64,
 }
 /// Trusted named mobile service tuple, separate from model intent and results.
 /// v6 service uses <=100000 ticks (200 simulated seconds) and a separately
@@ -1792,6 +1887,9 @@ pub struct ConstructionPlanCatalogue {
     pub requirement_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(message, repeated, tag="5")]
     pub tasks: ::prost::alloc::vec::Vec<ConstructionPlanTaskDefinition>,
+    /// Exact standalone service tasks; never contribute to CAD requirement credit.
+    #[prost(string, repeated, tag="6")]
+    pub ancillary_task_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConstructionPlanTaskDefinition {
