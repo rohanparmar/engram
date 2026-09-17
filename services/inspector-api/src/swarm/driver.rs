@@ -3,6 +3,11 @@
 #[path = "driver_journal.rs"]
 mod journal;
 
+#[path = "driver_observations.rs"]
+mod observations;
+
+pub use observations::{NativeOdometryCollector, OdometrySource, OdometryWindow};
+
 use std::path::Path;
 
 use ed25519_dalek::SigningKey;
