@@ -16,6 +16,7 @@ pub struct PlanCatalogue {
     pub design_sha256: [u8; 32],
     pub requirement_names: Vec<String>,
     pub tasks: Vec<PlanTaskDefinition>,
+    pub ancillary_task_names: Vec<String>,
 }
 
 /// Requirements and stock allocation never come from a model proposal.
@@ -89,7 +90,7 @@ pub fn accept_plan(
         }
     }
     validate_catalogue(mission, catalogue)?;
-    if proposal.nodes.len() != catalogue.tasks.len() {
+    if proposal.nodes.len() != catalogue.tasks.len() + catalogue.ancillary_task_names.len() {
         return Err(MissionError::InvalidArgument);
     }
     let mut nodes = BTreeMap::new();
@@ -257,11 +258,15 @@ fn validate_graph(
     catalogue: &PlanCatalogue,
     nodes: &BTreeMap<String, PlanNode>,
 ) -> Result<(), MissionError> {
-    if nodes.len() != catalogue.tasks.len()
+    if nodes.len() != catalogue.tasks.len() + catalogue.ancillary_task_names.len()
         || catalogue
             .tasks
             .iter()
             .any(|task| !nodes.contains_key(&task.task_name))
+        || catalogue
+            .ancillary_task_names
+            .iter()
+            .any(|name| !nodes.contains_key(name))
         || nodes.iter().any(|(name, node)| {
             name != &node.task_name
                 || !unique_names(&node.depends_on, 127, valid_name)
@@ -336,6 +341,8 @@ pub fn validate_catalogue(
     if catalogue.catalogue_sha256 == [0; 32]
         || catalogue.tasks.is_empty()
         || catalogue.tasks.len() > 128
+        || catalogue.tasks.len() + catalogue.ancillary_task_names.len() > 128
+        || !unique_names(&catalogue.ancillary_task_names, 32, valid_name)
         || catalogue.requirement_names.is_empty()
         || !unique_names(&catalogue.requirement_names, 1024, valid_requirement)
     {
@@ -346,9 +353,17 @@ pub fn validate_catalogue(
         .iter()
         .map(|task| task.task_name.as_str())
         .collect();
+    let mut all_names = task_names.clone();
+    if catalogue
+        .ancillary_task_names
+        .iter()
+        .any(|name| !all_names.insert(name.as_str()))
+    {
+        return Err(MissionError::InvalidArgument);
+    }
     if task_names.len() != catalogue.tasks.len()
-        || task_names != mission.tasks.keys().map(String::as_str).collect()
-        || task_names
+        || all_names != mission.tasks.keys().map(String::as_str).collect()
+        || all_names
             != mission
                 .definition
                 .tasks
@@ -386,7 +401,7 @@ pub fn validate_catalogue(
         return Err(MissionError::InvalidArgument);
     }
     // The immutable minimum graph must itself admit a topological order.
-    let required_nodes = catalogue
+    let mut required_nodes: BTreeMap<String, PlanNode> = catalogue
         .tasks
         .iter()
         .map(|task| {
@@ -400,5 +415,15 @@ pub fn validate_catalogue(
             )
         })
         .collect();
+    for name in &catalogue.ancillary_task_names {
+        required_nodes.insert(
+            name.clone(),
+            PlanNode {
+                task_name: name.clone(),
+                depends_on: vec![],
+                preferred_worker_names: vec![],
+            },
+        );
+    }
     validate_graph(catalogue, &required_nodes)
 }

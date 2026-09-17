@@ -49,7 +49,9 @@ impl GatewayClockSource for FixtureClock {
 }
 
 fn catalogue(f: &fixture::Fixture) -> demo::ConstructionPlanCatalogue {
+        ancillary_task_names: Vec::new(),
     let mut catalogue = demo::ConstructionPlanCatalogue {
+        ancillary_task_names: Vec::new(),
         goal_sha256: f.definition.goal_sha256.to_vec(),
         design_sha256: f.definition.design_sha256.to_vec(),
         requirement_names: (0..96).map(|n| format!("requirement.{n}")).collect(),
