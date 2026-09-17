@@ -22,7 +22,7 @@ def retain_sources(label):
         "tests/swarm/mission_api/run.py",
         "Cargo.lock",
         "services/inspector-api/Cargo.toml",
-        "proto/compatibility/draft-baselines/0030-swarm-context.binpb",
+        "proto/compatibility/draft-baselines/0044-swarm-full-verification.binpb",
         "services/hub/src/mission/context.rs",
         "services/hub/src/mission/context_history.rs",
         "services/hub/src/mission/execution.rs",
@@ -53,7 +53,11 @@ def main():
             **os.environ,
             "CARGO_NET_OFFLINE": "true",
             "ENGRAM_MISE_NO_DOWNLOAD": "1",
-            "CARGO_TARGET_DIR": str(ROOT / ".cache/swarm-cargo-target"),
+            "CARGO_TARGET_DIR": str(
+                Path(
+                    os.environ.get("CARGO_TARGET_DIR", ROOT / ".cache/swarm-cargo-target")
+                ).resolve()
+            ),
             "CARGO_BUILD_JOBS": "2",
             "ENGRAM_SWARM_TEST_URL": f"postgresql://swarm_test:synthetic-swarm-only@127.0.0.1:{record['port']}/engram",
             "ENGRAM_SWARM_TEST_ADMIN_URL": f"postgresql://postgres:postgres@127.0.0.1:{record['port']}/engram",

@@ -8,6 +8,37 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 impl G1BootstrapCandidate {
+    /// Bind the exact offline planning inputs into the reviewable candidate.
+    /// The canonical owner performs complete catalogue validation at provisioning.
+    /// # Errors
+    /// Rejects changed goal identity, malformed self hashes or oversized inputs.
+    pub fn with_installed_plan(
+        mut self,
+        catalogue: demo::ConstructionPlanCatalogue,
+        nominal: demo::ConstructionPlanNominalInputs,
+    ) -> Result<Self, BootstrapError> {
+        let mut catalogue_preimage = catalogue.clone();
+        catalogue_preimage.catalogue_sha256.clear();
+        let mut nominal_preimage = nominal.clone();
+        nominal_preimage.inputs_sha256.clear();
+        if self.planning.is_some()
+            || !matches!(
+                self.profile.schema_version.as_str(),
+                "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+            )
+            || catalogue.goal_sha256 != self.definition.goal_sha256
+            || catalogue.design_sha256 != self.definition.design_sha256
+            || catalogue.catalogue_sha256 != digest(&catalogue_preimage)
+            || nominal.inputs_sha256 != digest(&nominal_preimage)
+            || catalogue.encoded_len() > 1_048_576
+            || nominal.encoded_len() > 1_048_576
+        {
+            return Err(invalid("installed planning material"));
+        }
+        self.planning = Some((catalogue, nominal));
+        Ok(self)
+    }
+
     /// Construct an exact opt-in installed fleet candidate from retained inputs.
     ///
     /// # Errors
@@ -39,16 +70,24 @@ pub fn prepare_installed_native_initialize(
     skills: &[demo::SimulationSkillBinding],
     manifests: &[ManifestInput],
 ) -> Result<demo::GatewayInitialize, BootstrapError> {
-    let staged = native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
-    if (!staged && native.execution_profile_version != "engram.swarm-demo/execution-profile.v4")
+    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
+    let construction_profile =
+        full || native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
+    if (!construction_profile
+        && native.execution_profile_version != "engram.swarm-demo/execution-profile.v4")
         || !native.skills.is_empty()
         || native.max_lease_duration_ns == 0
-        || native.max_lease_duration_ns > 60_000_000_000
+        || native.max_lease_duration_ns
+            > if full {
+                600_000_000_000
+            } else {
+                60_000_000_000
+            }
         || tasks.is_empty()
         || tasks.len() > 128
-        || (!staged && tasks.len() != skills.len())
+        || (!construction_profile && tasks.len() != skills.len())
         || skills.len() < tasks.len()
-        || skills.len() > 512
+        || skills.len() > if full { 1024 } else { 512 }
     {
         return Err(invalid("installed task profile"));
     }
@@ -61,19 +100,23 @@ pub fn prepare_installed_native_initialize(
     }
     let mut prepared = native.clone();
     let mut covered = BTreeSet::new();
-    let mut stages = BTreeSet::new();
+    let mut seen_stages = BTreeSet::new();
     for skill in skills {
         let task = catalogue
             .get(skill.task_name.as_str())
             .ok_or(invalid("installed task binding"))?;
-        let stage = skill
-            .stage
-            .as_ref()
-            .map(|s| s.stage_name.as_str())
-            .unwrap_or("");
-        if staged != !stage.is_empty()
-            || (!staged && skill.cooperative.is_some())
-            || !stages.insert((skill.task_name.as_str(), stage))
+        let stage = skill.stage.as_ref().map_or("", |s| s.stage_name.as_str());
+        let standalone =
+            full && matches!(
+                skill.request.as_ref().and_then(|r| r.operation.as_ref()),
+                Some(
+                    demo::skill_request::Operation::BatteryExchange(_)
+                        | demo::skill_request::Operation::Navigate(_)
+                )
+            ) && stage.is_empty();
+        if (construction_profile == stage.is_empty() && !standalone)
+            || (!construction_profile && skill.cooperative.is_some())
+            || !seen_stages.insert((skill.task_name.as_str(), stage))
         {
             return Err(invalid("installed task stage"));
         }
@@ -87,71 +130,9 @@ pub fn prepare_installed_native_initialize(
             .iter()
             .find(|m| m.worker.robot_id == skill.robot_id)
             .ok_or(invalid("installed manifest"))?;
-        let (operation, required) = requirements(skill, &robot.robot_name)?;
-        let limit = if matches!(
-            operation,
-            "pickup" | "place" | "cooperative_pickup" | "cooperative_place" | "loaded_transport"
-        ) {
-            30_000
-        } else {
-            5_000
-        };
-        if !skill.procedure_sha256.is_empty()
-            || !skill.binding_sha256.is_empty()
-            || !skill.manifest_sha256.is_empty()
-            || !skill.manifest_version.is_empty()
-            || skill.manifest_activation_generation != 0
-            || skill.max_duration_ticks == 0
-            || skill.max_duration_ticks > limit
-            || skill
-                .max_duration_ticks
-                .checked_mul(2_000_000)
-                .is_none_or(|n| n > native.max_lease_duration_ns)
-            || !skill.max_speed_m_s.is_finite()
-            || skill.max_speed_m_s <= 0.0
-            || skill.max_speed_m_s > 1.0
-            || !required
-                .iter()
-                .all(|resource| task.resources.contains(resource))
-            || manifest.artifact.content_hash != manifest.manifest.identity().storage_digest()
-            || manifest.manifest.identity().robot_id().into_bytes()
-                != *id(&skill.robot_id)?.as_bytes()
-            || !super::has_public_sensors(&manifest.manifest, &robot.robot_name)
-        {
-            return Err(invalid("installed skill bounds or provenance"));
-        }
+        let operation = check_skill(skill, native, task, manifest, &robot.robot_name)?;
         let mut binding = bind_manifest(skill, manifest, operation)?;
-        if let Some(cooperative) = binding.cooperative.as_mut() {
-            if !staged
-                || cooperative.partner_robot_id == skill.robot_id
-                || !cooperative.partner_manifest_version.is_empty()
-                || !cooperative.partner_manifest_sha256.is_empty()
-                || cooperative.partner_manifest_activation_generation != 0
-            {
-                return Err(invalid("installed participant provenance"));
-            }
-            let partner = manifests
-                .iter()
-                .find(|m| m.worker.robot_id == cooperative.partner_robot_id)
-                .ok_or(invalid("installed partner manifest"))?;
-            let partner_robot = native
-                .robots
-                .iter()
-                .find(|r| r.robot_id == cooperative.partner_robot_id)
-                .ok_or(invalid("installed partner robot"))?;
-            if partner.artifact.content_hash != partner.manifest.identity().storage_digest()
-                || partner.manifest.identity().robot_id().as_bytes()
-                    != cooperative.partner_robot_id.as_slice()
-                || !super::has_public_sensors(&partner.manifest, &partner_robot.robot_name)
-            {
-                return Err(invalid("installed partner provenance"));
-            }
-            let qualified = bind_manifest(skill, partner, operation)?;
-            cooperative.partner_manifest_version = qualified.manifest_version;
-            cooperative.partner_manifest_sha256 = qualified.manifest_sha256;
-            cooperative.partner_manifest_activation_generation =
-                qualified.manifest_activation_generation;
-        }
+        bind_participants(&mut binding, skill, native, manifests, operation)?;
         binding.binding_sha256.clear();
         binding.binding_sha256 = digest(&binding).to_vec();
         let mut resources = task.resources.clone();
@@ -161,6 +142,9 @@ pub fn prepare_installed_native_initialize(
         ]);
         if let Some(cooperative) = &binding.cooperative {
             resources.push(format!("robot.{}", id(&cooperative.partner_robot_id)?));
+        }
+        if let Some(service) = &binding.service {
+            resources.push(format!("robot.{}", id(&service.recipient_robot_id)?));
         }
         resources.sort();
         resources.dedup();
@@ -176,6 +160,130 @@ pub fn prepare_installed_native_initialize(
         return Err(invalid("native configuration budget"));
     }
     Ok(prepared)
+}
+
+fn check_skill(
+    skill: &demo::SimulationSkillBinding,
+    native: &demo::GatewayInitialize,
+    task: &TaskDefinition,
+    manifest: &ManifestInput,
+    robot_name: &str,
+) -> Result<&'static str, BootstrapError> {
+    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
+    let (operation, required) = requirements(skill, robot_name)?;
+    let limit = if full && operation == "battery_exchange" {
+        100_000
+    } else if matches!(
+        operation,
+        "pickup"
+            | "place"
+            | "cooperative_pickup"
+            | "cooperative_place"
+            | "loaded_transport"
+            | "inspect"
+    ) {
+        30_000
+    } else {
+        5_000
+    };
+    if !skill.procedure_sha256.is_empty()
+        || !skill.binding_sha256.is_empty()
+        || !skill.manifest_sha256.is_empty()
+        || !skill.manifest_version.is_empty()
+        || skill.manifest_activation_generation != 0
+        || skill.max_duration_ticks == 0
+        || skill.max_duration_ticks > limit
+        || skill
+            .max_duration_ticks
+            .checked_mul(2_000_000)
+            .is_none_or(|n| n > native.max_lease_duration_ns)
+        || !skill.max_speed_m_s.is_finite()
+        || skill.max_speed_m_s <= 0.0
+        || skill.max_speed_m_s > 1.0
+        || !required
+            .iter()
+            .all(|resource| task.resources.contains(resource))
+        || manifest.artifact.content_hash != manifest.manifest.identity().storage_digest()
+        || manifest.manifest.identity().robot_id().into_bytes() != *id(&skill.robot_id)?.as_bytes()
+        || !super::has_public_sensors(&manifest.manifest, robot_name)
+    {
+        return Err(invalid("installed skill bounds or provenance"));
+    }
+    Ok(operation)
+}
+
+fn bind_participants(
+    binding: &mut demo::SimulationSkillBinding,
+    skill: &demo::SimulationSkillBinding,
+    native: &demo::GatewayInitialize,
+    manifests: &[ManifestInput],
+    operation: &str,
+) -> Result<(), BootstrapError> {
+    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
+    let construction_profile =
+        full || native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
+    if let Some(service) = binding.service.as_mut() {
+        if !full
+            || service.recipient_robot_id == skill.robot_id
+            || !service.recipient_manifest_version.is_empty()
+            || !service.recipient_manifest_sha256.is_empty()
+            || service.recipient_manifest_activation_generation != 0
+        {
+            return Err(invalid("installed service participant provenance"));
+        }
+        let recipient = manifests
+            .iter()
+            .find(|m| m.worker.robot_id == service.recipient_robot_id)
+            .ok_or(invalid("installed recipient manifest"))?;
+        let robot = native
+            .robots
+            .iter()
+            .find(|r| r.robot_id == service.recipient_robot_id)
+            .ok_or(invalid("installed recipient robot"))?;
+        if recipient.artifact.content_hash != recipient.manifest.identity().storage_digest()
+            || recipient.manifest.identity().robot_id().as_bytes()
+                != service.recipient_robot_id.as_slice()
+            || !super::has_public_sensors(&recipient.manifest, &robot.robot_name)
+        {
+            return Err(invalid("installed recipient provenance"));
+        }
+        service.recipient_manifest_version =
+            recipient.manifest.identity().manifest_version().into();
+        service.recipient_manifest_sha256 = recipient.manifest.identity().storage_digest().to_vec();
+        service.recipient_manifest_activation_generation = 1;
+    }
+    if let Some(cooperative) = binding.cooperative.as_mut() {
+        if !construction_profile
+            || cooperative.partner_robot_id == skill.robot_id
+            || !cooperative.partner_manifest_version.is_empty()
+            || !cooperative.partner_manifest_sha256.is_empty()
+            || cooperative.partner_manifest_activation_generation != 0
+        {
+            return Err(invalid("installed participant provenance"));
+        }
+        let partner = manifests
+            .iter()
+            .find(|m| m.worker.robot_id == cooperative.partner_robot_id)
+            .ok_or(invalid("installed partner manifest"))?;
+        let partner_robot = native
+            .robots
+            .iter()
+            .find(|r| r.robot_id == cooperative.partner_robot_id)
+            .ok_or(invalid("installed partner robot"))?;
+        if partner.artifact.content_hash != partner.manifest.identity().storage_digest()
+            || partner.manifest.identity().robot_id().as_bytes()
+                != cooperative.partner_robot_id.as_slice()
+            || !super::has_public_sensors(&partner.manifest, &partner_robot.robot_name)
+        {
+            return Err(invalid("installed partner provenance"));
+        }
+        let qualified = bind_manifest(skill, partner, operation)?;
+        cooperative.partner_manifest_version = qualified.manifest_version;
+        cooperative.partner_manifest_sha256 = qualified.manifest_sha256;
+        cooperative.partner_manifest_activation_generation =
+            qualified.manifest_activation_generation;
+    }
+    Ok(())
 }
 
 fn bind_manifest(
@@ -231,34 +339,8 @@ fn requirements(
             }
             Ok(("lift", vec![format!("mechanism.{robot}.lift")]))
         }
-        Operation::Pickup(_) | Operation::Place(_) => {
-            let q = binding
-                .manipulation
-                .as_ref()
-                .ok_or(invalid("installed manipulation"))?;
-            if q.robot_name != robot {
-                return Err(invalid("installed arm robot"));
-            }
-            let mut resources = vec![
-                format!("asset.{}", q.part_name),
-                format!("mechanism.{robot}.arm"),
-            ];
-            if !q.destination_name.is_empty() {
-                resources.push(format!("mate.{}", q.destination_name));
-            }
-            resources.extend(q.additional_mate_names.iter().map(|name| format!("mate.{name}")));
-            Ok((
-                if matches!(
-                    binding.request.as_ref().unwrap().operation,
-                    Some(Operation::Pickup(_))
-                ) {
-                    "pickup"
-                } else {
-                    "place"
-                },
-                resources,
-            ))
-        }
+        Operation::Pickup(_) => single_requirements(binding, robot, "pickup"),
+        Operation::Place(_) => single_requirements(binding, robot, "place"),
         Operation::CooperativePickup(_)
         | Operation::CooperativePlace(_)
         | Operation::LoadedTransport(_) => {
@@ -314,8 +396,74 @@ fn requirements(
             }
             Ok((name, resources))
         }
-        Operation::BatteryExchange(_) => Err(invalid("service profile required")),
+        Operation::BatteryExchange(_) => service_requirements(binding, robot),
+        Operation::Inspect(_) => {
+            let q = binding
+                .inspection
+                .as_ref()
+                .ok_or(invalid("installed inspection"))?;
+            if q.robot_name != robot || robot != "I1" {
+                return Err(invalid("installed inspection robot"));
+            }
+            let mut resources = vec![format!("sensor.{}", q.sensor_name)];
+            resources.extend(q.parts.iter().map(|p| format!("asset.{}", p.part_name)));
+            resources.extend(q.mate_names.iter().map(|n| format!("mate.{n}")));
+            Ok(("inspect", resources))
+        }
     }
+}
+
+fn service_requirements(
+    binding: &demo::SimulationSkillBinding,
+    robot: &str,
+) -> Result<(&'static str, Vec<String>), BootstrapError> {
+    let q = binding
+        .service
+        .as_ref()
+        .ok_or(invalid("installed service"))?;
+    if q.service_worker_name != robot || robot != "S1" || q.recipient_robot_name != "C1" {
+        return Err(invalid("installed service robots"));
+    }
+    Ok((
+        "battery_exchange",
+        vec![
+            format!("mechanism.{robot}.arm"),
+            "mechanism.C1.lift".into(),
+            format!("asset.{}", q.old_pack_name),
+            format!("asset.{}", q.replacement_pack_name),
+            format!("service.{}", q.service_bay_name),
+            format!("cradle.{}", q.depleted_cradle_name),
+        ],
+    ))
+}
+
+fn single_requirements(
+    binding: &demo::SimulationSkillBinding,
+    robot: &str,
+    operation: &'static str,
+) -> Result<(&'static str, Vec<String>), BootstrapError> {
+    let q = binding
+        .manipulation
+        .as_ref()
+        .ok_or(invalid("installed manipulation"))?;
+    if q.robot_name != robot {
+        return Err(invalid("installed arm robot"));
+    }
+    let mut resources = vec![
+        format!("asset.{}", q.part_name),
+        format!("mechanism.{robot}.arm"),
+    ];
+    if !q.support_target_name.is_empty() {
+        resources.push(format!("support.{}", q.support_target_name));
+    } else if !q.destination_name.is_empty() {
+        resources.push(format!("mate.{}", q.destination_name));
+    }
+    resources.extend(
+        q.additional_mate_names
+            .iter()
+            .map(|name| format!("mate.{name}")),
+    );
+    Ok((operation, resources))
 }
 
 pub(super) fn candidate_policy(
@@ -365,8 +513,11 @@ pub(super) fn candidate_policy(
         let permitted = serde_json::to_string(&bindings).map_err(|_| invalid("policy bindings"))?;
         writeln!(text, "permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{operation}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && {permitted}.contains(context.binding_sha256) }};", id(&worker.actor_id)?, id(&robot)?).map_err(|_|invalid("policy formatting"))?;
     }
-    let staged = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
-    let mut schema: Value = serde_json::from_str(if staged {
+    let full = profile.schema_version == "engram.swarm-demo/execution-profile.v6";
+    let construction_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
+    let mut schema: Value = serde_json::from_str(if full {
+        engram_hub::mission::SIMULATION_CEDAR_SERVICE_SCHEMA
+    } else if construction_profile {
         engram_hub::mission::SIMULATION_CEDAR_CONSTRUCTION_SCHEMA
     } else {
         engram_hub::mission::SIMULATION_CEDAR_MIXED_SCHEMA
@@ -381,7 +532,9 @@ pub(super) fn candidate_policy(
             .map_err(|_| invalid("mixed policy schema"))?,
         cedar_policy_text: text,
         engine_version: "cedar-policy/4.12.0".into(),
-        context_mapping_version: if staged {
+        context_mapping_version: if full {
+            "engram-simulation-cedar-context-v6"
+        } else if construction_profile {
             "engram-simulation-cedar-context-v5"
         } else {
             "engram-simulation-cedar-context-v4"

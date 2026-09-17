@@ -1,6 +1,8 @@
 //! Trusted launcher input and actual native binding for the authored G1 task.
 //! Private seeds are input only; neither decoding nor binding activates Cedar.
 
+#[path = "launch_installed.rs"]
+mod installed;
 #[path = "launch_runtime.rs"]
 mod runtime;
 pub use runtime::serve_json;
@@ -19,10 +21,10 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use super::authored_g1::{authored_c1_from_tuple, AuthoredG1Material, AuthoredTuple, G1_TUPLE};
+use super::authored_g1::{authored_c1_from_tuple, AuthoredTuple, G1_TUPLE};
 use super::bootstrap::{
-    prepare_native_initialize, BootstrapError, G1BootstrapCandidate, G1BootstrapInput,
-    ManifestInput, SignerInput,
+    prepare_native_initialize, BootstrapError, BootstrapSourceInput, G1BootstrapCandidate,
+    G1BootstrapInput, InstalledMissionInput, ManifestInput, SignerInput,
 };
 use super::gateway::{GatewayBinding, GatewayClient, GatewayCredentials};
 
@@ -51,18 +53,19 @@ struct PrivateRobot {
     sensor: PrivateSigner,
 }
 
-#[derive(Clone, Copy, Default, Deserialize)]
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 enum NativeVariant {
     #[default]
     G1,
     ConstructionV1,
+    ConstructionFull,
 }
 
 impl NativeVariant {
     fn inputs(self) -> AuthoredTuple {
         match self {
-            Self::G1 => G1_TUPLE,
+            Self::G1 | Self::ConstructionFull => G1_TUPLE,
             Self::ConstructionV1 => AuthoredTuple {
                 profile: include_bytes!(
                     "../../../../demo/swarm/physics/construction-v1/profile.json"
@@ -88,6 +91,7 @@ struct PrivateIdentity {
     schema_version: String,
     #[serde(default)]
     native_variant: NativeVariant,
+    installed_material: Option<installed::PrivateMaterial>,
     tenant_id: Uuid,
     site_id: Uuid,
     mission_id: Uuid,
@@ -153,7 +157,16 @@ pub struct PreparedRun {
     identity: PrivateIdentity,
     raw_native: demo::GatewayInitialize,
     native: demo::GatewayInitialize,
-    material: AuthoredG1Material,
+    tasks: Vec<engram_mission::TaskDefinition>,
+    skills: Vec<demo::SimulationSkillBinding>,
+    goal_preimage: Vec<u8>,
+    design_preimage: Vec<u8>,
+    verification: demo::SimulationVerificationProfile,
+    declaration_preimages: Vec<Vec<u8>>,
+    planning: Option<(
+        demo::ConstructionPlanCatalogue,
+        demo::ConstructionPlanNominalInputs,
+    )>,
     manifests: Vec<ManifestInput>,
 }
 
@@ -165,16 +178,27 @@ impl PreparedRun {
     /// Unknown/duplicate fields, invalid identities, changed declarations or
     /// unsupported validity intervals refuse without opening any dependency.
     pub fn decode(bytes: &[u8]) -> Result<Self, BootstrapError> {
-        if bytes.is_empty() || bytes.len() > 65_536 {
+        if bytes.is_empty() || bytes.len() > 2_097_152 {
             return Err(invalid("private input size"));
         }
         let identity: PrivateIdentity =
             serde_json::from_slice(bytes).map_err(|_| invalid("private input encoding"))?;
+        if identity.installed_material.is_none() && bytes.len() > 65_536 {
+            return Err(invalid("legacy private input size"));
+        }
         Self::prepare(identity)
     }
 
     fn prepare(identity: PrivateIdentity) -> Result<Self, BootstrapError> {
         identity.validate()?;
+        if identity.installed_material.is_some()
+            != (identity.native_variant == NativeVariant::ConstructionFull)
+        {
+            return Err(invalid("explicit installed variant required"));
+        }
+        if identity.installed_material.is_some() {
+            return installed::prepare(identity);
+        }
         let inputs = identity.native_variant.inputs();
         let visuals: Value =
             serde_json::from_slice(inputs.visuals).map_err(|_| invalid("authored visuals"))?;
@@ -240,7 +264,16 @@ impl PreparedRun {
             identity,
             raw_native,
             native,
-            material,
+            tasks: vec![material.task],
+            skills: vec![material.skill],
+            goal_preimage: material.goal_preimage,
+            design_preimage: include_bytes!(
+                "../../../../demo/swarm/cad/design-v1/export/manifest.json"
+            )
+            .to_vec(),
+            verification: material.verification,
+            declaration_preimages: material.declaration_preimages,
+            planning: None,
             manifests,
         })
     }
@@ -300,14 +333,11 @@ impl PreparedRun {
                     sensor_key: m.sensor_key.clone(),
                 })
                 .collect(),
-            goal_preimage: self.material.goal_preimage.clone(),
-            design_preimage: include_bytes!(
-                "../../../../demo/swarm/cad/design-v1/export/manifest.json"
-            )
-            .to_vec(),
-            task: self.material.task.clone(),
-            skill: self.material.skill.clone(),
-            verification: self.material.verification.clone(),
+            goal_preimage: self.goal_preimage.clone(),
+            design_preimage: self.design_preimage.clone(),
+            task: self.tasks[0].clone(),
+            skill: self.skills[0].clone(),
+            verification: self.verification.clone(),
             authority_grant_id: self.identity.authority_grant_id,
             not_before: Timestamp {
                 seconds: self.identity.not_before,
@@ -318,7 +348,17 @@ impl PreparedRun {
                 nanos: 0,
             },
         };
-        let candidate = G1BootstrapCandidate::build(&input)?;
+        let candidate = if let Some((catalogue, nominal)) = &self.planning {
+            G1BootstrapCandidate::build_installed(&InstalledMissionInput {
+                source: BootstrapSourceInput::from(&input),
+                tasks: self.tasks.clone(),
+                skills: self.skills.clone(),
+                verification: self.verification.clone(),
+            })?
+            .with_installed_plan(catalogue.clone(), nominal.clone())?
+        } else {
+            G1BootstrapCandidate::build(&input)?
+        };
         if candidate.native_initialize() != &self.native {
             return Err(invalid("changed native preparation"));
         }
@@ -376,11 +416,14 @@ pub fn prepare_json(bytes: &[u8]) -> Result<Vec<u8>, BootstrapError> {
 /// # Errors
 /// Invalid private input, unavailable native binding or candidate mismatch refuses.
 pub async fn bind_json(bytes: &[u8]) -> Result<Vec<u8>, BootstrapError> {
-    if bytes.is_empty() || bytes.len() > 65_536 {
+    if bytes.is_empty() || bytes.len() > 2_097_152 {
         return Err(invalid("private input size"));
     }
     let input: BindInput =
         serde_json::from_slice(bytes).map_err(|_| invalid("private binding encoding"))?;
+    if input.identity.installed_material.is_none() && bytes.len() > 65_536 {
+        return Err(invalid("legacy private input size"));
+    }
     let prepared = PreparedRun::prepare(input.identity)?;
     let candidate = prepared.bind(&input.driver.credentials()).await?;
     let policy = candidate.policy_candidate().encode_to_vec();
@@ -396,7 +439,7 @@ pub async fn bind_json(bytes: &[u8]) -> Result<Vec<u8>, BootstrapError> {
         "cedar_policy_sha256": hex(&Sha256::digest(&policy)),
         "source_policy_candidate": STANDARD.encode(candidate.source_policy().exact_bytes()),
         "manifest_declarations": candidate.manifests().map(|(manifest,_)| STANDARD.encode(manifest.as_proto().encode_to_vec())).collect::<Vec<_>>(),
-        "declaration_preimages": prepared.material.declaration_preimages.iter().map(|bytes| STANDARD.encode(bytes)).collect::<Vec<_>>(),
+        "declaration_preimages": prepared.declaration_preimages.iter().map(|bytes| STANDARD.encode(bytes)).collect::<Vec<_>>(),
         "policy_activated": false,
         "model_calls": 0,
     })).map_err(|_| invalid("public candidate encoding"))

@@ -168,6 +168,10 @@ pub struct G1BootstrapCandidate {
     source_actor_id: Uuid,
     signing_key: SigningKey,
     validity: KeyValidity,
+    planning: Option<(
+        demo::ConstructionPlanCatalogue,
+        demo::ConstructionPlanNominalInputs,
+    )>,
 }
 
 impl G1BootstrapCandidate {
@@ -258,6 +262,7 @@ impl G1BootstrapCandidate {
             source_actor_id: input.source.actor_id,
             signing_key: input.source.signing_key.clone(),
             validity: validity(input)?,
+            planning: None,
         })
     }
 
@@ -308,6 +313,11 @@ impl G1BootstrapCandidate {
         for (manifest, artifact) in &self.manifests {
             field(&manifest.storage_bytes());
             field(&artifact.encode_to_vec());
+        }
+        if let Some((catalogue, nominal)) = &self.planning {
+            field(b"engram.swarm-demo/installed-plan.v1");
+            field(&catalogue.encode_to_vec());
+            field(&nominal.encode_to_vec());
         }
         hash.finalize().into()
     }
@@ -530,11 +540,23 @@ fn source_policy(
         source(
             input.source.actor_id,
             &input.source.signing_key,
-            vec![
-                "engram.action.outcome.recorded",
-                "engram.swarm.execution.changed",
-                "engram.swarm.mission.changed",
-            ],
+            if matches!(
+                input.native.execution_profile_version.as_str(),
+                "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+            ) {
+                vec![
+                    "engram.action.outcome.recorded",
+                    "engram.swarm.execution.changed",
+                    "engram.swarm.mission.changed",
+                    "engram.swarm.plan.changed",
+                ]
+            } else {
+                vec![
+                    "engram.action.outcome.recorded",
+                    "engram.swarm.execution.changed",
+                    "engram.swarm.mission.changed",
+                ]
+            },
             None,
         ),
         source(
@@ -643,8 +665,10 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         | demo::skill_request::Operation::CooperativePickup(_)
         | demo::skill_request::Operation::CooperativePlace(_)
         | demo::skill_request::Operation::LoadedTransport(_)
-        | demo::skill_request::Operation::BatteryExchange(_)
-        | demo::skill_request::Operation::Inspect(_) => Err(invalid("unsupported G1 skill")),
+        | demo::skill_request::Operation::Inspect(_)
+        | demo::skill_request::Operation::BatteryExchange(_) => {
+            Err(invalid("unsupported G1 skill"))
+        }
     }
 }
 fn invalid(reason: &'static str) -> BootstrapError {

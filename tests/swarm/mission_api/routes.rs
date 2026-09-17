@@ -319,9 +319,13 @@ async fn cooperative_route_cannot_dispatch_a_skill_or_impersonate_supervisor() {
     let server = Server::open().await;
     let key = "consent-route";
     let body = server.skill(key).to_string();
-    let (status, _) = server.post_operation("cooperative:consent", body.clone(), WORKER_TOKEN, key).await;
+    let (status, _) = server
+        .post_operation("cooperative:consent", body.clone(), WORKER_TOKEN, key)
+        .await;
     assert_eq!(status, 400);
-    let (status, _) = server.post_operation("cooperative:consent", body, SUPERVISOR_TOKEN, key).await;
+    let (status, _) = server
+        .post_operation("cooperative:consent", body, SUPERVISOR_TOKEN, key)
+        .await;
     assert_eq!(status, 403);
     assert_eq!(server.clock.calls.load(Ordering::Relaxed), 0);
 }

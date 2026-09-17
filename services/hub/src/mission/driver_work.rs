@@ -16,6 +16,9 @@ use uuid::Uuid;
 pub struct DriverWork {
     pub execution_id: Uuid,
     pub robot_id: Uuid,
+    /// Exact retained participants whose public sensors can support this effect.
+    pub participant_robot_ids: Vec<Uuid>,
+    pub binding_sha256: [u8; 32],
     pub requested_sequence: u64,
     pub delivery: CommandDeliveryState,
     pub last_report_cursor: u64,
@@ -174,6 +177,24 @@ impl MissionStore<'_> {
                 page.items.push(DriverWork {
                     execution_id: execution,
                     robot_id: request.robot,
+                    binding_sha256: request
+                        .record
+                        .command
+                        .as_ref()
+                        .ok_or(MissionError::InvalidStoredState)?
+                        .binding_sha256
+                        .as_slice()
+                        .try_into()
+                        .map_err(|_| MissionError::InvalidStoredState)?,
+                    participant_robot_ids: if input.participants.is_empty() {
+                        vec![request.robot]
+                    } else {
+                        input
+                            .participants
+                            .iter()
+                            .map(|participant| super::wire::id(&participant.robot_id))
+                            .collect::<Result<_, _>>()?
+                    },
                     requested_sequence: sequence,
                     delivery,
                     last_report_cursor: report.map_or(0, |value| value.report.report_cursor),

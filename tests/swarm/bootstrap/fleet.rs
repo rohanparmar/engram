@@ -80,6 +80,29 @@ fn staged_native_preparation_preserves_parent_catalogue_and_unique_stages() {
 }
 
 #[test]
+fn full_profile_candidate_uses_exact_service_policy_mapping() {
+    let mut input = input();
+    input.source.native.execution_profile_version = "engram.swarm-demo/execution-profile.v6".into();
+    let candidate = G1BootstrapCandidate::build_installed(&input).unwrap();
+    assert_eq!(
+        candidate.policy_candidate().context_mapping_version,
+        "engram-simulation-cedar-context-v6"
+    );
+    let schema: serde_json::Value =
+        serde_json::from_slice(&candidate.policy_candidate().cedar_schema_json).unwrap();
+    assert_eq!(
+        schema,
+        serde_json::from_str::<serde_json::Value>(
+            engram_hub::mission::SIMULATION_CEDAR_SERVICE_SCHEMA
+        )
+            .unwrap()
+    );
+    assert!(candidate
+        .with_installed_plan(Default::default(), Default::default())
+        .is_err());
+}
+
+#[test]
 fn installed_fleet_binds_every_task_and_manifest_without_activating_policy() {
     let input = input();
     let prepared = crate::bootstrap::prepare_installed_native_initialize(

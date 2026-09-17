@@ -134,6 +134,10 @@ async fn driver_work_tracks_original_execution_without_writes_or_dispatch() {
         demo::CommandDeliveryState::Pending
     );
     assert_eq!(pending.items[0].last_report_cursor, 0);
+    assert_eq!(
+        pending.items[0].participant_robot_ids,
+        vec![pending.items[0].robot_id]
+    );
     assert_eq!(pending.next_after_request_sequence, receipt.event_cursor);
     assert!(!pending.has_more);
     assert_eq!(

@@ -118,7 +118,9 @@ async def run_cli(binary: Path, operation: str, document) -> dict:
     if not binary.is_absolute() or binary.resolve() != binary:
         raise LaunchError("ABSOLUTE_LAUNCH_BINARY_REQUIRED")
     data = encoded(document)
-    if len(data) > 65_536:
+    identity = document.get("identity", document)
+    limit = 2_097_152 if identity.get("native_variant") == "construction-full" else 65_536
+    if len(data) > limit:
         raise LaunchError("PRIVATE_INPUT_LIMIT")
     child = await asyncio.create_subprocess_exec(
         str(binary),
@@ -335,7 +337,11 @@ class BackendRun:
         }
         self.model_activity(0)
         raw = encoded(document)
-        if len(raw) > 65_536:
+        if len(raw) > (
+            2_097_152
+            if self.native.identity.get("native_variant") == "construction-full"
+            else 65_536
+        ):
             raise LaunchError("PRIVATE_INPUT_LIMIT")
         # A session-specific retained file avoids overwriting credentials on a
         # later backend attachment. It is not canonical mission state.
@@ -446,6 +452,15 @@ class BackendRun:
             "engram.swarm-demo/execution-profile.v5",
             "engram.swarm-demo/execution-profile.v6",
         }
+        full = initialize.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        service_primaries = sorted(
+            {
+                bytes(rule.binding.robot_id)
+                for rule in initialize.skills
+                if rule.binding.HasField("service")
+                and rule.binding.service.recipient_robot_id == robot_id
+            }
+        )
         primaries = sorted(
             {
                 bytes(rule.binding.robot_id)
@@ -463,6 +478,11 @@ class BackendRun:
                     staged
                     and skill.binding.HasField("cooperative")
                     and skill.binding.cooperative.partner_robot_id == robot_id
+                )
+                or (
+                    full
+                    and skill.binding.HasField("service")
+                    and skill.binding.service.recipient_robot_id == robot_id
                 )
             }
         )
@@ -488,7 +508,10 @@ class BackendRun:
             ).bytes,
             coordinator_generation=1,
             staged=staged,
+            full=full,
+            planning_enabled=full and role == "supervisor",
             cooperative_primary_ids=primaries if role == "worker" else (),
+            service_primary_ids=service_primaries if role == "worker" else (),
             operation_directory=runtime_directory(self.native.workspace, directory_name),
             assignment_robot_ids=roster if role == "supervisor" and len(roster) > 1 else None,
             skill_operations=(
@@ -607,6 +630,11 @@ async def run_live_fleet(backend: BackendRun, *, goal: str, codex_binary: Path, 
         for rule in initialized.skills
         if rule.binding.HasField("cooperative")
     )
+    installed.update(
+        bytes(rule.binding.service.recipient_robot_id)
+        for rule in initialized.skills
+        if rule.binding.HasField("service")
+    )
     workers = {
         UUID(robot["robot_id"]).bytes: backend.mission_tools("worker", robot_name=robot["name"])
         for robot in backend.native.identity["robots"]
@@ -660,7 +688,7 @@ async def run_live_fleet(backend: BackendRun, *, goal: str, codex_binary: Path, 
         return result
 
 
-def private_document(path: Path):
+def private_document(path: Path, *, limit=65_536):
     """Read a bounded owned local config without following links."""
     if not path.is_absolute() or path.resolve() != path:
         raise LaunchError("ABSOLUTE_PRIVATE_CONFIG_REQUIRED")
@@ -671,10 +699,10 @@ def private_document(path: Path):
                 info.st_uid != os.getuid()
                 or stat.S_IMODE(info.st_mode) != 0o600
                 or info.st_nlink != 1
-                or not 0 < info.st_size <= 65_536
+                or not 0 < info.st_size <= limit
             ):
                 raise LaunchError("PRIVATE_CONFIG_REQUIRED")
-            return assets.strict_json(source.read(65_537))
+            return assets.strict_json(source.read(limit + 1))
 
 
 def operator_approval(path: Path, candidate: dict) -> str:
@@ -784,17 +812,38 @@ async def launch_config(config_path: Path, *, live: bool):
         "ui_root",
         "browser_cli",
     }
-    optional = {"codex_binary", "budget_path", "approval_path", "native_variant"}
+    optional = {
+        "codex_binary",
+        "budget_path",
+        "approval_path",
+        "native_variant",
+        "identity_path",
+        "material_path",
+    }
     if not required <= config.keys() or config.keys() - required - optional:
         raise LaunchError("INVALID_LAUNCH_CONFIGURATION")
     if live and not {"codex_binary", "budget_path", "approval_path"} <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     workspace = Path(config["workspace"])
-    identity = new_identity("swarm-construction-demo", valid_for_seconds=86_400 if live else 3600)
+    full = config.get("native_variant") == "construction-full"
+    if full:
+        if not {"identity_path", "material_path"} <= config.keys():
+            raise LaunchError("INSTALLED_MATERIAL_REQUIRED")
+        identity = private_document(Path(config["identity_path"]))
+        identity["installed_material"] = private_document(
+            Path(config["material_path"]), limit=2_097_152
+        )
+    else:
+        if "identity_path" in config or "material_path" in config:
+            raise LaunchError("INSTALLED_VARIANT_REQUIRED")
+        identity = new_identity(
+            "swarm-construction-demo", valid_for_seconds=86_400 if live else 3600
+        )
     if "native_variant" in config:
         if type(config["native_variant"]) is not str or config["native_variant"] not in {
             "g1",
             "construction-v1",
+            "construction-full",
         }:
             raise LaunchError("UNSUPPORTED_NATIVE_VARIANT")
         identity["native_variant"] = config["native_variant"]
@@ -842,10 +891,19 @@ async def launch_config(config_path: Path, *, live: bool):
             print(json.dumps(backend.ready), flush=True)
             async with BrowserRun(backend, Path(config["browser_cli"])):
                 if live:
-                    result = await run_live_g1(
+                    runner = run_live_fleet if full else run_live_g1
+                    arguments = (
+                        {
+                            "goal": "Complete the original 28-part construction goal with all 96 retained requirements, using the admitted plan catalogue, public observations and verified Outcomes. Preserve unknown work and exact recovery identities."
+                        }
+                        if full
+                        else {}
+                    )
+                    result = await runner(
                         backend,
                         codex_binary=Path(config["codex_binary"]),
                         budget_path=Path(config["budget_path"]),
+                        **arguments,
                     )
                     print(json.dumps(result), flush=True)
                 else:
