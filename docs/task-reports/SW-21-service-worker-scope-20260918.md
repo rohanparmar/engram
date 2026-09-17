@@ -65,3 +65,22 @@ observations and presentation snapshots are retained under
 The failed World remains paused at that boundary. A new original-start
 diagnostic runs in a separate checkout frozen at `6e6835f2`, retaining the
 commissioned stand failure as unresolved and without changing physical bounds.
+
+## Stand-contact diagnosis
+
+The all-exchange per-tick probe isolates the first failing state at tick 33103:
+all eight C1/stand contacts disappear after carrying 503.664 N at tick 33102.
+The latch remains active, recipient position error is 0.288 micrometres and
+speed is 0.00000280 m/s. The unchanged guard then records UNKNOWN at tick 33104.
+The initial probe's capture window began too late and is retained as an
+incomplete diagnostic. Exact scripts, raw logs and contact windows are in
+`tests/swarm/mobile_service/evidence/stand-contact-diagnosis/`.
+
+This is real native contact loss, not an attachment-scope or force-summing
+error. The next ranked hypotheses are early stand target freeze, a local pack
+placement impulse, and a forward-stage cache difference. The stand controller
+stopped its ramp at 0.003400 m after the ready dwell, before the declared
+0.003600 m target; the post-failure stand joint rebounded at 0.04535 m/s.
+These are measurements, not proof of a fix. A further read-only trace captures
+stand motion and the internal bounded pack-placement phase. No geometry,
+profile, support threshold, force limit or physical control is changed here.

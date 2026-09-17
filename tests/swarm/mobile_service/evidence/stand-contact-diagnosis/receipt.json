@@ -1,0 +1,59 @@
+{
+  "schema": "engram.swarm-demo/stand-contact-diagnostic.v1",
+  "production_commit": "6e6835f2",
+  "controller_sha256": "058e51a59e786bb6cbcc94a834cb34ba501b9968115217445a7dee6e126ff8eb",
+  "fixture": "commissioned full-v11 A1 at authored rack-01 pickup; original stock and service geometry",
+  "negative": {
+    "last_supported_tick": 33102,
+    "support_force_n": 503.6640780549034,
+    "first_contact_loss_tick": 33103,
+    "support_force_at_loss_n": 0,
+    "actual_stand_contacts_at_loss": 0,
+    "latch_active": true,
+    "recipient_position_error_m": 2.8813623441503633e-07,
+    "recipient_speed_m_s": 2.795823136687834e-06,
+    "unknown_tick": 33104,
+    "phase_before": "PLACE_NEW",
+    "reason": "INVALID_BATTERY_SERVICE.SERVICE_STAND_LOST",
+    "wall_seconds_after_service_admission": 156.25166699999681
+  },
+  "scope": "Read-only native diagnostic, no reset or acceptance injection; first probe window began too late and is retained as incomplete; all-exchange per-tick probe reproduces actual native contact disappearance. No correction or full-demo claim.",
+  "files": {
+    "engram-service-worker-scope-contact-probe.py": {
+      "path": "initial.py.gz",
+      "bytes": 2301,
+      "sha256": "d6e2cae1eb7f5ca3238ae7960b4db311ba55f6c543d329406a3517356b17dc79",
+      "uncompressed_sha256": "ac93c19c0f3b2a42985919a2b1e29990ded01ed485023bc99e86cecbe7d4d891"
+    },
+    "engram-service-worker-scope-contact-probe.json": {
+      "path": "initial.json.gz",
+      "bytes": 346,
+      "sha256": "f7513b2c36b08ed316789040449c6157e09ee997f38d8ae267365215c9577453",
+      "uncompressed_sha256": "9054bb002644749fa374cde5932258b0c96d3ed978f3c65aba3d5fe148d18333"
+    },
+    "engram-service-worker-scope-contact-probe.log": {
+      "path": "initial.log.gz",
+      "bytes": 745,
+      "sha256": "a34fd4bc46bee1fc31b40b5294f61f27f3ff31b0f90c374faa0d5ca4cc6f80b1",
+      "uncompressed_sha256": "fd63c9c8260dc7a7bc653b484dd4b206071061b6590d7663da90ccda0711a5eb"
+    },
+    "engram-service-worker-scope-contact-probe-v2.py": {
+      "path": "all-exchange.py.gz",
+      "bytes": 2322,
+      "sha256": "a4d947a78d3ed29cf9c892027c77db12116dcfab9949f5c0b1eeb5ed6bf21123",
+      "uncompressed_sha256": "7833a2eaf5c03f61ad14ef245eca974a6a24e0ac44c5408bf3d073b579ce6f8f"
+    },
+    "engram-service-worker-scope-contact-probe-v2.json": {
+      "path": "all-exchange.json.gz",
+      "bytes": 593163,
+      "sha256": "ba36db3f8eede5d92c4b8d9e59ff73052500a1b200a784f2c4178bd8fadca5e8",
+      "uncompressed_sha256": "432eea17113ae6e2288bdfde0aa1435b33b6445bf50188e6919d8aa7446bb2e5"
+    },
+    "engram-service-worker-scope-contact-probe-v2.log": {
+      "path": "all-exchange.log.gz",
+      "bytes": 3090,
+      "sha256": "76a7e1f1b4372b006bb8252caeb89fb2f68e2c7f6a6cc6a31b27be5d47557347",
+      "uncompressed_sha256": "78f640f08ef824418f926c170a39d2f9353368fa87c0589fd61c45fd08b31713"
+    }
+  }
+}
