@@ -3,7 +3,7 @@ use super::execution_wire::hex;
 use engram_core::demo;
 use engram_mission::MissionError;
 use prost::Message;
-use rustix::fs::{open, openat, Mode, OFlags};
+use rustix::fs::{open, openat, renameat_with, unlinkat, AtFlags, Mode, OFlags, RenameFlags};
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::{Read, Write};
@@ -129,30 +129,80 @@ pub(super) fn verification_index(
     }
     let digest: [u8; 32] = Sha256::digest(&bytes).into();
     let (child, _) = directory(root, "evidence")?;
-    match openat(
-        &child,
-        format!("{}.pb", hex(&digest)),
-        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-        Mode::from_bits_truncate(0o600),
-    ) {
-        Ok(fd) => {
-            let mut file: File = fd.into();
-            file.write_all(&bytes)
-                .and_then(|()| file.sync_all())
-                .and_then(|()| child.sync_all())
-                .map_err(|_| MissionError::AdmissionDenied)?;
-        }
-        Err(rustix::io::Errno::EXIST) => {}
-        Err(_) => return Err(MissionError::AdmissionDenied),
-    }
+    publish_index(&child, &format!("{}.pb", hex(&digest)), |file| {
+        file.write_all(&bytes)
+    })?;
     verify_index(root, result)?;
     Ok((digest, bytes.len()))
+}
+
+fn publish_index(
+    child: &File,
+    name: &str,
+    write: impl FnOnce(&mut File) -> std::io::Result<()>,
+) -> Result<(), MissionError> {
+    // A failed or interrupted write can leave only a private temporary name.
+    // NOREPLACE publishes the complete inode atomically without a hard-link
+    // interval that would violate the immutable CAS reader's link-count gate.
+    let temporary = format!(".verification-{}.tmp", uuid::Uuid::now_v7());
+    let publication = (|| {
+        let mut file: File = openat(
+            child,
+            &temporary,
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::from_bits_truncate(0o600),
+        )
+        .map_err(|_| MissionError::AdmissionDenied)?
+        .into();
+        write(&mut file)
+            .and_then(|()| file.sync_all())
+            .map_err(|_| MissionError::AdmissionDenied)?;
+        match renameat_with(child, &temporary, child, name, RenameFlags::NOREPLACE) {
+            Ok(()) | Err(rustix::io::Errno::EXIST) => Ok(()),
+            Err(_) => Err(MissionError::AdmissionDenied),
+        }
+    })();
+    // Only this invocation's unguessable, exclusively created temporary name.
+    // On a crash it is harmless and never an admissible digest address.
+    let _ = unlinkat(child, &temporary, AtFlags::empty());
+    publication?;
+    child.sync_all().map_err(|_| MissionError::AdmissionDenied)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+    #[test]
+    fn interrupted_index_write_never_publishes_partial_final_and_retry_succeeds() {
+        let root =
+            std::env::temp_dir().join(format!("engram-index-interrupt-{}", uuid::Uuid::now_v7()));
+        std::fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let child = File::open(&root).unwrap();
+        let bytes = b"complete immutable evidence index";
+        let name = format!("{}.pb", hex(&Sha256::digest(bytes)));
+        assert_eq!(
+            publish_index(&child, &name, |file| {
+                file.write_all(&bytes[..7])?;
+                Err(std::io::Error::other("injected interrupted write"))
+            }),
+            Err(MissionError::AdmissionDenied)
+        );
+        assert!(
+            !root.join(&name).exists(),
+            "an interrupted write published its final address"
+        );
+        publish_index(&child, &name, |file| file.write_all(bytes)).unwrap();
+        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes);
+        assert_eq!(std::fs::metadata(root.join(&name)).unwrap().nlink(), 1);
+        // A later writer must not replace the first immutable publication.
+        publish_index(&child, &name, |file| file.write_all(b"changed")).unwrap();
+        assert_eq!(std::fs::read(root.join(&name)).unwrap(), bytes);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     #[test]
     fn full_verification_index_reopens_every_entry_and_refuses_tampering_and_links() {
         let root = std::env::temp_dir().join(format!(
