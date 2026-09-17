@@ -34,3 +34,15 @@ support or release state. The public reading contains no evaluator result or
 success verdict. Actual original-panel visibility, physical wall occlusion,
 out-of-range suppression and unknown-name refusal pass two native component
 tests. These test sensor behavior, not final assembled-goal acceptance.
+
+The full-only tuple now selects mechanism v4 and restores the proven0.9m stock
+approach. L1's individual approaches are separate unstaged ancillary tasks with
+zero CAD requirement credit, and the exact standalone battery-service binding is
+included with its original energy/contact/postcheck limits. The original34 CAD
+parents and96 requirements remain unchanged. Floor support resources are explicit
+`support.<target>` names; inspection reserves every named part and mate plus
+`sensor.I1.construction-inspection`. The raw candidate initializer allows the
+v6 service wall bound while individual navigation/manipulation tick limits remain
+unchanged. The three material/sensor tests passed in3.812seconds after this update.
+Frozen ancillary prerequisite chains and v6 manipulation wall leases are being
+added through the canonical protocol; their integrated admission remains open.

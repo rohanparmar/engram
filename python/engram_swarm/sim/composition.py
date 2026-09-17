@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
 MANIFEST_SHA256 = "ce4a7f4fe05a6145eb5f6ffa8e28f5c077a2019c46ba1b5b0e218f66806948bc"
 DIRECTORY = ROOT / "demo/swarm/physics/construction-service-v1"
-FULL_PROFILE_SHA256 = "213399c9e3b6c824ba0035d5825d5f01fa16cfe670d79513f4def8877f6284d2"
-FULL_MANIFEST_SHA256 = "350c4b8b1162ccfc046c1aa1d50e820846479149fd71e146ab24d57c70c846a2"
+FULL_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a89574fa3cf7a5"
+FULL_MANIFEST_SHA256 = "3603082882c92ad39f5c282d318c0c89448a57764743d7296e903a571b1fa019"
 FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v1"
 INSTALLED_TUPLES = {
     PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
@@ -55,7 +55,9 @@ def construction_service_components(profile_digest: bytes):
         ROOT / "demo/swarm/assets/authored-worksite-v1", "scene.xml", manifest["scene_sha256"]
     )
     mechanism = _read(
-        ROOT / "demo/swarm/robots", "mechanisms-v3.json", manifest["mechanisms_sha256"]
+        ROOT / "demo/swarm/robots",
+        "mechanisms-v4.json" if profile.sha256 == FULL_PROFILE_SHA256 else "mechanisms-v3.json",
+        manifest["mechanisms_sha256"],
     )
     from .construction import Construction
 

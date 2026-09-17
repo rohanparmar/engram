@@ -3556,13 +3556,13 @@
         {
           "robot_name": "A1",
           "x_m": -12.9,
-          "y_m": 2.75,
+          "y_m": 2.6,
           "yaw_rad": 1.5707963267948966
         },
         {
           "robot_name": "L1",
           "x_m": -11.700000000000001,
-          "y_m": 2.75,
+          "y_m": 2.6,
           "yaw_rad": 1.5707963267948966
         }
       ],
@@ -3697,7 +3697,7 @@
           "operation": "navigate",
           "zone_name": "full-route-125",
           "reverse": false,
-          "target_xy_yaw": [-12.9, 2.75, 1.5707963267948966],
+          "target_xy_yaw": [-12.9, 2.6, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -3807,7 +3807,7 @@
           "operation": "navigate",
           "zone_name": "full-route-128",
           "reverse": false,
-          "target_xy_yaw": [-11.700000000000001, 2.75, 1.5707963267948966],
+          "target_xy_yaw": [-11.700000000000001, 2.6, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -3952,13 +3952,13 @@
         {
           "robot_name": "A1",
           "x_m": -11.5,
-          "y_m": 2.75,
+          "y_m": 2.6,
           "yaw_rad": 1.5707963267948966
         },
         {
           "robot_name": "L1",
           "x_m": -10.3,
-          "y_m": 2.75,
+          "y_m": 2.6,
           "yaw_rad": 1.5707963267948966
         }
       ],
@@ -4049,7 +4049,7 @@
           "operation": "navigate",
           "zone_name": "full-route-138",
           "reverse": false,
-          "target_xy_yaw": [-11.5, 2.75, 1.5707963267948966],
+          "target_xy_yaw": [-11.5, 2.6, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -4126,7 +4126,7 @@
           "operation": "navigate",
           "zone_name": "full-route-142",
           "reverse": false,
-          "target_xy_yaw": [-10.3, 2.75, 1.5707963267948966],
+          "target_xy_yaw": [-10.3, 2.6, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -4271,13 +4271,13 @@
         {
           "robot_name": "A1",
           "x_m": -12.9,
-          "y_m": 3.6500000000000004,
+          "y_m": 3.5000000000000004,
           "yaw_rad": 1.5707963267948966
         },
         {
           "robot_name": "L1",
           "x_m": -11.700000000000001,
-          "y_m": 3.6500000000000004,
+          "y_m": 3.5000000000000004,
           "yaw_rad": 1.5707963267948966
         }
       ],
@@ -4379,7 +4379,7 @@
           "operation": "navigate",
           "zone_name": "full-route-147",
           "reverse": false,
-          "target_xy_yaw": [-12.9, 3.6500000000000004, 1.5707963267948966],
+          "target_xy_yaw": [-12.9, 3.5000000000000004, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -4468,7 +4468,7 @@
           "zone_name": "full-route-150",
           "reverse": false,
           "target_xy_yaw": [
-            -11.700000000000001, 3.6500000000000004, 1.5707963267948966
+            -11.700000000000001, 3.5000000000000004, 1.5707963267948966
           ],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
@@ -4636,13 +4636,13 @@
         {
           "robot_name": "A1",
           "x_m": -11.5,
-          "y_m": 3.6500000000000004,
+          "y_m": 3.5000000000000004,
           "yaw_rad": 1.5707963267948966
         },
         {
           "robot_name": "L1",
           "x_m": -10.3,
-          "y_m": 3.6500000000000004,
+          "y_m": 3.5000000000000004,
           "yaw_rad": 1.5707963267948966
         }
       ],
@@ -4744,7 +4744,7 @@
           "operation": "navigate",
           "zone_name": "full-route-154",
           "reverse": false,
-          "target_xy_yaw": [-11.5, 3.6500000000000004, 1.5707963267948966],
+          "target_xy_yaw": [-11.5, 3.5000000000000004, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -4843,7 +4843,7 @@
           "operation": "navigate",
           "zone_name": "full-route-158",
           "reverse": false,
-          "target_xy_yaw": [-10.3, 3.6500000000000004, 1.5707963267948966],
+          "target_xy_yaw": [-10.3, 3.5000000000000004, 1.5707963267948966],
           "max_duration_ticks": 5000,
           "max_speed_m_s": 0.45,
           "completes_task": false
@@ -7900,7 +7900,7 @@
     "All28 original loose-stock poses remain unchanged. Only robot approach commissioning fixtures have been tested.",
     "Loaded translation stages must be expanded into exact named zones at most5m apart; empty navigation stages at most2.5m apart. Explicit orientation-only stages separate turns from translations.",
     "All34 original CAD parent prerequisites and96 requirements remain exact. Pickup/carry stages never complete parents.",
-    "Panel approach preserves original NORTH-facing worker/grasp assignment. .75m pickup and final SOUTH approach require native qualification.",
+    "Panel pickup retains the qualified0.9m SOUTH approach and NORTH-facing grasp assignment. Full-only mechanisms-v4 raises both arms to actual1.2m clearance before loaded movement; complete high route and installation remain unqualified.",
     "The rail EAST pickup with mast04 still present stops on observed wrist-mast contact. Installing all four masts first is required by this candidate physical order; that sequential clearance remains to qualify.",
     "Final CAD assembly, default-start approaches, complete routes, six operational inspections and LIVE canonical execution are NOT_QUALIFIED."
   ],

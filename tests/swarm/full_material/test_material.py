@@ -35,7 +35,17 @@ class FullMaterialTests(unittest.TestCase):
             catalogue.design_sha256,
         )
         self.assertEqual(
-            {t["task_name"] for t in material["tasks"]}, {t.task_name for t in catalogue.tasks}
+            {t["task_name"] for t in material["tasks"]},
+            {t.task_name for t in catalogue.tasks} | set(catalogue.ancillary_task_names),
         )
+        self.assertIn("service-battery", catalogue.ancillary_task_names)
+        self.assertTrue(any(n.startswith("approach-L1-") for n in catalogue.ancillary_task_names))
+        bindings = [
+            wire.SimulationSkillBinding.FromString(base64.b64decode(raw))
+            for raw in material["skills"]
+        ]
+        for binding in bindings:
+            if binding.task_name in catalogue.ancillary_task_names:
+                self.assertFalse(binding.HasField("stage"))
         self.assertNotIn("seed", json.dumps(material))
         self.assertEqual(len(material["manifests"]), 7)
