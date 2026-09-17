@@ -33,6 +33,7 @@ async def command(workspace, label, arguments, *, data=None, environment=None, t
         stdin=asyncio.subprocess.PIPE if data is not None else asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        start_new_session=True,
     )
 
     async def read(stream):
@@ -42,14 +43,25 @@ async def command(workspace, label, arguments, *, data=None, environment=None, t
             return result.partial
         raise LaunchError("SETUP_OUTPUT_LIMIT")
 
+    async def collect(*operations):
+        pending = [asyncio.create_task(operation) for operation in operations]
+        try:
+            return await asyncio.gather(*pending)
+        finally:
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+
+    async def discard(stream):
+        while await stream.read(65_536):
+            pass
+
     async def exchange():
         if data is not None:
             child.stdin.write(data)
             await child.stdin.drain()
             child.stdin.close()
-        output, error, code = await asyncio.gather(
-            read(child.stdout), read(child.stderr), child.wait()
-        )
+        output, error, code = await collect(read(child.stdout), read(child.stderr), child.wait())
         attempt = label + "-" + uuid.uuid4().hex
         retain(workspace, attempt + ".stdout", output)
         retain(workspace, attempt + ".stderr", error)
@@ -62,9 +74,16 @@ async def command(workspace, label, arguments, *, data=None, environment=None, t
     except (OSError, asyncio.TimeoutError):
         raise LaunchError("SETUP_PROCESS_UNAVAILABLE") from None
     finally:
-        if child.returncode is None:
-            child.kill()
-            await child.wait()
+        # The leader may already have exited while descendants retain pipes.
+        # This command alone created the session/group; never signal our group.
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signal.SIGKILL)
+        try:
+            await asyncio.wait_for(
+                collect(discard(child.stdout), discard(child.stderr), child.wait()), 2
+            )
+        except asyncio.TimeoutError:
+            raise LaunchError("SETUP_PROCESS_CLEANUP_UNCONFIRMED") from None
 
 
 def configuration(path):
