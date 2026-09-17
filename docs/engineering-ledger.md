@@ -18281,3 +18281,18 @@ and root acceptance remain separate.
 ### 2026-09-17 — Journal original public native odometry before canonical admission
 
 Added the trusted `NativeOdometryCollector` with up to seven distinct declared sources, exact robot/boot/tick deduplication, original signed Event recovery and a bounded execution observation window. It reuses the existing private journal's lock, no-follow I/O and reserve-before-sync quota accounting. Actual native/PostgreSQL qualification passed six outer cases plus cold-process recovery: database rollback retained identical signed bytes, missing CAS refused recovery, and public stopped odometry passed the canonical verifier after an immutable UNKNOWN result. A separate labeled authenticated replay fixture reproduced and closed a duplicate-CAS recheck gap; it does not claim native timing or effect. Four existing report-journal privacy/FIFO/ownership/sync-quota cases and scoped static checks pass. The [qualification](campaigns/swarm-demo/odometry-collector-qualification.md) binds 483 receipts, 959 artifacts and 24 source hashes while excluding private native credentials. This remains partial SW-10/G1 work; operative policy approval, LIVE model/browser composition, independent reviews and integrated root gates remain open.
+
+### 2026-09-17 — Compose the G1 launcher into one backend session
+
+The coordinator added a retained-input launcher and compiled backend command that
+connect authored native startup to canonical provisioning, scoped model tools,
+command/report delivery, observation collection, effect verification and the
+built viewer. Actual startup plus PostgreSQL and HTTP context passed in the
+initial integration check (7.203 seconds overall; 1.817 seconds test time).
+The complete deterministic action/stream check then passed in 18.430 seconds,
+after correcting candidate dispatch revisions, registering canonical outcomes,
+and collecting a sufficiently dense stopped tail. LIVE and operative policy
+activation have not run; viewer bootstrap authentication has a pending review
+correction. The explicit LIVE entry point reuses
+the existing cumulative budget and waits for an exact human-approved candidate.
+See `docs/campaigns/swarm-demo/g1-launcher.md` for invocation and remaining limits.

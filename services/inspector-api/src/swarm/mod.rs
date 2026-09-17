@@ -1,9 +1,11 @@
 //! Opt-in, read-only presentation transport. No browser or model write API.
 
 mod assets;
+pub mod authored_g1;
 pub mod bootstrap;
 pub mod driver;
 pub mod gateway;
+pub mod launch;
 pub mod launch_viewer;
 pub mod mission;
 mod stream;

@@ -1,0 +1,604 @@
+"""Owned authored-native startup using the compiled canonical Engram launcher.
+
+Private source identities are retained before startup. This module invokes no
+model and activates no Cedar policy. NativeRun keeps one real world alive for
+the subsequently attached owner/API process; context exit preserves artifacts.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import stat
+import time
+
+from engram.demo.v1 import swarm_pb2 as wire
+from engram_swarm.sim.bootstrap import serve_native
+from engram_swarm.sim.gateway_wire import uuid7
+from tools.swarm import import_assets as assets
+
+
+class LaunchError(ValueError):
+    """Stable launcher failure; private inputs and child diagnostics stay private."""
+
+
+def encoded(document) -> bytes:
+    return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def new_identity(purpose: str, *, valid_for_seconds: int) -> dict:
+    """Create local source material once; LIVE accounting is a separate owner."""
+    if type(valid_for_seconds) is not int or not 0 < valid_for_seconds <= 86_400:
+        raise LaunchError("INVALID_SOURCE_VALIDITY")
+
+    def signer():
+        return {"actor_id": str(uuid7()), "seed": list(secrets.token_bytes(32))}
+
+    now = int(time.time())
+    return {
+        "schema_version": "engram.swarm-demo/private-run.v1",
+        **{
+            name: str(uuid7())
+            for name in (
+                "tenant_id",
+                "site_id",
+                "mission_id",
+                "run_id",
+                "operator_actor_id",
+                "supervisor_actor_id",
+                "procedure_id",
+                "authority_grant_id",
+            )
+        },
+        "purpose": purpose,
+        "source": signer(),
+        "driver": signer(),
+        "verifier": signer(),
+        "not_before": now,
+        "not_after": now + valid_for_seconds,
+        "robots": [
+            {
+                "name": name,
+                "robot_id": str(uuid7()),
+                "worker_actor_id": str(uuid7()),
+                "sensor": signer(),
+            }
+            for name in ("C1", "C2", "C3", "A1", "L1", "I1", "S1")
+        ],
+    }
+
+
+def retain(root: Path, name: str, content: bytes) -> None:
+    """Retain exact owned bytes or compare a retry; never overwrite old input."""
+    with assets.directory(root) as descriptor:
+        info = os.fstat(descriptor)
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise LaunchError("PRIVATE_WORKSPACE_REQUIRED")
+        try:
+            with assets.local_file(descriptor, name, write=True) as output:
+                output.write(content)
+                output.flush()
+                os.fsync(output.fileno())
+        except FileExistsError:
+            with assets.local_file(descriptor, name) as source:
+                info = os.fstat(source.fileno())
+                if (
+                    info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600
+                    or info.st_nlink != 1
+                    or source.read(len(content) + 1) != content
+                ):
+                    raise LaunchError("RETAINED_INPUT_CONFLICT") from None
+                os.fsync(source.fileno())
+        os.fsync(descriptor)
+
+
+async def run_cli(binary: Path, operation: str, document) -> dict:
+    """Bound actual compiled child lifetime and output; no private argv/env."""
+    if not binary.is_absolute() or binary.resolve() != binary:
+        raise LaunchError("ABSOLUTE_LAUNCH_BINARY_REQUIRED")
+    data = encoded(document)
+    if len(data) > 65_536:
+        raise LaunchError("PRIVATE_INPUT_LIMIT")
+    child = await asyncio.create_subprocess_exec(
+        str(binary),
+        operation,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+
+    async def exchange():
+        child.stdin.write(data)
+        await child.stdin.drain()
+        child.stdin.close()
+        output, errors, code = await asyncio.gather(
+            child.stdout.read(1_048_577),
+            child.stderr.read(8_193),
+            child.wait(),
+        )
+        if code != 0 or len(output) > 1_048_576 or len(errors) > 8_192:
+            raise LaunchError("COMPILED_LAUNCHER_REFUSED")
+        try:
+            return assets.strict_json(output)
+        except assets.ImportFailure:
+            raise LaunchError("COMPILED_LAUNCHER_INVALID_OUTPUT") from None
+
+    try:
+        return await asyncio.wait_for(exchange(), timeout=10)
+    except (OSError, asyncio.TimeoutError):
+        raise LaunchError("COMPILED_LAUNCHER_UNAVAILABLE") from None
+    finally:
+        if child.returncode is None:
+            child.kill()
+            await child.wait()
+
+
+class NativeRun:
+    """One initialized world; re-entry requires fresh-start-safe native storage."""
+
+    def __init__(self, workspace: Path, scene_root: Path, binary: Path, identity: dict):
+        self.workspace, self.scene_root, self.binary = workspace, scene_root, binary
+        self.identity = identity
+        self.host = None
+        self.candidate = None
+        self.initialize = None
+        self.boot_id = None
+        self.credentials = None
+
+    async def __aenter__(self):
+        if not self.workspace.is_absolute() or self.workspace.resolve() != self.workspace:
+            raise LaunchError("ABSOLUTE_PRIVATE_WORKSPACE_REQUIRED")
+        # Validate through the canonical compiled constructor before any host.
+        prepared = await run_cli(self.binary, "prepare", self.identity)
+        self.initialize = base64.b64decode(prepared["native_initialize"], validate=True)
+        digest = hashlib.sha256(self.initialize).digest()
+        if prepared["configuration_sha256"] != digest.hex():
+            raise LaunchError("PREPARATION_DIGEST_MISMATCH")
+        retain(self.workspace, "identity.private.json", encoded(self.identity))
+        retain(self.workspace, "initialize.pb", self.initialize)
+        native = self.workspace / "native"
+        with assets.directory(self.workspace) as root:
+            try:
+                os.mkdir("native", mode=0o700, dir_fd=root)
+            except FileExistsError:
+                pass
+            with assets.directory("native", root_fd=root) as child:
+                info = os.fstat(child)
+                if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                    raise LaunchError("PRIVATE_NATIVE_DIRECTORY_REQUIRED")
+        # Existing credential bytes are reused; no new key silently replaces a
+        # retained native identity after a partial startup.
+        with assets.directory(self.workspace) as root:
+            try:
+                with assets.local_file(root, "gateway.private.json") as source:
+                    self.credentials = assets.strict_json(source.read(8193))
+            except FileNotFoundError:
+                actors = {
+                    "operator": self.identity["operator_actor_id"],
+                    "driver": self.identity["driver"]["actor_id"],
+                    "presentation": str(uuid7()),
+                }
+                self.credentials = {
+                    "schema_version": "engram.swarm-demo/gateway-bootstrap.v1",
+                    "private_dir": str(native),
+                    "credentials": [
+                        {
+                            "name": name,
+                            "role": name.upper(),
+                            "actor_id": actor,
+                            "secret_hex": secrets.token_hex(32),
+                        }
+                        for name, actor in actors.items()
+                    ],
+                }
+        retain(self.workspace, "gateway.private.json", encoded(self.credentials))
+        read_fd, write_fd = os.pipe()
+        try:
+            with os.fdopen(write_fd, "wb") as output:
+                output.write(encoded(self.credentials))
+        except BaseException:
+            os.close(read_fd)
+            raise
+        ready = asyncio.get_running_loop().create_future()
+        self.host = asyncio.create_task(
+            serve_native(
+                read_fd,
+                self.scene_root,
+                wire.GatewayInitialize.FromString(self.initialize),
+                digest,
+                lambda boot, reply: ready.set_result((boot, reply)),
+            )
+        )
+        try:
+            done, _ = await asyncio.wait(
+                {ready, self.host}, timeout=10, return_when=asyncio.FIRST_COMPLETED
+            )
+            if ready not in done:
+                raise LaunchError("NATIVE_READINESS_FAILED")
+            self.boot_id, reply = ready.result()
+            if reply.ready.configuration_sha256 != digest:
+                raise LaunchError("NATIVE_READINESS_MISMATCH")
+            driver = next(c for c in self.credentials["credentials"] if c["name"] == "driver")
+            self.candidate = await run_cli(
+                self.binary,
+                "bind",
+                {
+                    "identity": self.identity,
+                    "driver": {
+                        "socket_path": str(native / "gateway.sock"),
+                        "credential_name": "driver",
+                        "secret": list(bytes.fromhex(driver["secret_hex"])),
+                        "peer_uid": os.getuid(),
+                    },
+                },
+            )
+            if self.candidate["gateway_boot_id"] != self.boot_id.hex():
+                raise LaunchError("ACTUAL_BOOT_MISMATCH")
+            retain(self.workspace, "candidate.json", encoded(self.candidate))
+            return self
+        except BaseException:
+            await self.__aexit__(None, None, None)
+            raise
+
+    async def __aexit__(self, _kind, _value, _traceback):
+        if self.host is not None:
+            self.host.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self.host
+            self.host = None
+
+
+class BackendRun:
+    """Canonical owner and API child, attached to the one actual NativeRun."""
+
+    def __init__(
+        self,
+        native: NativeRun,
+        *,
+        database_url: str,
+        setup_url: str,
+        approved_policy_sha256=None,
+        ui_root: Path | None = None,
+        live: bool = False,
+    ):
+        self.native = native
+        self.database_url, self.setup_url = database_url, setup_url
+        self.approved_policy_sha256 = approved_policy_sha256
+        self.ui_root, self.live = ui_root, live
+        self.child = None
+        self.ready = None
+        self._errors = None
+        self._sessions = None
+
+    def _gateway(self, role):
+        credential = next(c for c in self.native.credentials["credentials"] if c["name"] == role)
+        return {
+            "socket_path": str(self.native.workspace / "native/gateway.sock"),
+            "credential_name": role,
+            "secret": list(bytes.fromhex(credential["secret_hex"])),
+            "peer_uid": os.getuid(),
+        }
+
+    async def __aenter__(self):
+        if self.native.host is None or self.native.host.done():
+            raise LaunchError("NATIVE_NOT_RUNNING")
+        root = self.native.workspace
+        for name in ("reports", "observations", "supervisor-operations", "worker-operations"):
+            with assets.directory(root) as parent:
+                try:
+                    os.mkdir(name, mode=0o700, dir_fd=parent)
+                except FileExistsError:
+                    pass
+                with assets.directory(name, root_fd=parent) as directory:
+                    info = os.fstat(directory)
+                    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                        raise LaunchError("PRIVATE_RUNTIME_DIRECTORY_REQUIRED")
+        self._sessions = {
+            "supervisor": secrets.token_hex(32),
+            "workers": [secrets.token_hex(32) for _ in self.native.identity["robots"]],
+        }
+        document = {
+            "identity": self.native.identity,
+            "driver": self._gateway("driver"),
+            "operator": self._gateway("operator"),
+            "database_url": self.database_url,
+            "setup_url": self.setup_url,
+            "candidate_sha256": self.native.candidate["candidate_sha256"],
+            "approved_policy_sha256": self.approved_policy_sha256,
+            "supervisor_token": self._sessions["supervisor"],
+            "worker_tokens": self._sessions["workers"],
+            "run_directory": str(root),
+            "live": self.live,
+            "presentation": None
+            if self.ui_root is None
+            else {
+                "gateway": self._gateway("presentation"),
+                "scene_root": str(self.native.scene_root),
+                "ui_root": str(self.ui_root),
+                "token": secrets.token_hex(32),
+            },
+        }
+        self.model_activity(0)
+        raw = encoded(document)
+        if len(raw) > 65_536:
+            raise LaunchError("PRIVATE_INPUT_LIMIT")
+        # A session-specific retained file avoids overwriting credentials on a
+        # later backend attachment. It is not canonical mission state.
+        retain(root, f"backend-{uuid7()}.private.json", raw)
+        self.child = await asyncio.create_subprocess_exec(
+            str(self.native.binary),
+            "serve",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            limit=8192,
+        )
+        try:
+            self._errors = asyncio.create_task(self._drain_errors())
+            self.child.stdin.write(raw)
+            await self.child.stdin.drain()
+            self.child.stdin.close()
+            line = await asyncio.wait_for(self.child.stdout.readline(), timeout=30)
+            self.ready = assets.strict_json(line)
+            if (
+                self.ready.get("schema_version") != "engram.swarm-demo/backend-ready.v1"
+                or self.ready.get("candidate_sha256") != self.native.candidate["candidate_sha256"]
+                or self.ready.get("mission_id") != self.native.identity["mission_id"]
+            ):
+                raise LaunchError("BACKEND_READINESS_MISMATCH")
+            return self
+        except BaseException:
+            await self.__aexit__(None, None, None)
+            raise
+
+    async def _drain_errors(self):
+        # Child errors are static; retain bounded diagnostics privately on exit.
+        result = bytearray()
+        while block := await self.child.stderr.read(1024):
+            if len(result) + len(block) > 8192:
+                self.child.kill()
+                raise LaunchError("BACKEND_DIAGNOSTIC_LIMIT")
+            result.extend(block)
+        return bytes(result)
+
+    def model_activity(self, count: int):
+        if type(count) is not int or count not in (0, 1):
+            raise LaunchError("INVALID_MODEL_ACTIVITY")
+        # Mutable presentation telemetry only, never mission authority.
+        with assets.directory(self.native.workspace) as parent:
+            name = f"activity-{uuid7()}.json"
+            with assets.local_file(parent, name, write=True) as output:
+                output.write(encoded(count))
+                output.flush()
+                os.fsync(output.fileno())
+            os.replace(name, "model-activity.json", src_dir_fd=parent, dst_dir_fd=parent)
+            os.fsync(parent)
+
+    def mission_tools(self, role: str):
+        from uuid import UUID
+        from engram_swarm.agents.mission_tools import MissionTools
+
+        if role not in {"supervisor", "worker"} or self.ready is None:
+            raise LaunchError("INVALID_MODEL_ROLE")
+        identity = self.native.identity
+        robot = identity["robots"][0]
+        initialize = wire.GatewayInitialize.FromString(self.native.initialize)
+        return MissionTools(
+            origin=self.ready["origin"],
+            bearer_token=self._sessions["supervisor"]
+            if role == "supervisor"
+            else self._sessions["workers"][0],
+            scope=initialize.scope,
+            role=role,
+            robot_id=UUID(robot["robot_id"]).bytes,
+            actor_id=UUID(
+                identity["supervisor_actor_id"]
+                if role == "supervisor"
+                else robot["worker_actor_id"]
+            ).bytes,
+            coordinator_generation=1,
+            operation_directory=self.native.workspace / f"{role}-operations",
+        )
+
+    async def __aexit__(self, _kind, _value, _traceback):
+        if self.child is not None and self.child.returncode is None:
+            self.child.terminate()
+            try:
+                await asyncio.wait_for(self.child.wait(), timeout=5)
+            except asyncio.TimeoutError:
+                self.child.kill()
+                await self.child.wait()
+        if self._errors is not None:
+            errors = await self._errors
+            if errors:
+                retain(self.native.workspace, f"backend-{uuid7()}.stderr", errors)
+            self._errors = None
+
+
+async def run_live_g1(backend: BackendRun, *, codex_binary: Path, budget_path: Path):
+    """Run the two G1 model roles under the existing cumulative operator cap.
+
+    This is explicitly LIVE. A missing approval refuses before budget or model
+    startup; there is no fixture fallback. Only canonical context closes G1.
+    """
+    from engram_swarm.agents.budget import LiveBudget
+    from engram_swarm.agents.codex import CodexDriver, ToolCall
+
+    if backend.ready is None or not backend.ready.get("policy_activated"):
+        raise LaunchError("OPERATOR_POLICY_APPROVAL_REQUIRED")
+    supervisor = backend.mission_tools("supervisor")
+    worker = backend.mission_tools("worker")
+    with LiveBudget.reserve(budget_path, total_seconds=1800, window_seconds=300) as budget:
+        driver = CodexDriver.live(binary=codex_binary, budget=budget, turn_seconds=60)
+        receipts = []
+        for role, goal, tools in (
+            (
+                "supervisor",
+                "Read the current Engram mission context. Assign the ready C1 navigation task using its current task and robot revisions. Stop after the assignment receipt. Assignment does not mean the task succeeded.",
+                supervisor,
+            ),
+            (
+                "worker",
+                "Read your current Engram worker context. Request the assigned navigation skill using exactly the available skill and current revisions. Stop after the request receipt. A request or controller report does not mean verified success.",
+                worker,
+            ),
+        ):
+            budget.require_time()
+            if backend.child.returncode is not None or backend.native.host.done():
+                raise LaunchError("RUNTIME_STOPPED")
+            backend.model_activity(1)
+            try:
+                result = await driver.run(goal=goal, role=role, tools=tools.tools())
+            finally:
+                backend.model_activity(0)
+            receipt = {"role": role, "receipt": result.receipt, "final_text": result.final_text}
+            retain(backend.native.workspace, f"live-{role}-{uuid7()}.json", encoded(receipt))
+            receipts.append(receipt)
+        for attempt in range(30):
+            budget.require_time()
+            if backend.child.returncode is not None or backend.native.host.done():
+                raise LaunchError("RUNTIME_STOPPED")
+            context = await supervisor.tools()[0].handler(
+                ToolCall(
+                    "launcher",
+                    "verification",
+                    str(attempt),
+                    {"afterTaskName": "", "expectedMissionSequence": "0", "maxTasks": 16},
+                )
+            )
+            tasks = context.get("context", {}).get("tasks", [])
+            if tasks and all(task.get("state") == "TASK_STATE_VERIFIED" for task in tasks):
+                elapsed = budget.finish()
+                result = {
+                    "schema_version": "engram.swarm-demo/live-g1-result.v1",
+                    "canonical_context": context,
+                    "live_seconds": elapsed,
+                    "browser_acceptance": "NOT_RUN",
+                }
+                retain(backend.native.workspace, f"live-result-{uuid7()}.json", encoded(result))
+                return result
+            await asyncio.sleep(1)
+        budget.finish()
+        raise LaunchError("CANONICAL_VERIFICATION_NOT_OBSERVED")
+
+
+def private_document(path: Path):
+    """Read a bounded owned local config without following links."""
+    if not path.is_absolute() or path.resolve() != path:
+        raise LaunchError("ABSOLUTE_PRIVATE_CONFIG_REQUIRED")
+    with assets.directory(path.parent) as parent:
+        with assets.local_file(parent, path.name) as source:
+            info = os.fstat(source.fileno())
+            if (
+                info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o600
+                or info.st_nlink != 1
+                or not 0 < info.st_size <= 65_536
+            ):
+                raise LaunchError("PRIVATE_CONFIG_REQUIRED")
+            return assets.strict_json(source.read(65_537))
+
+
+async def launch_config(config_path: Path, *, live: bool):
+    """Explicit operator entry point; installed binaries and imported assets only."""
+    config = private_document(config_path)
+    required = {"workspace", "scene_root", "binary", "database_url", "setup_url", "ui_root"}
+    optional = {"codex_binary", "budget_path", "approval_path"}
+    if not required <= config.keys() or config.keys() - required - optional:
+        raise LaunchError("INVALID_LAUNCH_CONFIGURATION")
+    if live and not optional <= config.keys():
+        raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
+    workspace = Path(config["workspace"])
+    identity = new_identity("swarm-construction-demo", valid_for_seconds=3600)
+    async with NativeRun(
+        workspace, Path(config["scene_root"]), Path(config["binary"]), identity
+    ) as native:
+        print(
+            json.dumps(
+                {
+                    "candidate_path": str(workspace / "candidate.json"),
+                    "candidate_sha256": native.candidate["candidate_sha256"],
+                    "cedar_policy_sha256": native.candidate["cedar_policy_sha256"],
+                    "status": "AWAITING_OPERATOR_POLICY_APPROVAL" if live else "PREPARED",
+                }
+            ),
+            flush=True,
+        )
+        approved = None
+        if live:
+            # Keep this exact native boot alive while the operator reviews it.
+            # The launcher never creates this approval record itself.
+            deadline = time.monotonic() + 1800
+            approval_path = Path(config["approval_path"])
+            while True:
+                if native.host.done():
+                    raise LaunchError("NATIVE_STOPPED")
+                if time.monotonic() >= deadline:
+                    raise LaunchError("OPERATOR_APPROVAL_WAIT_EXPIRED")
+                try:
+                    approval = private_document(approval_path)
+                except FileNotFoundError:
+                    await asyncio.sleep(1)
+                    continue
+                if (
+                    set(approval)
+                    != {"candidate_sha256", "cedar_policy_sha256", "operator_approved"}
+                    or approval["operator_approved"] is not True
+                    or approval["candidate_sha256"] != native.candidate["candidate_sha256"]
+                    or approval["cedar_policy_sha256"] != native.candidate["cedar_policy_sha256"]
+                ):
+                    raise LaunchError("OPERATOR_APPROVAL_MISMATCH")
+                approved = approval["cedar_policy_sha256"]
+                break
+        async with BackendRun(
+            native,
+            database_url=config["database_url"],
+            setup_url=config["setup_url"],
+            approved_policy_sha256=approved,
+            ui_root=Path(config["ui_root"]),
+            live=live,
+        ) as backend:
+            print(json.dumps(backend.ready), flush=True)
+            if live:
+                result = await run_live_g1(
+                    backend,
+                    codex_binary=Path(config["codex_binary"]),
+                    budget_path=Path(config["budget_path"]),
+                )
+                print(json.dumps(result), flush=True)
+            else:
+                await backend.child.wait()
+                if backend.child.returncode:
+                    raise LaunchError("BACKEND_STOPPED")
+
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Launch the actual authored G1 world and Engram backend"
+    )
+    parser.add_argument(
+        "--config", required=True, type=Path, help="owned mode-0600 local configuration"
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="wait for exact operator approval, then use the bounded Codex driver",
+    )
+    arguments = parser.parse_args()
+    try:
+        asyncio.run(launch_config(arguments.config, live=arguments.live))
+    except (LaunchError, assets.ImportFailure) as error:
+        raise SystemExit(str(error)) from None
+
+
+if __name__ == "__main__":
+    main()

@@ -511,13 +511,13 @@ fn candidate_policy(
         .ok_or(invalid("worker"))?;
     let s = &definition.scope;
     // One initial C1 assignment only. Dynamic clock/tick values are supplied and
-    // checked by the owner; this candidate grants neither model-written state
+    // checked by the owner. Admission uses revision 2; the committed request\n    // advances both revisions to 3 before dispatch reauthorization. Only these\n    // paired revisions of the same initial assignment are permitted.\n    // This candidate grants neither model-written state
     // nor a second assignment, generation, manifest, Procedure or profile.
     let fixed = json!({
         "tenant_id":s.tenant_id.to_string(),"site_id":s.site_id.to_string(),"purpose":s.purpose,"mission_id":s.mission_id.to_string(),"run_id":s.run_id.to_string(),"task_name":binding.task_name,"zone":zone,
         "profile_sha256":hex(&digest(profile)),"binding_sha256":hex(&binding.binding_sha256),"procedure_id":id(&procedure.procedure_id)?.to_string(),"procedure_version":procedure.version,"procedure_sha256":hex(&binding.procedure_sha256),
         "manifest_version":binding.manifest_version,"manifest_sha256":hex(&binding.manifest_sha256),"manifest_activation_generation":"1","coordinator_generation":"1","authority_grant_id":id(&profile.authority_grant_id)?.to_string(),"authority_epoch":"1",
-        "assignment_fence":"1","task_revision":"2","robot_revision":"2","resources":resources,"resource_fences":resources.iter().map(|r|format!("{r}|1")).collect::<Vec<_>>(),
+        "assignment_fence":"1","resources":resources,"resource_fences":resources.iter().map(|r|format!("{r}|1")).collect::<Vec<_>>(),
         "gateway_boot_id":id(&profile.gateway_boot_id)?.to_string(),"run_epoch":profile.run_epoch.to_string(),"evidence_class":"SIMULATED","safety_clear":true,"max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
     });
     let fields = fixed
@@ -531,7 +531,7 @@ fn candidate_policy(
         serde_json::from_str(SIMULATION_CEDAR_SCHEMA).map_err(|_| invalid("Cedar schema"))?;
     Ok(demo::SimulationCedarPolicy {
         schema_version:"engram.swarm-demo/cedar-policy.v1".into(),policy_epoch:1,execution_profile_sha256:digest(profile).to_vec(),cedar_schema_json:serde_json::to_vec(&schema).map_err(|_|invalid("Cedar schema"))?,
-        cedar_policy_text:format!("permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{skill}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} }};",id(&worker.actor_id)?,id(&binding.robot_id)?),
+        cedar_policy_text:format!("permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{skill}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && ((context.task_revision == \"2\" && context.robot_revision == \"2\") || (context.task_revision == \"3\" && context.robot_revision == \"3\")) }};",id(&worker.actor_id)?,id(&binding.robot_id)?),
         engine_version:"cedar-policy/4.12.0".into(),context_mapping_version:"engram-simulation-cedar-context-v1".into(),policy_name:"g1-c1-initial-assignment-candidate".into(),policy_version:"1".into(),
     })
 }

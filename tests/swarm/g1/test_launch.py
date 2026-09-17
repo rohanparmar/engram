@@ -1,0 +1,208 @@
+"""Actual compiled launcher and authored MuJoCo host, with no model or dispatch."""
+
+import asyncio
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from engram.demo.v1 import swarm_pb2 as wire
+from tools.swarm.import_assets import import_assets
+from tools.swarm.launch import BackendRun, NativeRun, new_identity
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
+    async def test_retained_identity_binds_real_native_boot_without_policy_or_key_output(self):
+        parent = ROOT / ".cache/gw"
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="launch-", dir=parent) as directory:
+            root = Path(directory).resolve()
+            source = ROOT / "demo/swarm/assets/authored-worksite-v1"
+            settings = root / "import.json"
+            settings.write_text(
+                json.dumps(
+                    {
+                        "workspace": str(root / "cache"),
+                        "scene_root": str(source),
+                        "allow_dependency_download": False,
+                        "max_asset_bytes": 16_000_000,
+                        "max_total_asset_bytes": 20_000_000,
+                        "max_scene_extent_m": 100,
+                    }
+                )
+            )
+            imported = import_assets(source / "scene-package.json", settings)
+            workspace = root / "run"
+            workspace.mkdir(mode=0o700)
+            identity = new_identity("swarm-launch-qualification", valid_for_seconds=3600)
+            binary = Path(os.environ["ENGRAM_SWARM_LAUNCH_BINARY"])
+            async with NativeRun(workspace, Path(imported["asset_root"]), binary, identity) as run:
+                candidate = run.candidate
+                self.assertEqual(candidate["gateway_boot_id"], run.boot_id.hex())
+                self.assertFalse(candidate["policy_activated"])
+                self.assertEqual(candidate["model_calls"], 0)
+                prepared = wire.GatewayInitialize.FromString(run.initialize)
+                self.assertEqual(len(prepared.robots), 7)
+                self.assertEqual(len(prepared.skills), 1)
+                self.assertEqual(
+                    candidate["configuration_sha256"], hashlib.sha256(run.initialize).hexdigest()
+                )
+                profile = wire.SimulationExecutionProfile.FromString(
+                    base64.b64decode(candidate["execution_profile"])
+                )
+                self.assertEqual(profile.gateway_boot_id, run.boot_id)
+                public = json.dumps(candidate).encode()
+                for source_identity in [
+                    identity["source"],
+                    identity["driver"],
+                    identity["verifier"],
+                    *[r["sensor"] for r in identity["robots"]],
+                ]:
+                    seed = bytes(source_identity["seed"])
+                    self.assertNotIn(seed, public)
+                    self.assertNotIn(seed.hex().encode(), public)
+                    self.assertNotIn(base64.b64encode(seed), public)
+                self.assertTrue((workspace / "native/gateway.sock").exists())
+                self.assertEqual(
+                    json.loads((workspace / "identity.private.json").read_bytes()), identity
+                )
+                if os.environ.get("ENGRAM_SWARM_TEST_URL"):
+                    async with BackendRun(
+                        run,
+                        database_url=os.environ["ENGRAM_SWARM_TEST_URL"],
+                        setup_url=os.environ["ENGRAM_SWARM_TEST_ADMIN_URL"],
+                    ) as backend:
+                        from engram_swarm.agents.mission_tools import MissionTools
+
+                        tools = backend.mission_tools("supervisor")
+                        self.assertIsInstance(tools, MissionTools)
+                        from engram_swarm.agents.codex import ToolCall
+
+                        context = await tools.tools()[0].handler(
+                            ToolCall(
+                                "test-thread",
+                                "test-turn",
+                                "read-context",
+                                {
+                                    "afterTaskName": "",
+                                    "expectedMissionSequence": "0",
+                                    "maxTasks": 16,
+                                },
+                            )
+                        )
+                        self.assertIn("context", context, context)
+                        self.assertEqual(len(context["context"]["tasks"]), 1)
+                        self.assertEqual(backend.ready["mission_id"], identity["mission_id"])
+                        self.assertFalse(backend.ready["policy_activated"])
+                        self.assertIsNone(backend.child.returncode)
+                    self.assertIsNotNone(backend.child.returncode)
+                    # Explicit synthetic approval input, confined to this newly
+                    # owned test database. This is not an operative/LIVE approval.
+                    async with BackendRun(
+                        run,
+                        database_url=os.environ["ENGRAM_SWARM_TEST_URL"],
+                        setup_url=os.environ["ENGRAM_SWARM_TEST_ADMIN_URL"],
+                        approved_policy_sha256=candidate["cedar_policy_sha256"],
+                        ui_root=Path(os.environ["ENGRAM_SWARM_TEST_UI_ROOT"]),
+                    ) as backend:
+
+                        async def invoke(role, name, arguments, call_id):
+                            tool = next(
+                                t for t in backend.mission_tools(role).tools() if t.name == name
+                            )
+                            result = await tool.handler(
+                                ToolCall("fixture-thread", "fixture-turn", call_id, arguments)
+                            )
+                            self.assertNotIn("error", result, result)
+                            return result
+
+                        query = {
+                            "afterTaskName": "",
+                            "expectedMissionSequence": "0",
+                            "maxTasks": 16,
+                        }
+                        context = await invoke("supervisor", "get_mission_context", query, "before")
+                        task = context["context"]["tasks"][0]
+                        skill = task["skills"][0]
+                        await invoke(
+                            "supervisor",
+                            "request_assignment",
+                            {
+                                "taskName": task["taskName"],
+                                "taskRevision": task["taskRevision"],
+                                "robotRevision": skill["robotRevision"],
+                            },
+                            "assign",
+                        )
+                        context = await invoke("worker", "get_worker_context", query, "assigned")
+                        task = context["context"]["tasks"][0]
+                        await invoke(
+                            "worker",
+                            "request_skill",
+                            {
+                                "taskName": task["taskName"],
+                                "taskRevision": task["taskRevision"],
+                                "robotRevision": task["skills"][0]["robotRevision"],
+                                "request": task["skills"][0]["request"],
+                            },
+                            "execute",
+                        )
+                        for attempt in range(40):
+                            await asyncio.sleep(0.5)
+                            if backend.child.returncode is not None:
+                                await backend.__aexit__(None, None, None)
+                                diagnostics = [
+                                    p.read_text() for p in workspace.glob("backend-*.stderr")
+                                ]
+                                self.fail(f"backend stopped: {diagnostics}")
+                            context = await invoke(
+                                "supervisor", "get_mission_context", query, f"poll-{attempt}"
+                            )
+                            if context["context"]["tasks"][0]["state"] == "TASK_STATE_VERIFIED":
+                                break
+                        self.assertEqual(
+                            context["context"]["tasks"][0]["state"], "TASK_STATE_VERIFIED", context
+                        )
+                        self.assertTrue(backend.ready["viewer_url"])
+
+                        def browser_stream():
+                            from urllib.request import Request, urlopen
+
+                            page = Request(
+                                backend.ready["viewer_url"],
+                                headers={
+                                    "Sec-Fetch-Mode": "navigate",
+                                    "Sec-Fetch-Dest": "document",
+                                    "Sec-Fetch-Site": "none",
+                                    "Sec-Fetch-User": "?1",
+                                },
+                            )
+                            with urlopen(page, timeout=5) as response:
+                                self.assertEqual(response.status, 200)
+                                cookie = response.headers["Set-Cookie"].split(";")[0]
+                                self.assertIn(b"<html", response.read(262145).lower())
+                            request = Request(
+                                f"{backend.ready['origin']}/v0/swarm/missions/{identity['mission_id']}/stream",
+                                headers={"Cookie": cookie, "Sec-Fetch-Site": "same-origin"},
+                            )
+                            with urlopen(request, timeout=5) as response:
+                                for _ in range(8):
+                                    line = response.readline(1048577)
+                                    if line.startswith(b"data:"):
+                                        return json.loads(line.removeprefix(b"data:"))
+                            raise AssertionError("no presentation frame")
+
+                        frame = await asyncio.to_thread(browser_stream)
+                        self.assertEqual(frame["missionPhase"], "MISSION_PHASE_COMPLETE")
+                        self.assertEqual(len(frame["bodies"]), 21)
+            self.assertFalse((workspace / "native/gateway.sock").exists())
+            self.assertTrue((workspace / "candidate.json").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
