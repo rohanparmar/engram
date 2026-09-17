@@ -291,3 +291,22 @@ fn unknown_names_invalid_ids_and_unbegun_results_do_not_mutate() {
     assert!(state.parent_complete("other").is_err());
     assert_eq!(state, original);
 }
+
+#[test]
+fn loaded_transport_is_supported_progress_but_never_parent_completion() {
+    for predicate in [
+        "simulation.part-carried-stopped",
+        "simulation.part-cooperatively-carried-stopped",
+    ] {
+        let mut defs = definitions();
+        defs[0].expected_predicate = predicate.into();
+        let mut state = create(defs.clone()).unwrap();
+        let id = Uuid::now_v7();
+        state.begin("install-mast", "pickup", id).unwrap();
+        assert!(!state
+            .conclude("install-mast", "pickup", id, true, predicate)
+            .unwrap());
+        defs[1].expected_predicate = predicate.into();
+        assert!(create(defs).is_err());
+    }
+}
