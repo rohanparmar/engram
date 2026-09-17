@@ -554,6 +554,28 @@ pub struct SimulationWorkerBinding {
     #[prost(bytes="vec", tag="3")]
     pub sensor_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
+/// Trusted, frozen qualification for an explicitly selected simulated lift.
+/// These limits are not model intent and do not assert observed success or
+/// hardware calibration. A v2 owner must bind them to the installed mechanism,
+/// current RobotManifest, declared sensor and named Lift target before dispatch.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationLiftQualification {
+    #[prost(string, tag="1")]
+    pub joint_name: ::prost::alloc::string::String,
+    /// Prismatic lift units: metres, metres/second, and newtons.
+    #[prost(double, tag="2")]
+    pub target_position_m: f64,
+    #[prost(double, tag="3")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="4")]
+    pub stopped_velocity_m_s: f64,
+    #[prost(double, tag="5")]
+    pub max_effort_n: f64,
+    #[prost(string, tag="6")]
+    pub sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="7")]
+    pub sensor_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationSkillBinding {
     #[prost(string, tag="1")]
@@ -584,6 +606,10 @@ pub struct SimulationSkillBinding {
     /// Operator-frozen target for this accepted named zone; never model input.
     #[prost(message, optional, tag="12")]
     pub target_pose: ::core::option::Option<Pose>,
+    /// Absent for navigation. Required only by separately opted-in lift execution
+    /// profiles; legacy v1 admission does not gain lift support from this field.
+    #[prost(message, optional, tag="13")]
+    pub lift: ::core::option::Option<SimulationLiftQualification>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationVerificationProfile {

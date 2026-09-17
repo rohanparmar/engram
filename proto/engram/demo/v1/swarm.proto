@@ -456,6 +456,21 @@ message SimulationWorkerBinding {
   // Distinct initially registered sensor signer; never the model worker.
   bytes sensor_actor_id = 3;
 }
+// Trusted, frozen qualification for an explicitly selected simulated lift.
+// These limits are not model intent and do not assert observed success or
+// hardware calibration. A v2 owner must bind them to the installed mechanism,
+// current RobotManifest, declared sensor and named Lift target before dispatch.
+message SimulationLiftQualification {
+  string joint_name = 1;
+  // Prismatic lift units: metres, metres/second, and newtons.
+  double target_position_m = 2;
+  double position_tolerance_m = 3;
+  double stopped_velocity_m_s = 4;
+  double max_effort_n = 5;
+  string sensor_name = 6;
+  bytes sensor_profile_sha256 = 7;
+}
+
 message SimulationSkillBinding {
   string task_name = 1;
   bytes robot_id = 2;
@@ -470,6 +485,9 @@ message SimulationSkillBinding {
   double max_speed_m_s = 11;
   // Operator-frozen target for this accepted named zone; never model input.
   Pose target_pose = 12;
+  // Absent for navigation. Required only by separately opted-in lift execution
+  // profiles; legacy v1 admission does not gain lift support from this field.
+  SimulationLiftQualification lift = 13;
 }
 message SimulationVerificationProfile {
   bytes verifier_profile_sha256 = 1;
