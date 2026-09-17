@@ -1470,18 +1470,20 @@ class SimulationExecutionReported(_message.Message):
     def __init__(self, report: _Optional[_Union[AdapterReport, _Mapping]] = ..., report_event_id: _Optional[bytes] = ...) -> None: ...
 
 class SimulationExecutionVerified(_message.Message):
-    __slots__ = ("verification", "outcome", "outcome_event_id", "observation_event_ids", "stage_name")
+    __slots__ = ("verification", "outcome", "outcome_event_id", "observation_event_ids", "stage_name", "execution_profile_version")
     VERIFICATION_FIELD_NUMBER: _ClassVar[int]
     OUTCOME_FIELD_NUMBER: _ClassVar[int]
     OUTCOME_EVENT_ID_FIELD_NUMBER: _ClassVar[int]
     OBSERVATION_EVENT_IDS_FIELD_NUMBER: _ClassVar[int]
     STAGE_NAME_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_PROFILE_VERSION_FIELD_NUMBER: _ClassVar[int]
     verification: VerificationResult
     outcome: _authorization_pb2.ActionOutcome
     outcome_event_id: bytes
     observation_event_ids: _containers.RepeatedScalarFieldContainer[bytes]
     stage_name: str
-    def __init__(self, verification: _Optional[_Union[VerificationResult, _Mapping]] = ..., outcome: _Optional[_Union[_authorization_pb2.ActionOutcome, _Mapping]] = ..., outcome_event_id: _Optional[bytes] = ..., observation_event_ids: _Optional[_Iterable[bytes]] = ..., stage_name: _Optional[str] = ...) -> None: ...
+    execution_profile_version: str
+    def __init__(self, verification: _Optional[_Union[VerificationResult, _Mapping]] = ..., outcome: _Optional[_Union[_authorization_pb2.ActionOutcome, _Mapping]] = ..., outcome_event_id: _Optional[bytes] = ..., observation_event_ids: _Optional[_Iterable[bytes]] = ..., stage_name: _Optional[str] = ..., execution_profile_version: _Optional[str] = ...) -> None: ...
 
 class GatewayFrame(_message.Message):
     __slots__ = ("schema_version", "credential_name", "sequence", "request_id", "gateway_boot_id", "session_nonce", "authentication_tag", "hello", "initialize", "grant", "execute", "observe", "cancel", "reconcile", "presentation", "shutdown", "reply", "revoke")

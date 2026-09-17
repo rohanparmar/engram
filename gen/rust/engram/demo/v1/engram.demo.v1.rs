@@ -1373,6 +1373,11 @@ pub struct SimulationExecutionVerified {
     /// Nonempty only for explicit construction v5 stage progress.
     #[prost(string, tag="5")]
     pub stage_name: ::prost::alloc::string::String,
+    /// Explicit full-profile verification identity, including UNKNOWN results.
+    /// v6 must name execution-profile.v6 and permits at most 512 correlated
+    /// observations; older histories leave this empty and retain their 128 limit.
+    #[prost(string, tag="6")]
+    pub execution_profile_version: ::prost::alloc::string::String,
 }
 /// Private authenticated local transport. Never exposed as model/HTTP tool input.
 /// HMAC-SHA256 over domain "engram.swarm-demo/gateway.v1\0" followed by
