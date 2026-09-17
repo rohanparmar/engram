@@ -95,7 +95,7 @@ fn full_profile_candidate_uses_exact_service_policy_mapping() {
         serde_json::from_str::<serde_json::Value>(
             engram_hub::mission::SIMULATION_CEDAR_SERVICE_SCHEMA
         )
-            .unwrap()
+        .unwrap()
     );
     assert!(candidate
         .with_installed_plan(Default::default(), Default::default())
