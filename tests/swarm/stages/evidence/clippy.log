@@ -1,6 +1,0 @@
-    Checking cfg-if v1.0.4
-    Checking libc v0.2.189
-    Checking getrandom v0.4.3
-    Checking uuid v1.26.0
-    Checking engram-mission v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-stages-resume/crates/engram-mission)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.50s
