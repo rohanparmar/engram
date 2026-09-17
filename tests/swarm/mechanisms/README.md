@@ -221,3 +221,27 @@ mechanism-profile raw SHA-256 is
 `3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8`.
 Scoped Ruff check/format and `git diff --check` passed. Root fmt/lint/test and
 independent two-axis review are deferred to the coordinator's combined revision.
+
+## Delayed cancellation ownership repair (2026-09-17)
+
+Independent review found that old pickup executions retained HELD status after
+later placement. Once a newer pickup reached HELD and left the active-motion map,
+a delayed cancellation of the old pickup could incorrectly reactivate it against
+new custody. Actual native pickup/place/pickup sequences reproduced this for both
+single-worker and paired manipulation (`evidence/stale-cancel/red.log`, two
+expected failures, 108.279 s).
+
+The controller now retains the latest admitted execution per worker separately
+from currently moving executions and exports it in the private checkpoint.
+Cancellation checks that ownership before mutation; paired cancellation checks
+both workers before changing either. Exact retries do not reacquire ownership.
+The regression also checks that refusal leaves checkpoint state unchanged and
+that cancellation of the current grasp remains admitted. This is a cancellation
+repair, not enabled-state restoration or canonical ownership acceptance.
+
+Frozen repair checks: both native stale-cancel regressions passed (109.484 s);
+the existing single and paired supported-cancel paths plus all five World seam
+tests passed (7 tests, 103.327 s). Before/after source hashes matched in both
+receipts. Scoped Ruff check/format and diff checks passed. Profile bytes did not
+change. Root gates and independent finding closure belong to the combined
+coordinator revision; no root test result is claimed here.
