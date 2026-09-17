@@ -64,6 +64,8 @@ fn supported_predicate(predicate: &str) -> bool {
                 | "simulation.lift-at-detent-stopped"
                 | "simulation.part-held-stopped"
                 | "simulation.part-cooperatively-held-stopped"
+                | "simulation.part-carried-stopped"
+                | "simulation.part-cooperatively-carried-stopped"
         )
 }
 
