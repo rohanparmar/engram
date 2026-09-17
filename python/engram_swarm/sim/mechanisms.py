@@ -253,7 +253,13 @@ class Mechanisms:
             else:
                 axes, site, tool = self._arm(base, name, motors, sensors, bodies)
                 for part in parts:
-                    if part.mass_kg <= record["payload_kg"] and part.minimum_manipulators == 1:
+                    if (
+                        part.mass_kg <= record["payload_kg"] and part.minimum_manipulators == 1
+                    ) or (
+                        name in {"A1", "L1"}
+                        and part.minimum_manipulators == 2
+                        and part.mass_kg <= 2 * record["payload_kg"]
+                    ):
                         for i in range(len(part.grasp_frames)):
                             ET.SubElement(
                                 equality,
@@ -320,7 +326,7 @@ class Mechanisms:
             if index == 0:
                 geom(body, axis_name, (0.25, 0.025, 0.025), (0.225, 0, 0), 2)
             elif index == 1:
-                geom(body, axis_name, (0.03, 0.45, 0.025), (0, 0, 0), 1.2)
+                geom(body, axis_name, (0.03, 0.4, 0.025), (0, 0, 0), 1.2)
             elif index == 2:
                 geom(body, axis_name, (0.025, 0.025, 0.18), (0, 0, 0.15), 1)
             else:

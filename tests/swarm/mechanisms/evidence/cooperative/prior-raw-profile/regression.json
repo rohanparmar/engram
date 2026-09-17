@@ -1,0 +1,32 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.mechanisms.test_mechanisms",
+    "tests.swarm.mechanisms.test_world_mechanisms"
+  ],
+  "environment": {
+    "PYTHONPATH": "python:."
+  },
+  "exit_code": 0,
+  "duration_s": 148.82127512499983,
+  "pre_sha256": {
+    "python/engram_swarm/controllers/manipulation.py": "d31b62bea8bf7edc7f0cba15dcff2120d3e5c2ac147ab7f4fe99e18e7a52a23f",
+    "python/engram_swarm/sim/mechanisms.py": "a65c7080399d3ce825d9be7c86aaddd7c1a164f1b7b130f7832b26fac48777eb",
+    "python/engram_swarm/sim/world.py": "854e9a3d9f70b14704f1b6e954c5bef0f4521b7467a159c9221c6c0408dcbcde",
+    "tests/swarm/mechanisms/test_mechanisms.py": "c7fe6da4c6c85f882cd395ec16a7db814fc0c7335c80ce753abdf2efb0193f00",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "8b3b736711bc1e21e167d95c2bc328c59c2c13937d32801d057414c8fecc20b3",
+    "demo/swarm/robots/mechanisms-v1.json": "07449c9736a91df23bf13b91f31c96362cfa7ab7fbdf08f8a72ca163c714b4dc"
+  },
+  "post_sha256": {
+    "python/engram_swarm/controllers/manipulation.py": "d31b62bea8bf7edc7f0cba15dcff2120d3e5c2ac147ab7f4fe99e18e7a52a23f",
+    "python/engram_swarm/sim/mechanisms.py": "a65c7080399d3ce825d9be7c86aaddd7c1a164f1b7b130f7832b26fac48777eb",
+    "python/engram_swarm/sim/world.py": "854e9a3d9f70b14704f1b6e954c5bef0f4521b7467a159c9221c6c0408dcbcde",
+    "tests/swarm/mechanisms/test_mechanisms.py": "c7fe6da4c6c85f882cd395ec16a7db814fc0c7335c80ce753abdf2efb0193f00",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "8b3b736711bc1e21e167d95c2bc328c59c2c13937d32801d057414c8fecc20b3",
+    "demo/swarm/robots/mechanisms-v1.json": "07449c9736a91df23bf13b91f31c96362cfa7ab7fbdf08f8a72ca163c714b4dc"
+  }
+}

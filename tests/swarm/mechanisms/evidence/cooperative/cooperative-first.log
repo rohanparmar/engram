@@ -1,0 +1,25 @@
+E
+======================================================================
+ERROR: test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel (tests.swarm.mechanisms.test_cooperative.CooperativeTests.test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_cooperative.py", line 51, in test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel
+    native.submit_mechanism(command)
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/sim/world.py", line 552, in submit_mechanism
+    return controller.submit(command, self.tick)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/controllers/manipulation.py", line 187, in submit
+    return self._submit_cooperative(command, tick)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/controllers/manipulation.py", line 280, in _submit_cooperative
+    return self.status(command.execution_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/controllers/manipulation.py", line 447, in status
+    key, e.command.robot_name, e.phase, e.reason, e.accepted_tick, e.updated_tick
+         ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'CooperativeManipulationCommand' object has no attribute 'robot_name'. Did you mean: 'robot_names'?
+
+----------------------------------------------------------------------
+Ran 1 test in 2.999s
+
+FAILED (errors=1)

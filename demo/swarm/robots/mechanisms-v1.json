@@ -57,5 +57,5 @@
     "angular_kd": 12.0
   },
   "sensor_model": "ideal_local_tool_pose_joint_effort_contact_and_parent_tool_wrench; no hidden world arrays exposed",
-  "mechanical_abstraction": "Cartesian telescoping gantry with three slides and three bounded wrist hinges. Rigid lifting connectors predeclared for single-arm-compatible frozen CAD grasp frames; activate only after measured pose, speed and tool contact. Carrier forks are load-bearing supports, not grasp arms. No assembly latch or cooperative panel execution in this profile."
+  "mechanical_abstraction": "Cartesian telescoping gantry with three slides and three bounded wrist hinges. Rigid lifting connectors predeclared for compatible frozen CAD grasp frames; single-arm activation or paired A1/L1 barriers require measured pose, speed and tool contact. Paired 16 kg panels use bounded common part-space motion, two actual constraints, measured per-arm load limits and synchronized support release. Crossbars span 0.8 m with bounded +/-0.4 m slide travel. Carrier forks are load-bearing supports, not grasp arms. No assembly latch in this profile."
 }
