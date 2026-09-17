@@ -387,6 +387,32 @@ pub struct ManipulationReadings {
     pub relative_angular_speed_rad_s: f64,
     #[prost(double, tag="26")]
     pub part_angular_speed_rad_s: f64,
+    /// Explicit additional installed mates, only in observation.v4.
+    #[prost(message, repeated, tag="27")]
+    pub additional_mates: ::prost::alloc::vec::Vec<AssemblyMateReadings>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AssemblyMateReadings {
+    #[prost(string, tag="1")]
+    pub mate_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="2")]
+    pub connector_active: bool,
+    #[prost(bool, tag="3")]
+    pub connector_binding_valid: bool,
+    #[prost(double, tag="4")]
+    pub position_error_m: f64,
+    #[prost(double, tag="5")]
+    pub orientation_error_rad: f64,
+    #[prost(double, tag="6")]
+    pub contact_force_n: f64,
+    #[prost(double, tag="7")]
+    pub relative_speed_m_s: f64,
+    #[prost(double, tag="8")]
+    pub relative_angular_speed_rad_s: f64,
+    #[prost(bool, tag="9")]
+    pub observed: bool,
+    #[prost(bool, tag="10")]
+    pub latch_fault: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RobotObservation {
@@ -767,6 +793,10 @@ pub struct SimulationManipulationQualification {
     pub stable_duration_ticks: u64,
     #[prost(double, tag="15")]
     pub stopped_angular_velocity_rad_s: f64,
+    /// Sorted unique exact additional installed mates; v5 place only.
+    /// The existing destination_name remains the primary mate.
+    #[prost(string, repeated, tag="16")]
+    pub additional_mate_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Stages refine work beneath the unchanged parent task catalogue. Completing
 /// a pickup stage is progress only; only a frozen final physical predicate can
