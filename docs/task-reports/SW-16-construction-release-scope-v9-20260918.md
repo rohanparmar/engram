@@ -42,3 +42,15 @@ Their results, independent review and integrated root checks are pending at this
 source checkpoint. Earlier v8 first-base placement is preceding evidence, not
 v9 full-route acceptance. No canonical service success, full goal, LIVE call or
 operative activation is claimed here.
+
+The two native scoped-construction tests subsequently passed in 105.204 seconds.
+Actual supported placement reached PLACED at tick 11202, observed 11300, with the
+empty tool inside the declared stow footprint. The negative lifts the released
+part only as an explicit fault injection and retains UNKNOWN/RELEASED_SUPPORT_LOST.
+Both use the disclosed precompile commissioning fixture beside original stock;
+they are controller component evidence, not an original-start route. Command:
+`python -m unittest tests.swarm.mechanisms.test_mechanisms.CadPickupTests.test_exact_part_scope_keeps_construction_stow tests.swarm.mechanisms.test_mechanisms.CadPickupTests.test_exact_part_scope_keeps_stow_support_loss_unknown -v`
+with the pinned native interpreter and `PYTHONPATH=.:python:gen/python`.
+The exact output is archived in the same receipt directory. Production Python
+and installed tuple bytes remain frozen at source commit `553c9468` while the
+independent actual battery test runs.
