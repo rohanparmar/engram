@@ -307,6 +307,7 @@ fn decode_request(
 
 pub(super) fn validate_receipt(
     receipt: &demo::SimulationCedarEvaluation,
+    history_version: &str,
 ) -> Result<(), MissionError> {
     if receipt.policy_epoch == 0
         || receipt.policy_bundle_sha256.len() != 32
@@ -335,7 +336,9 @@ pub(super) fn validate_receipt(
     let action = request["action"]["id"]
         .as_str()
         .ok_or(MissionError::InvalidArgument)?;
-    let source = if ["pickup", "place"].contains(&action) {
+    let source = if history_version == super::execution_construction::VERSION {
+        CONSTRUCTION_SCHEMA
+    } else if ["pickup", "place"].contains(&action) {
         MANIPULATION_SCHEMA
     } else if action == "lift" {
         LIFT_SCHEMA

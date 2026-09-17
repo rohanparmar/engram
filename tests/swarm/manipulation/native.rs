@@ -405,6 +405,9 @@ async fn qualify(version: u32) {
                     denied.lease.as_mut().unwrap().gateway_boot_id =
                         Uuid::now_v7().as_bytes().to_vec();
                 }
+                "fence" if version == 5 => {
+                    denied.lease.as_mut().unwrap().assignment_fence = 0;
+                }
                 "fence" => denied.lease.as_mut().unwrap().assignment_fence += 1,
                 "epoch" => denied.lease.as_mut().unwrap().policy_epoch += 1,
                 _ => unreachable!(),
