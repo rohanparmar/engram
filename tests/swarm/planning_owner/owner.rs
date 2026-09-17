@@ -409,12 +409,17 @@ async fn unverified_dependency_blocks_assignment_and_skill_admission_without_his
 
 #[tokio::test]
 #[ignore = "requires explicit owned PostgreSQL planning harness"]
-async fn source_denial_rolls_back_freeze_and_manifest_drift_refuses_retained_acceptance() {
+#[allow(
+    clippy::too_many_lines,
+    reason = "one manifest rotation proves retained receipt and unchanged new-action authority"
+)]
+async fn source_denial_rolls_back_freeze_and_manifest_rotation_preserves_authorized_receipt() {
     let f = fixture::Fixture::new();
     let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
     f.setup(&admin).await;
-    let registry = [mission_schema_registration(), plan_schema_registration()];
+    let mut registry = vec![mission_schema_registration(), plan_schema_registration()];
+    registry.extend(engram_hub::mission::execution_schema_registrations());
     let operator = f.actor(ProcessRole::Operator);
     let mission = f.definition.scope.mission_id;
     let mut denied = f.open(&url, &registry).await;
@@ -457,10 +462,15 @@ async fn source_denial_rolls_back_freeze_and_manifest_drift_refuses_retained_acc
         .unwrap();
     let original = nominal(&f, profile.skills[0].manifest_sha256.clone());
     let proposal = intent(&f, 0, "accept");
-    store
+    let receipt = store
         .accept_plan(&supervisor, &proposal, &original)
         .await
         .unwrap();
+    store
+        .configure_execution(&operator, mission, &profile, "profile")
+        .await
+        .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
     let s = &f.definition.scope;
     let row = admin.query_one("SELECT manifest_wire FROM engram.robot_manifest_versions WHERE tenant_id=$1 AND site_id=$2 AND robot_id=$3",&[&s.tenant_id,&s.site_id,&f.definition.robot_ids[0]]).await.unwrap();
     let bytes: Vec<u8> = row.get(0);
@@ -484,6 +494,29 @@ async fn source_denial_rolls_back_freeze_and_manifest_drift_refuses_retained_acc
     let before = store.read(&operator, mission).await.unwrap();
     assert_eq!(
         store.accept_plan(&supervisor, &proposal, &original).await,
+        Ok(receipt)
+    );
+    assert_eq!(
+        store.accept_plan(&operator, &proposal, &original).await,
+        Err(MissionError::ScopeDenied)
+    );
+    assert_eq!(
+        store
+            .accept_plan(&supervisor, &intent(&f, 1, "new-after-rotation"), &original)
+            .await,
+        Err(MissionError::ScopeDenied)
+    );
+    let gateway =
+        engram_hub::mission::GatewaySession::from_authenticated_driver(f.boot, 1, 1000, 0, false)
+            .unwrap();
+    assert_eq!(
+        store
+            .request_skill(
+                &f.actor(ProcessRole::Worker),
+                &f.intent("stale-skill", false),
+                &gateway
+            )
+            .await,
         Err(MissionError::ScopeDenied)
     );
     assert_eq!(

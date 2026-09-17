@@ -262,7 +262,6 @@ impl MissionStore<'_> {
         authorize(actor, &state, ProcessRole::Supervisor)?;
         let proposal = plan_codec::proposal_from_proto(&state, intent)?;
         let inputs = plan_codec::nominal_from_proto(nominal)?;
-        current_manifests(&tx, &self.configuration, &inputs, None).await?;
         if let Some(retained) = postgres::retained(
             &tx,
             &self.configuration,
@@ -275,6 +274,9 @@ impl MissionStore<'_> {
         {
             return receipt_result(retained);
         }
+        // An authorized exact retry reads history; only a new acceptance must
+        // qualify against today's manifests. Assignment/skill checks stay current.
+        current_manifests(&tx, &self.configuration, &inputs, None).await?;
         let (_, plans) = postgres::history_with_plans(
             &tx,
             &state,

@@ -1,0 +1,6 @@
+   Compiling engram-version v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-plan-retry/crates/engram-version)
+   Compiling engram-hub v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-plan-retry/services/hub)
+   Compiling engram-edge v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-plan-retry/crates/engram-edge)
+   Compiling engram-projection-engine v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-plan-retry/services/projection-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.02s
+     Running tests/swarm_planning.rs (.cache/swarm-cargo-target/debug/deps/swarm_planning-0197e85faedd023d)
