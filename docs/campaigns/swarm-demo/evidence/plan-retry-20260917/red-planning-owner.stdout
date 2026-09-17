@@ -1,0 +1,11 @@
+
+running 1 test
+test owner::source_denial_rolls_back_freeze_and_manifest_rotation_preserves_authorized_receipt ... FAILED
+
+failures:
+
+failures:
+    owner::source_denial_rolls_back_freeze_and_manifest_rotation_preserves_authorized_receipt
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.35s
+
