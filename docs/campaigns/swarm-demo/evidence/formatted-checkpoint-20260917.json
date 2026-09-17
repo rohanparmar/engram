@@ -5,6 +5,10 @@
   "root_fmt": "PASS after installed tool path correction",
   "root_lint": "PASS",
   "root_test": "PENDING combined freeze",
-  "lift_retest": "PASS5s-class actual result in archive",
+  "lift_retest": {
+    "exit_code": 0,
+    "elapsed_seconds": 5.95,
+    "test_count": 1
+  },
   "scope": "integrated state through afb49e08 with formatting and exact profile repin; excludes pending parallel lane commits"
 }
