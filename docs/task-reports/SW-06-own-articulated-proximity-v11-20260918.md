@@ -67,3 +67,21 @@ review remain coordinator integration gates. Fresh original-start full-v11
 route, canonical effects and full-goal acceptance are pending. No LIVE call,
 operative policy activation, changed approval, model call or hidden evaluator
 success is part of this slice.
+
+## Review correction: finite foreign rotations
+
+Independent Standards review of ea470304 found that the fallback validated
+foreign positions, bounds and sizes but omitted geom_xmat, which native
+per-geometry intersections consume. Injecting NaN into the foreign L1 chassis
+rotation made the public sensor return clear space. The exact regression first
+failed in 1.291 seconds. Adding that matrix to the existing finite-input guard
+makes the sensor fail closed, clears controls and refuses further stepping;
+all nine public sensor regressions passed in 13.478 seconds. Both original
+logs and hashes are in `xmat-receipt.json` beside the original packet.
+
+This one-line guard and regression were implemented in a separate worktree.
+The ongoing native route retains exact ea470304 source and is explicitly a
+qualification of that pre-correction version; it is not relabeled as a run
+of this correction. No tuple bytes, geometry, route, physical limit or normal
+finite sensor result changes. Ruff and git diff --check passed; corrected
+integration and final native qualification remain pending.
