@@ -191,7 +191,7 @@ class ManipulationController:
                     raise PhysicsError("INVALID_MECHANISM", "NATIVE_AXIS_BINDING")
         for part in bindings.parts:
             if not math.isclose(
-                float(model.body(f"part.{part.part_name}").mass[0]),
+                float(model.body_subtreemass[model.body(f"part.{part.part_name}").id]),
                 part.mass_kg,
                 rel_tol=1e-9,
                 abs_tol=1e-9,
@@ -776,7 +776,7 @@ class ManipulationController:
             map(float, self.data.sensordata[sensor.adr[0] : sensor.adr[0] + sensor.dim[0]])
         )
 
-    def update(self, tick):
+    def update(self, tick, *, service_goals=None):
         self._current_tick(tick)
         if tick <= self.last_tick:
             raise PhysicsError("NATIVE_FAULT", "MECHANISM_CLOCK")
@@ -790,6 +790,12 @@ class ManipulationController:
         before_ctrl, before_eq = self.data.ctrl.copy(), self.data.eq_active.copy()
         for robot in self.robots.values():
             target = self.targets[robot.name].copy()
+            if service_goals and robot.name in service_goals:
+                if robot.name in self.active or robot.name in self.attachments:
+                    raise PhysicsError("ROBOT_BUSY", "SERVICE_TOOL_NOT_ISOLATED")
+                goal = service_goals[robot.name]
+                self._workspace(robot, goal)
+                target = self._ik(robot, goal)
             key = self.active.get(robot.name)
             # HELD custody still requires monitoring while waiting for the next skill.
             monitored = self.executions[key] if key else self.attachments.get(robot.name)

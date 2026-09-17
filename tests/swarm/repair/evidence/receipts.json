@@ -1,0 +1,200 @@
+{
+  "base": "ca2cc573",
+  "classification": "SYNTHETIC_NATIVE_COMPONENT_NOT_FULL_SW23_OR_LIVE",
+  "source_sha256": {
+    "python/engram_swarm/controllers/module_service.py": "c1911f9518b45aa191f13740fcdb85adc66889f8852ea15eada8d46833b2dcb8",
+    "python/engram_swarm/controllers/manipulation.py": "dbe56579cabe07d990ec442a4f31dee8acff5131c1d898a3507711f262ac452a",
+    "python/engram_swarm/sim/module_layout.py": "06bd84e4173efca926957a90e7eff03a287718cbdf82077cc3a55f111567a9cd",
+    "python/engram_swarm/sim/world.py": "952f0a666e723ad009ffb134c5a943071e595876af765f32bf6f3fd73e80ea09",
+    "tests/swarm/repair/test_module_service.py": "2e9b37ee258455160dd911ce059534ea04e1799bebdbe3a8db9d8d634ee1e4da"
+  },
+  "logs": [
+    {
+      "file": "module-contact-11.log.gz",
+      "raw_sha256": "d594f21740f5c252b7b1d70020ca8caaf00df8364ed5646d8aef732e1628f16d",
+      "raw_bytes": 1395,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-contact-6.log.gz",
+      "raw_sha256": "7d8dbd73a361e90cf9cad53348358bf03971b5a0702c1decd26d0ede2afe7d47",
+      "raw_bytes": 983,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-contact.log.gz",
+      "raw_sha256": "858d3ae929df7d6d131e6d69ad67d17e3b89a811de800b9d62251c621a963de5",
+      "raw_bytes": 1073,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-held-interrupt.log.gz",
+      "raw_sha256": "d6e3d0ce5b180f1f5fb0b958f0bedd2fd8ced81e8f25d92da0125ff1dda9145f",
+      "raw_bytes": 290,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-identity-green.log.gz",
+      "raw_sha256": "df63b3ac365f99b363082a8d08c1699b7dc27cee35ec5de4d6acffc97d5f2c9d",
+      "raw_bytes": 1170,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-inventory-tick.log.gz",
+      "raw_sha256": "cb024ca67b376a57c2a49cd074aca50dfa1e2bfab3fb1f9e5a993c2fa9285dd4",
+      "raw_bytes": 298,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-positive-1.log.gz",
+      "raw_sha256": "24d11d7f46f2793cfd40087d39068a5bbac790013c8b9f031caad314e2645b8d",
+      "raw_bytes": 3165,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-10.log.gz",
+      "raw_sha256": "4ff0bf49f204573203e8539960f4cbedd8f4174d1cdbce33d4cd14a5d130ba96",
+      "raw_bytes": 7857,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-11.log.gz",
+      "raw_sha256": "2dededfa4728ea73d0e079e27b236523b3108331c3d6377b05f5e543d048e762",
+      "raw_bytes": 7645,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-12.log.gz",
+      "raw_sha256": "56add7f04291b99a31cfac5287699546dd86c35dee6cf1e7686daca37d19a0f8",
+      "raw_bytes": 10457,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-13.log.gz",
+      "raw_sha256": "5796f5f5b97debe5b31d5155e861b37329c72b4d1f41d07ae299ed82d2d34952",
+      "raw_bytes": 11715,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-14.log.gz",
+      "raw_sha256": "a324775a7b1c6f7790fe3246fe4b7ddd40bbe267a2c27fc80866e2dee9648b14",
+      "raw_bytes": 12450,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-15.log.gz",
+      "raw_sha256": "6daa5438d992bbda087fbb26ec1ab1e63861203a78f48ad8a32ed5b3bd41ea4b",
+      "raw_bytes": 11983,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-16.log.gz",
+      "raw_sha256": "6074aa1edd6c7f5ffaeb7a5902f473d6e14603f49ccef795201e0266affd6758",
+      "raw_bytes": 15188,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-17.log.gz",
+      "raw_sha256": "35d7a0e73956f22352dac33afdaf0f925ab00aae951c4da1628137f4bdae107e",
+      "raw_bytes": 14418,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-2.log.gz",
+      "raw_sha256": "86a54acc06c2f5d8d9dd1879d0bc0badb03c23fc5f6cf9ce4bad17c571309cc8",
+      "raw_bytes": 6878,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-3.log.gz",
+      "raw_sha256": "916fab399ef578999c0608f92e321ca5cf1e463f461854f407688064382c106f",
+      "raw_bytes": 11934,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-4.log.gz",
+      "raw_sha256": "a867474efed58d4e6aa236c4282993ff1e7db324913dcd4e624433154b50cfea",
+      "raw_bytes": 12051,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-5.log.gz",
+      "raw_sha256": "49dbec54a1995eb91473d12ba9b34f43e79a1c734518b5dd53174cc22844955e",
+      "raw_bytes": 7747,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-6.log.gz",
+      "raw_sha256": "ec54bfb431dd2d91496b324a881b8a77e92d7189c80c3299a9c2a62077f2f040",
+      "raw_bytes": 7640,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-7.log.gz",
+      "raw_sha256": "a053127864c33d39a4b4ac305e9d48662d84dab267d9d18d694afbb4e7b8ef9b",
+      "raw_bytes": 12094,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-8.log.gz",
+      "raw_sha256": "98fb40ad59aacc09e948cbe579e18a7cbbde37505d4b7d5b8e33a96c2b601788",
+      "raw_bytes": 12212,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-positive-9.log.gz",
+      "raw_sha256": "a51172d35a1c1a2d4af8a754bddb9a7288c68a94bf16a660df2d35b97dc57100",
+      "raw_bytes": 7950,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-probe.log.gz",
+      "raw_sha256": "dc4b2e2e479c69b41b032c1a2b99867dfb3379d4a087ea6e3949708ebc42830d",
+      "raw_bytes": 1203,
+      "classification": "EXPLORATORY_ITERATIVE_PROBE"
+    },
+    {
+      "file": "module-ruff.log.gz",
+      "raw_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "raw_bytes": 19,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-suite-final.log.gz",
+      "raw_sha256": "83d222a70285738a5207ee11ce53bec3eae79ffa7dd9569332c250a5f04d5ca4",
+      "raw_bytes": 3940,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-suite-frozen.log.gz",
+      "raw_sha256": "e2ec169fdd2af934aded1cafc4b0dbbe58233cf51a68a88085ca49c0bc0a4e10",
+      "raw_bytes": 4106,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-suite-green.log.gz",
+      "raw_sha256": "8da1fa0c0f940ce7f7d1587adb0349a1f20ee3ffdbae333e9b52aaae9f29f3f8",
+      "raw_bytes": 3510,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-suite-red.log.gz",
+      "raw_sha256": "f2129a089e99831cb580429f709601abf643510feae252e563793f1e65eb9a8e",
+      "raw_bytes": 5354,
+      "classification": "NAMED_TEST_OR_CHECK"
+    },
+    {
+      "file": "module-compatibility.log.gz",
+      "raw_sha256": "f4af35343acd381c1f4a943ff3bff9ac6f939297f057f93af9ac4496ef006c3e",
+      "raw_bytes": 29553,
+      "classification": "NAMED_COMPATIBILITY_TEST"
+    }
+  ],
+  "validation_order": "Six full native tests passed; held interruption was added and passed separately; final initialization timestamp correction passed its focused test. 27 existing manipulation/World/wear tests passed in255.942s.",
+  "commands": [
+    "PYTHONPATH=.:python:gen/python .venv/bin/python -m unittest discover -s tests/swarm/repair -v",
+    "PYTHONPATH=.:python:gen/python .venv/bin/python -m unittest tests.swarm.repair.test_module_service.ModuleServiceTests.test_interrupt_while_carrying_preserves_real_grasp_and_unknown -v",
+    "PYTHONPATH=.:python:gen/python .venv/bin/python -m unittest tests.swarm.repair.test_module_service.ModuleServiceTests.test_finite_inventory_and_rejected_tuple_do_not_mutate_connections -v",
+    "PYTHONPATH=.:python:gen/python .venv/bin/python -m unittest tests.swarm.mechanisms.test_mechanisms tests.swarm.mechanisms.test_world_mechanisms tests.swarm.wear.test_wear tests.swarm.wear.test_world_wear -v"
+  ]
+}

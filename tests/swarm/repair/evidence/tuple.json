@@ -1,0 +1,12 @@
+{
+  "classification": "SYNTHETIC_SEPARATE_AUTHORED_COMPONENT",
+  "profile_sha256": "ff253f2c59ca16245a3d7a912e10dba53dc8cc132aef16b55cb16ea12c52cfeb",
+  "model_sha256": "f4db8388efd00c231a46aca1d3d7b11cc752bc59f9bb79af990f8c70efff6aba",
+  "mjcf_sha256": "f4db8388efd00c231a46aca1d3d7b11cc752bc59f9bb79af990f8c70efff6aba",
+  "wear_profile_sha256": "285a884c15606c5c493580e85a1663899e4c695761b306e810f605a3634e27ef",
+  "mechanisms_sha256": "3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f",
+  "dt_s": 0.002,
+  "module_count": 2,
+  "model_body_count": 47,
+  "restore_supported": false
+}
