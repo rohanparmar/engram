@@ -162,7 +162,12 @@ impl MissionStore<'_> {
             let mut item = task_context(&view, name, task)?;
             if let Some(request) = history.request(RequestSelector::Task(name)).await? {
                 if history.authorize_request(actor, &request).is_ok() {
-                    item.latest_execution = Some(history.summary(&request).await?);
+                    attach_execution_summary(
+                        &view,
+                        name,
+                        &mut item,
+                        history.summary(&request).await?,
+                    );
                 }
             }
             response.tasks.push(item);
@@ -466,6 +471,24 @@ fn worker_task_visible(view: &PublicScope, name: &str, task: &Task) -> Result<bo
                 _ => true,
             }
     }))
+}
+
+// Full staged context carries the exact current/predecessor execution IDs.
+// Complete reports and observation references remain in get_execution/read_result.
+fn attach_execution_summary(
+    view: &PublicScope,
+    name: &str,
+    item: &mut demo::MissionTaskContext,
+    summary: demo::MissionExecutionSummary,
+) {
+    let full_staged = view.profile.as_ref().is_some_and(|profile| {
+        profile.schema_version == super::execution_service::PROFILE
+            && profile
+                .skills
+                .iter()
+                .any(|binding| binding.task_name == name && binding.stage.is_some())
+    });
+    item.latest_execution = (!full_staged).then_some(summary);
 }
 
 fn task_context(
