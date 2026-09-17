@@ -1,0 +1,14 @@
+{
+  "mounted-red": {
+    "raw_sha256": "85cf22c78989d269ad57987f681fb1ebb2bfd1abc7aa2b738f81141e2f735ac8",
+    "archive_sha256": "5db103ab37d6d23bf133150d8a88a7357105bc713f8343a1b1aa47fecd841dcd"
+  },
+  "mounted-green": {
+    "raw_sha256": "ab846172c900549b6caa25f96be79f4b67dd64d7e2d6f9e65ad18419bb8ae78b",
+    "archive_sha256": "4b40835f9f022f8d3722defe208b212796b043aab207d02363e625d35369f0ed"
+  },
+  "composition-profile": {
+    "raw_sha256": "1b85e714d9b13eff80f14ba07bd35fe0f03f1c18c26ff9b8e9c812539c94bf24",
+    "archive_sha256": "56da0768508f0622e326a684be064682c7fd19e4fff5c503ba42f19cd64b4aed"
+  }
+}

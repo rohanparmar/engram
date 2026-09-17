@@ -910,6 +910,39 @@ class World:
         w, x, y, z = quaternion
         return Pose(*map(float, position), (float(x), float(y), float(z), float(w)))
 
+    def expected_mounted_pack(self, robot_name: str) -> str | None:
+        """Current installed identity; service-isolated robots have no powered mount."""
+        self._require_healthy()
+        if robot_name not in self._robots:
+            raise PhysicsError("UNKNOWN_ROBOT", "PROFILE_MAPPING_REQUIRED")
+        if self._battery_layout is None or self._energy is None:
+            return None
+        service = self._energy.service_snapshot()
+        if robot_name in service["isolated"]:
+            return None
+        return service["installed"].get(robot_name)
+
+    def _mounted_pack(self, robot_name):
+        from .batteries import mounted_pack_binding
+
+        pack = self.expected_mounted_pack(robot_name)
+        if pack is None:
+            return None
+        current = next(p for p in self._energy.snapshot().packs if p.pack_id == pack)
+        if current.custody != robot_name:
+            return None
+        return mounted_pack_binding(self._model, self._data, robot_name, pack)
+
+    def mounted_pack_bodies(self, robot_name: str) -> tuple[int, ...]:
+        """Native ownership for the exact currently connected pack only."""
+        binding = self._mounted_pack(robot_name)
+        return () if binding is None else (binding[0],)
+
+    def mounted_pack_contacts(self, robot_name: str) -> tuple[tuple[int, int], ...]:
+        """Only the qualified bracket/casing pair is an internal support contact."""
+        binding = self._mounted_pack(robot_name)
+        return () if binding is None else (binding[1],)
+
     def observe(self, robot_name: str) -> RobotSample:
         self._require_healthy()
         if robot_name not in self._robots:
@@ -941,6 +974,7 @@ class World:
                 )
             )
         contact_count = non_support = 0
+        internal_pack_contacts = self.mounted_pack_contacts(robot_name)
         normal_force = 0.0
         contacts = self._data.contact
         roots = self._model.body_rootid[self._model.geom_bodyid[contacts.geom]]
@@ -948,7 +982,10 @@ class World:
             index = int(native_index)
             contact = contacts[index]
             contact_count += 1
-            non_support += int(self._floor_id not in contact.geom)
+            non_support += int(
+                self._floor_id not in contact.geom
+                and tuple(sorted(map(int, contact.geom))) not in internal_pack_contacts
+            )
             force = np.zeros(6)
             mujoco.mj_contactForce(self._model, self._data, index, force)
             normal_force += abs(float(force[0]))
@@ -1008,6 +1045,14 @@ class World:
                     and self.tick - controller.updated_tick >= self.profile.max_stop_ticks
                 ):
                     self._fail_closed("STOP_TIMEOUT")
+            for name, controller in self._active.items():
+                if (
+                    not controller.terminal
+                    and self.expected_mounted_pack(name) is not None
+                    and not self.mounted_pack_bodies(name)
+                ):
+                    controller.transition("UNKNOWN", self.tick, "MOUNTED_PACK_LOST")
+                    self._data.ctrl[list(self._actuators[name])] = 0
             if self.tick % self.profile.control_every_ticks == 0:
                 for name, controller in self._active.items():
                     zone = self._zones.get(controller.command.zone_name)
