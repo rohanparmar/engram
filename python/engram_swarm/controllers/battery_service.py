@@ -68,6 +68,8 @@ class BatteryService:
         self.accepted_tick = None
         self.journal = []
         self.old_pack_at_isolation = None
+        self.replacement_before = None
+        self.postcheck_measurements = {}
 
     def status(self):
         return ExchangeStatus(
@@ -182,6 +184,8 @@ class BatteryService:
         self.command = command
         self.accepted_tick = self.tick
         self.old_pack_at_isolation = asdict(packs["pack-C1"])
+        if self.replacement_before is None:
+            self.replacement_before = asdict(packs["pack-spare-1"])
         self.energy.isolate_for_service("C1", command.execution_id, 500)
         self._transition("ISOLATED")
         self.data.eq_active[self._latch_id("pack-C1")] = 0
@@ -216,6 +220,7 @@ class BatteryService:
         self.energy.transfer_service_pack(self.command.execution_id, "C1", pack, old, new)
 
     def _advance_service(self):
+        self._observe_powered_postcheck()
         if self.phase in {"IDLE", "COMPLETED", "UNKNOWN"}:
             return
         self._require(self.tick - self.accepted_tick <= 70000, "SERVICE_DEADLINE")
@@ -287,12 +292,38 @@ class BatteryService:
             )
             self._transition("COMPLETED")
 
+    def _observe_powered_postcheck(self):
+        # Evidence only: actual joint coordinates, not adapter phase as success.
+        if self.phase not in {"CONNECTED_POSTCHECK", "POSTCHECK_RETURN"}:
+            return
+        joint = self.model.joint("C1.lift.z")
+        position = float(self.data.qpos[int(joint.qposadr[0])])
+        speed = abs(float(self.data.qvel[int(joint.dofadr[0])]))
+        self._require(math.isfinite(position) and math.isfinite(speed), "POSTCHECK_NONFINITE")
+        measured = self.postcheck_measurements
+        if self.phase == "CONNECTED_POSTCHECK":
+            if (
+                abs(position - 0.05) <= 0.005
+                and speed <= 0.02
+                and self.tick > measured.get("start_tick", self.tick)
+                and "peak_tick" not in measured
+            ):
+                measured.update(peak_position_m=position, peak_tick=self.tick)
+        elif (
+            abs(position) <= 0.005
+            and speed <= 0.02
+            and self.tick > measured.get("peak_tick", self.tick)
+            and "return_tick" not in measured
+        ):
+            measured.update(return_position_m=position, return_tick=self.tick)
+
     def _replacement_latched(self):
         self._connect_replacement()
 
     def _connect_replacement(self):
         self._transfer("pack-spare-1", "pending-bay-C1", "C1")
         self.energy.connect_service_pack("C1", self.command.execution_id, "pack-spare-1")
+        self.postcheck_measurements = {"start_tick": self.tick}
         self._transition("CONNECTED_POSTCHECK")
         self.current = self.command.execution_id + ":lift-test"
         self.manipulation.submit(LiftCommand(self.current, "C1", 0.05, 4000), self.tick)
@@ -335,6 +366,8 @@ class BatteryService:
             "service_energy": self.energy.service_snapshot(),
             "journal": copy.deepcopy(self.journal),
             "old_pack_at_isolation": copy.deepcopy(self.old_pack_at_isolation),
+            "replacement_before": copy.deepcopy(self.replacement_before),
+            "postcheck_measurements": copy.deepcopy(self.postcheck_measurements),
             "manipulation": self.manipulation.checkpoint_state(),
         }
 
@@ -422,6 +455,7 @@ class MobileBatteryService(BatteryService):
             "DEPLETED_CRADLE_OCCUPIED",
         )
         self.tick = self.world.tick
+        self.replacement_before = asdict(packs["pack-spare-1"])
         self.mobile_command = command
         self.mobile_accepted_tick = self.tick
         self.fork_key = command.execution_id + ":approach-clearance"

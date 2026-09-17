@@ -652,6 +652,14 @@ class World:
             "replacement_pack": service.connector_observation("pack-spare-1"),
         }
 
+    def battery_service_reading(self):
+        """Fresh physical service evidence; never an authoritative Outcome."""
+        self._require_healthy()
+        self.battery_exchange_status()
+        from .service_observation import observe_service
+
+        return observe_service(self._battery_service)
+
     def cancel_battery_exchange(self, execution_id):
         self.battery_exchange_status()
         return self._battery_service.cancel(execution_id)
