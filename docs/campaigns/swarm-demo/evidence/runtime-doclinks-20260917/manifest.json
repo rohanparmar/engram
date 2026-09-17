@@ -1,0 +1,413 @@
+{
+  "schema_version": "engram.swarm-demo/runtime-doclinks-evidence.v1",
+  "base_commit": "c20eca0b0ded40c352d2e6261a201eee3f7dd50d",
+  "classification": "LOCAL_BUILD_AND_TEST_EVIDENCE_NOT_LIVE",
+  "archive": {
+    "path": "receipts.tar.gz",
+    "bytes": 575674,
+    "sha256": "160dfbbb99efa1df568f5bd82506a9d1d95b259ed89067201c8a272172bcab90"
+  },
+  "file_count": 58,
+  "files": [
+    {
+      "path": "correction/01-strict-docs-red.json",
+      "bytes": 2661,
+      "sha256": "bc0d92d2ead44e3176f8ec1379e81cc7e9253ed4bbb8ce6cf6b0a1cb5c94dc41"
+    },
+    {
+      "path": "correction/01-strict-docs-red.stderr",
+      "bytes": 23005,
+      "sha256": "255a37b37ab63cf0638f7cb8cf5789321b10463cfbe0f1ba74b83bbd2c1dd0d5"
+    },
+    {
+      "path": "correction/01-strict-docs-red.stdout",
+      "bytes": 202,
+      "sha256": "b291a8b024ae051140e12fbf49f4905a29f68ce578c5c33e67564d5b09cefe46"
+    },
+    {
+      "path": "correction/02-strict-docs-green.json",
+      "bytes": 3143,
+      "sha256": "4dfb24683594d4446ac861f0209d27cd15ee31d4036a351f7954fa384e089626"
+    },
+    {
+      "path": "correction/02-strict-docs-green.stderr",
+      "bytes": 19316,
+      "sha256": "caba5d5a72b978321b4225b90abab0760f42e27bfb22ec9ed8928343f7d9482a"
+    },
+    {
+      "path": "correction/02-strict-docs-green.stdout",
+      "bytes": 160,
+      "sha256": "0f8fab0d5438ec5ee155cb2ff46edba8c6ffb12729baa18ea10dcb4a44e13a0c"
+    },
+    {
+      "path": "correction/03-scoped-whitespace.json",
+      "bytes": 3685,
+      "sha256": "a0c5a44c6906d147ef73ccb2494893a21cb733ed0c20b5a8053f1555d9d19ccf"
+    },
+    {
+      "path": "correction/03-scoped-whitespace.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "correction/03-scoped-whitespace.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "correction/04-final-strict-docs.json",
+      "bytes": 3675,
+      "sha256": "cf3c78520691ab00456d9ee51e94306bf560d5a6719bbcb91bf13a7619a2f681"
+    },
+    {
+      "path": "correction/04-final-strict-docs.stderr",
+      "bytes": 19386,
+      "sha256": "4d6c2232e9a019f3d0fb6ed41c1114dfb0c743393c20d99349391130d6a15274"
+    },
+    {
+      "path": "correction/04-final-strict-docs.stdout",
+      "bytes": 160,
+      "sha256": "0f8fab0d5438ec5ee155cb2ff46edba8c6ffb12729baa18ea10dcb4a44e13a0c"
+    },
+    {
+      "path": "correction/05-evidence-format-check.json",
+      "bytes": 3807,
+      "sha256": "f1e9b2792cc403852c50404c257cb4ee011d020cb09cf1d9ef03b48b4d36152f"
+    },
+    {
+      "path": "correction/05-evidence-format-check.stderr",
+      "bytes": 166,
+      "sha256": "51d3fe14e46b33f9392e3b3877a6eba0793e6bde8a6f96f431d7fb25f4db7eae"
+    },
+    {
+      "path": "correction/05-evidence-format-check.stdout",
+      "bytes": 23,
+      "sha256": "ebe82dad128d5e5d8936334ceac09492f3c60bd9e0b4a16cc7fd7075513b33de"
+    },
+    {
+      "path": "correction/06-evidence-format-green.json",
+      "bytes": 3804,
+      "sha256": "00bd8ee3129ea6f00a41e3093eeda5b83faccc77e76527e01ab57d42e678f351"
+    },
+    {
+      "path": "correction/06-evidence-format-green.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "correction/06-evidence-format-green.stdout",
+      "bytes": 66,
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+    },
+    {
+      "path": "correction/url-only-proof.json",
+      "bytes": 1486,
+      "sha256": "96868a745f812cab9fe72adf92e66569f16c941c1e46801a3b492b75f77b9be4"
+    },
+    {
+      "path": "fixed-source/AGENTS.md",
+      "bytes": 3126,
+      "sha256": "16e71af2ff687fd05b3dff55eaafbdf0f27d0c49f47cf04ee5f844c1fb34b0fe"
+    },
+    {
+      "path": "fixed-source/CONTRIBUTING.md",
+      "bytes": 4490,
+      "sha256": "32e4ce7c7e5cac558456c619c3fc46294868833fd11da940f93475f7b19d726d"
+    },
+    {
+      "path": "fixed-source/mkdocs.yml",
+      "bytes": 2595,
+      "sha256": "b293f7ccb3a2efa731f0f805b5c4fb56dd1f0e48c3714779b43a34c79e0619f1"
+    },
+    {
+      "path": "fixed-source/scripts/check_docs_links.py",
+      "bytes": 5091,
+      "sha256": "ba080a509f096d45e53267add5457f00336613a006291d0be3742c3198eb39f9"
+    },
+    {
+      "path": "fixed-source/scripts/ci_format.py",
+      "bytes": 8791,
+      "sha256": "ca8851ef9be4cd6f18dce40be08188f7542bc4717aa49401b7fb0b8d249fba6e"
+    },
+    {
+      "path": "fixed-source/scripts/docs.sh",
+      "bytes": 1210,
+      "sha256": "29ac67a457182e85026b31e91faba8559a7bdff1ae863a25aa8ba41ee163e4ad"
+    },
+    {
+      "path": "fixed-source/scripts/format.sh",
+      "bytes": 985,
+      "sha256": "ab0b2c010006b82f36dc78df0b92cb2d97944143a5d056cf6dfec0a600d5a9b3"
+    },
+    {
+      "path": "fixed-source/scripts/lint.sh",
+      "bytes": 3154,
+      "sha256": "7f015c853d075d1d4c6d7355a09ab6856b69230a1f9345a9fc716eef86c699a7"
+    },
+    {
+      "path": "fixed-source/scripts/test.sh",
+      "bytes": 10575,
+      "sha256": "6b860b9839c69a48743af6e18dbea77a04567174f62a1367b0cdb98c902ed55f"
+    },
+    {
+      "path": "fixed-source/tests/homewalk_demo/generate_manifest.py",
+      "bytes": 49008,
+      "sha256": "f811595dd073c3e2cd67027b1316f7c69d2bf7f40d59126825a21be92d40f692"
+    },
+    {
+      "path": "fixed-source/tests/homewalk_demo/test_c02_contract.py",
+      "bytes": 11315,
+      "sha256": "c20539b08144ae0151d913b9c500ffd731024c2e8ebb970330006d0e797bad61"
+    },
+    {
+      "path": "fixed-source/uv.lock",
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    {
+      "path": "package.py",
+      "bytes": 4359,
+      "sha256": "0c44eb88b9a2a8e6a226aca0264f24d85e528eee7feff8c6f9a4ca4087baa491"
+    },
+    {
+      "path": "record-check.py",
+      "bytes": 2768,
+      "sha256": "c2058df832222ce4db38dbe86c0d3e9730086d1bb91b8cc40b54f6cd12450050"
+    },
+    {
+      "path": "root/01-root-fmt.json",
+      "bytes": 2625,
+      "sha256": "981a89eae2a4c0959bd26dbb52749c651d6a0ac0638a3f35978fd1d55d994cf8"
+    },
+    {
+      "path": "root/01-root-fmt.stderr",
+      "bytes": 46,
+      "sha256": "448204058734e53ce4a4c00779eb7c9f6535f5d28e2704d62f22f33abe5149c9"
+    },
+    {
+      "path": "root/01-root-fmt.stdout",
+      "bytes": 5683,
+      "sha256": "03a48e831552779371ac7670a028a466428acb974b4e1d4e0d2423eee8c5344c"
+    },
+    {
+      "path": "root/02-root-lint.json",
+      "bytes": 2632,
+      "sha256": "45be1f4e853154080bd3ef00bf53fed1f8503448bc0cf687362680387cf9eeeb"
+    },
+    {
+      "path": "root/02-root-lint.stderr",
+      "bytes": 38863,
+      "sha256": "40668f7f898ec3218af05af05dbbf561d052d5bd31906d573b473982d7989985"
+    },
+    {
+      "path": "root/02-root-lint.stdout",
+      "bytes": 1668,
+      "sha256": "c3967fbcc8ae145bb594cbdad28aa1ed645655a8b2297ae044a0d94a47d2a96e"
+    },
+    {
+      "path": "root/03-root-test.json",
+      "bytes": 2632,
+      "sha256": "156debea9c8aba8b207e3649006eb4f2e860c7d36d953fd50984c03a54b7615f"
+    },
+    {
+      "path": "root/03-root-test.stderr",
+      "bytes": 48731,
+      "sha256": "fdeada6b57c8291f987fe21d7a000a33e99581572ee74baf87c3d1c0bcd61ee4"
+    },
+    {
+      "path": "root/03-root-test.stdout",
+      "bytes": 468,
+      "sha256": "18a922e54421f1753e8085843190202f21423e206a066be7167ab533c0cce250"
+    },
+    {
+      "path": "root/catalog-drift.json",
+      "bytes": 4172,
+      "sha256": "57c8269755ead9bb66d6f3d086ee069567de2d816498a52c03124927b4be0256"
+    },
+    {
+      "path": "root/lint-link-diagnosis.json",
+      "bytes": 14261,
+      "sha256": "087b00ede2546e362a1ba732940b737b30ce582db6deafb0347de951017be7f4"
+    },
+    {
+      "path": "root/lint-not-run.sh.txt",
+      "bytes": 493,
+      "sha256": "b0ebfa2d8860ed9a570bafb7a3bd9d58c51d8e9930923930870905c9e76ecdcb"
+    },
+    {
+      "path": "root/preflight.json",
+      "bytes": 2132,
+      "sha256": "79cd5a14e42167a441fc048dc2f60ec7521e9bbd4bf232d5bcea341245bc0fac"
+    },
+    {
+      "path": "root/root-summary.json",
+      "bytes": 1686,
+      "sha256": "d9cffd4fdfaf64f477cf696f50a83aab54cab47e5a2d513f024f850f2809715a"
+    },
+    {
+      "path": "root/test-not-run.sh.txt",
+      "bytes": 9508,
+      "sha256": "a36e304f7f8e42afbbd482a8f7ef3bab13bfd616ac096b43422d729b33831b36"
+    },
+    {
+      "path": "source-after/docs/campaigns/swarm-demo/authored-navigation-qualification.md",
+      "bytes": 8895,
+      "sha256": "ef1932e6c20da57d34d8f8f5fc41f521cc5dbe13828a36bd9dbb038f4cd18b67"
+    },
+    {
+      "path": "source-after/docs/campaigns/swarm-demo/cad-qualification.md",
+      "bytes": 12720,
+      "sha256": "b6cd68981ba01ae161c412eb82114525a4f6fe249411b55c5f62bd9ae82b4293"
+    },
+    {
+      "path": "source-after/docs/campaigns/swarm-demo/evidence/runtime-doclinks-20260917/README.md",
+      "bytes": 2286,
+      "sha256": "15a4ed2047e891c337a3299915beb4ecfdd4b1d7e276381303729798486265dc"
+    },
+    {
+      "path": "source-after/docs/campaigns/swarm-demo/execution-qualification.md",
+      "bytes": 13186,
+      "sha256": "78b2aca8b6f29c8a6a7c36e236094b305bfad23317f5d96b78e9495b3b2d4171"
+    },
+    {
+      "path": "source-after/docs/campaigns/swarm-demo/presentation-api-qualification.md",
+      "bytes": 11183,
+      "sha256": "43cac1252f0f5fe5c7b7ce57b97c308e8faac6d7e96df510cfb6fbb286e6d774"
+    },
+    {
+      "path": "source-after/docs/engineering-ledger.md",
+      "bytes": 1282461,
+      "sha256": "844ced748b1b4bd9d393be3c12337f32a7072e3f031addd2543defb4de2bb153"
+    },
+    {
+      "path": "source-before/docs/campaigns/swarm-demo/authored-navigation-qualification.md",
+      "bytes": 8745,
+      "sha256": "3ccf8777fff1314c25305e60afd34736f1485838ed94a2042a382c1bef41caf9"
+    },
+    {
+      "path": "source-before/docs/campaigns/swarm-demo/cad-qualification.md",
+      "bytes": 12197,
+      "sha256": "cfed585b0b90000b98865cc82267ff375b8293d46032b31c2c0feab7d99d9261"
+    },
+    {
+      "path": "source-before/docs/campaigns/swarm-demo/execution-qualification.md",
+      "bytes": 12886,
+      "sha256": "2e505c8d56dad462f15741fc54a87269516f09cfc57da93034b34d79aeaaca63"
+    },
+    {
+      "path": "source-before/docs/campaigns/swarm-demo/presentation-api-qualification.md",
+      "bytes": 11108,
+      "sha256": "a2a93db526280c39cacbd67899d2dca3c3a38832dfa4fd683bdc50f1a9101716"
+    }
+  ],
+  "receipts": [
+    {
+      "path": "root/01-root-fmt.json",
+      "exit_code": 0,
+      "duration_seconds": 4.799,
+      "argv": ["./scripts/mise.sh", "exec", "--", "just", "fmt"]
+    },
+    {
+      "path": "root/02-root-lint.json",
+      "exit_code": 1,
+      "duration_seconds": 46.225,
+      "argv": ["./scripts/mise.sh", "exec", "--", "just", "lint"]
+    },
+    {
+      "path": "root/03-root-test.json",
+      "exit_code": 1,
+      "duration_seconds": 179.366,
+      "argv": ["./scripts/mise.sh", "exec", "--", "just", "test"]
+    },
+    {
+      "path": "correction/01-strict-docs-red.json",
+      "exit_code": 1,
+      "duration_seconds": 5.055,
+      "argv": ["./scripts/mise.sh", "exec", "--", "./scripts/docs.sh", "links"]
+    },
+    {
+      "path": "correction/02-strict-docs-green.json",
+      "exit_code": 0,
+      "duration_seconds": 3.288,
+      "argv": ["./scripts/mise.sh", "exec", "--", "./scripts/docs.sh", "links"]
+    },
+    {
+      "path": "correction/03-scoped-whitespace.json",
+      "exit_code": 0,
+      "duration_seconds": 0.078,
+      "argv": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ]
+    },
+    {
+      "path": "correction/04-final-strict-docs.json",
+      "exit_code": 0,
+      "duration_seconds": 3.251,
+      "argv": ["./scripts/mise.sh", "exec", "--", "./scripts/docs.sh", "links"]
+    },
+    {
+      "path": "correction/05-evidence-format-check.json",
+      "exit_code": 1,
+      "duration_seconds": 0.145,
+      "argv": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "/Users/rohanparmar/Desktop/engram/node_modules/.bin/prettier",
+        "--check",
+        "docs/campaigns/swarm-demo/evidence/runtime-doclinks-20260917/manifest.json"
+      ]
+    },
+    {
+      "path": "correction/06-evidence-format-green.json",
+      "exit_code": 0,
+      "duration_seconds": 0.13,
+      "argv": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "/Users/rohanparmar/Desktop/engram/node_modules/.bin/prettier",
+        "--check",
+        "docs/campaigns/swarm-demo/evidence/runtime-doclinks-20260917/manifest.json"
+      ]
+    }
+  ],
+  "fixed_document_sources": [
+    {
+      "path": "docs/campaigns/swarm-demo/authored-navigation-qualification.md",
+      "before_sha256": "3ccf8777fff1314c25305e60afd34736f1485838ed94a2042a382c1bef41caf9",
+      "after_sha256": "ef1932e6c20da57d34d8f8f5fc41f521cc5dbe13828a36bd9dbb038f4cd18b67",
+      "url_substitutions": 2,
+      "only_substitutions": true
+    },
+    {
+      "path": "docs/campaigns/swarm-demo/cad-qualification.md",
+      "before_sha256": "cfed585b0b90000b98865cc82267ff375b8293d46032b31c2c0feab7d99d9261",
+      "after_sha256": "b6cd68981ba01ae161c412eb82114525a4f6fe249411b55c5f62bd9ae82b4293",
+      "url_substitutions": 7,
+      "only_substitutions": true
+    },
+    {
+      "path": "docs/campaigns/swarm-demo/execution-qualification.md",
+      "before_sha256": "2e505c8d56dad462f15741fc54a87269516f09cfc57da93034b34d79aeaaca63",
+      "after_sha256": "78b2aca8b6f29c8a6a7c36e236094b305bfad23317f5d96b78e9495b3b2d4171",
+      "url_substitutions": 4,
+      "only_substitutions": true
+    },
+    {
+      "path": "docs/campaigns/swarm-demo/presentation-api-qualification.md",
+      "before_sha256": "a2a93db526280c39cacbd67899d2dca3c3a38832dfa4fd683bdc50f1a9101716",
+      "after_sha256": "43cac1252f0f5fe5c7b7ce57b97c308e8faac6d7e96df510cfb6fbb286e6d774",
+      "url_substitutions": 1,
+      "only_substitutions": true
+    }
+  ],
+  "scope": "14 immutable URL substitutions in four qualification documents; evidence and append-only ledger only",
+  "acceptance": "root fmt passed; root lint/test failed before this correction; strict docs recovery only; combined clean root and independent review remain pending"
+}

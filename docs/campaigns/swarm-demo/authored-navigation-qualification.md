@@ -135,8 +135,8 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=python:gen/python \
 directory must be new; prior attempts are preserved. Receipt 36 retains the
 first native run; receipt 37 retains scoped Ruff lint/format and the final native
 run (10.010 s command wall time, exit 0). The
-[public evidence archive](../../../tests/swarm/gateway/evidence/authored-navigation-20260917.tar.gz)
-and [hash manifest](../../../tests/swarm/gateway/evidence/authored-navigation-20260917.manifest.json) retain
+[public evidence archive](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/gateway/evidence/authored-navigation-20260917.tar.gz)
+and [hash manifest](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/gateway/evidence/authored-navigation-20260917.manifest.json) retain
 observations, commands, original reports, summaries and the final child process
 exit/output receipt. Private cut/presentation/journal files remain local.
 
