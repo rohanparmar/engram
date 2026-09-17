@@ -240,7 +240,7 @@ class NativeOwner:
                 if self.world is not None and self.failure is None:
                     try:
                         self.expire()
-                        self.world.step(self.world.profile.control_every_ticks)
+                        self.world.advance(self.world.profile.control_every_ticks)
                         self.refresh()
                     except PhysicsError:
                         self.failure = "PHYSICS_FAULT"
@@ -307,11 +307,10 @@ class NativeOwner:
         if operation == "cancel":
             record = self.execution(request.cancel.execution_id)
             return self.reports([self.cancel(record)])
-        frame = self.world.snapshot()
         result = wire.GatewayPresentationFrame(
-            time=self.simulation_time(frame.tick), scene_sha256=self.config.scene_sha256
+            time=self.simulation_time(self.world.tick), scene_sha256=self.config.scene_sha256
         )
-        for body in frame.presentation:
+        for body in self.world.presentation_poses():
             result.bodies.add(body_name=body.body_name, pose=self.pose(body.pose))
         return wire.GatewayReply(presentation=result)
 

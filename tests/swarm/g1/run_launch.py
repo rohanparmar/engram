@@ -60,7 +60,7 @@ try:
     run(
         "launcher",
         [
-            str(ROOT / ".venv/bin/python"),
+            sys.executable,
             "-B",
             "-m",
             "unittest",

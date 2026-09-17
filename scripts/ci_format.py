@@ -34,6 +34,8 @@ PRETTIER_EXCLUDED_PATHS = frozenset(
         "demo/swarm/assets/construction-worksite-v1/light-probes.json",
         "demo/swarm/assets/construction-worksite-v1/navigation.json",
         "demo/swarm/physics/g1-profile.json",
+        "demo/swarm/physics/construction-v1/profile.json",
+        "demo/swarm/physics/construction-v1/stock.json",
         "demo/swarm/physics/qualification-evidence.json",
         "demo/swarm/robots/g1-visuals.json",
     }

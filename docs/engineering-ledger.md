@@ -18362,3 +18362,13 @@ coordinator-owned. See the [qualification](campaigns/swarm-demo/local-database-q
   Future native-input mutation APIs must invalidate the private dynamics cache.
   Parent owns integrated checks and independent review. Reverting this commit
   restores the slower computation without any data migration.
+
+### SW-35 image-source canonical ordering correction
+
+Bounded root-failure reconciliation at signed `282a218ea5a03fbe5391e54bcbce68065e432231` (base `2e7d33b2829ef2be18523e7119d8dd281404f69b`). Cedar's unified `serde_json/preserve_order` made the existing app-source canonical serializer use insertion order. Recursive object-key sorting restores the prior canonical bytes; original fixtures, source digests, phase assertions and rejection rules are unchanged. Original public material red4.505s → green7.001s; exact original HTTP case PASS20.523s; five focused material cases PASS11.265s; Rust format1.444s, Hub-lib Clippy15.893s, strict docs2.589s, secret scan4.686s PASS. All temporary probes removed; no matching owned test container remains. No external Homewalk runtime, LIVE calls, dependency downloads or repeated full suite. Root2e failure is preserved, not relabeled as full-root PASS. Shared catalog/guard transition and independent review remain coordinator work.
+
+Report: `docs/campaigns/swarm-demo/image-teaching-canonicalization.md`. Evidence: `docs/campaigns/swarm-demo/evidence/image-teaching-canonicalization-20260917.tar.gz`, SHA256 `af985d03a350b2f9ff428d8ba07ff4f78ecc953fedb88b15e33f45cc9dddad52` (70 entries, 69 hash-verified payloads; 330458 bytes). Separate final secret-scan receipt remains `.cache/swarm-evidence/image-teaching-diagnosis/16-publish-secret-check.json`. Earlier decoder probes03/04 have no separate intermediate source preimages; HTTP green lacks only the final explanatory comment. These limits are retained explicitly.
+
+### Construction native/viewer/launcher integration
+
+Explicit construction variant connects 28 CAD parts and 49 native bodies through the canonical owner and headed viewer. Deterministic integration: five checks PASS25.025s, native COMPLETED and TASK_STATE_VERIFIED; same 10s lease/5000ticks/.65m/s. World stepping avoids unused observation snapshots. Original G1 remains selected by default. Failed attempts, copied-environment dyld diagnosis and qualified-environment retry retained. No LIVE/assembly acceptance claimed. Exact fmt PASS5.296s; full-root test deferred per operator batching instruction. See `docs/campaigns/swarm-demo/construction-integration.md`. Catalog/guard canonicalization reconciliation and three independent review reports are now committed at05285edd; original fixtures unchanged.

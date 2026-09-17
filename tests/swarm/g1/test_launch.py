@@ -294,6 +294,32 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
                                 )
                                 if context["context"]["tasks"][0]["state"] == "TASK_STATE_VERIFIED":
                                     break
+                            # Preserve typed native terminal facts even when canonical
+                            # verification refuses; never archive launcher secrets.
+                            import sqlite3
+                            from google.protobuf.json_format import MessageToDict
+
+                            report_root = Path(
+                                os.environ.get(
+                                    "ENGRAM_SWARM_EVIDENCE_DIR", str(ROOT / ".cache/swarm-evidence")
+                                )
+                            )
+                            report_root.mkdir(parents=True, exist_ok=True)
+                            with sqlite3.connect(
+                                f"file:{workspace / 'native/gateway.sqlite3'}?mode=ro", uri=True
+                            ) as journal:
+                                reports = [
+                                    MessageToDict(wire.AdapterReport.FromString(row[0]))
+                                    for row in journal.execute(
+                                        "SELECT bytes FROM reports WHERE bytes IS NOT NULL ORDER BY cursor"
+                                    )
+                                ]
+                            (report_root / "native-terminal-reports.json").write_text(
+                                json.dumps(reports, indent=2) + "\n"
+                            )
+                            (report_root / "canonical-context.json").write_text(
+                                json.dumps(context, indent=2) + "\n"
+                            )
                             self.assertEqual(
                                 context["context"]["tasks"][0]["state"],
                                 "TASK_STATE_VERIFIED",
