@@ -107,8 +107,8 @@ scoped Rust formatting and Hub all-target Clippy pass. The initial scoped Clippy
 run found a documentation-format issue; its correction and all earlier failures
 are retained. Exact commands, output hashes, candidate bytes, source hashes and
 environment declarations are in the
-[policy evidence](../../../tests/swarm/execution_owner/evidence/cedar-policy-review.json.gz)
-and [manifest](../../../tests/swarm/execution_owner/evidence/cedar-policy-review.manifest.json).
+[policy evidence](https://github.com/rohanparmar/engram/blob/e956d3342c61f39939b500ff512db9b79b13d6c7/tests/swarm/execution_owner/evidence/cedar-policy-review.json.gz)
+and [manifest](https://github.com/rohanparmar/engram/blob/e956d3342c61f39939b500ff512db9b79b13d6c7/tests/swarm/execution_owner/evidence/cedar-policy-review.manifest.json).
 The command is the existing owned `tests/swarm/execution_owner/run.py` with the
 managed tool cache and offline environment documented in
 [execution-qualification.md](execution-qualification.md). All owned database
