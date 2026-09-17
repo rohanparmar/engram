@@ -92,6 +92,27 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
                 json.dumps(transcript, indent=2) + "\n"
             )
             if result.get("error") == "HTTP_UNAVAILABLE" and name in {
+                "retry_operation",
+                "get_worker_context",
+                "get_mission_context",
+            }:
+                for _ in range(8):
+                    await asyncio.sleep(1)
+                    result = await tool.handler(
+                        ToolCall(
+                            "first-parent-fixture",
+                            "first-parent-qualification",
+                            "first-parent-read-retry-" + str(next(counter)),
+                            arguments,
+                        )
+                    )
+                    transcript.append({"tool": name, "arguments": arguments, "result": result})
+                    (evidence / "public-tool-transcript.json").write_text(
+                        json.dumps(transcript, indent=2) + "\n"
+                    )
+                    if result.get("error") != "HTTP_UNAVAILABLE":
+                        break
+            if result.get("error") == "HTTP_UNAVAILABLE" and name in {
                 "request_assignment",
                 "request_skill",
             }:
