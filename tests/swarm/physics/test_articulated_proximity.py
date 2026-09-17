@@ -92,6 +92,17 @@ class ArticulatedProximityTests(unittest.TestCase):
         with self.assertRaises(PhysicsError):
             world.step(1)
 
+    def test_nonfinite_foreign_rotation_cannot_hide_an_obstacle(self):
+        world = self.fixture(proximity_self_filter=True)
+        world._data.ctrl[:] = 0.1
+        world._data.geom_xmat[world._model.geom("L1.chassis").id].fill(math.nan)
+        with self.assertRaises(PhysicsError) as error:
+            world.observe("A1")
+        self.assertEqual(error.exception.reason, "NONFINITE_RAY_GEOMETRY")
+        self.assertFalse(world._data.ctrl.any())
+        with self.assertRaises(PhysicsError):
+            world.step(1)
+
     def test_sensor_version_is_retained_in_public_sample_and_checkpoint(self):
         world = self.fixture(proximity_self_filter=True)
         sample = world.observe("A1")
