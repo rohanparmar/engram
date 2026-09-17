@@ -588,6 +588,14 @@ class World:
         )
 
     def step(self, ticks: int = 1) -> WorldFrame:
+        self.advance(ticks)
+        return self.snapshot()
+
+    def advance(self, ticks: int = 1) -> None:
+        """Advance physics without constructing a discarded observation frame.
+
+        Controllers still sample their own sensors at the unchanged control cadence.
+        """
         self._require_healthy()
         if type(ticks) is not int or not 1 <= ticks <= self.profile.max_command_ticks:
             raise PhysicsError("INVALID_STEP", "TICKS_OUT_OF_BOUNDS")
@@ -642,7 +650,6 @@ class World:
                 raise
             except Exception:
                 self._fail_closed("NATIVE_EXCEPTION")
-        return self.snapshot()
 
     def _require_healthy(self) -> None:
         if self._fault_reason is not None:
@@ -689,11 +696,16 @@ class World:
             ):
                 self._fail_closed("BASE_OUTSIDE_PAD_ENVELOPE")
 
-    def snapshot(self) -> WorldFrame:
-        poses = tuple(
+    def presentation_poses(self) -> tuple[BodyPose, ...]:
+        """Copy current body poses without sampling robot sensors."""
+        self._require_healthy()
+        return tuple(
             BodyPose(self._model.body(i).name, self._pose(self._data.xpos[i], self._data.xquat[i]))
             for i in range(1, self._model.nbody)
         )
+
+    def snapshot(self) -> WorldFrame:
+        poses = self.presentation_poses()
         return WorldFrame(
             self.run_id,
             self.epoch,
