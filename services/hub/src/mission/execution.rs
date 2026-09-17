@@ -471,6 +471,46 @@ pub(super) fn check_sources(
     config: &OwnerConfiguration,
     profile: &demo::SimulationExecutionProfile,
 ) -> Result<(), MissionError> {
+    let bindings = [
+        (
+            profile.driver_actor_id.as_slice(),
+            None,
+            execution_wire::REPORT_EVENT_TYPE,
+        ),
+        (
+            profile.verifier_actor_id.as_slice(),
+            None,
+            "engram.swarm.verification.recorded",
+        ),
+    ]
+    .into_iter()
+    .chain(profile.workers.iter().map(|worker| {
+        (
+            worker.sensor_actor_id.as_slice(),
+            Some(worker.robot_id.as_slice()),
+            execution_wire::OBSERVATION_EVENT_TYPE,
+        )
+    }));
+    check_source_bindings(candidate, config, bindings)
+}
+
+pub(super) fn check_driver_source(
+    candidate: &engram_core::source_admission::SourceAdmissionPolicySnapshot,
+    config: &OwnerConfiguration,
+    driver: &[u8],
+) -> Result<(), MissionError> {
+    check_source_bindings(
+        candidate,
+        config,
+        [(driver, None, execution_wire::REPORT_EVENT_TYPE)],
+    )
+}
+
+fn check_source_bindings<'a>(
+    candidate: &engram_core::source_admission::SourceAdmissionPolicySnapshot,
+    config: &OwnerConfiguration,
+    bindings: impl IntoIterator<Item = (&'a [u8], Option<&'a [u8]>, &'static str)>,
+) -> Result<(), MissionError> {
     let document: serde_json::Value = serde_json::from_slice(candidate.exact_bytes())
         .map_err(|_| MissionError::AdmissionDenied)?;
     let sources = document["sources"]
@@ -500,21 +540,10 @@ pub(super) fn check_sources(
                 })
         })
     };
-    if !allowed(
-        &profile.driver_actor_id,
-        None,
-        "engram.swarm.adapter.reported",
-    ) || !allowed(
-        &profile.verifier_actor_id,
-        None,
-        "engram.swarm.verification.recorded",
-    ) || profile.workers.iter().any(|worker| {
-        !allowed(
-            &worker.sensor_actor_id,
-            Some(&worker.robot_id),
-            "engram.swarm.robot.observed",
-        )
-    }) {
+    if bindings
+        .into_iter()
+        .any(|(actor, robot, event_type)| !allowed(actor, robot, event_type))
+    {
         return Err(MissionError::AdmissionDenied);
     }
     Ok(())

@@ -94,7 +94,13 @@ impl MissionStore<'_> {
         if profile.driver_actor_id != actor.actor_id.as_bytes() {
             return Err(MissionError::ScopeDenied);
         }
-        execution::check_sources(&self.candidate, &self.configuration, &profile)?;
+        // Discovery authenticates its own reporting source. Unrelated sensor
+        // or verifier expiry cannot conceal an original execution to reconcile.
+        execution::check_driver_source(
+            &self.candidate,
+            &self.configuration,
+            &profile.driver_actor_id,
+        )?;
         if after_request_sequence > state.mission_sequence {
             return Err(MissionError::InvalidArgument);
         }
