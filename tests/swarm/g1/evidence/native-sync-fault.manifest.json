@@ -1,0 +1,19 @@
+{
+  "schema": "engram.swarm-native-sync-fault-evidence.v1",
+  "classification": "CONTROLLED_FAULT_PREFLIGHT_ONLY_NO_MISSION_OR_LIVE",
+  "base_commit": "029128857639550ff9e42b8824a434719e29313e",
+  "source_sha256": {
+    "tests/swarm/g1/native_sync_fault.c": "b3def762407e83aefe5225d329b53fd4559547bd3528f3c9a194f7b2e91fc5a3",
+    "tests/swarm/g1/native_sync_fault_preflight.c": "f7221204f04c833d29ae85ed041294075039815ef62f38c96f1b7415bfa875a9",
+    "tests/swarm/g1/native_sync_fault_runner.py": "2a3531873e7682558566c64d550117f143ccdc764c1081a3bf88afc2c5f97d07",
+    "tests/swarm/g1/test_native_sync_fault.py": "e613a0d29fb05e8f5ecc0bede03d83a88a9713e111a936d8cccd18339b11b3f8",
+    "tests/swarm/g1/native-sync-fault-qualification.md": "b2a4401792f834279b510b9b55bd05ce6b7a509e20fde3d2c59c133b1190e1c3",
+    "docs/campaigns/swarm-demo/source-v1/INTERFACES.md": "bdca5e0922315e8f7b27ad9601644f5f6b73549916ad1be85fff9e3968fc9a4e",
+    "docs/campaigns/swarm-demo/source-v1/TASKS.jsonl": "3759febd06bec4f3c618949cbecd67f744244007a52f464b3274ab4fb47c609f"
+  },
+  "archive": "native-sync-fault.json.gz",
+  "sha256": "e00b26c3abb79b62816da75aee3bf5442532d2c60cde750c52cb25615f87a7a3",
+  "uncompressed_sha256": "21be6e796385509a368e81bdc5b731da4061546bb99e92ba2bfd252cd955cb2d",
+  "file_count": 192,
+  "receipt_count": 12
+}
