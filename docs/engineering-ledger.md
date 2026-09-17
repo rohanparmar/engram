@@ -18414,3 +18414,16 @@ reports for exact scope and remaining obligations.
 ## 2026-09-18 — SW-18 immutable full scene formatter correction
 
 A frozen formatter rehearsal would rewrite15 content-addressed full-worksite JSON assets. Restore of those rehearsal edits preserved their qualified bytes; exact v3/v4/v5 paths now follow the existing authored-scene exclusion policy. No broad directory exclusion or asset modification is introduced. Clean-source actual full startup passed three tests in52.913 seconds at a1b3ab9a; final fmt/lint/test receipts remain pending.
+
+## 2026-09-18 — SW-06 controls-only native cache correction
+
+Branch `task/SW-06-native-throughput`, base `574752d5`; separate next-PR component.
+Actual full-v5 native profiling isolated repeated collision/position dynamics;
+retain existing implicitfast controls-only path while invalidating equality and
+other native input changes. Four differential/negative tests and15 legacy World
+tests pass, with exact raw failed/successful probes and source pins retained.
+Measured short-probe throughput improves1.33–1.44x; no deadline, full-route or
+LIVE acceptance claim. Root gates and independent review pending. No frozen
+physical tuple/limits/asset/authority changes. See
+[task report](task-reports/SW-06-native-forward-cache-20260918.md) for safety,
+compatibility, exact evidence, limitations and rollback.
