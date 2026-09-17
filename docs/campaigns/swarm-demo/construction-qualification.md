@@ -166,10 +166,20 @@ Further measured model-cost reduction is required before connected execution;
 geometry, required behavior, force limits and freshness/lease bounds cannot be
 weakened to hide this gap.
 
-Evidence is retained under
-`demo/swarm/physics/construction-v1/evidence/construction-review.tar.gz`, with
-its SHA-256, file inventory, source identities and receipt summary in the adjacent
-`manifest.json`. The packet preserves all development receipts, before/after
+Evidence is retained under `demo/swarm/physics/construction-v1/evidence/` as
+20 ordered `construction-review.tar.gz.part-NNN` files, each at most 3 MiB.
+The adjacent `manifest.json` records every part's size, offset and SHA-256, plus
+the reconstructed archive SHA-256
+`ce7f047acee7957738e632e2108fb94f5c1802d963e2714bf7c8581eb123cfb1`.
+Concatenate parts in manifest order before reading the gzip tar. The original
+unsplit manifest remains byte-for-byte in `manifest.unsplit.json`; its source
+hashes describe the original qualification, including the pre-split report.
+Only storage and this report changed after that qualification. The packet's
+684 entries, original native bytes and receipt summary are unchanged. The
+packaging receipt retains the original file-size scan refusal and reconstruction
+checks; physics was not rerun for this storage correction.
+
+The packet preserves all development receipts, before/after
 public bytes, both native traces and source copies. The early obstruction-red
 receipt preceded adding the profile file to the capture list; its stock preimage
 binds the profile digest, but it is not claimed to have a contemporaneous profile
