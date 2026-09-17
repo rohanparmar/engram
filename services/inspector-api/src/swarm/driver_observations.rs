@@ -557,17 +557,88 @@ impl NativeOdometryCollector {
         if original.admitted {
             return Ok(());
         }
-        let name = file_name(key);
-        match self.files.read(&name)? {
-            Some(bytes) if bytes == original.wire => {}
-            None => self.files.write(&name, &original.wire)?,
-            _ => return Err(MissionError::InvalidStoredState),
-        }
+        persist_original(&mut self.files, key, &original.wire)?;
         owner
             .admit_observation(&self.sources[&key.0].actor, mission, &original.wire, root)
             .await?;
         original.admitted = true;
         Ok(())
+    }
+
+    pub(crate) async fn capture_batch(
+        collectors: &mut [&mut Self],
+        robot: Uuid,
+        execution: Uuid,
+    ) -> Result<GatewaySession, MissionError> {
+        Self::validate_batch(collectors, robot, execution)?;
+        let first = &collectors[0];
+        let (mut native, _) = GatewayClient::connect(&first.driver)
+            .await
+            .map_err(invalid)?;
+        let (session, samples) = native
+            .sample_observations(&first.binding, robot)
+            .await
+            .map_err(invalid)?;
+        for collector in collectors {
+            collector.retain_batch_samples(robot, samples.clone())?;
+            let key = (robot, session.observed_tick());
+            if let Some(original) = collector.originals.get(&key) {
+                persist_original(&mut collector.files, key, &original.wire)?;
+            }
+        }
+        Ok(session)
+    }
+
+    pub(crate) async fn wait_for_tick(
+        &self,
+        execution: Uuid,
+        target: u64,
+        deadline: std::time::Instant,
+    ) -> Result<bool, MissionError> {
+        let (mut native, _) = GatewayClient::connect(&self.driver)
+            .await
+            .map_err(invalid)?;
+        while std::time::Instant::now() < deadline {
+            if native
+                .report_tick(&self.binding, execution)
+                .await
+                .map_err(invalid)?
+                >= target
+            {
+                return Ok(true);
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        Ok(false)
+    }
+
+    pub(crate) async fn drain_batch_one(
+        collectors: &mut [&mut Self],
+        owner: &mut MissionStore<'_>,
+        root: &Path,
+    ) -> Result<bool, MissionError> {
+        let mut pending = Vec::new();
+        for (index, collector) in collectors.iter().enumerate() {
+            for (key, original) in &collector.originals {
+                if !original.admitted {
+                    pending.push((collector.kind.sequence(key.1)?, index, *key));
+                }
+            }
+        }
+        if let Some((_, index, key)) = pending.into_iter().min() {
+            collectors[index].drain_one(owner, root, key).await?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    pub(crate) fn admitted_window(
+        &self,
+        robot: Uuid,
+        execution: Uuid,
+    ) -> Result<Vec<Uuid>, MissionError> {
+        self.window(robot, execution)
     }
 
     /// Observe one authenticated native cut and fan it out in modality order.
@@ -855,6 +926,19 @@ impl NativeOdometryCollector {
     }
 }
 
+fn persist_original(
+    files: &mut EventJournal,
+    key: (Uuid, u64),
+    wire: &[u8],
+) -> Result<(), MissionError> {
+    let name = file_name(key);
+    match files.read(&name)? {
+        Some(bytes) if bytes == wire => Ok(()),
+        None => files.write(&name, wire),
+        _ => Err(MissionError::InvalidStoredState),
+    }
+}
+
 fn file_name((robot, tick): (Uuid, u64)) -> String {
     format!("{robot}-{tick}.pb")
 }
@@ -1122,20 +1206,23 @@ mod tests {
             .sign_observation(envelope.clone(), &collector.sources[&robot].source, &sample)
             .unwrap();
         assert_eq!(collector.decode_original(&wire).unwrap().0, (robot, 23));
-        collector
-            .files
-            .write(&file_name((robot, 23)), &wire)
-            .unwrap();
+        persist_original(&mut collector.files, (robot, 23), &wire).unwrap();
+        persist_original(&mut collector.files, (robot, 23), &wire).unwrap();
         envelope.source_sequence = Some(23);
         let wrong = collector
             .sign_observation(envelope, &collector.sources[&robot].source, &sample)
             .unwrap();
         assert!(collector.decode_original(&wrong).is_err());
+        assert!(persist_original(&mut collector.files, (robot, 23), &wrong).is_err());
         sample.schema_version = "engram.swarm-demo/observation.v1".into();
         assert!(!collector.accepts(&sample));
         drop(collector);
         assert!(open(SensorKind::Manipulation, &directory).is_err());
-        drop(open(kind, &directory).unwrap());
+        let reopened = open(kind, &directory).unwrap();
+        assert_eq!(reopened.originals[&(robot, 23)].wire, wire);
+        assert!(!reopened.originals[&(robot, 23)].admitted);
+        assert!(!reopened.originals[&(robot, 23)].sample.available);
+        drop(reopened);
         std::fs::remove_dir_all(directory).unwrap();
     }
     #[test]

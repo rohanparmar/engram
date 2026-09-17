@@ -1,4 +1,6 @@
 //! All provisioned sensor modalities share each authenticated robot observation cut.
+#[path = "launch_capture.rs"]
+mod capture;
 use super::{
     demo, invalid, BootstrapError, DriverReportSource, G1BootstrapCandidate, GatewayBinding,
     KeyValidity, NativeOdometryCollector, OdometrySource, PreparedRun, PrivateGateway, SigningKey,
