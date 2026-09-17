@@ -329,7 +329,8 @@ pub(super) fn skill(request: &demo::SkillRequest) -> Result<(&'static str, &str)
             demo::skill_request::Operation::Lift(_)
             | demo::skill_request::Operation::CooperativePickup(_)
             | demo::skill_request::Operation::CooperativePlace(_)
-            | demo::skill_request::Operation::LoadedTransport(_),
+            | demo::skill_request::Operation::LoadedTransport(_)
+            | demo::skill_request::Operation::BatteryExchange(_),
         )
         | None => return Err(MissionError::InvalidArgument),
     };
@@ -1237,6 +1238,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
                 return Err(invalid);
             }
         }
+        Some(demo::robot_observation::Reading::BatteryService(_)) => return Err(invalid),
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())
