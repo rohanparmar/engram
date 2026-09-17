@@ -28,7 +28,7 @@ from engram_swarm.sim.construction import GOAL_SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "construction-full.v1"
-FULL_SCENE_SHA256 = "a59b7ba27378cab5de6f407b7ee2bac2ebaea4686b25cf2ac7dbed4e7c72b604"
+FULL_SCENE_SHA256 = "b5b8106f0df9086d8697cb5af96d8ddfd3bb2be72121409999ce5a1b5f421672"
 
 
 def _json(value):
@@ -77,7 +77,7 @@ def _sources(design):
     return goal, source
 
 
-def _manifest(identity, robot, operations, procedure, profile, model_digest, mechanism_digest):
+def _manifest(identity, robot, operations, procedures, profile, model_digest, mechanism_digest):
     name = robot["name"]
     rid = UUID(robot["robot_id"]).bytes
     frames = ["world", name + ".base", name + ".wheel.left", name + ".wheel.right"]
@@ -144,8 +144,8 @@ def _manifest(identity, robot, operations, procedure, profile, model_digest, mec
     for op in operations:
         m.skills.add(
             skill_name=op,
-            versions=[VERSION],
-            procedure_ids=[procedure.procedure_id],
+            versions=[procedures[op].version],
+            procedure_ids=[procedures[op].procedure_id],
             adapter_id="engram-sim/mujoco-swarm-v1",
             status=manifest_wire.CAPABILITY_STATUS_AVAILABLE,
         )
@@ -276,15 +276,17 @@ def prepare_material(identity):
     operations = sorted(
         {s["operation"] for p in plan["parents"] for s in p["stages"]} | {"battery_exchange"}
     )
-    procedure = skill_ir_pb2.ProcedureVersion(
-        procedure_id=UUID(identity["procedure_id"]).bytes,
-        version=VERSION,
-        goal="Construct the complete frozen CAD goal from original loose stock and inspect all six assemblies.",
-    )
+    procedures = {}
     for op in operations:
+        procedure = skill_ir_pb2.ProcedureVersion(
+            procedure_id=UUID(identity["procedure_id"]).bytes,
+            version=VERSION + "." + op,
+            goal="Construct the complete frozen CAD goal from original loose stock and inspect all six assemblies.",
+        )
         procedure.skill_slots.add(
             slot_name=op, kind=skill_ir_pb2.SKILL_SLOT_KIND_EFFECTOR, compatible_skill_names=[op]
         )
+        procedures[op] = procedure
     manifests = {}
     for name, r in robots.items():
         allowed = sorted(
@@ -304,7 +306,7 @@ def prepare_material(identity):
         if name in {"C1", "S1"}:
             allowed = sorted(set(allowed) | {"battery_exchange"})
         manifests[name] = _manifest(
-            identity, r, allowed, procedure, profile, world.model_sha256, mechanism_digest
+            identity, r, allowed, procedures, profile, world.model_sha256, mechanism_digest
         )
     capabilities = tuple(
         WorkerCapability(
@@ -358,7 +360,7 @@ def prepare_material(identity):
             if previous_panel and parent.get("worker_names") == ["A1", "L1"]
             else []
         )
-        resources = {"task." + parent["task_name"]}
+        resources = set()
         previous = []
         for stage in parent["stages"]:
             robot = stage["robot_name"]
@@ -371,7 +373,7 @@ def prepare_material(identity):
             b = wire.SimulationSkillBinding(
                 task_name=parent["task_name"],
                 robot_id=ids[robot],
-                procedure=procedure,
+                procedure=procedures[kind],
                 max_duration_ticks=stage.get(
                     "max_duration_ticks", 30000 if kind != "inspect" else 5000
                 ),
@@ -487,9 +489,7 @@ def prepare_material(identity):
                         q.min_support_force_n = part.mass_kg * 9.81 / 2
                         q.support_target_name = destination
                         q.support_target_pose.CopyFrom(_pose(parent["target_pose"]))
-                    resources.update(
-                        {"robot." + str(UUID(bytes=ids[name])), "mechanism." + name + ".arm"}
-                    )
+                    resources.add("mechanism." + name + ".arm")
                 resources.add("asset." + part.part_name)
                 resources.update("mate." + m for m in parent["additional_mate_names"])
                 suffix = (
@@ -500,7 +500,6 @@ def prepare_material(identity):
                     else "held-stopped"
                 )
                 effect = "simulation.part-" + ("cooperatively-" if joint else "") + suffix
-            resources.add("robot." + str(UUID(bytes=ids[robot])))
             if robot == "L1" and kind == "navigate":
                 ancillary = "approach-L1-" + parent["task_name"] + "-" + stage["stage_name"]
                 b.task_name = ancillary
@@ -509,8 +508,6 @@ def prepare_material(identity):
                         task_name=ancillary,
                         resources=sorted(
                             {
-                                "task." + ancillary,
-                                "robot." + str(UUID(bytes=ids[robot])),
                                 "zone." + stage["zone_name"],
                             }
                         ),
@@ -553,7 +550,7 @@ def prepare_material(identity):
     service = wire.SimulationSkillBinding(
         task_name="service-battery",
         robot_id=ids["S1"],
-        procedure=procedure,
+        procedure=procedures["battery_exchange"],
         max_duration_ticks=100000,
         max_speed_m_s=0.15,
     )
@@ -597,9 +594,6 @@ def prepare_material(identity):
             task_name="service-battery",
             resources=sorted(
                 {
-                    "task.service-battery",
-                    "robot." + str(UUID(bytes=ids["S1"])),
-                    "robot." + str(UUID(bytes=ids["C1"])),
                     "mechanism.S1.arm",
                     "mechanism.C1.lift",
                     "asset.pack-C1",

@@ -7,6 +7,13 @@ from tools.swarm.construction_routes import expand_routes
 
 
 class FullRouteTests(unittest.TestCase):
+    def test_final_corner_has_separate_translation_and_rotation(self):
+        plan, _ = expand_routes()
+        corner = [
+            s for s in plan["parents"][0]["stages"] if s.get("target_xy_yaw", [])[:2] == [-6.5, 5.4]
+        ]
+        self.assertEqual([s["target_xy_yaw"][2] for s in corner], [math.pi, math.pi / 2])
+
     def test_empty_reversal_is_a_separate_bounded_turn(self):
         plan, _ = expand_routes()
         second_base = plan["parents"][1]
@@ -37,4 +44,4 @@ class FullRouteTests(unittest.TestCase):
         ]
         self.assertEqual(stages[0]["target_xy_yaw"], [-2.833333333333333, 5.4, math.pi])
         self.assertEqual(stages[1]["target_xy_yaw"], [-4.666666666666666, 5.4, math.pi])
-        self.assertEqual(stages[2]["target_xy_yaw"], [-6.5, 5.4, math.pi / 2])
+        self.assertEqual(stages[2]["target_xy_yaw"], [-6.5, 5.4, math.pi])
