@@ -1,0 +1,45 @@
+{
+  "classification": "Actual offline native and owned PostgreSQL startup, no provider or policy activation",
+  "first_green_tests": 3,
+  "first_green_test_seconds": 41.302,
+  "source_checkout": "c47166113f7e75b23bd96b9503cc68a05f2f4ac3 plus working-tree collector fixes",
+  "limits": "Working-tree run; final fixture additionally asserts journal modes and requires a frozen rerun. Private identities and retained keys excluded.",
+  "entries": [
+    {
+      "file": "missing-stream-directory-commands.json.gz",
+      "original_sha256": "0d243fa88ed6d5c4472c1a0810c2c3ff378fb6a56f8486365b01e08ac6efdc73"
+    },
+    {
+      "file": "missing-stream-directory-full-runtime.stdout.gz",
+      "original_sha256": "faeb872c544ac93a392ea319cedc4a24ddc447b6ec3b10977610b6d3eb796f09"
+    },
+    {
+      "file": "missing-stream-directory-full-runtime.stderr.gz",
+      "original_sha256": "7ec46c04ab9b9eea0022e8febcf774279de48b85d727434934cfdd7b9a25d037"
+    },
+    {
+      "file": "courier-stream-refusal-commands.json.gz",
+      "original_sha256": "afdacb4f7f17a09a24ebbb19dadbb3966992504cd5160ae1e4c7910919feea21"
+    },
+    {
+      "file": "courier-stream-refusal-full-runtime.stdout.gz",
+      "original_sha256": "f893a86ef15a393f490f4980a128860fe50175260ae150e85691df5a9ce3e268"
+    },
+    {
+      "file": "courier-stream-refusal-full-runtime.stderr.gz",
+      "original_sha256": "c5cadfca4ef8e03935841cdaff072c567af9177779eea1d72dee2ed5df1ecc93"
+    },
+    {
+      "file": "first-green-commands.json.gz",
+      "original_sha256": "b6038c1a30b998d8957b904ab9d6d352107642576958196445831140000193e3"
+    },
+    {
+      "file": "first-green-full-runtime.stdout.gz",
+      "original_sha256": "f512ba2d872ce27632f289ab201ac3686c64f5a175eafeceb488bac1dc516d52"
+    },
+    {
+      "file": "first-green-full-runtime.stderr.gz",
+      "original_sha256": "35acb17f1532ec36702bc30c0c55c6bade0a4603b13bedc294786b72656704cb"
+    }
+  ]
+}

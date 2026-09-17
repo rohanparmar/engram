@@ -89,6 +89,12 @@ impl Collectors {
                         .map_err(|_| invalid("sensor validity"))?,
                     },
                 };
+                let journal = root.join(suffix);
+                match std::fs::DirBuilder::new().mode(0o700).create(&journal) {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                    Err(_) => return Err(invalid("observation stream directory")),
+                }
                 let collector = if prepared.native.execution_profile_version
                     == "engram.swarm-demo/execution-profile.v6"
                 {
@@ -103,7 +109,7 @@ impl Collectors {
                         prepared.binding(candidate)?,
                         driver.credentials(),
                         vec![source],
-                        &root.join(suffix),
+                        &journal,
                         modality,
                     )?
                 } else {
@@ -111,7 +117,7 @@ impl Collectors {
                         prepared.binding(candidate)?,
                         driver.credentials(),
                         vec![source],
-                        &root.join(suffix),
+                        &journal,
                     )?
                 };
                 collectors.push((mode, collector));

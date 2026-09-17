@@ -301,7 +301,11 @@ impl NativeOdometryCollector {
                         "S1.arm.manipulation",
                     ][..]
                 } else if matches!(kind, SensorKind::Joints | SensorKind::ConstructionJoints) {
-                    &["C1.lift.joints", "C2.lift.joints"][..]
+                    if full_v6 {
+                        &["C1.lift.joints", "C2.lift.joints", "C3.lift.joints"][..]
+                    } else {
+                        &["C1.lift.joints", "C2.lift.joints"][..]
+                    }
                 } else {
                     &[
                         "C1.odometry",
