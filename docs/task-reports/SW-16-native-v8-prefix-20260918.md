@@ -27,3 +27,23 @@ does not establish canonical task verification, two-parent route completion,
 six-worker useful participation, battery compatibility or final-goal acceptance.
 Those gates remain separate. Root fmt/lint/test are the coordinator's integrated
 checks and are not claimed by this native receipt.
+
+The fresh two-parent prefix subsequently completed: rack-02.base reached PLACED
+at tick 322082, observed 322100, after every installed west-approach stage. Its
+placement/release/stow took 63.167 wall seconds. Both public floor readings had
+59.33088 N support, inactive grasp connectors, approximately 9.42e-10 m/s part
+speed and below 1.9e-12 rad/s angular speed. Actual base positions remained
+(-6.000025894,2.999956832,-0.000013361) and
+(-2.000012846,2.999991972,-0.000013361). C3 received no command or state edit.
+This is fresh original-start native feasibility of the two bases; both readings
+correctly retain physical_effect_verified=false outside canonical verification.
+
+Continuation in the same World exposed the next real route failure:
+solar-01.base's first empty navigation stopped CONTACT_DETECTED at 323540.
+The turning empty arm contacts C3.chassis through A1.arm.roll and A1.arm.pitch;
+the measured depths at the stopped reading were 0.00014553 and 0.00006759 m.
+The northbound turn is therefore not a qualified departure from this new west
+approach. No next route or recovery is accepted by this receipt. The World is
+retained at tick 323600 for diagnosis without a reset. Exact full logs, actual
+three native frames, continuation source and the 49-stage measured timing are
+archived in `tests/swarm/full_material/evidence/fresh-v8-two-bases/receipts.json`.
