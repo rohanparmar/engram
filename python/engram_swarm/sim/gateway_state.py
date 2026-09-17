@@ -208,6 +208,16 @@ class NativeOwner:
                                 correlation_id=request.request_id,
                             )
                         )
+                    if self.world is not None:
+                        reply.status.CopyFrom(
+                            wire.GatewayStatus(
+                                time=self.simulation_time(self.world.tick),
+                                dispatch_fault=self.dispatch_fault
+                                or self.failure is not None
+                                or self.stopping.is_set(),
+                                configuration_sha256=self.configuration_sha256,
+                            )
+                        )
                     reply.gateway_monotonic_ns = self.clock()
                     if not future.done():
                         future.set_result(reply)

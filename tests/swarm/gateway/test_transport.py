@@ -183,6 +183,56 @@ class NativeGatewayTests(unittest.TestCase):
         self.host.stop()
         self.temp.cleanup()
 
+    def test_current_status_matches_native_sample_and_is_absent_without_a_world(self):
+        config = self.host.configuration()
+        observe = wire.GatewayObserve(robot_ids=[self.host.robots["C1"]])
+        with (
+            self.host.client() as owner,
+            self.host.client("driver") as driver,
+            self.host.client("presentation") as viewer,
+        ):
+            self.assertFalse(owner.hello.HasField("status"))
+            self.assertFalse(driver.hello.HasField("status"))
+            unavailable = driver.request("observe", observe)
+            self.assertEqual(unavailable.error.reason, "INITIALIZE_REQUIRED")
+            self.assertFalse(unavailable.HasField("status"))
+            ready = owner.request("initialize", config)
+            self.assertTrue(ready.HasField("status"))
+            self.assertEqual(ready.status.configuration_sha256, ready.ready.configuration_sha256)
+            self.assertFalse(ready.status.dispatch_fault)
+            self.assertEqual(ready.status.time.run_id, config.scope.run_id)
+            self.assertEqual(ready.status.time.epoch, config.run_epoch)
+            self.assertEqual(ready.status.time.tick, 0)
+            self.assertEqual(ready.status.time.dt_numerator, 1)
+            self.assertEqual(ready.status.time.dt_denominator, 500)
+            self.assertGreater(ready.gateway_monotonic_ns, owner.hello.gateway_monotonic_ns)
+
+            first = driver.request("observe", observe)
+            time.sleep(0.1)
+            later = driver.request("observe", observe)
+            for reply in (first, later):
+                self.assertEqual(
+                    reply.status.configuration_sha256, ready.status.configuration_sha256
+                )
+                self.assertFalse(reply.status.dispatch_fault)
+                for sample in reply.observations.observations:
+                    self.assertEqual(reply.status.time, sample.sample_time)
+            self.assertGreater(later.gateway_monotonic_ns, first.gateway_monotonic_ns)
+            self.assertGreater(later.status.time.tick, first.status.time.tick)
+            shown = viewer.request("presentation", wire.GatewayPresentation())
+            self.assertEqual(shown.status.time, shown.presentation.time)
+            self.assertGreaterEqual(shown.status.time.tick, later.status.time.tick)
+            denied = driver.request("observe", wire.GatewayObserve(robot_ids=[uuid7().bytes]))
+            self.assertEqual(denied.WhichOneof("result"), "error")
+            self.assertTrue(denied.HasField("status"))
+            self.assertFalse(denied.status.dispatch_fault)
+            self.assertEqual(denied.status.time.run_id, config.scope.run_id)
+            self.assertGreaterEqual(denied.status.time.tick, shown.status.time.tick)
+            with self.host.client() as fresh:
+                self.assertEqual(fresh.boot_id, owner.boot_id)
+                self.assertTrue(fresh.hello.hello.initialized)
+                self.assertFalse(fresh.hello.HasField("status"))
+
     def test_initialized_native_world_advances_without_network_and_separates_presentation(self):
         config = self.host.configuration()
         with (
@@ -575,6 +625,7 @@ class NativeGatewayTests(unittest.TestCase):
                 "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
             )
             self.assertEqual(report.WhichOneof("result"), "reports")
+            self.assertFalse(report.HasField("status"))  # Journal recovery is not a restored world.
             self.assertEqual(report.reports.reports[-1].phase, wire.ADAPTER_PHASE_UNKNOWN)
             self.assertEqual(report.reports.reports[-1].execution_id, command.execution_id)
             self.assertEqual(report.reports.reports[:-1], original)
@@ -607,9 +658,11 @@ class NativeGatewayTests(unittest.TestCase):
                 wire.ERROR_CODE_SCOPE_DENIED,
             )
             start = time.monotonic()
-            self.assertEqual(
-                owner.request("shutdown", wire.GatewayShutdown()).WhichOneof("result"), "ack"
-            )
+            shutdown = owner.request("shutdown", wire.GatewayShutdown())
+            self.assertEqual(shutdown.WhichOneof("result"), "ack")
+            self.assertTrue(shutdown.HasField("status"))
+            self.assertTrue(shutdown.status.dispatch_fault)
+            self.assertEqual(shutdown.status.time.run_id, command.scope.run_id)
             self.host.process.wait(timeout=7)
             self.assertGreater(time.monotonic() - start, 0.2)
             self.assertEqual(self.host.process.returncode, 0)
@@ -729,7 +782,8 @@ class NativeGatewayTests(unittest.TestCase):
 
     def test_checkpoint_write_failure_is_unknown_and_stops_other_active_motion(self):
         with self.host.client() as owner, self.host.client("driver") as driver:
-            owner.request("initialize", self.host.configuration())
+            initialized = owner.request("initialize", self.host.configuration())
+            self.assertFalse(initialized.status.dispatch_fault)
             commands = [self.host.command(name, owner.boot_id) for name in ("C1", "C2")]
             for command in commands:
                 owner.request("grant", wire.GatewayGrant(command=command))
@@ -742,7 +796,8 @@ class NativeGatewayTests(unittest.TestCase):
             deadline = time.monotonic() + 4
             request = wire.GatewayReconcile(execution_ids=[c.execution_id for c in commands])
             while True:
-                reports = latest_reports(driver.request("reconcile", request).reports.reports)
+                current = driver.request("reconcile", request)
+                reports = latest_reports(current.reports.reports)
                 if len(reports) == 2 and all(
                     r.phase == wire.ADAPTER_PHASE_UNKNOWN for r in reports
                 ):
@@ -751,19 +806,29 @@ class NativeGatewayTests(unittest.TestCase):
                 time.sleep(0.04)
             self.assertTrue(all(r.error.reason == "CHECKPOINT_UNAVAILABLE" for r in reports))
             self.assertTrue(all(not r.effect_checkpoint_sha256 for r in reports))
-            observed = driver.request(
+            self.assertTrue(current.HasField("status"))
+            self.assertTrue(current.status.dispatch_fault)
+            observed_reply = driver.request(
                 "observe", wire.GatewayObserve(robot_ids=[c.robot_id for c in commands])
-            ).observations.observations
+            )
+            self.assertEqual(observed_reply.WhichOneof("result"), "observations")
+            self.assertTrue(observed_reply.status.dispatch_fault)
+            self.assertEqual(
+                observed_reply.status.configuration_sha256,
+                initialized.ready.configuration_sha256,
+            )
+            self.assertGreater(observed_reply.gateway_monotonic_ns, current.gateway_monotonic_ns)
+            observed = observed_reply.observations.observations
+            self.assertTrue(all(o.sample_time == observed_reply.status.time for o in observed))
             self.assertTrue(
                 all(o.odometry.speed_m_s <= 0.025 for o in observed if o.HasField("odometry"))
             )
             for command, report in zip(commands, reports):
                 self.assertEqual(driver.request("execute", command).reports.reports[-1], report)
             another = self.host.command("C1", owner.boot_id)
-            self.assertEqual(
-                owner.request("grant", wire.GatewayGrant(command=another)).error.code,
-                wire.ERROR_CODE_UNKNOWN_EFFECT,
-            )
+            denied = owner.request("grant", wire.GatewayGrant(command=another))
+            self.assertEqual(denied.error.code, wire.ERROR_CODE_UNKNOWN_EFFECT)
+            self.assertTrue(denied.status.dispatch_fault)
             time.sleep(0.1)
             self.assertEqual(
                 latest_reports(driver.request("reconcile", request).reports.reports), reports
