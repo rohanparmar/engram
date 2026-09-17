@@ -13,6 +13,9 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const CONSTRUCTION_MAPPING: &str = "engram-simulation-cedar-context-v5";
+pub(super) const CONSTRUCTION_SCHEMA: &str =
+    include_str!("execution_policy_construction_schema.json");
 pub(super) const MIXED_MAPPING: &str = "engram-simulation-cedar-context-v4";
 pub(super) const MIXED_SCHEMA: &str = include_str!("execution_policy_mixed_schema.json");
 pub(super) const MANIPULATION_MAPPING: &str = "engram-simulation-cedar-context-v3";
@@ -40,8 +43,14 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     let invalid = |_| MissionError::InvalidArgument;
     if bundle.schema_version != VERSION
         || bundle.engine_version != ENGINE
-        || ![MAPPING, LIFT_MAPPING, MANIPULATION_MAPPING, MIXED_MAPPING]
-            .contains(&bundle.context_mapping_version.as_str())
+        || ![
+            MAPPING,
+            LIFT_MAPPING,
+            MANIPULATION_MAPPING,
+            MIXED_MAPPING,
+            CONSTRUCTION_MAPPING,
+        ]
+        .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
         || bundle.execution_profile_sha256.len() != 32
         || !engram_mission::valid_name(&bundle.policy_name)
@@ -53,7 +62,9 @@ fn compile(bundle: &demo::SimulationCedarPolicy) -> Result<(Schema, PolicySet), 
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
     let expected: Value =
-        serde_json::from_str(if bundle.context_mapping_version == MIXED_MAPPING {
+        serde_json::from_str(if bundle.context_mapping_version == CONSTRUCTION_MAPPING {
+            CONSTRUCTION_SCHEMA
+        } else if bundle.context_mapping_version == MIXED_MAPPING {
             MIXED_SCHEMA
         } else if bundle.context_mapping_version == MANIPULATION_MAPPING {
             MANIPULATION_SCHEMA
@@ -152,6 +163,9 @@ pub(super) fn request(
             "max_duration_ticks":binding.max_duration_ticks,"max_speed_bits":format!("{:016x}",binding.max_speed_m_s.to_bits())
         }
     });
+    if let Some(stage) = &binding.stage {
+        request["context"]["stage_name"] = json!(stage.stage_name);
+    }
     if let Some(q) = &binding.manipulation {
         let context = request["context"]
             .as_object_mut()

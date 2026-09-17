@@ -120,11 +120,7 @@ impl MissionStore<'_> {
         if gateway.tick < input.run_tick || gateway.monotonic_ns < input.gateway_monotonic_ns {
             return Err(MissionError::ScopeDenied);
         }
-        let binding = profile
-            .skills
-            .iter()
-            .find(|b| b.task_name == input.task_name && b.robot_id == command.robot_id)
-            .ok_or(MissionError::InvalidStoredState)?;
+        let binding = super::execution_construction::command_binding(&profile, command)?;
         let active = execution::check_manifest(&tx, &self.configuration, binding).await?;
         let observations = load_observations(
             &tx,
@@ -224,16 +220,45 @@ impl MissionStore<'_> {
             expected_robot_revision: state.robots[&robot],
         })?;
         postgres::lock_resources(&tx, &state, &resources).await?;
-        state.conclude_execution(
-            &input.task_name,
-            robot,
-            task.revision,
-            if verified {
-                TaskConclusion::VerifiedStopped
-            } else {
-                TaskConclusion::Unknown
-            },
-        )?;
+        if let Some(stage) = &binding.stage {
+            let (_, _, mut history) = postgres::history_with_execution(
+                &tx,
+                &state,
+                &self.ledger.schema_admission,
+                &self.candidate,
+                self.configuration.source_actor_id,
+            )
+            .await?;
+            let complete = history
+                .stages
+                .as_mut()
+                .ok_or(MissionError::InvalidStoredState)?
+                .conclude(
+                    &input.task_name,
+                    &stage.stage_name,
+                    execution_id,
+                    verified,
+                    &stage.expected_predicate,
+                )?;
+            state.conclude_stage_execution(
+                &input.task_name,
+                robot,
+                task.revision,
+                verified,
+                complete,
+            )?;
+        } else {
+            state.conclude_execution(
+                &input.task_name,
+                robot,
+                task.revision,
+                if verified {
+                    TaskConclusion::VerifiedStopped
+                } else {
+                    TaskConclusion::Unknown
+                },
+            )?;
+        }
         let mut hashes = observations
             .iter()
             .map(|entry| entry.sample.evidence_sha256.clone())
@@ -358,6 +383,7 @@ impl MissionStore<'_> {
             key,
             hash,
             Operation::Verified(demo::SimulationExecutionVerified {
+                stage_name: command.stage_name.clone(),
                 verification: Some(result.clone()),
                 outcome: Some(outcome.clone()),
                 outcome_event_id: outcome_event.as_bytes().to_vec(),

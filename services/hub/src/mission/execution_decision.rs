@@ -27,7 +27,15 @@ pub(super) fn request(
             .as_ref()
             .ok_or(MissionError::InvalidArgument)?,
     )?;
+    if (skill.stage_name.is_empty() && intent.schema_version != "engram.swarm-demo/intent.v1")
+        || (!skill.stage_name.is_empty()
+            && (intent.schema_version != super::execution_construction::INTENT
+                || !engram_mission::valid_name(&skill.stage_name)))
+    {
+        return Err(MissionError::InvalidArgument);
+    }
     let mut assignment = intent.clone();
+    assignment.schema_version = "engram.swarm-demo/intent.v1".into();
     assignment.operation = Some(demo::worker_intent::Operation::Assignment(
         demo::AssignmentIntent {
             task_name: skill.task_name.clone(),
@@ -76,6 +84,11 @@ pub(super) fn prepare(
         .ok_or(MissionError::InvalidArgument)?;
     let profile_hash = execution_wire::digest(profile);
     let mut snapshot = demo::SimulationDecisionSnapshot {
+        stage_name: binding
+            .stage
+            .as_ref()
+            .map_or_else(String::new, |s| s.stage_name.clone()),
+        participants: vec![],
         execution_profile_sha256: profile_hash.to_vec(),
         authenticated_actor_id: actor.actor_id.as_bytes().to_vec(),
         task_name: request.task_name.clone(),
@@ -95,7 +108,9 @@ pub(super) fn prepare(
         authority_epoch: profile.authority_epoch,
         gateway_monotonic_ns: gateway.monotonic_ns,
         expires_monotonic_ns: expires,
-        policy_logic_version: if binding.manipulation.is_some() {
+        policy_logic_version: if binding.stage.is_some() {
+            swarm::CONSTRUCTION_LOGIC_VERSION
+        } else if binding.manipulation.is_some() {
             swarm::MANIPULATION_LOGIC_VERSION
         } else {
             swarm::LOGIC_VERSION
@@ -157,7 +172,8 @@ pub(super) fn prepare(
         policy: evaluated.input.clone(),
         grant: Some(grant),
         memory_stage: Some(swarm::SimulationMemoryStage::MemoryIndependent),
-        eligibility: if task.status == TaskStatus::Reserved
+        eligibility: if (task.status == TaskStatus::Reserved
+            || (binding.stage.is_some() && task.status == TaskStatus::Running))
             && task.robot_id == Some(request.robot_id)
             && task.revision == request.expected_task_revision
             && robot_revision == request.expected_robot_revision
@@ -172,7 +188,9 @@ pub(super) fn prepare(
     };
     let proposal_id = Uuid::now_v7();
     let decision_id = Uuid::now_v7();
-    let evaluate = if binding.manipulation.is_some() {
+    let evaluate = if binding.stage.is_some() {
+        swarm::evaluate_construction
+    } else if binding.manipulation.is_some() {
         swarm::evaluate_manipulation
     } else {
         swarm::evaluate
@@ -212,7 +230,14 @@ pub(super) fn prepare(
             return Err(MissionError::InvalidStoredState);
         }
         Some(demo::SkillCommand {
-            schema_version: if binding.manipulation.is_some() {
+            stage_name: binding
+                .stage
+                .as_ref()
+                .map_or_else(String::new, |s| s.stage_name.clone()),
+            participants: vec![],
+            schema_version: if binding.stage.is_some() {
+                super::execution_construction::COMMAND
+            } else if binding.manipulation.is_some() {
                 super::execution_manipulation::COMMAND
             } else {
                 "engram.swarm-demo/command.v1"

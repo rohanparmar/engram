@@ -10,6 +10,7 @@ mod driver_work;
 pub use custody::{CustodyStatus, PartCustody};
 mod execution;
 mod execution_artifacts;
+mod execution_construction;
 mod execution_decision;
 mod execution_lift;
 mod execution_manipulation;
@@ -29,8 +30,9 @@ mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
 pub use execution_wire::{
-    execution_schema_registrations, lift_execution_schema_registrations,
-    manipulation_execution_schema_registrations, mixed_execution_schema_registrations,
+    construction_execution_schema_registrations, execution_schema_registrations,
+    lift_execution_schema_registrations, manipulation_execution_schema_registrations,
+    mixed_execution_schema_registrations,
 };
 pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
@@ -42,6 +44,8 @@ pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
 pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;
 /// Explicit mixed-profile schema; existing action contexts are composed unchanged.
 pub const SIMULATION_CEDAR_MIXED_SCHEMA: &str = execution_policy::MIXED_SCHEMA;
+/// Draft construction schema requires explicit staged capability selection.
+pub const SIMULATION_CEDAR_CONSTRUCTION_SCHEMA: &str = execution_policy::CONSTRUCTION_SCHEMA;
 
 /// Validate a candidate using the execution owner's unchanged wire checks.
 ///

@@ -639,7 +639,12 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         demo::skill_request::Operation::Park(p) => Ok(("park", &p.parking_zone)),
         demo::skill_request::Operation::Lift(_)
         | demo::skill_request::Operation::Pickup(_)
-        | demo::skill_request::Operation::Place(_) => Err(invalid("unsupported G1 skill")),
+        | demo::skill_request::Operation::Place(_)
+        | demo::skill_request::Operation::CooperativePickup(_)
+        | demo::skill_request::Operation::CooperativePlace(_)
+        | demo::skill_request::Operation::LoadedTransport(_) => {
+            Err(invalid("unsupported G1 skill"))
+        }
     }
 }
 fn invalid(reason: &'static str) -> BootstrapError {

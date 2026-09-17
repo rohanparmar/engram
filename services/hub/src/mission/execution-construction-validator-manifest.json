@@ -1,0 +1,12 @@
+{
+  "profile": "engram.swarm-construction-execution/v5",
+  "status": "draft-local-simulated-only",
+  "execution_schema_version": "swarm-mission-execution-v5",
+  "descriptor": "0037-swarm-construction-stages",
+  "context_mapping": "engram-simulation-cedar-context-v5",
+  "maximum_bytes": 1048576,
+  "legacy_operation_lease_cap_ns": 10000000000,
+  "manipulation_operation_lease_cap_ns": 60000000000,
+  "task_stages": "frozen-parent-dag-public-effects-only",
+  "custody": "derived-only-from-admitted-canonical-history"
+}

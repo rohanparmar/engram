@@ -130,3 +130,29 @@ The result is canonical single-mast commissioning acceptance, not full stock
 layout, cooperative handling, inspection of all frozen final requirements,
 service, restart, browser, physical hardware or LIVE campaign acceptance.
 Those earlier limitations remain in force; no task-wide DONE status is asserted.
+
+## Construction-stage owner candidate (2026-09-17)
+
+The additive `execution-profile.v5` now freezes a DAG beneath each existing
+parent task. Explicit `intent.v2` stage requests and `command.v5` bind the stage
+name through Cedar context, decision input, execution history and verification.
+The separate stage reducer gates predecessor completion and original execution
+identity. Verified pickup leaves its parent RUNNING and retains reservations;
+only the frozen final supported-and-released predicate completes its parent.
+Legacy v1–v4 retain their existing versions, hash domains and closure behavior.
+
+Public admission red/green: the new staged-profile test first failed because
+v5 was unsupported, then passed after explicit registration and exact predicate
+validation. Current narrow results: three public manipulation admission tests
+PASS; seven stage reducer tests PASS; native manipulation integration harness
+compiles with three tests explicitly IGNORED outside the owned runner. Targeted
+Clippy across hub, mission and that native integration target passes with
+`-D warnings`. Rust formatting completed. Root fmt/lint/test and independent
+review remain integration gates owned by the coordinator.
+
+This checkpoint does not claim canonical v5 native acceptance: Python v5
+routing is being integrated separately before the owned PostgreSQL/native
+stage test can execute. Cooperative and loaded-transport requests already
+have additive draft-37 types but still fail closed in this checkpoint. No LIVE
+provider request, operative policy activation, protocol release or full CAD
+acceptance was performed.

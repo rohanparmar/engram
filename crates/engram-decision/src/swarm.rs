@@ -11,6 +11,7 @@ use serde::Serialize;
 
 pub const LOGIC_VERSION: &str = "engram-decision/simulation-navigate-park-v1";
 pub const MANIPULATION_LOGIC_VERSION: &str = "engram-decision/simulation-manipulation-v1";
+pub const CONSTRUCTION_LOGIC_VERSION: &str = "engram-decision/simulation-construction-v1";
 pub const ADAPTER_ID: &str = "engram-sim/mujoco-swarm-v1";
 
 /// Evaluate a separately provisioned single-arm simulation profile.
@@ -23,6 +24,20 @@ pub fn evaluate_manipulation(
         input,
         60_000_000_000,
         b"engram-simulation-manipulation-decision-input-v1\0",
+    )
+}
+
+/// Evaluate the explicitly selected staged construction capability.
+/// # Errors
+/// Malformed input and unsupported adapters refuse evaluation. The owner must
+/// enforce each typed operation's frozen duration within this outer ceiling.
+pub fn evaluate_construction(
+    input: SimulationDecisionInput,
+) -> Result<SimulationDecisionTrace, SimulationReason> {
+    evaluate_bounded(
+        input,
+        60_000_000_000,
+        b"engram-simulation-construction-decision-input-v1\0",
     )
 }
 
