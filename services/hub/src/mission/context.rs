@@ -463,6 +463,10 @@ fn task_context(
                         .get(&robot)
                         .ok_or(MissionError::InvalidStoredState)?,
                     request: binding.request.clone(),
+                    stage_name: binding
+                        .stage
+                        .as_ref()
+                        .map_or_else(String::new, |stage| stage.stage_name.clone()),
                     robot_available: view
                         .state
                         .resources
