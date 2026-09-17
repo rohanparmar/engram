@@ -20,6 +20,7 @@ for relative in [
     "services/hub/src/mission/mod.rs",
     "services/hub/src/robots/mod.rs",
     "tests/swarm/bootstrap/candidate.rs",
+    "tests/swarm/bootstrap/cold_process.rs",
     "tests/swarm/bootstrap/provision.rs",
     "tests/swarm/bootstrap/run.py",
     "tests/swarm/mission/harness.py",

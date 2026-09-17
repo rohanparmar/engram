@@ -116,3 +116,24 @@ source-policy conflict, expired write-free setup, changed native configuration,
 failed admission before activation and a real cold-process read/rebuild.
 Exact final check durations and packet hashes are recorded in the packet's
 evidence manifest; no broader acceptance follows from those checks.
+
+## Cold-read fixture lifecycle correction
+
+Independent Standards review identified that the original cold-read fixture
+waited without a deadline and removed its private input only after a successful
+child wait. Owner regressions reproduced both failures at that actual fixture
+seam: a missing executable left the input behind, and a one-second child ignored
+the requested 100 ms deadline. The red regressions removed their exact leftovers.
+
+The test-only helper now owns its newly created directory before any private
+write, owns the child before waiting, and kills/reaps that child on timeout or
+error before removing its exact input and directory. The ordinary cold database
+read has a ten-second deadline. No production bootstrap behavior changed.
+
+The two actual-process regressions passed; the blocked-child case returned in
+123 ms and confirmed the child no longer existed. The final owned PostgreSQL
+run passed all eleven cases in 0.89 seconds, including the original separate
+cold read/rebuild process. Private signer files remain excluded from evidence.
+Commands, both red failures, source snapshots, final checks and hashes are in
+`tests/swarm/bootstrap/evidence/bootstrap-child-review.manifest.json` and its
+adjacent archive. Root gates and operative approval remain coordinator-owned.

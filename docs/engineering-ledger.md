@@ -18229,3 +18229,15 @@ The bounded G1 provisioning helper consumes supplied validated manifests, actual
 ### 2026-09-17 — Integrate startup and correct surviving-report quota accounting
 
 Integrated native bootstrap `02912885` and mission bootstrap `dae82ddc` with both additive documentation histories preserved. The public module export adds only six must-use getter attributes. A controlled directory-sync EIO through the actual HTTP/PostgreSQL/MuJoCo driver reproduced the reviewed quota defect: 4,095 initial files became 4,097 after recovery. Reserving count and full bytes immediately after exclusive creation keeps recovery at 4,096 while admitting the exact original signed Event. Final controlled and normal native commands passed four cases each in 14.982s and 14.243s; integrated Clippy passed in 6.335s. The 705-entry packet `1305e2b8` retains red attempts, thirteen final sources and eight private-credential exclusion checks. Native/bootstrap composition remains partial; the mission test-child finding, independent quota closure and combined root checks are outstanding. Merged main `0d9013de` has passing exact format/lint and a retained full-test failure at an unrelated consent-fixture hash seam after 763.228s; reconciliation is underway without weakening production integrity. No model call, operative policy activation or G1 acceptance occurred.
+
+### 2026-09-17 — Bound the bootstrap cold-read test child
+
+Independent Standards review identified missing failure cleanup and a missing
+child deadline in the mission-bootstrap test. Owner tests reproduced both at
+the actual cold-read seam before adding its small private-directory/child guard.
+The two process regressions, all eleven bootstrap cases with actual PostgreSQL
+and separate cold read/rebuild, scoped Clippy, formatting, Ruff and diff checks
+passed. No private input remains or enters the archive. Evidence is retained in
+`tests/swarm/bootstrap/evidence/bootstrap-child-review.manifest.json`; production
+code and operative policy state are unchanged. Root gates remain with the
+coordinator, and this does not complete G1 or SW-13.
