@@ -1,0 +1,18 @@
+E
+======================================================================
+ERROR: test_actual_mast_pickup_place_latch_and_release (tests.swarm.assembly.test_placement.MatePlacementTests.test_actual_mast_pickup_place_latch_and_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/assembly/test_placement.py", line 46, in test_actual_mast_pickup_place_latch_and_release
+    controller.submit(replace(pick, execution_id="mast-place", kind="place",
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/controllers/manipulation.py", line 232, in submit
+    self._admit_manipulation(execution, robot)
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/python/engram_swarm/controllers/manipulation.py", line 437, in _admit_manipulation
+    raise PhysicsError("INVALID_COMMAND", "HELD_PART_AND_DESTINATION_REQUIRED")
+engram_swarm.sim.profiles.PhysicsError: INVALID_COMMAND: HELD_PART_AND_DESTINATION_REQUIRED
+
+----------------------------------------------------------------------
+Ran 1 test in 18.254s
+
+FAILED (errors=1)
+mast pickup CommandStatus(execution_id='mast-pick', robot_name='A1', phase='HELD', reason=None, accepted_tick=500, updated_tick=4235)

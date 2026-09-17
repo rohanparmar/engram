@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_actual_mast_pickup_place_latch_and_release (tests.swarm.assembly.test_placement.MatePlacementTests.test_actual_mast_pickup_place_latch_and_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/assembly/test_placement.py", line 45, in test_actual_mast_pickup_place_latch_and_release
+    self.assertEqual(controller.status("mast-pick").phase, "HELD")
+AssertionError: 'UNKNOWN' != 'HELD'
+- UNKNOWN
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 13.401s
+
+FAILED (failures=1)
+mast pickup CommandStatus(execution_id='mast-pick', robot_name='A1', phase='UNKNOWN', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=500, updated_tick=3199)

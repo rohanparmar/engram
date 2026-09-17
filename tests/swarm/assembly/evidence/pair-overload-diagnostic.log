@@ -1,0 +1,17 @@
+paired CAD pickup CooperativeStatus(execution_id='panel-pick', robot_names=('A1', 'L1'), phase='UNKNOWN', reason='MECHANISM_OVERLOAD', accepted_tick=1000, updated_tick=3858) MechanismObservation(robot_name='A1', tick=3900, joint_positions=(0.1049485735459681, 0.15046751410532866, -0.5119246676492013, -0.0008272806567761286, 0.03419891316381946, 1.5717225495918676), joint_velocities=(-0.00013723781426167484, -0.00017910102534193816, -0.010752904054797535, 0.0008764428414775558, 0.0011257652956590425, -7.671752827838898e-06), actuator_efforts=(6.4159121473673295, 0.11428768864496852, 107.91815415419069, -0.015961970278270184, 0.18112121089788374, 0.0005223721339685585), tool_pose=Pose(xyz_m=(-8.449912173692073, 7.50032163443278, 0.1127117839936894), quaternion_xyzw=(-0.0019207597485485651, 0.00010120361276015657, -5.5061329529554435e-05, 0.9999981487023194)), tool_force_n=(-0.07545554808635499, -1.1300458777729818, 93.88424147809272), tool_torque_nm=(3.9374675372687964, 0.005755409207725827, 0.017679867288466086), attached_part_name='solar-01.panel', physical_effect_verified=False) MechanismObservation(robot_name='L1', tick=3900, joint_positions=(0.10270384965328942, -0.15041784594053995, -0.49578540692380396, 0.0007496766522917298, 0.018668445264081054, 1.5700737314457853), joint_velocities=(-0.002766523260492646, 0.000361029648030178, -0.012030554948628343, -0.0015765599968330056, -0.01623566459664398, -3.849707974023859e-05), actuator_efforts=(4.564810923203172, -0.09956014707305327, 107.94397538176547, 0.01932339013796334, 0.35287705094258015, 0.0016816149947429869), tool_pose=Pose(xyz_m=(-7.54991188451562, 7.500157478879798, 0.11257096452812437), quaternion_xyzw=(-0.0018829091540825515, 3.367812851881126e-05, -3.188771283588515e-05, 0.9999982262494644)), tool_force_n=(0.11067173007298128, 0.596721528996307, 93.7521554366935), tool_torque_nm=(3.8515439656885735, 0.0004458122018787642, 0.029225903232808177), attached_part_name='solar-01.panel', physical_effect_verified=False)
+F
+======================================================================
+FAIL: test_pair_places_original_panel_on_actual_cad_support (tests.swarm.assembly.test_cooperative_assembly.CooperativeAssemblyTests.test_pair_places_original_panel_on_actual_cad_support)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/assembly/test_cooperative_assembly.py", line 86, in test_pair_places_original_panel_on_actual_cad_support
+    self.assertEqual(controller.status("panel-pick").phase, "HELD")
+AssertionError: 'UNKNOWN' != 'HELD'
+- UNKNOWN
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 23.809s
+
+FAILED (failures=1)

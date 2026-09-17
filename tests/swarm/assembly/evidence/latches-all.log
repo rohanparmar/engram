@@ -1,0 +1,9 @@
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 26.532s
+
+OK
+negative commissioned latch {'offset': 0.04} MateObservation(mate_name='solar-01.base-to-mast', support_part_name='solar-01.base', installed_part_name='solar-01.mast', position_error_m=0.04000126176758399, orientation_error_rad=0.0005436642013127112, relative_speed_m_s=2.25917806168268e-06, contact_force_n=30.185004498787155, aligned=False, contact=True, support_observed=True, latch_active=False, latch_fault=False, physical_effect_verified=False)
+negative commissioned latch {'yaw': 0.12} MateObservation(mate_name='solar-01.base-to-mast', support_part_name='solar-01.base', installed_part_name='solar-01.mast', position_error_m=2.1237209045714817e-05, orientation_error_rad=0.12000005081685453, relative_speed_m_s=9.552616337027051e-08, contact_force_n=30.185008935389, aligned=False, contact=True, support_observed=True, latch_active=False, latch_fault=False, physical_effect_verified=False)
+negative commissioned latch {'floor': False} MateObservation(mate_name='solar-01.base-to-mast', support_part_name='solar-01.base', installed_part_name='solar-01.mast', position_error_m=4.440892098500626e-16, orientation_error_rad=0.0, relative_speed_m_s=0.0, contact_force_n=0.0, aligned=True, contact=False, support_observed=False, latch_active=False, latch_fault=False, physical_effect_verified=False)
+commissioned real CAD latch MateObservation(mate_name='solar-01.base-to-mast', support_part_name='solar-01.base', installed_part_name='solar-01.mast', position_error_m=5.146215746065113e-05, orientation_error_rad=9.504041838648043e-11, relative_speed_m_s=3.149723338929884e-10, contact_force_n=27.757131696573943, aligned=True, contact=True, support_observed=True, latch_active=True, latch_fault=False, physical_effect_verified=False)

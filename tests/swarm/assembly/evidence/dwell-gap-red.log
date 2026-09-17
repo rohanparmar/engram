@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_unobserved_gap_cannot_count_as_contact_dwell (tests.swarm.assembly.test_latches.AssemblyLatchTests.test_unobserved_gap_cannot_count_as_contact_dwell)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/assembly/test_latches.py", line 123, in test_unobserved_gap_cannot_count_as_contact_dwell
+    self.assertFalse(controller.observe("solar-01.base-to-mast").latch_active)
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 2.701s
+
+FAILED (failures=1)
