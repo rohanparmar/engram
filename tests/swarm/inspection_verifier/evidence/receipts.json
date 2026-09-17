@@ -4,7 +4,7 @@
   "test_command": "cargo test --manifest-path tests/swarm/inspection_verifier/Cargo.toml",
   "lint_command": "cargo clippy --manifest-path tests/swarm/inspection_verifier/Cargo.toml --all-targets -- -D warnings",
   "results": "First positive fixture RED with rejecting stub, then GREEN; final4 tests PASS; all/pedantic Clippy PASS",
-  "source_sha256": "bfb0704c30c92c1596e1d41dc9cebc86f931b15f246b18fd9d77ab20931e3e0d",
+  "source_sha256": "f507208dd92cc84abe96304cc2c317da5224d2fb85f590130bf71b0315046e7f",
   "logs": [
     {
       "file": "sw17-inspection-red.log.gz",
@@ -50,6 +50,11 @@
       "file": "sw17-inspection-clippy-final3.log.gz",
       "raw_sha256": "2c128d31492cab4ae67a4e716c4910d6ef9c3a505194d82867fd788ecf80b6b2",
       "gzip_sha256": "8159bf52507e0bf03754fc34413baafc335a837d503363b02efd26b022f5a8f1"
+    },
+    {
+      "file": "sw17-inspection-name-final.log.gz",
+      "raw_sha256": "da1adc8a30316e3f12563aea0cbc646f4948de54e2baf1d6fd12e078ebbcb657",
+      "gzip_sha256": "b0f20b8019015af23f98a9cca74653519914a48556ff85664660fbcdfb851f2e"
     }
   ]
 }
