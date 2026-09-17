@@ -1,0 +1,11 @@
+[package]
+name = "swarm-service-verifier-tests"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+engram-core = { path = "../../../crates/engram-core" }
+engram-mission = { path = "../../../crates/engram-mission" }
