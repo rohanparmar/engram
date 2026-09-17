@@ -54,3 +54,15 @@ with the pinned native interpreter and `PYTHONPATH=.:python:gen/python`.
 The exact output is archived in the same receipt directory. Production Python
 and installed tuple bytes remain frozen at source commit `553c9468` while the
 independent actual battery test runs.
+
+Independent native requalification at fixed `553c9468` passed in 168.343 wall
+seconds. It constructed the installed v9 tuple without overrides, admitted the
+battery exchange at tick 5780, and observed COMPLETED at 43315 (native release
+43287). Measured postcheck start/peak/return were 34082/34634/35216; clearance,
+stand lowering and departure remained separate physical phases. Final replacement
+bay latch was active/aligned with 71.087905 N actual contact and 2.21e-7 m error.
+The probe confirmed every source hash remained unchanged. Its exact script,
+output, receipt, final public readings and manifest are archived here; private
+native checkpoint arrays remain local. No canonical Outcome or LIVE result is
+inferred from this positive component run. Independent Standards and Spec
+reviews found no blocker in the fixed source slice.
