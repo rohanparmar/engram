@@ -25,3 +25,12 @@ inspection path and exact compiled launcher admission require integrated checks.
 The candidate's shorter panel pickup is still unqualified and currently trips a
 real load guard; the separate wider pickup/full route remains the positive native
 evidence. No material file grants execution authority.
+
+The separate public I1 sensor accessor uses a declared ideal panoramic ray source
+one metre above the actual base frame, a three-metre range and real native closest
+surface intersections. It reports only the selected assembly's named parts and
+mate measurements. An invisible part does not expose its hidden pose, velocity,
+support or release state. The public reading contains no evaluator result or
+success verdict. Actual original-panel visibility, physical wall occlusion,
+out-of-range suppression and unknown-name refusal pass two native component
+tests. These test sensor behavior, not final assembled-goal acceptance.

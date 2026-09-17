@@ -821,6 +821,13 @@ class World:
         self._require_healthy()
         return observe_mate(self._mechanisms_required(), mate_name)
 
+    def construction_inspection_reading(self, assembly_name: str):
+        """Fresh named I1 rays and physical readings; no final-goal verdict."""
+        from .inspection_observation import observe_inspection
+
+        self._require_healthy()
+        return observe_inspection(self, assembly_name)
+
     def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
         return self._mechanisms_required().status(execution_id)
 
