@@ -18296,3 +18296,8 @@ activation have not run; viewer bootstrap authentication has a pending review
 correction. The explicit LIVE entry point reuses
 the existing cumulative budget and waits for an exact human-approved candidate.
 See `docs/campaigns/swarm-demo/g1-launcher.md` for invocation and remaining limits.
+
+
+### 2026-09-17 — Reconcile locked formatting of native test helpers
+
+Exact root formatting on merged 2e3603fc returned zero in 4.827 seconds but changed two C test helpers, so lint/test were not started. The bounded correction retains only clang-format 23.1.0 output and preserves all earlier immutable packets and source hashes. Three actual Apple arm64 preflight tests (eight native cases) pass in 2.684 seconds; all owned temporary directories are removed. Subsequent exact just fmt is idempotent in 4.683 seconds. The 81-entry packet a654768b retains the original stop, formatter preimages, native outputs, cleanup and source/tool identities. Both existing consent review axes are retained verbatim. No catalog, lockfile, production logic, operative policy or LIVE change occurs. Independent review and merged root qualification remain pending; this does not complete SW-35 or G1. See the [qualification](campaigns/swarm-demo/native-sync-format-qualification.md).
