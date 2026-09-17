@@ -578,16 +578,6 @@ pub async fn serve_json(
                         .filter_map(|r| r.binding.as_ref())
                         .find(|b| b.binding_sha256.as_slice() == execution.binding_sha256)
                         .ok_or(invalid("retained execution binding"))?;
-                    let root = input.run_directory.join("native");
-                    let window = observations::poll(
-                        &mut collectors,
-                        &mut collector,
-                        &mut store,
-                        &execution,
-                        binding,
-                        &root,
-                    )
-                    .await?;
                     let terminal = summary.latest_report.as_ref().filter(|r| {
                         matches!(
                             demo::AdapterPhase::try_from(r.phase),
@@ -597,23 +587,46 @@ pub async fn serve_json(
                                 | demo::AdapterPhase::Unknown)
                         )
                     });
+                    let dwell = binding
+                        .manipulation
+                        .as_ref()
+                        .map(|q| q.stable_duration_ticks)
+                        .or_else(|| {
+                            binding
+                                .cooperative
+                                .as_ref()
+                                .and_then(|q| q.primary.as_ref())
+                                .map(|q| q.stable_duration_ticks)
+                        })
+                        .or_else(|| binding.service.as_ref().map(|q| q.stable_duration_ticks))
+                        .or_else(|| binding.inspection.as_ref().map(|q| q.stable_duration_ticks))
+                        .unwrap_or(prepared.verification.stopped_duration_ticks);
+                    let captured_terminal = prepared.native.execution_profile_version
+                        == "engram.swarm-demo/execution-profile.v6"
+                        && terminal
+                            .is_some_and(|r| r.phase == demo::AdapterPhase::Completed as i32);
+                    let root = input.run_directory.join("native");
+                    let window = if captured_terminal {
+                        drop(store);
+                        let capture = collectors.as_mut().ok_or(invalid("terminal collectors"))?;
+                        let session = capture.capture_terminal(&execution, dwell).await?;
+                        let window = capture
+                            .admit_terminal(&owner, &execution, binding, session, &root)
+                            .await?;
+                        store = owner.lock().await;
+                        window
+                    } else {
+                        observations::poll(
+                            &mut collectors,
+                            &mut collector,
+                            &mut store,
+                            &execution,
+                            binding,
+                            &root,
+                        )
+                        .await?
+                    };
                     if let Some(report) = terminal {
-                        let dwell = binding
-                            .manipulation
-                            .as_ref()
-                            .map(|q| q.stable_duration_ticks)
-                            .or_else(|| {
-                                binding
-                                    .cooperative
-                                    .as_ref()
-                                    .and_then(|q| q.primary.as_ref())
-                                    .map(|q| q.stable_duration_ticks)
-                            })
-                            .or_else(|| binding.service.as_ref().map(|q| q.stable_duration_ticks))
-                            .or_else(|| {
-                                binding.inspection.as_ref().map(|q| q.stable_duration_ticks)
-                            })
-                            .unwrap_or(prepared.verification.stopped_duration_ticks);
                         let target = report
                             .sample_time
                             .as_ref()
@@ -625,11 +638,12 @@ pub async fn serve_json(
                             let start = dwell_started
                                 .entry(execution.execution_id)
                                 .or_insert_with(Instant::now);
-                            if start.elapsed() >= Duration::from_mins(1) {
+                            if !captured_terminal && start.elapsed() >= Duration::from_mins(1) {
                                 return Err(invalid("terminal evidence timeout"));
                             }
                         }
                         if report.phase == demo::AdapterPhase::Completed as i32
+                            && !captured_terminal
                             && window.session.observed_tick() < target
                         {
                             // A later normal poll retains the next original sample.

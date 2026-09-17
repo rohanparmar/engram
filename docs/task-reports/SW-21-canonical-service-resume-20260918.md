@@ -77,3 +77,50 @@ journals, diagnostics and per-member archive hashes. Neither completed service.
 The seventh actual native/owned-database service run is in progress against
 these fixes. Ruff check/format passed. Root repository gates and independent
 two-axis review remain coordinator-owned; no LIVE activation is claimed.
+
+## Actual canonical service and terminal evidence capture
+
+Attempt seven reached native COMPLETED but admitted five UNKNOWN Outcomes:
+ordinary owner polling spaced samples roughly 580 native ticks apart while
+their declared validity remained 50 ticks. Its bounded read-retry fixture
+eventually failed after nine HTTP timeouts (277.881 s). Those gaps correctly
+prevented verification; the native report did not close the service task.
+
+The explicit v6 terminal path now captures original authenticated sensor cuts
+and immediately signs/fsyncs their private journals before canonical admission.
+It waits on real authenticated Reconcile ticks, requests a 40-tick cadence,
+retains every captured reading, and bounds each capture pass to 128 cuts and a
+60-second scheduling deadline (existing individual transport deadlines remain).
+Measured gaps reset scheduling coverage without deleting originals. The owner
+mutex is released during capture and between individual admissions. Source
+sequence, signatures, actual 50-tick validity, original command deadlines,
+eight-attempt recovery bound and canonical verification predicates are unchanged.
+Old execution profiles keep their original polling path. The verifier receives
+the actual final authenticated observation cut, never an inferred clock.
+
+Attempt eight passed in **338.430 s** using the production compiled launcher,
+actual full-v5 native world, authenticated worker HTTP tools, private signed
+collectors and an exclusively owned migrated PostgreSQL database. The complete
+89-task plan retained the original 34 goal parents and 96 requirements. It
+assigned S1, admitted C1's exact consent and used original execution
+`01a0b120-f468-79a1-a263-456384e2df41`. Native service completed at tick 41840.
+The first bounded capture still had gaps and produced canonical UNKNOWN at
+mission sequence 12. A fresh bounded capture for the same execution produced
+VERIFIED/SUCCEEDED at sequence 13 using 128 original observations and the frozen
+500-tick service dwell. Retry returned the same original Outcome; the service
+task was VERIFIED. No redispatch or replacement execution occurred.
+
+The archive retains both runs' public Events, signed journal bytes, referenced
+native observation CAS preimages, public tool transcripts and exact checks.
+It contains 3,374 members; SHA-256 is
+`8032e20308b1bfa6cf3d2b1528adaff04d546a54764bebe1fea7ca133fbcae18`.
+Private checkpoint arrays and credentials are excluded; their original digest
+and size receipts remain. The immutable tested binary hash is recorded; final
+source has the equivalent duration spelling and inherited modality helper.
+Sixteen inspector unit tests passed in 19.93 s, including paired timing/gap
+coverage, maximum bounded dwell, unavailable original preservation, private
+journal reopening and unchanged legacy domains. Strict inspector library Clippy
+passed in 4.98 s. Actual paired/loaded terminal capture and newer physical v6/v7
+tuples are not qualified by this service run. Root fmt/lint/test and independent
+review apply at integration. Full construction goal, held-out campaigns, LIVE
+model calls and operative policy activation remain NOT_RUN here.
