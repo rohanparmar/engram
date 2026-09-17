@@ -12,7 +12,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "python"), str(ROOT / "gen/python")]
 def main() -> int:
     print("SW-06 NATIVE_COMPONENT_QUALIFICATION; campaign acceptance remains separate.", flush=True)
     suite = unittest.TestSuite()
-    for name in ("physics", "energy", "mechanisms"):
+    for name in ("physics", "energy", "mechanisms", "charging"):
         for path in sorted((ROOT / "tests/swarm" / name).glob("test_*.py")):
             suite.addTests(
                 unittest.defaultTestLoader.loadTestsFromName(f"tests.swarm.{name}.{path.stem}")

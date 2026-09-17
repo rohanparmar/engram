@@ -601,8 +601,6 @@ class World:
         if self._charging is not None:
             if command.execution_id in self._charging.commands:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
-            if command.robot_name in self._charging.active:
-                raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
         if command.execution_id not in controller.executions:
             self._require_healthy()
             names = (
@@ -613,6 +611,8 @@ class World:
             if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
                 raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
             for name in names:
+                if self._charging is not None and name in self._charging.active:
+                    raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
                 drive = self._active.get(name)
                 if drive and not drive.terminal:
                     raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")

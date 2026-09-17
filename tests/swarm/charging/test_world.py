@@ -28,6 +28,46 @@ def pack(world):
 
 
 class WorldChargingTests(unittest.TestCase):
+    def test_docking_excludes_either_member_of_a_cooperative_command(self):
+        from engram_swarm.controllers.manipulation import CooperativeManipulationCommand
+        from tests.swarm.mechanisms.test_mechanisms import mechanism_profile
+
+        mechanisms = mechanism_profile()
+        energy = load_energy_profile(
+            (ROOT / "demo/swarm/physics/energy-charging-v1.json").read_bytes()
+        )
+        additions = {
+            r["name"]: (
+                (f"{r['name']}.lift.z",)
+                if r["kind"] == "fork_lift"
+                else tuple(
+                    f"{r['name']}.arm.{axis}" for axis in ("x", "y", "z", "roll", "pitch", "yaw")
+                )
+            )
+            for r in mechanisms.configuration["robots"]
+        }
+        energy = replace(
+            energy,
+            robots=tuple(
+                replace(r, actuator_names=r.actuator_names + additions.get(r.robot_name, ()))
+                for r in energy.robots
+            ),
+        )
+        layout = load_charging_layout((ROOT / "demo/swarm/physics/charging-v1.json").read_bytes())
+        world = World(
+            "paired-dock-exclusion",
+            mechanisms=mechanisms,
+            energy_profile=energy,
+            charging_layout=layout,
+        )
+        world.submit_dock(DockCommand("dock-arm", "L1", "dock-2", 5000, 0.1, 0.9))
+        with self.assertRaisesRegex(PhysicsError, "DOCK_EXECUTION_ACTIVE"):
+            world.submit_mechanism(
+                CooperativeManipulationCommand(
+                    "pair", ("A1", "L1"), "pickup", "solar-01.panel", (0, 1), None, 5000
+                )
+            )
+
     def test_robot_approaches_real_connector_and_gains_accounted_energy(self):
         world = setup()
         start = world.observe("C1").pose

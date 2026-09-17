@@ -2,20 +2,12 @@
   "stations": [
     {
       "charger_id": "dock-1",
-      "connector_position_m": [
-        -2.35,
-        -2.0,
-        0.22
-      ],
+      "connector_position_m": [-2.35, -2.0, 0.22],
       "yaw_rad": 0.0
     },
     {
       "charger_id": "dock-2",
-      "connector_position_m": [
-        10.0,
-        8.0,
-        0.22
-      ],
+      "connector_position_m": [10.0, 8.0, 0.22],
       "yaw_rad": 0.0
     }
   ],
