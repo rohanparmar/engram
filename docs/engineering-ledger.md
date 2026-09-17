@@ -18241,3 +18241,17 @@ passed. No private input remains or enters the archive. Evidence is retained in
 `tests/swarm/bootstrap/evidence/bootstrap-child-review.manifest.json`; production
 code and operative policy state are unchanged. Root gates remain with the
 coordinator, and this does not complete G1 or SW-13.
+
+### 2026-09-17 — Repair runtime qualification links after merged root validation
+
+Exact clean merged `c20eca0b` passed root formatting in 4.799 seconds, then lint failed in 46.225 seconds on 14 strict MkDocs links outside the docs tree. The independent root test stopped after 179.366 seconds: 249 of 250 legacy Python tests passed, and C02 found a stale shared `Cargo.lock` digest in the generated catalog. All three commands left source unchanged; later lint/test stages are explicitly unrun. A separate documentation worktree reproduced all 14 warnings in 5.055 seconds, then strict documentation passed in 3.288 seconds after replacing only those destinations with immutable `c20eca0b` GitHub file/directory URLs. All target paths and bytes were verified against the fixed Git tree; qualification wording is unchanged. The [evidence packet](campaigns/swarm-demo/evidence/runtime-doclinks-20260917/README.md) retains root failures, narrow recovery, source identities and skip inventory. Shared catalog correction, independent review and combined root gates remain coordinator-owned. No runtime, policy, dependency, canonical contract, asset, LIVE or G1 behavior changes are claimed.
+
+
+### 2026-09-17 — Reconcile merged runtime catalog and documentation
+
+Merged c20eca0b passed exact root fmt in 4.799 seconds, failed lint after 46.225 seconds on fourteen documentation links, and failed test after 179.366 seconds at stale shared checksums after 249/250 legacy discovery cases passed. The documentation correction maps the fourteen existing targets to immutable URLs; strict docs passed. The coordinator regenerated fifteen catalog rows with the unchanged canonical tool, preserved all 740 paths/non-file metadata and prior catalog/receipt bytes, and bound the new transition in the unchanged scope-validation algorithm. Its original refusal and all nine foundation plus nine C-02 passing cases are retained in the 40-entry runtime-catalog packet. Clean combined root revalidation and independent closure review remain pending. No operative policy, LIVE or G1 result is claimed.
+
+
+### 2026-09-17 — Reconcile the consent fixture JSON hash oracle
+
+The merged 0d9013de root run passed formatting and lint, then exposed a synthetic consent fixture hash mismatch after Cedar enabled insertion-ordered serde_json maps. Signed f7eafe81 sorts the independent fixture preimage explicitly; the unchanged native decoder and original historical bytes now pass the order-invariance regression and the original PostgreSQL case. The canonical 740-path catalog changes exactly one checksum. Its explicit pinned transition preserves the original protected manifest, previous catalogs and receipts, and the original fixture bytes; a further edit to the corrected fixture still fails the scope guard. All nine foundation cases and scoped checks pass. Source and metadata evidence retain every failed attempt. Independent review and reconciled root gates remain pending; no production integrity check, external checkout, operative policy or LIVE state changed.

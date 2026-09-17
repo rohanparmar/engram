@@ -14,8 +14,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PROTECTION = "docs/campaigns/swarm-demo/protected-paths.json"
 PROTECTION_SHA256 = "0b85de7dc9ff49904915954274be1053c9e1e4ea7ad3c1fbf30a6c9777a1f246"
 CATALOG = "specs/homewalk-demo/v1/manifest.json"
-CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-schema47-test.json"
-CATALOG_REFRESH_SHA256 = "9cdcf16954dde36d77f4c2577d1065cbd73dcb1d63ebe2967b24a2647dea43af"
+CATALOG_REFRESH = "docs/campaigns/swarm-demo/evidence/shared-catalog-consent-fixture-order.json"
+CATALOG_REFRESH_SHA256 = "e36f4ee55011d85f64d60326c5c6851214b91e79f5cb33aa5f762db637ed99ce"
+# One explicitly reconciled Engram test oracle. The pinned catalog transition
+# also verifies these exact bytes; the original protected manifest stays intact.
+RECONCILED_FIXTURE = "services/hub/tests/homewalk/current_consent_original_fixture.rs"
+RECONCILED_FIXTURE_SHA256 = "c9c5520f6e6dd8d4ab035f817e3fbc3ff6216d1aa5750727423cc38613059f84"
 RUNTIME_PATHS = (
     "tools/swarm",
     "python/engram_swarm",
@@ -106,6 +110,8 @@ def check_scope() -> int:
         expected = (
             refreshed_catalog_digest(entry["sha256"])
             if entry["path"] == CATALOG
+            else RECONCILED_FIXTURE_SHA256
+            if entry["path"] == RECONCILED_FIXTURE
             else entry["sha256"]
         )
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:

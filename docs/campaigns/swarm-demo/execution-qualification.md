@@ -98,8 +98,8 @@ initial attempt selected the managed base Python without `jsonschema`, and the
 retained correction selected this worktree's already provisioned virtualenv.
 
 Development red/green commands, exits and output hashes are retained in the
-[receipt archive](../../../tests/swarm/execution_owner/evidence/development-20260917.tar.gz)
-and [manifest](../../../tests/swarm/execution_owner/evidence/development-20260917.manifest.json).
+[receipt archive](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/execution_owner/evidence/development-20260917.tar.gz)
+and [manifest](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/execution_owner/evidence/development-20260917.manifest.json).
 Only text command outputs and receipts are published; private native cuts,
 sensor payloads and bootstrap credentials remain outside the repository.
 
@@ -162,7 +162,7 @@ the executed regression uses the installed `mkfifo` utility.
 The final actual PostgreSQL/native suite passes all 12 tests (4.35 seconds),
 and scoped Rust formatting and Hub all-target Clippy pass. Exact commands,
 outputs, hashes and red/green exits are retained in
-[review receipts](../../../tests/swarm/execution_owner/evidence/procedure-fifo-review.json.gz).
+[review receipts](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/execution_owner/evidence/procedure-fifo-review.json.gz).
 This correction does not close the independent P1 Cedar-policy finding: a
 separate evaluated, current-policy correction and human approval assessment
 remain required. No operative policy activation or broader acceptance is claimed.
@@ -183,7 +183,7 @@ Clippy, scoped Rust formatting and diff checks pass. The first Clippy attempt
 reported the expanded integration test's line count; the scoped allowance
 documents why its single canonical fixture remains together. Red/green command
 receipts and source hashes are in
-[lineage evidence](../../../tests/swarm/execution_owner/evidence/procedure-lineage-review.json.gz).
+[lineage evidence](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/execution_owner/evidence/procedure-lineage-review.json.gz).
 The red run also retains the independent missing-Cedar-policy failure; the
 intermediate green command explicitly skipped that in-progress test. The final
 correction checkpoint runs all twelve committed tests with no skip beyond the
