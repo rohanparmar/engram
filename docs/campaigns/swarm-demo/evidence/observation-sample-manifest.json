@@ -1,0 +1,1753 @@
+{
+  "base": "2e3603fc0f289cf5e2e304afbc3ef9c8ba6a3329",
+  "commands": 12,
+  "excluded": "Credential descriptors, authentication frames, native journals and checkpoints; four retained synthetic client secrets checked absent.",
+  "files": {
+    "base-gateway.rs": {
+      "bytes": 13429,
+      "sha256": "b7176aef8b71e2c087e037e1c09c7a6deeb408cc841e8e22c17760c8ea076a25"
+    },
+    "commands/01-red/diff.patch": {
+      "bytes": 6163,
+      "sha256": "9c6234addd81426e422520cd8bddb76518cfd550a33029818ebcabd76da2234c"
+    },
+    "commands/01-red/receipt.json": {
+      "bytes": 4051,
+      "sha256": "5d7491b2c8630fa382f1bcad11ea2934c9fe2a9e64d5a2b1b3a6c81ec164f8d1"
+    },
+    "commands/01-red/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/01-red/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/01-red/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/01-red/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/01-red/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/01-red/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/01-red/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/01-red/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/01-red/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/01-red/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/01-red/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/01-red/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/01-red/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 13429,
+      "sha256": "b7176aef8b71e2c087e037e1c09c7a6deeb408cc841e8e22c17760c8ea076a25"
+    },
+    "commands/01-red/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/01-red/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/01-red/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/01-red/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/01-red/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/01-red/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11449,
+      "sha256": "b70df473c7b45f0fc84e4212a5dc653d19159b8d7ab805b4e12d2726d8b8e85e"
+    },
+    "commands/01-red/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/01-red/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/01-red/stderr": {
+      "bytes": 6883,
+      "sha256": "274956b1ae6f37691dae266f8951af84c578c2b9e1e81696ff9a4a02766dae3d"
+    },
+    "commands/01-red/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/02-format/diff.patch": {
+      "bytes": 8514,
+      "sha256": "c99572382d9678b207184dfed305c725b3540006f708ca33e69db4a4ea83eab1"
+    },
+    "commands/02-format/receipt.json": {
+      "bytes": 4204,
+      "sha256": "a7f839a9817a990fd96a907ded9ef92d2168f70a1e2539bd67a99cbdb6067b88"
+    },
+    "commands/02-format/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/02-format/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/02-format/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/02-format/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/02-format/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/02-format/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/02-format/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/02-format/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/02-format/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/02-format/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/02-format/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/02-format/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/02-format/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/02-format/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/02-format/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/02-format/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/02-format/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/02-format/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/02-format/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11449,
+      "sha256": "b70df473c7b45f0fc84e4212a5dc653d19159b8d7ab805b4e12d2726d8b8e85e"
+    },
+    "commands/02-format/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/02-format/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/02-format/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/02-format/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/03-native-green/diff.patch": {
+      "bytes": 10250,
+      "sha256": "fb43199ac76697a95c13f74b271ba7a29b7e0ee51964bd25505713d76026f646"
+    },
+    "commands/03-native-green/receipt.json": {
+      "bytes": 4057,
+      "sha256": "368ced08237e2af88d6df6c361d1ebafbb1a34b163467d9e7aa63518872a6373"
+    },
+    "commands/03-native-green/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/03-native-green/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/03-native-green/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/03-native-green/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/03-native-green/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/03-native-green/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/03-native-green/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/03-native-green/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/03-native-green/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/03-native-green/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/03-native-green/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/03-native-green/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/03-native-green/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/03-native-green/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/03-native-green/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/03-native-green/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/03-native-green/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/03-native-green/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/03-native-green/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11644,
+      "sha256": "a8344420bf132ce6d860c1948efa8bea43c42e46657736154733005de05a15ad"
+    },
+    "commands/03-native-green/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/03-native-green/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/03-native-green/stderr": {
+      "bytes": 1422,
+      "sha256": "cdc9c8d09d5314fa55ff7a31b50a1d27f9768fb823764770c2d63215366e4669"
+    },
+    "commands/03-native-green/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/04-repo-format/diff.patch": {
+      "bytes": 10250,
+      "sha256": "fb43199ac76697a95c13f74b271ba7a29b7e0ee51964bd25505713d76026f646"
+    },
+    "commands/04-repo-format/receipt.json": {
+      "bytes": 4344,
+      "sha256": "7e6e3ffb388f8c6f5c47ae76eea8fe6a873615a06e50a86c7d30d79deee8758b"
+    },
+    "commands/04-repo-format/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/04-repo-format/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/04-repo-format/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/04-repo-format/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/04-repo-format/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/04-repo-format/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/04-repo-format/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/04-repo-format/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/04-repo-format/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/04-repo-format/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/04-repo-format/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/04-repo-format/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/04-repo-format/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/04-repo-format/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/04-repo-format/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/04-repo-format/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/04-repo-format/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/04-repo-format/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/04-repo-format/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11644,
+      "sha256": "a8344420bf132ce6d860c1948efa8bea43c42e46657736154733005de05a15ad"
+    },
+    "commands/04-repo-format/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/04-repo-format/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/04-repo-format/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/04-repo-format/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/05-native-green/diff.patch": {
+      "bytes": 9034,
+      "sha256": "055317903e0786937582702932d6556e1666e5514fabd768425d3115b01c3498"
+    },
+    "commands/05-native-green/receipt.json": {
+      "bytes": 4192,
+      "sha256": "1bdb0a992748597f66dcc34146004be95ab1095c4219e30e761949ff1fe7b255"
+    },
+    "commands/05-native-green/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/05-native-green/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/05-native-green/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/05-native-green/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/05-native-green/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/05-native-green/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/05-native-green/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/05-native-green/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/05-native-green/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/05-native-green/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/05-native-green/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/05-native-green/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/05-native-green/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/05-native-green/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/05-native-green/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/05-native-green/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/05-native-green/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/05-native-green/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/05-native-green/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11584,
+      "sha256": "7e0c0cbd4f0ec76bab351be2f34d1cd0871e09010e206722a7bef3da3863f6c0"
+    },
+    "commands/05-native-green/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/05-native-green/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/05-native-green/stderr": {
+      "bytes": 1308,
+      "sha256": "eb649caa9590b63f8780a2b0caca9eb460be2e2fb98d005d492e6753555dbbe1"
+    },
+    "commands/05-native-green/stdout": {
+      "bytes": 603,
+      "sha256": "31cc9c59aef949e18f332753d3514e2727caef447833ff45699b73fffcf44615"
+    },
+    "commands/06-format-check/diff.patch": {
+      "bytes": 9034,
+      "sha256": "055317903e0786937582702932d6556e1666e5514fabd768425d3115b01c3498"
+    },
+    "commands/06-format-check/receipt.json": {
+      "bytes": 4360,
+      "sha256": "10f1c81fc196a8406dd174f019703c818003bd7d49e2a208eae637a3dce539d8"
+    },
+    "commands/06-format-check/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/06-format-check/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/06-format-check/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/06-format-check/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/06-format-check/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/06-format-check/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/06-format-check/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/06-format-check/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/06-format-check/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/06-format-check/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/06-format-check/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/06-format-check/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/06-format-check/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/06-format-check/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/06-format-check/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/06-format-check/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/06-format-check/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/06-format-check/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/06-format-check/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11584,
+      "sha256": "7e0c0cbd4f0ec76bab351be2f34d1cd0871e09010e206722a7bef3da3863f6c0"
+    },
+    "commands/06-format-check/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/06-format-check/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/06-format-check/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/06-format-check/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/07-clippy/diff.patch": {
+      "bytes": 9034,
+      "sha256": "055317903e0786937582702932d6556e1666e5514fabd768425d3115b01c3498"
+    },
+    "commands/07-clippy/receipt.json": {
+      "bytes": 4333,
+      "sha256": "b21792336f95ad86f5d283342a2ae7aeec05e38e88a8ebc93a1d43fcb8bd018d"
+    },
+    "commands/07-clippy/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/07-clippy/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/07-clippy/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/07-clippy/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/07-clippy/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/07-clippy/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/07-clippy/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/07-clippy/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/07-clippy/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/07-clippy/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/07-clippy/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/07-clippy/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/07-clippy/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/07-clippy/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/07-clippy/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/07-clippy/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/07-clippy/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/07-clippy/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/07-clippy/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11584,
+      "sha256": "7e0c0cbd4f0ec76bab351be2f34d1cd0871e09010e206722a7bef3da3863f6c0"
+    },
+    "commands/07-clippy/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/07-clippy/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/07-clippy/stderr": {
+      "bytes": 3067,
+      "sha256": "799940346db8003367392a98430d3d39f62445fbfa6079a61270b85ece2bb7d9"
+    },
+    "commands/07-clippy/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/08-final-format/diff.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "commands/08-final-format/receipt.json": {
+      "bytes": 4345,
+      "sha256": "3dcc563471fdb9ecc079ac91d6a2bbd8b97219db2dcdd0ef9ad416083f7e2b5c"
+    },
+    "commands/08-final-format/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/08-final-format/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/08-final-format/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/08-final-format/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/08-final-format/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/08-final-format/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/08-final-format/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/08-final-format/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/08-final-format/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/08-final-format/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/08-final-format/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/08-final-format/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/08-final-format/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/08-final-format/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/08-final-format/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/08-final-format/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/08-final-format/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/08-final-format/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/08-final-format/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "commands/08-final-format/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/08-final-format/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/08-final-format/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/08-final-format/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/09-final-native/diff.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "commands/09-final-native/receipt.json": {
+      "bytes": 4192,
+      "sha256": "50db92f984ee7bf80d274a3e11f2c474580f5c86ddb832ba1d9044e7ba204456"
+    },
+    "commands/09-final-native/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/09-final-native/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/09-final-native/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/09-final-native/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/09-final-native/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/09-final-native/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/09-final-native/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/09-final-native/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/09-final-native/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/09-final-native/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/09-final-native/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/09-final-native/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/09-final-native/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/09-final-native/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/09-final-native/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/09-final-native/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/09-final-native/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/09-final-native/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/09-final-native/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "commands/09-final-native/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/09-final-native/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/09-final-native/stderr": {
+      "bytes": 1308,
+      "sha256": "92bc54d7e18a2e8227ff61454658174170714c5a068dab770f1c4685ec5f5f71"
+    },
+    "commands/09-final-native/stdout": {
+      "bytes": 603,
+      "sha256": "98bc2e4ee0a0c794a2dee0e07bc6a827d1d816bcf11f3a2b9b2e014309d4fe9f"
+    },
+    "commands/10-final-clippy/diff.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "commands/10-final-clippy/receipt.json": {
+      "bytes": 4335,
+      "sha256": "09a128f359b850f4a9678a5d9efbac86b27ee062cd1c974185e0b9f1dc712548"
+    },
+    "commands/10-final-clippy/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/10-final-clippy/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/10-final-clippy/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/10-final-clippy/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/10-final-clippy/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/10-final-clippy/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/10-final-clippy/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/10-final-clippy/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/10-final-clippy/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/10-final-clippy/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/10-final-clippy/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/10-final-clippy/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/10-final-clippy/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/10-final-clippy/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/10-final-clippy/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/10-final-clippy/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/10-final-clippy/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/10-final-clippy/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/10-final-clippy/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "commands/10-final-clippy/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/10-final-clippy/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/10-final-clippy/stderr": {
+      "bytes": 533,
+      "sha256": "c3bcd6774194f9d92afb7bb9461e8af502a007aa9e65d99f5dc8062042b8dba6"
+    },
+    "commands/10-final-clippy/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/11-final-format-check/diff.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "commands/11-final-format-check/receipt.json": {
+      "bytes": 4366,
+      "sha256": "99568fc2644d80a0964b3de6bcbe2413a37c166cc54e57fac7f91e572c81fc7b"
+    },
+    "commands/11-final-format-check/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/11-final-format-check/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/11-final-format-check/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/11-final-format-check/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/11-final-format-check/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/11-final-format-check/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/11-final-format-check/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/11-final-format-check/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/11-final-format-check/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/11-final-format-check/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/11-final-format-check/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/11-final-format-check/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/11-final-format-check/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/11-final-format-check/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/11-final-format-check/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/11-final-format-check/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/11-final-format-check/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/11-final-format-check/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/11-final-format-check/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "commands/11-final-format-check/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/11-final-format-check/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/11-final-format-check/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/11-final-format-check/stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/12-public-audit/diff.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "commands/12-public-audit/receipt.json": {
+      "bytes": 4191,
+      "sha256": "da11b1e353343dde6e694f4a46eb637b4ee2b603a47dd23c4924bd1c80f112e4"
+    },
+    "commands/12-public-audit/sources/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "commands/12-public-audit/sources/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "commands/12-public-audit/sources/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "commands/12-public-audit/sources/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "commands/12-public-audit/sources/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "commands/12-public-audit/sources/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "commands/12-public-audit/sources/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "commands/12-public-audit/sources/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "commands/12-public-audit/sources/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "commands/12-public-audit/sources/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "commands/12-public-audit/sources/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "commands/12-public-audit/sources/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "commands/12-public-audit/sources/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "commands/12-public-audit/sources/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "commands/12-public-audit/sources/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "commands/12-public-audit/sources/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "commands/12-public-audit/sources/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "commands/12-public-audit/sources/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "commands/12-public-audit/sources/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "commands/12-public-audit/sources/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "commands/12-public-audit/sources/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "commands/12-public-audit/stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "commands/12-public-audit/stdout": {
+      "bytes": 1778,
+      "sha256": "ce6ae4aecf8e4b42820d224f476f0e8017c53bb693deedc6c759472448d6c66c"
+    },
+    "final-source.patch": {
+      "bytes": 9022,
+      "sha256": "e565c156c5ce0f2fbb7fbc5fc5e4e3be2e9781a6eef20914f804b0434ba67c5b"
+    },
+    "final-source/Cargo.lock": {
+      "bytes": 89761,
+      "sha256": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+    },
+    "final-source/Cargo.toml": {
+      "bytes": 947,
+      "sha256": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197"
+    },
+    "final-source/demo/swarm/physics/g1-profile.json": {
+      "bytes": 2948,
+      "sha256": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee"
+    },
+    "final-source/gen/python/engram/demo/v1/swarm_pb2.py": {
+      "bytes": 45134,
+      "sha256": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21"
+    },
+    "final-source/gen/rust/engram/demo/v1/engram.demo.v1.rs": {
+      "bytes": 71320,
+      "sha256": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a"
+    },
+    "final-source/mise.toml": {
+      "bytes": 223,
+      "sha256": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37"
+    },
+    "final-source/proto/engram/demo/v1/swarm.proto": {
+      "bytes": 27248,
+      "sha256": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe"
+    },
+    "final-source/pyproject.toml": {
+      "bytes": 1285,
+      "sha256": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676"
+    },
+    "final-source/python/engram_swarm/sim/controllers.py": {
+      "bytes": 5822,
+      "sha256": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71"
+    },
+    "final-source/python/engram_swarm/sim/gateway_checkpoint.py": {
+      "bytes": 5349,
+      "sha256": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e"
+    },
+    "final-source/python/engram_swarm/sim/gateway_state.py": {
+      "bytes": 37893,
+      "sha256": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf"
+    },
+    "final-source/python/engram_swarm/sim/gateway_wire.py": {
+      "bytes": 6646,
+      "sha256": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6"
+    },
+    "final-source/python/engram_swarm/sim/profiles.py": {
+      "bytes": 9799,
+      "sha256": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8"
+    },
+    "final-source/python/engram_swarm/sim/transport.py": {
+      "bytes": 10172,
+      "sha256": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72"
+    },
+    "final-source/python/engram_swarm/sim/world.py": {
+      "bytes": 28312,
+      "sha256": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc"
+    },
+    "final-source/scripts/mise.sh": {
+      "bytes": 3597,
+      "sha256": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2"
+    },
+    "final-source/services/hub/src/mission/execution.rs": {
+      "bytes": 27275,
+      "sha256": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18"
+    },
+    "final-source/services/inspector-api/Cargo.toml": {
+      "bytes": 2776,
+      "sha256": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234"
+    },
+    "final-source/services/inspector-api/src/swarm/gateway.rs": {
+      "bytes": 14206,
+      "sha256": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373"
+    },
+    "final-source/services/inspector-api/src/swarm/mission.rs": {
+      "bytes": 20583,
+      "sha256": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a"
+    },
+    "final-source/services/inspector-api/tests/swarm_gateway_client.rs": {
+      "bytes": 70,
+      "sha256": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85"
+    },
+    "final-source/tests/swarm/gateway/static-scene.xml": {
+      "bytes": 343,
+      "sha256": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89"
+    },
+    "final-source/tests/swarm/gateway/test_transport.py": {
+      "bytes": 50812,
+      "sha256": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae"
+    },
+    "final-source/tests/swarm/gateway_client/adversaries.py": {
+      "bytes": 6048,
+      "sha256": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360"
+    },
+    "final-source/tests/swarm/gateway_client/native.rs": {
+      "bytes": 11576,
+      "sha256": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696"
+    },
+    "final-source/tests/swarm/gateway_client/run.py": {
+      "bytes": 5563,
+      "sha256": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f"
+    },
+    "final-source/uv.lock": {
+      "bytes": 193924,
+      "sha256": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+    },
+    "native/client-uwq_1c1i/build.stderr": {
+      "bytes": 654,
+      "sha256": "3d90a505b4e28a2eea53251b0c494f33ad0afa53beb96e75c9d4ad9a9768196f"
+    },
+    "native/client-uwq_1c1i/build.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/client-uwq_1c1i/cancellation-requests.json": {
+      "bytes": 16,
+      "sha256": "82342a8207650fb061889b87446011ef4cb5df7ce3abda6447a8dddbc6143483"
+    },
+    "native/client-uwq_1c1i/evidence/2a5ddeb76b4f7638018de557fe956c288fcc482b79f4514e4c74448a59268d5f.pb": {
+      "bytes": 346,
+      "sha256": "2a5ddeb76b4f7638018de557fe956c288fcc482b79f4514e4c74448a59268d5f"
+    },
+    "native/client-uwq_1c1i/evidence/54f714ddf7726e44503eb40c3b538d44a875ab970f96a5187d8a339e59bf0de3.pb": {
+      "bytes": 320,
+      "sha256": "54f714ddf7726e44503eb40c3b538d44a875ab970f96a5187d8a339e59bf0de3"
+    },
+    "native/client-uwq_1c1i/evidence/ef1aae3a805901b6f771b553f570fffb8317d2f1f5e38fadee881a4780031ba5.pb": {
+      "bytes": 318,
+      "sha256": "ef1aae3a805901b6f771b553f570fffb8317d2f1f5e38fadee881a4780031ba5"
+    },
+    "native/client-uwq_1c1i/evidence/fc8d5ed10135c794666b10477edbd4701b9d1c8fce886fdcc258cdefac2da43e.pb": {
+      "bytes": 308,
+      "sha256": "fc8d5ed10135c794666b10477edbd4701b9d1c8fce886fdcc258cdefac2da43e"
+    },
+    "native/client-uwq_1c1i/initialize.pb": {
+      "bytes": 1429,
+      "sha256": "def3876901660d32168412ccd99997ab5d9f846b1e5a5150570bec16e25ac1f8"
+    },
+    "native/client-uwq_1c1i/receipt.json": {
+      "bytes": 587,
+      "sha256": "95b06c67a4bf9d83d04d38065173fd767e4d3934c458de70df581cfad8353f77"
+    },
+    "native/client-uwq_1c1i/rust.stderr": {
+      "bytes": 654,
+      "sha256": "273d5166f7ae58eba0e780ba83b64593b980513dd7425bf3a1ca8d89ea4c4488"
+    },
+    "native/client-uwq_1c1i/rust.stdout": {
+      "bytes": 503,
+      "sha256": "8c0dcde2c77191b7f93e718e90072e02820c80cadaaa20ee24d679f92efdd1a3"
+    },
+    "native/client-uwq_1c1i/sample-observations.pb": {
+      "bytes": 1440,
+      "sha256": "0a635caa1498348912ffa2423c867f85aa3af8e4554b58060292a6ddc783adf5"
+    },
+    "native/client-zs3rahi1/build.stderr": {
+      "bytes": 654,
+      "sha256": "99e38fa96d57c71f738c198b9eb5f4b8720fdb951709b06d87a24a920b664269"
+    },
+    "native/client-zs3rahi1/build.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/client-zs3rahi1/cancellation-requests.json": {
+      "bytes": 16,
+      "sha256": "82342a8207650fb061889b87446011ef4cb5df7ce3abda6447a8dddbc6143483"
+    },
+    "native/client-zs3rahi1/evidence/600ed66cbcd3bc4255e268feeccf7d5aaf0b582ac0ec8660ca6630737395e620.pb": {
+      "bytes": 308,
+      "sha256": "600ed66cbcd3bc4255e268feeccf7d5aaf0b582ac0ec8660ca6630737395e620"
+    },
+    "native/client-zs3rahi1/evidence/673cda803c2232b6298d67bee658d42894ff64ac9528cd7bf4d074c7de82fc5f.pb": {
+      "bytes": 346,
+      "sha256": "673cda803c2232b6298d67bee658d42894ff64ac9528cd7bf4d074c7de82fc5f"
+    },
+    "native/client-zs3rahi1/evidence/970cf86502e503c39eb36debc327a4ac0766f3e36fb0109288bcd6349b7a35cd.pb": {
+      "bytes": 318,
+      "sha256": "970cf86502e503c39eb36debc327a4ac0766f3e36fb0109288bcd6349b7a35cd"
+    },
+    "native/client-zs3rahi1/evidence/a53920908434eb4db38831219e60c1623762c211541fe3e4fae52aa19b707b72.pb": {
+      "bytes": 320,
+      "sha256": "a53920908434eb4db38831219e60c1623762c211541fe3e4fae52aa19b707b72"
+    },
+    "native/client-zs3rahi1/initialize.pb": {
+      "bytes": 1429,
+      "sha256": "35f41810f1b92e4ca73de259e32c34cc922b825cd1fbcbbc8604fa0f2a2482db"
+    },
+    "native/client-zs3rahi1/receipt.json": {
+      "bytes": 589,
+      "sha256": "ade41fa20f2323c7303402ef95afa952ef412872141946d9edd8088a9210b5f9"
+    },
+    "native/client-zs3rahi1/rust.stderr": {
+      "bytes": 654,
+      "sha256": "ba068643cee2f150551c741fbf32ef96327505423f4de83fc90c20425420f625"
+    },
+    "native/client-zs3rahi1/rust.stdout": {
+      "bytes": 503,
+      "sha256": "8c0dcde2c77191b7f93e718e90072e02820c80cadaaa20ee24d679f92efdd1a3"
+    },
+    "native/client-zs3rahi1/sample-observations.pb": {
+      "bytes": 1440,
+      "sha256": "d65622970ff4988efc4480f385037396ad317bb3fb53d36448e46943acbc87f8"
+    },
+    "support/audit-observation-sample.py": {
+      "bytes": 2135,
+      "sha256": "0ae0dd77fd347403a9f7889d89c88ec40a603de236030e7d0ad4b4ec657f390c"
+    },
+    "support/package-observation-sample.py": {
+      "bytes": 4262,
+      "sha256": "13b36c92d9ea6b6b2bca31ecad97ab0f72699f96c808cfbdf9c0e9af96a17902"
+    },
+    "support/run-observation-sample-receipt.py": {
+      "bytes": 3804,
+      "sha256": "47183291dfcca6b806c833c544c5a74d7f5533be0a67fdace92b64462211b715"
+    }
+  },
+  "final_source_sha256": {
+    "Cargo.lock": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8",
+    "Cargo.toml": "a5ee928f8c35addaf1e551c1fc5c26d99267f94ac41402c6c6f8d8efea2eb197",
+    "demo/swarm/physics/g1-profile.json": "de2ebc10b1fe9ef3908711ddab5ca9159e77ddb893ab9c0804085b62321b10ee",
+    "gen/python/engram/demo/v1/swarm_pb2.py": "bf7bb3e7b1ed95257c2cc565ad9c750f0282f0bca48fd2b0d0d2dbc6a552fb21",
+    "gen/rust/engram/demo/v1/engram.demo.v1.rs": "a747d69d5650739e4e48065a7efaa07f9f87a5c5425d34923583ec7bf2db148a",
+    "mise.toml": "77ea40c76d36dd2a0fe707d7e7763ff808c75c35c12b1063b15089979b9b5f37",
+    "proto/engram/demo/v1/swarm.proto": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe",
+    "pyproject.toml": "839635e437a0005c2354614ce1e97541221ef7d6d130671afd45f71c3c18b676",
+    "python/engram_swarm/sim/controllers.py": "8e3e97120a9ad034b6659e6b1a32605e9dd13688ad4fb3ad978163e8b5b17c71",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "4cad8987cb7c42811dff1f3d4fe3b8b24da5bd580021af63e8ce4f073a78561e",
+    "python/engram_swarm/sim/gateway_state.py": "1ba469e9ddb9e1d18d3914faa48df723bbeab927ee8da2c26c6a1abeae7d09cf",
+    "python/engram_swarm/sim/gateway_wire.py": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6",
+    "python/engram_swarm/sim/profiles.py": "f3b3e5417bfae239e888bfa9a84cb42eedf6842773de31bb44e3eca222d727e8",
+    "python/engram_swarm/sim/transport.py": "329c8efa1ddfe11b9020c5e68b39a2265f8ca1cd52304823900a4a595ff84b72",
+    "python/engram_swarm/sim/world.py": "200d8510107c8cc9fa22adcf32474d7951233e4038b627c4a47c81e350bba9bc",
+    "scripts/mise.sh": "d27bd527a7d9af4ef0835c48238feb0919ccf26485f0842dac907c463a75c7c2",
+    "services/hub/src/mission/execution.rs": "421799931029bc6b35abe4488047f87e461704307e7ba0cc41498dcef1f22f18",
+    "services/inspector-api/Cargo.toml": "e4effe2aff6a43796e985416ec9bfd68c978014c96122506ed36d11f69cb4234",
+    "services/inspector-api/src/swarm/gateway.rs": "e7d647bfb08b4cc733cbb3f8a9c3984d27257e3fc584aef8ddd8c5ec84a0a373",
+    "services/inspector-api/src/swarm/mission.rs": "92d6373917519c6c88e408c4f88927f54fb70b795b388f12846ac7ad2f21f88a",
+    "services/inspector-api/tests/swarm_gateway_client.rs": "e4914280a76abb40cd4e74c46dd8cf5b947871ee8f8f3e537a47b67ae2f8cd85",
+    "tests/swarm/gateway/static-scene.xml": "cf74363f5fde819df6e0a9d3a5a5afad1eb701b345a02231490424b3eef34f89",
+    "tests/swarm/gateway/test_transport.py": "43d9a346c380ae578a1c32f5cb8d8a2793fdff4f7276d3b976671c996c69ddae",
+    "tests/swarm/gateway_client/adversaries.py": "75f7bbfc65d2805045c7bb8c9e79d047826f5ab6465ec03173249a89a3378360",
+    "tests/swarm/gateway_client/native.rs": "753be86a6155ff486780b6687f316fcf58d471a19da2e9036185dd7120011696",
+    "tests/swarm/gateway_client/run.py": "f651d79abda9330acd99dccb339464bf0798a65633b2d298b485cefac1730c2f",
+    "uv.lock": "fa8b7c8b5c725281a80fc35aac65ac7a751aeaab815288a62a6a530bf804d01b"
+  },
+  "not_run": "Root fmt/lint/test and full G1 acceptance remain coordinator-owned. No model/provider calls.",
+  "public_cas_preimages": 8,
+  "public_observation_batches": 2,
+  "schema_version": "engram.swarm-demo/observation-sample-evidence.v1",
+  "scope": "bounded native observation transport; no owner Outcome, G1/LIVE or operative policy claim"
+}
