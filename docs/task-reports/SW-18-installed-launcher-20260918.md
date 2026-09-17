@@ -110,3 +110,22 @@ not an observed whole-mission runtime or permission to relax physical limits.
 The clean `a1b3ab9a` startup qualification passed all three actual native/backend tests in52.913 seconds including owned database setup and cleanup. Journal directories were checked at0700. Policy activation and model calls remained zero. Full mission acceptance is still open.
 
 The final formatting rehearsal at that same source passed the formatter but rewrote15 hash-linked JSON files in the new full-worksite v3/v4/v5 assets. Those rehearsal-only changes were restored in the isolated gate checkout. The formatter exclusion list now names those exact files, following its existing authored-scene rule; asset bytes and content identities are unchanged. The final format rerun must prove a clean tree. Broad root gates remain pending until their receipts are recorded.
+
+## Actual production browser startup
+
+At clean source `0d97a87a`, the built production UI, actual full-v5 native host,
+compiled canonical backend and fresh owned PostgreSQL instance passed headed
+Chrome startup in37.338 seconds including build/setup/cleanup. The launcher
+provisioned the existing private browser session; the real authenticated stream
+rendered81 native body poses and98,684 authored Gaussian primitives. The DOM
+reported exact model geometry, READY/DETERMINISTIC, five active/two parked
+robots, zero model calls and no operative policy activation. Console errors:0.
+The screenshot was visually inspected: scene, loose stock, robot mechanisms and
+service geometry are present with the native numeric pose sidebar. The short
+recording is startup evidence only, not full construction or LIVE capture.
+
+The exact screenshot, short WebM, DOM/snapshot/console/request outputs, harness
+source and run receipts are in
+`tests/swarm/full_material/evidence/browser-startup/actual-browser-startup.tar.gz`,
+with byte hashes in its manifest. Private cookies and identity material are
+excluded. The five-worker count remains an explicit six-worker acceptance gap.
