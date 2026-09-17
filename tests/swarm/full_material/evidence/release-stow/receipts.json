@@ -1,0 +1,47 @@
+[
+  {
+    "file": "native-v5-second-parent-red.log.gz",
+    "uncompressed_sha256": "3f41921c6d1570f0bf49af9f5a1db69f11764d3179f1dbdd67c45a5a01764511",
+    "archive_sha256": "cfde45f1d66894089e8f0d16d24febcac43e8e041029093bfade245105159f80"
+  },
+  {
+    "file": "stow-red.log.gz",
+    "uncompressed_sha256": "94a0972480ebb900cccee72541f52d5dec438043c51598ac26aca928496a412c",
+    "archive_sha256": "549804785adb8b07c13191db4886bbba6d682190bba1b9c709eabfbd8d67ce19"
+  },
+  {
+    "file": "stow-positive.log.gz",
+    "uncompressed_sha256": "580eef5a8ea9ae8d857f4bb5e806d6b77263d2b05de3e8506a293ce89fa1fd48",
+    "archive_sha256": "0e31aaedcb01eba84a307d9dd85ea07f18b2bb8595361f2875085950837240fb"
+  },
+  {
+    "file": "support-loss-red.log.gz",
+    "uncompressed_sha256": "807f765b0254df94964ef21a0d9708e646e1d60e4692e59db0aeb8577ef28951",
+    "archive_sha256": "fcf006c679924d099c4f628c390dbd74fc58fb50f824f59e95ca42c5166ac4d4"
+  },
+  {
+    "file": "stow-and-support-loss-green.log.gz",
+    "uncompressed_sha256": "74db82193e382f878cf46eca86325e5378314170cb0a68353886899831205a97",
+    "archive_sha256": "a5dfdb5ca18c41c3ce971622e0f2910e621a2c30df9963f99b1c65e97ec65b34"
+  },
+  {
+    "file": "material-green.log.gz",
+    "uncompressed_sha256": "e1f4f4c43bf07365a9ba67b3701976e2bb5a9d6495736c621e9069c96d37dd0a",
+    "archive_sha256": "4e934f769fb37406c289137bf1ee68d37b9a801cf48a6dcd496641f66fd3d57e"
+  },
+  {
+    "file": "asset-export.log.gz",
+    "uncompressed_sha256": "d1ef01e05ed0ea35d04303ea2bd441700a334c95170f39898e32d08cf65b67d3",
+    "archive_sha256": "c789b3b4d04efbacafce1e2bfcb92419687d18ac44b0a2c0b76fd1d8f741d187"
+  },
+  {
+    "file": "legacy-green.log.gz",
+    "uncompressed_sha256": "9c14ce02d7d92e233ad024d67da18a9f92320c61cd105457e599d6557864e1c1",
+    "archive_sha256": "20848430366e53f49e12eb792839cbf06ea33e544e4dc8a94d12226b542c9006"
+  },
+  {
+    "file": "material-final-green.log.gz",
+    "uncompressed_sha256": "c7afddd39d73c8901fe3b158785bcf3bb0dc9022f5c459236ee910ebbe993e06",
+    "archive_sha256": "3691c17b8e78865f15c22e575514dbf6604a921fffd5bee9b2df3da939ac3932"
+  }
+]

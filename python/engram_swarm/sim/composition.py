@@ -18,14 +18,16 @@ FULL_V1_PROFILE_SHA256 = "019e67ca49e75d3a0057366b68b2cb54b08d5694a16f69a145a895
 FULL_V2_PROFILE_SHA256 = "02903c6a442bd1cbfa079dbe4c8ea37eaec5f5b772b24926380ea8349c68008e"
 FULL_V3_PROFILE_SHA256 = "86f466dadccd412a7217fdff074c739c93ee044521f76fd645aa969f50f84cb5"
 FULL_V4_PROFILE_SHA256 = "b032312ba9335eac151ced41210acada37e0bf912fb8db7a5f3bc5e70278f693"
-FULL_PROFILE_SHA256 = "df6ad818f8d6192f48cf0ca8f766adedda9de2c3b748f0a20c641924c5460a31"
-FULL_MANIFEST_SHA256 = "076dbf4acb49ff2e66a94bcef99e968f6c93f3529fbb37bf64695f42dc55f492"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v5"
+FULL_V5_PROFILE_SHA256 = "df6ad818f8d6192f48cf0ca8f766adedda9de2c3b748f0a20c641924c5460a31"
+FULL_PROFILE_SHA256 = "d7453c9596acd3e3bd496b846e8f833cb2222155c9abec228b17c1428878d5a8"
+FULL_MANIFEST_SHA256 = "5a7698c93bb770437da71defb3570cf835757111c8dd4ef37d4ec0a26c7065bc"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v6"
 FULL_PROFILES = {
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
     FULL_V3_PROFILE_SHA256,
     FULL_V4_PROFILE_SHA256,
+    FULL_V5_PROFILE_SHA256,
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
@@ -45,6 +47,10 @@ INSTALLED_TUPLES = {
     FULL_V4_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v4",
         "5ba380e07eb71ea7e66ec4b8416ab561295eaeb11e16cad6c63c9475ab6bb1b9",
+    ),
+    FULL_V5_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v5",
+        "076dbf4acb49ff2e66a94bcef99e968f6c93f3529fbb37bf64695f42dc55f492",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
@@ -115,6 +121,7 @@ def construction_service_components(profile_digest: bytes):
         components["loaded_single_yaw_rate_rad_s"] = routes.get(
             "loaded_single_yaw_rate_rad_s", 0.15
         )
+        components["stow_after_release"] = routes.get("stow_after_release", False)
         components["support_targets"] = tuple(
             SupportTarget(
                 parent["destination_name"],

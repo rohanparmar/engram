@@ -343,10 +343,18 @@ class CadPickupTests(unittest.TestCase):
     def test_native_cad_pickup_and_supported_release_preserve_the_28_part_inventory(self):
         self._native_pickup_and_release(cancel=False)
 
+    def test_supported_release_stows_empty_arm_before_reporting_placed(self):
+        self._native_pickup_and_release(cancel=False, stow=True)
+
+    def test_support_loss_during_empty_stow_stays_unknown(self):
+        self._native_pickup_and_release(cancel=False, stow=True, stow_fault=True)
+
     def test_delayed_cancel_cannot_take_new_held_custody(self):
         self._native_pickup_and_release(False, stale_cancel=True)
 
-    def _native_pickup_and_release(self, cancel, lose_connector=False, stale_cancel=False):
+    def _native_pickup_and_release(
+        self, cancel, lose_connector=False, stale_cancel=False, stow=False, stow_fault=False
+    ):
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import (
             ManipulationCommand,
@@ -363,7 +371,9 @@ class CadPickupTests(unittest.TestCase):
         data = mujoco.MjData(model)
         mujoco.mj_forward(model, data)
         target = SupportTarget("base-staging", "solar-01.base", Pose((-12.4, 7.85, 0.0)), "floor")
-        controller = ManipulationController(model, data, bindings, destinations=(target,))
+        controller = ManipulationController(
+            model, data, bindings, destinations=(target,), stow_after_release=stow
+        )
         tick = 0
 
         def advance(count):
@@ -415,11 +425,30 @@ class CadPickupTests(unittest.TestCase):
             key, final_phase, final_pose = "place-1", "PLACED", (-12.4, 7.85, 0)
         for _ in range(150):
             advance(100)
+            if stow_fault and controller.status(key).phase == "RELEASE_STOW":
+                # Explicit physical support-loss injection after actual release.
+                # This is negative evidence, never an accepted placement pose.
+                address = model.joint("part.solar-01.base.free").qposadr[0]
+                data.qpos[address + 2] += 0.2
+                mujoco.mj_forward(model, data)
+                advance(1)
+                self.assertEqual(controller.status(key).phase, "UNKNOWN")
+                self.assertEqual(controller.status(key).reason, "RELEASED_SUPPORT_LOST")
+                self.assertIsNone(controller.observe("A1").attached_part_name)
+                return
             if controller.status(key).phase == final_phase:
                 break
         print("placement", tick, controller.status(key), data.xpos[part].tolist())
         self.assertEqual(controller.status(key).phase, final_phase)
+        self.assertFalse(stow_fault, "release stow phase was never observed")
         np.testing.assert_allclose(data.xpos[part], final_pose, atol=0.02)
+        if stow:
+            tool = controller.observe("A1").tool_pose
+            base = data.body("A1.base")
+            local = base.xmat.reshape(3, 3).T @ (np.asarray(tool.xyz_m) - base.xpos)
+            self.assertLessEqual(local[0], 0.8)
+            self.assertLessEqual(abs(local[1]), 0.02)
+            self.assertLess(max(abs(v) for v in controller.observe("A1").joint_velocities), 0.02)
         if stale_cancel:
             controller.submit(replace(pickup, execution_id="pick-2"), tick)
             for _ in range(150):
