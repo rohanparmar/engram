@@ -10,6 +10,7 @@ from uuid import UUID
 
 
 async def restart_owned_database():
+    deadline = time.monotonic() + 30
     evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
     record = json.loads((evidence / "database.json").read_text())
     owner = str(UUID(record["owner"]))
@@ -18,12 +19,15 @@ async def restart_owned_database():
     commands = []
 
     async def invoke(*command, check=True):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("OWNED_DATABASE_RESTART_DEADLINE")
         started = time.monotonic()
         process = await asyncio.create_subprocess_exec(
             *command, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
         )
         try:
-            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=30)
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=remaining)
         except BaseException:
             if process.returncode is None:
                 process.kill()
@@ -55,7 +59,14 @@ async def restart_owned_database():
     await invoke("docker", "restart", "--timeout", "1", container_id)
     for _ in range(60):
         code, _ = await invoke(
-            "docker", "exec", container_id, "pg_isready", "-U", "postgres", "-d", "engram",
+            "docker",
+            "exec",
+            container_id,
+            "pg_isready",
+            "-U",
+            "postgres",
+            "-d",
+            "engram",
             check=False,
         )
         if code == 0:
@@ -67,4 +78,8 @@ async def restart_owned_database():
     retained = after.split()
     if len(retained) != 3 or retained[:2] != fields[:2] or retained[2] == fields[2]:
         raise ValueError("OWNED_DATABASE_RESTART_NOT_OBSERVED")
-    return {"container_id": container_id, "before_started_at": fields[2], "after_started_at": retained[2]}
+    return {
+        "container_id": container_id,
+        "before_started_at": fields[2],
+        "after_started_at": retained[2],
+    }

@@ -222,7 +222,9 @@ class CanonicalServiceScenario(unittest.IsolatedAsyncioTestCase):
                     )
                 self.assertEqual(outcome["status"], "ACTION_OUTCOME_STATUS_SUCCEEDED")
                 if restart is not None:
-                    self.assertIsNotNone(restart_receipt, "restart must occur during actual service")
+                    self.assertIsNotNone(
+                        restart_receipt, "restart must occur during actual service"
+                    )
                 self.assertGreater(len(outcome["observationIds"]), 1)
                 self.assertEqual(summary["decision"]["executionId"], execution)
                 recovered = await invoke(

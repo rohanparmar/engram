@@ -48,7 +48,5 @@ class ServiceRestartScenario(CanonicalServiceScenario):
             "new_dispatch_authority": "NOT_QUALIFIED",
         }
         evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
-        (evidence / "service-api-restart.json").write_text(
-            json.dumps(receipt, indent=2) + "\n"
-        )
+        (evidence / "service-api-restart.json").write_text(json.dumps(receipt, indent=2) + "\n")
         return receipt
