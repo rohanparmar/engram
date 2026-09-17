@@ -53,6 +53,7 @@ class _Execution:
     angular: float = 0.0
     stable_since: int | None = None
     aligning: bool = False
+    settling: bool = False
 
     @property
     def terminal(self):
@@ -75,7 +76,7 @@ class _Execution:
 
 
 class LoadedTransport:
-    VERSION = "engram.swarm-demo/loaded-transport.v1"
+    VERSION = "engram.swarm-demo/loaded-transport.v2"
     MAX_SPEED = 0.12
     MAX_YAW_RATE = 0.15
     ACCELERATION = 0.05
@@ -398,10 +399,14 @@ class LoadedTransport:
                 linear = max(-0.01, min(0.01, projection * 0.5))
             angular = max(-self.MAX_YAW_RATE, min(self.MAX_YAW_RATE, heading * 1.5))
             at_target = distance <= self.POSITION_TOLERANCE
-            if e.aligning and at_target and abs(heading) <= self.ANGLE_TOLERANCE:
+            at_target = at_target and abs(heading) <= self.ANGLE_TOLERANCE
+            # Brake inside the acceptance band, then hold while still inside it.
+            # Braking exactly at its outer edge chatters under finite traction:
+            # a tiny drift restarts motion before the command can reach zero.
+            e.settling = at_target and (e.settling or distance <= 0.015)
+            if e.aligning and e.settling:
                 linear = 0.0
                 angular = 0.0
-            at_target = at_target and abs(heading) <= self.ANGLE_TOLERANCE
             if e.phase == "STOP_REQUESTED":
                 linear = angular = 0.0
                 at_target = True
