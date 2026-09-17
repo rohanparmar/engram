@@ -635,6 +635,17 @@ message GatewayReply {
     Error error = 8;
     GatewayAck ack = 9;
   }
+  // Present only after an initialized owner-thread operation. Hello and
+  // unavailable/pre-restore state omit it. Absence never means safe to dispatch.
+  GatewayStatus status = 10;
+}
+message GatewayStatus {
+  // Captured on the single world-owner thread immediately before reply clock;
+  // no simulation step occurs between this cut and gateway_monotonic_ns.
+  SimulationTime time = 1;
+  // Conservative fault: dispatch durability fault, owner failure or stopping.
+  bool dispatch_fault = 2;
+  bytes configuration_sha256 = 3;
 }
 message GatewayHelloReply {
   bytes client_nonce = 1;

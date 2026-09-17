@@ -18148,3 +18148,7 @@ The owner correction now evaluates pinned Cedar 4.12.0 against an exact schema a
 ### 2026-09-17 — Define scoped mission reads and original-request recovery
 
 Draft 30 adds bounded context and result contracts for the model tools, separating command delivery from admitted verified effects. Current worker scope excludes unassigned tasks, while original actor/key recovery retains exact prior intent and receipt semantics. Canonical generation, the protocol gate and the installed four-language suite pass; all 25 old vectors remain exact among 31. Red/generation failures and command artifacts are retained in context-contract. Owner/HTTP authorization implementation and full root/G1 qualification remain pending; no policy or execution authority is introduced.
+
+### 2026-09-17 — Bind runtime safety state to an authenticated gateway cut
+
+Draft 31 adds private owner-thread run/time/configuration/dispatch-fault status so the runtime cannot assume clear safety from a successful observation. Missing status fails closed. Canonical generation, protocol and32 four-language vectors pass, with all31 historical bytes preserved. Status publication and the Rust client remain separate implementation work; gateway-status-contract retains red/green receipts. Cedar replay evidence links now use immutable source URLs. No operative bundle or model call is activated.

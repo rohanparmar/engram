@@ -416,6 +416,21 @@ def vectors():
                     },
                 },
             ),
+            (
+                "current-status-fault",
+                {
+                    **session,
+                    "reply": {
+                        "gatewayMonotonicNs": "9007199254740995",
+                        "ack": {},
+                        "status": {
+                            "time": observation["sampleTime"],
+                            "dispatchFault": True,
+                            "configurationSha256": blob(32),
+                        },
+                    },
+                },
+            ),
         ]
     )
     gateway_vectors = []
