@@ -21,6 +21,7 @@ def main() -> int:
         "assembly",
         "battery_swap",
         "manipulation",
+        "carrier",
         "reorientation",
         "mobile_service",
         "repair",

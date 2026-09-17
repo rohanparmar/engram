@@ -1,0 +1,111 @@
+# Finite native carrier handoff
+
+This bounded SW-15/SW-18 implementation supplies the missing physical seam for
+useful C2 cargo work. It is not canonical task handoff, six-worker acceptance,
+an installed profile, or a LIVE activation. The coordinator assigned this
+component while the campaign task graph remains PROPOSED.
+
+## Physical interface and unchanged contracts
+
+The trusted native World accepts an explicit `CarrierSupportTarget` for one
+original part and one unparked carrier. A1 uses its existing bounded arm to
+place onto the two original finite forks, releases only after actual support,
+pose, relative motion and the original 1,000-tick release dwell, and later
+retrieves the same part. C2 uses existing loaded wheel control and collision,
+footprint, mounted-pack, energy, deadline and cancellation checks. No cargo
+weld, fake grasp, pose setter, contact override or result injection carries it.
+
+The new native occupancy is conservative physical exclusion, not canonical
+cargo ownership or task authority. Unknown cargo remains occupied; ordinary
+drive, lift, docking and service cannot take over the carrier. The helper is
+included in checkpoint implementation identity and retains its exact target
+configuration. No compatibility with older native checkpoint implementations
+is claimed. Empty target configuration preserves existing behavior.
+
+The source-derived stop checks use the original World profile's separate
+`stopped_speed_m_s` (0.025 m/s) and `stopped_yaw_rate_rad_s` (0.06 rad/s).
+Relative transfer speed remains 0.02 m/s, release stability remains 2 simulated
+seconds, payload remains 30 kg, and all original geometry and actuator limits
+remain unchanged. Target drift and the existing measured mechanism envelope
+also guard an in-flight handoff.
+
+The originating requirements are [SW-15 and SW-18](../campaigns/swarm-demo/source-v1/TASKS.jsonl)
+and [simulation sections 1–3 and 6](../campaigns/swarm-demo/source-v1/SIMULATION_AND_SERVICE.md).
+This slice changes no EMP, API, protobuf, database, policy, generated client,
+canonical custody or verification contract. Source and assets are the existing
+repository-authored synthetic models; no dependency or third-party artifact is
+added. All 28 original CAD parts retain their original geometry, mass, stock
+positions and final goals.
+
+## Retained diagnosis
+
+The first public World test was RED because no carrier-support implementation
+existed. Subsequent native attempts retained their actual failures. The rack
+base pickup and its first two qualified route legs succeeded. A diagnostic
+then exposed an invented mixed-unit whole-body velocity norm; the corrected
+guard uses the existing separate profile fields above. Waiting 5,000 native
+ticks did not remove the original stop and is not claimed as a correction.
+
+The next measured failure was finite arm reach: the x joint reached its
+unchanged 0.65 m limit with the tool still 107.18 mm short. A new empty-carrier
+approach brought the handoff within reach, without changing the rack prefix.
+The forks then carried 78.39 N, but the open rack frame remained tilted while
+the arm correctly retained it. Exact contacts showed both forks supporting
+only the same rail, approximately 249 mm from the frame centre of mass.
+Centering that frame instead caused an actual carrier-mast collision. Neither
+failure was suppressed by changing the frame, forks, contact rules or limits.
+
+The current fixture therefore qualifies the original solid `solar-04.base`.
+Its original stock pose is (-9.7, 7.75, 0.01). The commissioning A1 pickup and
+first two loaded legs are taken from the declared full-v10 route: pickup from
+(-9.7, 8.7, -pi/2), reverse to (-9.7, 9.8, -pi/2), then turn east. Their actual
+qualification is part of this test; they are not represented as the previously
+qualified rack prefix. The new handoff puts its centre 0.85 m ahead of C2's
+base, clears the unchanged mast, and uses the original finite fork surfaces.
+
+The first solid-base run reached actual release with both forks supporting the
+part and no arm attachment, but failed the unchanged 15,000-tick command bound.
+A complete per-tick diagnostic measured 417 resets of the inherited absolute
+part-speed predicate. Both-fork support and frozen pose predicates stayed true;
+the measured maximum part-to-fork relative speed was 0.011152 m/s, while the
+legacy combined absolute linear/angular value reached 0.082849. The empty tool
+reached its required clearance after 493 ticks. One preceding diagnostic logger
+failed to serialize a NumPy boolean; its partial output is retained separately.
+
+Only the new carrier release path now uses its existing measured relative
+support predicate and the separate recipient stopped checks. Frozen pose,
+orientation, both fork loads, payload, mechanism envelope, tool clearance and
+the entire 1,000-tick dwell remain required. Existing static support release
+uses its original predicate. The next native run physically placed the part at
+tick 39,654, carried it more than 0.15 m, followed with the empty A1 base, and
+retrieved the same part to HELD at tick 49,235. Its final assertion then failed:
+replaying the historical placement receipt re-claimed the now-empty carrier.
+The original pre-retry empty-occupancy assertion passed. The 224.051-second
+negative is retained; the fix restricts occupancy mutation to a newly accepted
+command while exact historical commands retain their original result.
+
+A separate actual recipient-motion negative applied an external force to C2
+during approach. It reached UNKNOWN with CARRIER_HANDOFF_MOVED at tick 33,801,
+retained the original held part and carrier exclusion, and returned unchanged
+results for exact retry and cancellation. This is a native fault injection;
+the positive path uses no force, pose, velocity or contact injection.
+
+## Qualification boundary
+
+Final source qualification is still in progress. The fixed original solid-base
+load/carry/retrieve and historical-retry regression, permanent moving-recipient
+test, three measured load-fault cases, independent review and root gates are not
+yet complete. Scoped Ruff formatting/lint and diff checks pass before source
+freeze. Earlier native results above remain explicitly tied to their prior
+source and do not replace these pending checks. No task-graph DONE status or
+full-demo acceptance is inferred from this report.
+
+This commissioning fixture does not install the mission energy/battery layout;
+qualification with those unchanged physical loads belongs to installed-route
+integration. Existing loaded transport energy and mounted-pack guards remain
+in the shared controller.
+
+Canonical evidence, reservations, durable task/cargo handoff, installed route
+integration and two useful concurrent jobs with all six workers remain separate
+work after the native component is physically qualified. No provider call,
+LIVE budget charge or operative policy activation occurs in these tests.
