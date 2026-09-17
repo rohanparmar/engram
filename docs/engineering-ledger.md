@@ -18487,3 +18487,14 @@ read-bound failure. Owned cleanup passed for all attempts. No source or bound
 changes in this evidence slice; full goal remains NOT_RUN, with no v10, LIVE or
 hardware qualification. See the [report](task-reports/SW-21-full-v9-canonical-service-20260918.md)
 and its archive receipts; final root gates remain independently reported.
+
+## 2026-09-18 — SW-18 owner and southern departure checkpoint
+
+PR #265 merged at `d6bdd32a`; PR #266 is pushed. Full-v10 battery service
+and headed startup pass; original-start native construction passes the prior
+C3 departure failure location. Longer canonical construction remains incomplete:
+v7 reached 15/24 stages and v10 reached 8/24 before unchanged HTTP retries
+exhausted. The public failure packets and independent fixed-source reviews
+remain distinct from acceptance. Root gates are rerunning after a strict docs
+link correction; previous Homewalk failures remain open. No new LIVE activation
+or model call. See the [checkpoint report](task-reports/SW-18-responsive-owner-route-20260918.md).

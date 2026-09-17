@@ -1,0 +1,63 @@
+{
+  "schema": "engram.swarm-demo/native-three-base-prefix.v1",
+  "source_commit": "cc6917bef1f270f5573a6aee3bc1f9cd429162fa",
+  "original_start": true,
+  "source_file_hashes_rechecked": 105,
+  "completed_original_parent_prefix": [
+    "rack-01.base",
+    "rack-02.base",
+    "solar-01.base"
+  ],
+  "stage_count": 75,
+  "sum_measured_stage_wall_seconds": 1662.8351642510243,
+  "placed": [
+    {
+      "part": "rack-01.base",
+      "tick": 140080
+    },
+    {
+      "part": "rack-02.base",
+      "tick": 322082
+    },
+    {
+      "part": "solar-01.base",
+      "tick": 443092
+    }
+  ],
+  "observed_final_tick": 443100,
+  "profile_sha256": "7efd4e7ed24536a7709468f37df0a8c385abe9c23675e7ac9e7b7a7ba3cad162",
+  "full_goal_acceptance": "NOT_RUN",
+  "canonical_outcomes": "NOT_RUN",
+  "live": false,
+  "model_calls": 0,
+  "command": "PYTHONPATH=.:python:gen/python PYTHONDONTWRITEBYTECODE=1 /Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python -i tests/swarm/full_material/qualify_route.py /tmp/engram-native-full-v10-route --parents 3 > /tmp/engram-native-full-v10-route.log 2>&1",
+  "export_note": "Initial read-only JSON export raised TypeError on dataclass; corrected asdict export changed no World state; both error and corrected export retained in raw log",
+  "process_status": "qualification returned to retained Python REPL; World preserved",
+  "files": [
+    {
+      "file": "actual-route.log.gz",
+      "uncompressed_sha256": "c916c16bb8049dfeffb5551c63c89d7b5dff737b89b9de51b721c83822b74ed9",
+      "archive_sha256": "474da45153789051f4f5879f65809b3318375d5723139b8d4a56bee17348f58a"
+    },
+    {
+      "file": "actual-native-frames.jsonl.gz",
+      "uncompressed_sha256": "121a5b039aa013918b3fe794b476897b5aa3464079a8b6e85378f5ea6656f9fd",
+      "archive_sha256": "2e1e8583f964e5c40a48ce916596f56b598f54880c7d7bfafac168b4d78675a5"
+    },
+    {
+      "file": "final-public-readings.json.gz",
+      "uncompressed_sha256": "593fce50f61f920e901a291614565b8b6286171002dee58b25fb349d46f03e14",
+      "archive_sha256": "9193d10c694eb1f4ce1ebc5a804a234bc2dcd3f4c2f81cb6e7dba91c22e4e109"
+    },
+    {
+      "file": "source-inventory.json.gz",
+      "uncompressed_sha256": "6201663e75a4e14903fef29f629cd58ea94de00347385e001fdf38b4f046dc40",
+      "archive_sha256": "7879357f72fde92581643a576e40578622a3a60abd1fd0bb577b24149bd54e20"
+    },
+    {
+      "file": "public-final-readings.py.gz",
+      "uncompressed_sha256": "b5553381424dc89e1a71cea2d97df471036207459c224a4fda7ff643345fcf85",
+      "archive_sha256": "627b3f330d88c98e3eeb2fd097d682d2174aa34924134ae85829314084aee730"
+    }
+  ]
+}

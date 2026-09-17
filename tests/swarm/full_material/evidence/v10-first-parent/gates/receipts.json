@@ -1,0 +1,208 @@
+[
+  {
+    "compressed_bytes": 7298,
+    "compressed_sha256": "ea88036848c295207b50c79b8a3842bda3232cb30efe90b41adab48c1ef187c2",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 35.625574791,
+      "exit_code": 1,
+      "finished_at": "2026-09-17T22:02:56.572061+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-root-lint.log",
+      "pid": 80868,
+      "source_head": "fde9185881106a773862838d334d29d1e62ba758",
+      "started_at": "2026-09-17T22:02:20.946054+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-root-lint.log.gz",
+    "raw_bytes": 39150,
+    "raw_sha256": "b44e2adc18f15f243b52786a23ccf2de1f6c57298e8b8cb95772cfe34758e4c2"
+  },
+  {
+    "compressed_bytes": 21979,
+    "compressed_sha256": "91595bb31dcaccdd2867cb9d6f98101261fb10da549a31f127e5b3b3779e276a",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/next-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-effects",
+      "elapsed_seconds": 319.285672292,
+      "exit_code": 1,
+      "finished_at": "2026-09-17T22:10:36.368862+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-frozen-root-test.log",
+      "pid": 98889,
+      "source_head": "fde9185881106a773862838d334d29d1e62ba758",
+      "started_at": "2026-09-17T22:05:17.081571+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-frozen-root-test.log.gz",
+    "raw_bytes": 111334,
+    "raw_sha256": "ef38e85a91919a8a66b71ef9e28b5a4263d30abcc2cf79f44dd31c101cd269b5"
+  },
+  {
+    "compressed_bytes": 1200,
+    "compressed_sha256": "b048aaf76b192de2dbd164d931503e3a9f9efb5e60131e425ed3b54c17a5bd18",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 7.41161770799954,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:13:33.174198+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-doc-fix-fmt.log",
+      "pid": 25115,
+      "source_head": "acfd978e4471ea5584724e50e218c227a6915318",
+      "started_at": "2026-09-17T22:13:25.762258+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-doc-fix-fmt.log.gz",
+    "raw_bytes": 6480,
+    "raw_sha256": "72a3711f98c0102b50c106ee7bc05be928769ec84289a031b12fdda5765dd040"
+  },
+  {
+    "compressed_bytes": 166,
+    "compressed_sha256": "c0487032ef9b9609949483170225e0e18966907b4709f08fea3cb4f7f911fb62",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/v10-first-parent",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/run_prebuilt_first_parent.py",
+        "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/qualified-release/engram-swarm",
+        "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+        "defee86dd022e1311d436e4f89cc370a7cb4414f"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 0.08111770800000001,
+      "exit_code": 2,
+      "finished_at": "2026-09-17T22:03:29.575944+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-v10-canonical-first-parent.log",
+      "pid": 97559,
+      "source_head": "fde9185881106a773862838d334d29d1e62ba758",
+      "started_at": "2026-09-17T22:03:29.494480+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-v10-canonical-first-parent.log.gz",
+    "raw_bytes": 197,
+    "raw_sha256": "05c39042f77493df8c0995d231594265d387f1b9cb7c8358fd6f5c14421451b2"
+  },
+  {
+    "compressed_bytes": 276,
+    "compressed_sha256": "965792fc440323130b30088e8bd18947306338ea0b779d2281b682559241262f",
+    "gate": {
+      "command": [
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "env",
+        "PYTHONPATH=python:gen/python:.",
+        "ENGRAM_SWARM_EVIDENCE_DIR=/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/v10-first-parent",
+        "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+        "-B",
+        "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/run_prebuilt_first_parent.py",
+        "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint/.cache/qualified-release/engram-swarm",
+        "7608166e530774a4a63f561217608a886fdca3abf0a00925cfbf04487963f480",
+        "defee86dd022e1311d436e4f89cc370a7cb4414f"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 371.400143792,
+      "exit_code": 1,
+      "finished_at": "2026-09-17T22:10:26.093049+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-v10-canonical-first-parent-ready.log",
+      "pid": 98082,
+      "source_head": "fde9185881106a773862838d334d29d1e62ba758",
+      "started_at": "2026-09-17T22:04:14.688244+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-v10-canonical-first-parent-ready.log.gz",
+    "raw_bytes": 479,
+    "raw_sha256": "003be53ca4b2d07246a8aad8a68aedf21e71ef33fe799dc736ddb0ffe5f78eaa"
+  },
+  {
+    "compressed_bytes": 1237,
+    "compressed_sha256": "0eeae387a7f44d7d936bc1b42e075c900fa9fe2253dbab6ad804d47981d6f14f",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 6.101488791005977,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:16:03.593067+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-evidence-fmt.log",
+      "pid": 46879,
+      "source_head": "15c83aa028507b17b27c90c5683e59a39de5be00",
+      "started_at": "2026-09-17T22:15:57.491245+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-evidence-fmt.log.gz",
+    "raw_bytes": 6795,
+    "raw_sha256": "3b550bbb622173aa0f3cc4f5802e511cbf27be8a9aaed471072c519827b488f8"
+  },
+  {
+    "compressed_bytes": 7620,
+    "compressed_sha256": "457851b2b0ca7f070c7687bb01176c0af273d95ae8cbed5ec080e04397ada3a7",
+    "gate": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 76.26593916700222,
+      "exit_code": 0,
+      "finished_at": "2026-09-17T22:17:33.158063+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/pr266-final-lint.log",
+      "pid": 47417,
+      "source_head": "15c83aa028507b17b27c90c5683e59a39de5be00",
+      "started_at": "2026-09-17T22:16:16.891474+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "log": "pr266-final-lint.log.gz",
+    "raw_bytes": 41663,
+    "raw_sha256": "6b9ae98857978e7ad3b606de38ee333b4148e71bb6fcfe490b4d2ebb62e37add"
+  }
+]

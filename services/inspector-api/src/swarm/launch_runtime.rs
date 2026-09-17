@@ -537,21 +537,30 @@ pub async fn serve_json(
         let mut dwell_started = std::collections::BTreeMap::new();
         loop {
             interval.tick().await;
-            let mut store = owner.lock().await;
-            let delivered = driver.poll(&mut store).await?;
+            // Each complete owner operation rechecks its own canonical authority.
+            // Release the shared store between operations so authenticated HTTP
+            // requests do not wait behind the entire growing delivery sweep.
+            let delivered = {
+                let mut store = owner.lock().await;
+                driver.poll(&mut store).await?
+            };
             if let Some((_, refusal)) = delivered.dispatch_refusals.into_iter().next() {
                 return Err(BootstrapError::Mission(refusal));
             }
             let mut after = 0;
             loop {
-                let work = store
+                let work = owner
+                    .lock()
+                    .await
                     .read_driver_work(&driver_actor, prepared.identity.mission_id, after, 16)
                     .await?;
                 for execution in work.items {
                     if execution.last_report_cursor == 0 {
                         continue;
                     }
-                    let result = store
+                    let result = owner
+                        .lock()
+                        .await
                         .read_result(
                             &supervisor,
                             &demo::MissionResultRequest {
@@ -607,15 +616,14 @@ pub async fn serve_json(
                             .is_some_and(|r| r.phase == demo::AdapterPhase::Completed as i32);
                     let root = input.run_directory.join("native");
                     let window = if captured_terminal {
-                        drop(store);
                         let capture = collectors.as_mut().ok_or(invalid("terminal collectors"))?;
                         let session = capture.capture_terminal(&execution, dwell).await?;
                         let window = capture
                             .admit_terminal(&owner, &execution, binding, session, &root)
                             .await?;
-                        store = owner.lock().await;
                         window
                     } else {
+                        let mut store = owner.lock().await;
                         observations::poll(
                             &mut collectors,
                             &mut collector,
@@ -651,7 +659,7 @@ pub async fn serve_json(
                             continue;
                         }
                         let prior = recovery::attempts(
-                            &mut store,
+                            &mut *owner.lock().await,
                             &supervisor,
                             prepared.identity.mission_id,
                             execution.execution_id,
@@ -669,7 +677,9 @@ pub async fn serve_json(
                         };
                         // Scheduling only: the canonical verifier judges actual
                         // ticks, pose, stopped interval and original evidence.
-                        store
+                        owner
+                            .lock()
+                            .await
                             .verify_execution(
                                 &verifier,
                                 prepared.identity.mission_id,
@@ -694,7 +704,9 @@ pub async fn serve_json(
                 (&input.presentation, &presentation)
             {
                 let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
-                let state = store
+                let state = owner
+                    .lock()
+                    .await
                     .read(&supervisor, prepared.identity.mission_id)
                     .await?;
                 let active_calls = if input.live {

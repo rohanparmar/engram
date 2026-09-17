@@ -1,0 +1,412 @@
+{
+  "schema": "engram.swarm-demo/canonical-first-parent-progress.v1",
+  "source_profile": "construction-full-worksite-v7",
+  "candidate_sha256": "4ff2c16c84ec75733fa1417dd0729c75a018ad48ed5f7dd537c9f83b42b6ac76",
+  "goal_parent_count": 34,
+  "requirement_count": 96,
+  "installed_task_count": 89,
+  "stage_count": 24,
+  "completed": [
+    {
+      "stage_name": "s00-A1-navigate",
+      "execution": {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": {
+          "tenantId": "AaCxXgB9ctaHfk/IYcnnnQ==",
+          "siteId": "AaCxXgB9eN+CpWBYNJ+Tqw==",
+          "missionId": "AaCxXgB9eHaZcbdzE6yxaA==",
+          "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+          "purpose": "canonical-first-parent-fixture"
+        },
+        "missionSequence": "11",
+        "summary": {
+          "decision": {
+            "proposalId": "AaCxXlHmfkGK96RjdyRmtQ==",
+            "decisionId": "AaCxXlHmfkGK96R3iS4Clw==",
+            "executionId": "AaCxXlHnfAO7Bs8wgSgr4g==",
+            "finalDecision": "DECISION_USE",
+            "reasonCodes": [
+              "Eligible",
+              "SIMULATED_UNCALIBRATED_BOUND",
+              "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+            ]
+          },
+          "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+          "latestReport": {
+            "reportCursor": "3",
+            "phase": "ADAPTER_PHASE_COMPLETED",
+            "sampleTime": {
+              "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+              "epoch": "1",
+              "tick": "6040",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "producedAt": "2026-09-17T21:55:56.917347Z"
+          },
+          "latestOutcome": {
+            "outcomeId": "AaCxXpFncRCwBjZ3UySMPg==",
+            "verificationId": "AaCxXpFlfMGFOq6oaEJ4eA==",
+            "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+            "verdict": "EFFECT_VERDICT_VERIFIED",
+            "startedAt": "2026-09-17T21:55:45.004606Z",
+            "endedAt": "2026-09-17T21:55:56.917347Z",
+            "observationIds": [
+              "AaCxXloPemWwA6IeLknWUg==",
+              "AaCxXl3HfeyX4PavYF4IyQ==",
+              "AaCxXmNDeIGU+7+DYoYUZg==",
+              "AaCxXmcdcWG3YjTmxH8IPQ==",
+              "AaCxXm2NePu+RsTI7E5FBA==",
+              "AaCxXnHDeni2rHZEq+rraw==",
+              "AaCxXnhVf5GcCeN/xXP2Ig==",
+              "AaCxXnxSf9O/TB5sjewEog==",
+              "AaCxXoKodE2m6IJKIPGKBA==",
+              "AaCxXoamfwyzS7tl0HQIcQ==",
+              "AaCxXorJcs6/0I/1nTlOPg==",
+              "AaCxXouAfWGCT4KD/et8qw==",
+              "AaCxXow3fxWa/73KwOo7Ug=="
+            ],
+            "taskRevision": "4",
+            "failureCodes": []
+          }
+        },
+        "history": [
+          {
+            "missionSequence": "7",
+            "eventId": "AaCxXlHnfAO7Bs9cR/MQVA==",
+            "decision": {
+              "proposalId": "AaCxXlHmfkGK96RjdyRmtQ==",
+              "decisionId": "AaCxXlHmfkGK96R3iS4Clw==",
+              "executionId": "AaCxXlHnfAO7Bs8wgSgr4g==",
+              "finalDecision": "DECISION_USE",
+              "reasonCodes": [
+                "Eligible",
+                "SIMULATED_UNCALIBRATED_BOUND",
+                "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+              ]
+            }
+          }
+        ],
+        "nextAfterMissionSequence": "7",
+        "hasMore": true,
+        "found": true
+      }
+    },
+    {
+      "stage_name": "s01-A1-navigate",
+      "execution": {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": {
+          "tenantId": "AaCxXgB9ctaHfk/IYcnnnQ==",
+          "siteId": "AaCxXgB9eN+CpWBYNJ+Tqw==",
+          "missionId": "AaCxXgB9eHaZcbdzE6yxaA==",
+          "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+          "purpose": "canonical-first-parent-fixture"
+        },
+        "missionSequence": "16",
+        "summary": {
+          "decision": {
+            "proposalId": "AaCxXrGafHGHZunAYIWHcQ==",
+            "decisionId": "AaCxXrGafHGHZunURPDa8Q==",
+            "executionId": "AaCxXrGbcwKDpy7IVMwJOw==",
+            "finalDecision": "DECISION_USE",
+            "reasonCodes": [
+              "Eligible",
+              "SIMULATED_UNCALIBRATED_BOUND",
+              "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+            ]
+          },
+          "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+          "latestReport": {
+            "reportCursor": "6",
+            "phase": "ADAPTER_PHASE_COMPLETED",
+            "sampleTime": {
+              "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+              "epoch": "1",
+              "tick": "12100",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "producedAt": "2026-09-17T21:56:17.310786Z"
+          },
+          "latestOutcome": {
+            "outcomeId": "AaCxXug+eSO0+4NxtRvUeQ==",
+            "verificationId": "AaCxXug8fMKiVBX2fdoy4w==",
+            "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+            "verdict": "EFFECT_VERDICT_VERIFIED",
+            "startedAt": "2026-09-17T21:56:10.495276Z",
+            "endedAt": "2026-09-17T21:56:17.310786Z",
+            "observationIds": [
+              "AaCxXr/occakmJMdXRsBBg==",
+              "AaCxXsiMcTulAtNQJgL22g==",
+              "AaCxXtEucByyE+Wjh6hESQ==",
+              "AaCxXtm7ftqVBFRzZ2mixw==",
+              "AaCxXuAkd9y6QXz4dmatvA==",
+              "AaCxXuDKd7+UF2ZDC2nxMA==",
+              "AaCxXuFydjeZ4yhoZFL7GQ=="
+            ],
+            "taskRevision": "6",
+            "failureCodes": []
+          }
+        },
+        "history": [
+          {
+            "missionSequence": "12",
+            "eventId": "AaCxXrGcdWCny0whc/V61Q==",
+            "decision": {
+              "proposalId": "AaCxXrGafHGHZunAYIWHcQ==",
+              "decisionId": "AaCxXrGafHGHZunURPDa8Q==",
+              "executionId": "AaCxXrGbcwKDpy7IVMwJOw==",
+              "finalDecision": "DECISION_USE",
+              "reasonCodes": [
+                "Eligible",
+                "SIMULATED_UNCALIBRATED_BOUND",
+                "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+              ]
+            }
+          }
+        ],
+        "nextAfterMissionSequence": "12",
+        "hasMore": true,
+        "found": true
+      }
+    },
+    {
+      "stage_name": "s02-A1-navigate",
+      "execution": {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": {
+          "tenantId": "AaCxXgB9ctaHfk/IYcnnnQ==",
+          "siteId": "AaCxXgB9eN+CpWBYNJ+Tqw==",
+          "missionId": "AaCxXgB9eHaZcbdzE6yxaA==",
+          "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+          "purpose": "canonical-first-parent-fixture"
+        },
+        "missionSequence": "21",
+        "summary": {
+          "decision": {
+            "proposalId": "AaCxXvuLc1OWItmTFvtOzw==",
+            "decisionId": "AaCxXvuLc1OWItmnmm8KpA==",
+            "executionId": "AaCxXvuMcJOiNcKDpQXHJQ==",
+            "finalDecision": "DECISION_USE",
+            "reasonCodes": [
+              "Eligible",
+              "SIMULATED_UNCALIBRATED_BOUND",
+              "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+            ]
+          },
+          "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+          "latestReport": {
+            "reportCursor": "9",
+            "phase": "ADAPTER_PHASE_COMPLETED",
+            "sampleTime": {
+              "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+              "epoch": "1",
+              "tick": "19050",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "producedAt": "2026-09-17T21:56:40.781369Z"
+          },
+          "latestOutcome": {
+            "outcomeId": "AaCxX0nxfYGWzvwkmzExRg==",
+            "verificationId": "AaCxX0nucxOB35Iivd6CnA==",
+            "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+            "verdict": "EFFECT_VERDICT_VERIFIED",
+            "startedAt": "2026-09-17T21:56:30.496975Z",
+            "endedAt": "2026-09-17T21:56:40.781369Z",
+            "observationIds": [
+              "AaCxXxUPce+RNursgG/x8Q==",
+              "AaCxXyb5f4yZiGnneX6ydg==",
+              "AaCxXzUCfKGucKH4nBXbhw==",
+              "AaCxX0JPfxOM6mNVVjczxg==",
+              "AaCxX0MQdkytfBmSfHXFyg==",
+              "AaCxX0PNdSq03GvnsHLKRA=="
+            ],
+            "taskRevision": "8",
+            "failureCodes": []
+          }
+        },
+        "history": [
+          {
+            "missionSequence": "17",
+            "eventId": "AaCxXvuNdIGZJArry8/I/A==",
+            "decision": {
+              "proposalId": "AaCxXvuLc1OWItmTFvtOzw==",
+              "decisionId": "AaCxXvuLc1OWItmnmm8KpA==",
+              "executionId": "AaCxXvuMcJOiNcKDpQXHJQ==",
+              "finalDecision": "DECISION_USE",
+              "reasonCodes": [
+                "Eligible",
+                "SIMULATED_UNCALIBRATED_BOUND",
+                "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+              ]
+            }
+          }
+        ],
+        "nextAfterMissionSequence": "17",
+        "hasMore": true,
+        "found": true
+      }
+    },
+    {
+      "stage_name": "s03-A1-navigate",
+      "execution": {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": {
+          "tenantId": "AaCxXgB9ctaHfk/IYcnnnQ==",
+          "siteId": "AaCxXgB9eN+CpWBYNJ+Tqw==",
+          "missionId": "AaCxXgB9eHaZcbdzE6yxaA==",
+          "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+          "purpose": "canonical-first-parent-fixture"
+        },
+        "missionSequence": "26",
+        "summary": {
+          "decision": {
+            "proposalId": "AaCxX1/odlKJJZJl1R585A==",
+            "decisionId": "AaCxX1/odlKJJZJ/ngxAbA==",
+            "executionId": "AaCxX1/peeCCUoaIfiHn6w==",
+            "finalDecision": "DECISION_USE",
+            "reasonCodes": [
+              "Eligible",
+              "SIMULATED_UNCALIBRATED_BOUND",
+              "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+            ]
+          },
+          "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+          "latestReport": {
+            "reportCursor": "12",
+            "phase": "ADAPTER_PHASE_COMPLETED",
+            "sampleTime": {
+              "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+              "epoch": "1",
+              "tick": "26450",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "producedAt": "2026-09-17T21:57:06.719928Z"
+          },
+          "latestOutcome": {
+            "outcomeId": "AaCxX7rTePGGbuOlwG59Pw==",
+            "verificationId": "AaCxX7rRePC626zc6DZs2A==",
+            "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+            "verdict": "EFFECT_VERDICT_VERIFIED",
+            "startedAt": "2026-09-17T21:56:57.085657Z",
+            "endedAt": "2026-09-17T21:57:06.719928Z",
+            "observationIds": [
+              "AaCxX36JdTmFliGEToMQdg==",
+              "AaCxX5D4enKFyIN24d90tw==",
+              "AaCxX6Kcf7OWqELzefqDiQ==",
+              "AaCxX7N+feytJSqQBOehxg==",
+              "AaCxX7Q1eOyRiwSLJUJqpA==",
+              "AaCxX7TuemecarcM4BZm1A=="
+            ],
+            "taskRevision": "10",
+            "failureCodes": []
+          }
+        },
+        "history": [
+          {
+            "missionSequence": "22",
+            "eventId": "AaCxX1/qc4G1PromkFbWyw==",
+            "decision": {
+              "proposalId": "AaCxX1/odlKJJZJl1R585A==",
+              "decisionId": "AaCxX1/odlKJJZJ/ngxAbA==",
+              "executionId": "AaCxX1/peeCCUoaIfiHn6w==",
+              "finalDecision": "DECISION_USE",
+              "reasonCodes": [
+                "Eligible",
+                "SIMULATED_UNCALIBRATED_BOUND",
+                "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+              ]
+            }
+          }
+        ],
+        "nextAfterMissionSequence": "22",
+        "hasMore": true,
+        "found": true
+      }
+    },
+    {
+      "stage_name": "s04-A1-navigate",
+      "execution": {
+        "schemaVersion": "engram.swarm-demo/result.v1",
+        "scope": {
+          "tenantId": "AaCxXgB9ctaHfk/IYcnnnQ==",
+          "siteId": "AaCxXgB9eN+CpWBYNJ+Tqw==",
+          "missionId": "AaCxXgB9eHaZcbdzE6yxaA==",
+          "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+          "purpose": "canonical-first-parent-fixture"
+        },
+        "missionSequence": "31",
+        "summary": {
+          "decision": {
+            "proposalId": "AaCxX9RUeMOMd0KwVxD1qQ==",
+            "decisionId": "AaCxX9RUeMOMd0LOxcY0xg==",
+            "executionId": "AaCxX9RVcUKZBExpQpN6IA==",
+            "finalDecision": "DECISION_USE",
+            "reasonCodes": [
+              "Eligible",
+              "SIMULATED_UNCALIBRATED_BOUND",
+              "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+            ]
+          },
+          "commandDelivery": "COMMAND_DELIVERY_STATE_ACKNOWLEDGED",
+          "latestReport": {
+            "reportCursor": "15",
+            "phase": "ADAPTER_PHASE_COMPLETED",
+            "sampleTime": {
+              "runId": "AaCxXgB9d6aZCB9B+oW2Pg==",
+              "epoch": "1",
+              "tick": "34110",
+              "dtNumerator": 1,
+              "dtDenominator": 500
+            },
+            "producedAt": "2026-09-17T21:57:33.254972Z"
+          },
+          "latestOutcome": {
+            "outcomeId": "AaCxYCRgdTGPDXNJ49NkAg==",
+            "verificationId": "AaCxYCRee1CoZsBBvGYUNA==",
+            "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+            "verdict": "EFFECT_VERDICT_VERIFIED",
+            "startedAt": "2026-09-17T21:57:23.687279Z",
+            "endedAt": "2026-09-17T21:57:33.254972Z",
+            "observationIds": [
+              "AaCxX+y7fBWW/OJjPKL9Zg==",
+              "AaCxYAT/cvic0b9Xn/oX0Q==",
+              "AaCxYBwme32ENGOrf2sKtA==",
+              "AaCxYBzRfNGlWg9To/Znkw==",
+              "AaCxYB17dl+I9BgxQRjkiA=="
+            ],
+            "taskRevision": "12",
+            "failureCodes": []
+          }
+        },
+        "history": [
+          {
+            "missionSequence": "27",
+            "eventId": "AaCxX9RWeKGbV+9+wkU9TQ==",
+            "decision": {
+              "proposalId": "AaCxX9RUeMOMd0KwVxD1qQ==",
+              "decisionId": "AaCxX9RUeMOMd0LOxcY0xg==",
+              "executionId": "AaCxX9RVcUKZBExpQpN6IA==",
+              "finalDecision": "DECISION_USE",
+              "reasonCodes": [
+                "Eligible",
+                "SIMULATED_UNCALIBRATED_BOUND",
+                "MEMORY_INDEPENDENT_SIMULATION_PROFILE"
+              ]
+            }
+          }
+        ],
+        "nextAfterMissionSequence": "27",
+        "hasMore": true,
+        "found": true
+      }
+    }
+  ],
+  "elapsed_seconds": 142.72459129200433,
+  "model_calls": 0,
+  "live": false,
+  "full_goal_acceptance": "NOT_RUN"
+}

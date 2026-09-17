@@ -19,7 +19,7 @@ evidence-only slice changes no source, contracts, thresholds or deadlines.
 The immutable physical package is `construction-full-worksite-v9`, execution
 profile v6, with 739 bindings, 89 tasks, 34 original goal parents and 96 original
 requirements. Exact profile, scene, model, tuple and candidate digests are in
-the [receipt](../../tests/swarm/full_material/evidence/canonical-service/full-v9-service-release-receipt.json).
+`tests/swarm/full_material/evidence/canonical-service/full-v9-service-release-receipt.json`.
 
 The release binary was built from
 `9f7503a7f0df6c4958ea7b2b68d92f71f08967f7` with:
