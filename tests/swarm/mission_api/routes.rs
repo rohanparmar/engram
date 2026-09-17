@@ -313,6 +313,19 @@ async fn canonical_assignment_reaches_owner_and_retry_keeps_original_receipt() {
     assert_eq!(retry, receipt);
 }
 
+#[tokio::test]
+#[ignore = "requires explicit owned PostgreSQL mission API harness"]
+async fn cooperative_route_cannot_dispatch_a_skill_or_impersonate_supervisor() {
+    let server = Server::open().await;
+    let key = "consent-route";
+    let body = server.skill(key).to_string();
+    let (status, _) = server.post_operation("cooperative:consent", body.clone(), WORKER_TOKEN, key).await;
+    assert_eq!(status, 400);
+    let (status, _) = server.post_operation("cooperative:consent", body, SUPERVISOR_TOKEN, key).await;
+    assert_eq!(status, 403);
+    assert_eq!(server.clock.calls.load(Ordering::Relaxed), 0);
+}
+
 async fn assert_wrong_run_post_refused(role: ProcessRole) {
     let server = Server::from_fixture(
         fixture::Fixture::new(),

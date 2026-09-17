@@ -376,6 +376,10 @@ pub fn router(state: MissionApiState) -> Router {
             post(mutation),
         )
         .route("/v0/swarm/missions/{id}/skills:request", post(mutation))
+        .route(
+            "/v0/swarm/missions/{id}/cooperative:consent",
+            post(mutation),
+        )
         .fallback(|| async { MissionApiError::invalid() })
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
@@ -450,6 +454,7 @@ async fn guard(State(state): State<MissionApiState>, mut request: Request, next:
         Some("results") => "results",
         Some("assignments:request") => "assignment",
         Some("skills:request") => "skill",
+        Some("cooperative:consent") => "consent",
         Some("plans:propose") => "plan-propose",
         Some(value) if value.ends_with(":accept") => "plan-accept",
         _ => "unknown",
@@ -476,7 +481,7 @@ async fn guard(State(state): State<MissionApiState>, mut request: Request, next:
             ("GET", "context" | "results")
                 | (
                     "POST",
-                    "assignment" | "skill" | "plan-propose" | "plan-accept"
+                    "assignment" | "skill" | "consent" | "plan-propose" | "plan-accept"
                 )
         ) || request.uri().scheme().is_some()
             || request.uri().authority().is_some()
@@ -541,7 +546,7 @@ async fn mutation(
         .ok_or_else(MissionApiError::denied)?;
     let role = match operation {
         "assignments:request" => ProcessRole::Supervisor,
-        "skills:request" => ProcessRole::Worker,
+        "skills:request" | "cooperative:consent" => ProcessRole::Worker,
         _ => return Err(MissionApiError::invalid()),
     };
     if session.role != role {
@@ -565,11 +570,18 @@ async fn mutation(
     }
     let mut owner = state.0.owner.lock().await;
     owner.check_scope(&session.actor, &state.0.scope).await?;
-    let receipt = match (&intent.operation, role) {
-        (Some(demo::worker_intent::Operation::Assignment(_)), ProcessRole::Supervisor) => {
-            owner.assign(&session.actor, &intent).await?
-        }
-        (Some(demo::worker_intent::Operation::Skill(_)), ProcessRole::Worker) => {
+    let receipt = match (&intent.operation, role, operation) {
+        (
+            Some(demo::worker_intent::Operation::Assignment(_)),
+            ProcessRole::Supervisor,
+            "assignments:request",
+        ) => owner.assign(&session.actor, &intent).await?,
+        (
+            Some(demo::worker_intent::Operation::CooperativeConsent(_)),
+            ProcessRole::Worker,
+            "cooperative:consent",
+        ) => owner.consent_cooperative(&session.actor, &intent).await?,
+        (Some(demo::worker_intent::Operation::Skill(_)), ProcessRole::Worker, "skills:request") => {
             let started = Instant::now();
             let sample = tokio::time::timeout(Duration::from_secs(1), state.0.gateway.sample())
                 .await

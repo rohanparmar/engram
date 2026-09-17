@@ -16,10 +16,10 @@ use std::sync::LazyLock;
 
 static DESCRIPTORS: LazyLock<Result<DescriptorPool, ()>> = LazyLock::new(|| {
     let bytes = include_bytes!(
-        "../../../../proto/compatibility/draft-baselines/0033-swarm-planning-http.binpb"
+        "../../../../proto/compatibility/draft-baselines/0040-swarm-stage-context.binpb"
     );
     if format!("{:x}", Sha256::digest(bytes))
-        != "8258dd8f1592ad108d0411378d187570a9341f19a7227437411b55b1aaa2f1a8"
+        != "d682f49bd3d1e0b5bf6270fbe8790bc06b003d78bd0e3e46e3daa577ad10ef90"
     {
         return Err(());
     }
