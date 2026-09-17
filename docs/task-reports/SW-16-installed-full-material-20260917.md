@@ -5,7 +5,7 @@ policy activation, physical dispatch or final acceptance.
 
 The new exact `construction-full-v1` tuple preserves the original 28 stock
 poses, all seven default robot starts, ten service packs, charging and energy
-models, mechanism v3 and all finite physics bounds. It adds 235 deduplicated named
+models, the original finite physics bounds. It adds 235 deduplicated named
 route zones and six exact floor support targets. The old combined tuple retains
 its existing bytes. The registry admits only these two exact digest tuples.
 
@@ -41,8 +41,19 @@ zero CAD requirement credit, and the exact standalone battery-service binding is
 included with its original energy/contact/postcheck limits. The original34 CAD
 parents and96 requirements remain unchanged. Floor support resources are explicit
 `support.<target>` names; inspection reserves every named part and mate plus
-`sensor.I1.construction-inspection`. The raw candidate initializer allows the
+`sensor.I1.construction.inspection`. The raw candidate initializer allows the
 v6 service wall bound while individual navigation/manipulation tick limits remain
 unchanged. The three material/sensor tests passed in3.812seconds after this update.
 Frozen ancillary prerequisite chains and v6 manipulation wall leases are being
 added through the canonical protocol; their integrated admission remains open.
+
+The follow-up material now freezes each L1 ancillary approach chain, ties the
+next panel approach to the prior panel, and adds the final L1 approach as an
+operational prerequisite for its original panel parent. Every original CAD
+prerequisite remains. There are 35 ancillary tasks (34 approaches and one
+service), 69 tasks overall and 560 skill bindings. Each v6 manipulation
+qualification explicitly freezes the new 180-second wall bound; its 30000-tick
+physical bound is unchanged. Floor support and inspection require at least half
+the actual base weight, and I1 uses the dotted sensor identity and sorted part
+targets. The material test passed in 2.611 seconds. Integrated launcher/owner
+admission and full native route acceptance remain pending.

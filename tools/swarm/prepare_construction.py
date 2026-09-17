@@ -189,7 +189,7 @@ def _manifest(identity, robot, operations, procedure, profile, model_digest, mec
     if name == "I1":
         sensors.append(
             (
-                "I1.construction-inspection",
+                "I1.construction.inspection",
                 "construction-inspection",
                 ["I1.base"],
                 {
@@ -350,7 +350,13 @@ def prepare_material(identity):
     skills = []
     tasks = []
     zones = {z.name: z for z in profile.zones}
+    previous_panel = None
     for parent in plan["parents"]:
+        ancillary_previous = (
+            [previous_panel]
+            if previous_panel and parent.get("worker_names") == ["A1", "L1"]
+            else []
+        )
         resources = {"task." + parent["task_name"]}
         previous = []
         for stage in parent["stages"]:
@@ -387,7 +393,7 @@ def prepare_material(identity):
                 q = b.inspection
                 q.assembly_name = parent["task_name"]
                 q.robot_name = "I1"
-                q.sensor_name = "I1.construction-inspection"
+                q.sensor_name = "I1.construction.inspection"
                 q.sensor_profile_sha256 = bytes.fromhex(profile.sha256)
                 q.goal_sha256 = bytes.fromhex(GOAL_SHA256)
                 q.design_sha256 = bytes.fromhex(design.design_sha256)
@@ -403,11 +409,11 @@ def prepare_material(identity):
                         q.parts.add(
                             part_name=p["part_name"],
                             target_pose=_pose(p["target_pose"]),
-                            minimum_floor_support_force_n=0.05
+                            minimum_floor_support_force_n=parts[p["part_name"]].mass_kg * 9.81 / 2
                             if p["part_name"].endswith(".base")
                             else 0,
                         )
-                resources.add("sensor.I1.construction-inspection")
+                resources.add("sensor.I1.construction.inspection")
                 resources.update("asset." + p.part_name for p in q.parts)
                 q.mate_names.extend(
                     sorted(
@@ -470,12 +476,14 @@ def prepare_material(identity):
                             max_tool_force_n=200,
                             min_support_force_n=0.05,
                             stable_duration_ticks=1000,
+                            max_wall_duration_ns=180000000000,
                             additional_mate_names=parent["additional_mate_names"]
                             if destination
                             else [],
                         )
                     )
                     if destination and part.part_name.endswith(".base"):
+                        q.min_support_force_n = part.mass_kg * 9.81 / 2
                         q.support_target_name = destination
                         q.support_target_pose.CopyFrom(_pose(parent["target_pose"]))
                     resources.update(
@@ -508,6 +516,10 @@ def prepare_material(identity):
                     )
                 )
                 catalogue.ancillary_task_names.append(ancillary)
+                catalogue.ancillary_tasks.add(
+                    task_name=ancillary, required_predecessors=ancillary_previous
+                )
+                ancillary_previous = [ancillary]
                 nominal.task_qualifications.add(task_name=ancillary).allowed_combinations.add(
                     worker_names=["L1"]
                 )
@@ -526,6 +538,11 @@ def prepare_material(identity):
             previous = [stage["stage_name"]]
             skills.append(b)
         tasks.append(dict(task_name=parent["task_name"], resources=sorted(resources)))
+        if parent.get("worker_names") == ["A1", "L1"]:
+            task = next(t for t in catalogue.tasks if t.task_name == parent["task_name"])
+            task.required_predecessors.extend(ancillary_previous)
+            task.required_predecessors.sort()
+            previous_panel = parent["task_name"]
     for name in ("S1", "C1"):
         nominal.workers.add(
             worker_name=name,
@@ -593,6 +610,7 @@ def prepare_material(identity):
         )
     )
     catalogue.ancillary_task_names.append("service-battery")
+    catalogue.ancillary_tasks.add(task_name="service-battery")
     nominal.task_qualifications.add(task_name="service-battery").allowed_combinations.add(
         worker_names=["S1", "C1"]
     )

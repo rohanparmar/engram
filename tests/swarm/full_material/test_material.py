@@ -47,5 +47,25 @@ class FullMaterialTests(unittest.TestCase):
         for binding in bindings:
             if binding.task_name in catalogue.ancillary_task_names:
                 self.assertFalse(binding.HasField("stage"))
+        self.assertEqual(
+            set(catalogue.ancillary_task_names), {t.task_name for t in catalogue.ancillary_tasks}
+        )
+        panel = next(t for t in catalogue.tasks if t.task_name == "solar-01.panel")
+        self.assertIn("solar-01.rail", panel.required_predecessors)
+        self.assertTrue(any(n.startswith("approach-L1-") for n in panel.required_predecessors))
+        for binding in bindings:
+            qualifiers = (
+                [binding.manipulation]
+                if binding.HasField("manipulation")
+                else [binding.cooperative.primary, binding.cooperative.partner]
+                if binding.HasField("cooperative")
+                else []
+            )
+            for qualifier in qualifiers:
+                self.assertEqual(qualifier.max_wall_duration_ns, 180000000000)
+                if qualifier.support_target_name:
+                    self.assertGreaterEqual(
+                        qualifier.min_support_force_n, qualifier.part_mass_kg * 9.81 / 2
+                    )
         self.assertNotIn("seed", json.dumps(material))
         self.assertEqual(len(material["manifests"]), 7)
