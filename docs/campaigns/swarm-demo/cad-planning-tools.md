@@ -41,3 +41,11 @@ current energy/route feasibility, runtime activation and LIVE alternative-plan
 qualification remain required SW-14 integration work. The existing G1 launcher
 is unchanged and does not advertise these tools. Full root gates and independent
 review belong to the combined delivery checkpoint; no repeated full suite ran.
+
+Review closure: independent Standards and Spec reviews of `ee93446a` found one
+input-compatibility defect: JSON-schema integer `1.0` was valid but Python slicing
+rejected it. The adapter now normalizes the validated limit to `int`. The public
+tool regression failed before the fix and passed afterward; scoped format/lint
+also passed. [Correction evidence](evidence/cad-review-closure-20260917.json)
+retains outputs and corrected source. The red source preimage was not retained.
+No additional full-suite run was performed for this one-line correction.

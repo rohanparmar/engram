@@ -148,7 +148,7 @@ class CadTools:
             "items": [],
             "nextAfter": "",
         }
-        for item in remaining[: arguments["limit"]]:
+        for item in remaining[: int(arguments["limit"])]:
             result["items"].append(item)
             result["nextAfter"] = item["key"] if len(result["items"]) < len(remaining) else ""
             if len(_json(result)) > MAX_TOOL_BYTES:

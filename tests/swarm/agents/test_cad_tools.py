@@ -56,6 +56,11 @@ class CadToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len([i for i in items if i["kind"] == "requirement"]), 96)
         self.assertEqual(len({i["key"] for i in items}), len(items))
 
+    async def test_json_integer_spelling_has_the_same_page_semantics(self):
+        integer = await self.call("inspect_cad", {"element": "design", "after": "", "limit": 1})
+        decimal = await self.call("inspect_cad", {"element": "design", "after": "", "limit": 1.0})
+        self.assertEqual(decimal, integer)
+
     def proposal(self):
         original = candidate_plan(self.design)
         names = {t.task_name: t.cad_element_name for t in original}
