@@ -50,3 +50,21 @@ data or LIVE acceptance. No dependency, canonical contract, migration, protected
 catalog or policy changed. Full root `just test` is coordinator-owned while its
 unrelated main-version assertion is reconciled; it was not rerun in this lane.
 Independent review and combined acceptance remain separate from this checkpoint.
+
+## Independent review follow-up
+
+Spec review of `58bfcdee` closed the production finding but identified the same
+partial-start gap in the borrowed-resource test fixture's own setup. A new outer
+CLI regression uses the existing fault injector to make that fixture's actual
+Docker start fail after container/volume allocation. The red failed in 0.615 s
+with both resources present; the outer test's ownership-checked teardown removed
+them. Fixture creation now starts inside its cleanup scope and removal uses the
+inspected immutable container ID.
+
+All four CLI lifecycle tests pass in 3.476 s; scoped Ruff format/lint pass. All
+five resources created during this follow-up and their anonymous volumes are
+verified absent. The production harness, runner and Docker fault injector are
+byte-unchanged from `58bfcdee`. Final combined root gates remain coordinator-owned.
+The separate `tests/swarm/mission/evidence/borrowed-fixture-cleanup-20260917.tar.gz`
+archive and adjacent manifest retain the red, green, source diff and resource
+proofs; the original 313-entry evidence archive remains unchanged.
