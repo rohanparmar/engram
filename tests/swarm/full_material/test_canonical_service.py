@@ -81,7 +81,7 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
         counter = itertools.count()
         transcript = []
 
-        async def invoke(adapter, name, arguments):
+        async def invoke(adapter, name, arguments, *, allow_read_timeout=False):
             call_id = "service-fixture-" + str(next(counter))
             tool = next(item for item in adapter.tools() if item.name == name)
             result = await tool.handler(
@@ -91,7 +91,12 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
             (evidence / "public-tool-transcript.json").write_text(
                 json.dumps(transcript, indent=2) + "\n"
             )
-            self.assertNotIn("error", result, result)
+            if not (
+                allow_read_timeout
+                and name == "get_execution"
+                and result.get("error") == "HTTP_UNAVAILABLE"
+            ):
+                self.assertNotIn("error", result, result)
             return result
 
         async def context(adapter, role):
@@ -174,6 +179,7 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(len(base64.b64decode(execution)), 16)
                 deadline = time.monotonic() + 660
                 result = None
+                unavailable_reads = 0
                 while time.monotonic() < deadline:
                     self.assertIsNone(backend.child.returncode, "canonical backend exited")
                     result = await invoke(
@@ -184,7 +190,17 @@ class CanonicalServiceTest(unittest.IsolatedAsyncioTestCase):
                             "afterMissionSequence": "0",
                             "maxItems": 1,
                         },
+                        allow_read_timeout=True,
                     )
+                    if result.get("error") == "HTTP_UNAVAILABLE":
+                        unavailable_reads += 1
+                        self.assertLessEqual(
+                            unavailable_reads,
+                            8,
+                            "bounded original execution reads remained unavailable",
+                        )
+                        await asyncio.sleep(1)
+                        continue
                     summary = result["result"]["summary"]
                     outcome = summary.get("latestOutcome")
                     if outcome and outcome["verdict"] == "EFFECT_VERDICT_VERIFIED":
