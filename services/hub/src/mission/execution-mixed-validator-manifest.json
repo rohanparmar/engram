@@ -1,0 +1,13 @@
+{
+  "profile": "engram.swarm-mixed-execution/v4",
+  "status": "draft-local-simulated-only",
+  "execution_schema_version": "swarm-mission-execution-v4",
+  "descriptor": "0036-swarm-manipulation-qualification",
+  "context_mapping": "engram-simulation-cedar-context-v4",
+  "maximum_bytes": 1048576,
+  "legacy_operation_lease_cap_ns": 10000000000,
+  "manipulation_operation_lease_cap_ns": 60000000000,
+  "effect_contracts": ["swarm-mission-execution-v1", "swarm-mission-execution-v2", "swarm-mission-execution-v3"],
+  "observation_contracts": ["swarm-robot-observation-v1", "swarm-robot-observation-v2", "swarm-robot-observation-v3"],
+  "custody": "derived-only-from-admitted-canonical-history"
+}

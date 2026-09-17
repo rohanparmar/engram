@@ -86,8 +86,8 @@ def peer_uid(connection) -> int:
     raise GatewayError("UNSUPPORTED_PEER_CREDENTIALS")
 
 
-def receive(connection):
-    deadline = time.monotonic() + 5
+def receive(connection, *, timeout=5):
+    deadline = time.monotonic() + timeout
 
     def exact(size):
         result = bytearray()
@@ -150,7 +150,9 @@ class GatewayClient:
     def request(self, operation: str, message, *, request_id: bytes | None = None):
         frame = self.frame(operation, message, request_id=request_id)
         self.socket.sendall(authenticated_bytes(frame, self.secret))
-        response = decode_authenticated(receive(self.socket), self.secret)
+        response = decode_authenticated(
+            receive(self.socket, timeout=30 if operation == "initialize" else 5), self.secret
+        )
         if (
             response.WhichOneof("payload") != "reply"
             or response.reply.WhichOneof("result") is None

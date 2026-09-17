@@ -276,7 +276,13 @@ impl GatewayClient {
         // A caller may cancel at any await after partial I/O. Keep the
         // connection poisoned unless the complete authenticated reply arrives.
         self.failed = true;
-        let result = match tokio::time::timeout(IO_TIMEOUT, self.exchange_inner(payload)).await {
+        // World construction may compile commissioned CAD; execution I/O stays bounded at five seconds.
+        let deadline = if matches!(&payload, Payload::Initialize(_)) {
+            Duration::from_secs(30)
+        } else {
+            IO_TIMEOUT
+        };
+        let result = match tokio::time::timeout(deadline, self.exchange_inner(payload)).await {
             Ok(result) => result,
             Err(_) => Err(GatewayError::Timeout),
         };
@@ -368,5 +374,80 @@ impl GatewayClient {
         self.nonce = decoded.session_nonce;
         self.monotonic_ns = reply.gateway_monotonic_ns;
         Ok(reply)
+    }
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+
+    // Exercise framed, authenticated replies over a real socket. Only the
+    // commissioning operation may exceed ordinary request I/O time.
+    #[tokio::test]
+    async fn initialization_deadline_does_not_extend_execution_io() {
+        async fn delayed_client() -> (GatewayClient, tokio::task::JoinHandle<()>) {
+            let (stream, mut peer) = UnixStream::pair().unwrap();
+            let key = hmac::Key::new(hmac::HMAC_SHA256, &[71; 32]);
+            let server = tokio::spawn(async move {
+                let size = peer.read_u32().await.unwrap() as usize;
+                let mut bytes = vec![0; size];
+                peer.read_exact(&mut bytes).await.unwrap();
+                let mut frame = demo::GatewayFrame::decode(bytes.as_slice()).unwrap();
+                tokio::time::sleep(Duration::from_millis(5_200)).await;
+                frame.gateway_boot_id = Uuid::now_v7().as_bytes().to_vec();
+                frame.session_nonce = vec![72; 32];
+                frame.payload = Some(Payload::Reply(demo::GatewayReply {
+                    gateway_monotonic_ns: 1,
+                    result: Some(Reply::Ready(demo::GatewayReady {
+                        configuration_sha256: vec![73; 32],
+                    })),
+                    status: None,
+                }));
+                frame.authentication_tag.clear();
+                let mut signed = DOMAIN.to_vec();
+                signed.extend(frame.encode_to_vec());
+                frame.authentication_tag = hmac::sign(&key, &signed).as_ref().to_vec();
+                let response = frame.encode_to_vec();
+                if peer
+                    .write_u32(u32::try_from(response.len()).unwrap())
+                    .await
+                    .is_ok()
+                {
+                    let _ = peer.write_all(&response).await;
+                }
+            });
+            (
+                GatewayClient {
+                    stream,
+                    name: "operator".into(),
+                    key: hmac::Key::new(hmac::HMAC_SHA256, &[71; 32]),
+                    sequence: 0,
+                    boot_id: vec![],
+                    nonce: vec![],
+                    monotonic_ns: 0,
+                    failed: false,
+                },
+                server,
+            )
+        }
+        let (mut initialization, initialization_server) = delayed_client().await;
+        let (mut execution, execution_server) = delayed_client().await;
+        let (startup, ordinary) = tokio::join!(
+            initialization.request(Payload::Initialize(demo::GatewayInitialize::default())),
+            execution.request(Payload::Observe(demo::GatewayObserve::default())),
+        );
+        assert!(
+            startup.is_ok(),
+            "authenticated initialization reply after five seconds"
+        );
+        assert!(matches!(ordinary, Err(GatewayError::Timeout)));
+        assert!(matches!(
+            execution
+                .request(Payload::Observe(demo::GatewayObserve::default()))
+                .await,
+            Err(GatewayError::Unavailable)
+        ));
+        initialization_server.await.unwrap();
+        execution_server.await.unwrap();
     }
 }

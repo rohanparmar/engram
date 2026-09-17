@@ -63,7 +63,10 @@ impl Fixture {
         let lift_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v2";
         let manipulation_profile =
             profile.schema_version == "engram.swarm-demo/execution-profile.v3";
-        let schema: serde_json::Value = serde_json::from_str(if manipulation_profile {
+        let mixed_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v4";
+        let schema: serde_json::Value = serde_json::from_str(if mixed_profile {
+            include_str!("../../../services/hub/src/mission/execution_policy_mixed_schema.json")
+        } else if manipulation_profile {
             include_str!(
                 "../../../services/hub/src/mission/execution_policy_manipulation_schema.json"
             )
@@ -123,7 +126,9 @@ impl Fixture {
             cedar_schema_json: serde_json::to_vec(&schema).unwrap(),
             cedar_policy_text: clauses,
             engine_version: "cedar-policy/4.12.0".into(),
-            context_mapping_version: if manipulation_profile {
+            context_mapping_version: if mixed_profile {
+                "engram-simulation-cedar-context-v4"
+            } else if manipulation_profile {
                 "engram-simulation-cedar-context-v3"
             } else if lift_profile {
                 "engram-simulation-cedar-context-v2"
