@@ -1,0 +1,20 @@
+{
+  "profile": "engram.swarm-lift-execution/v2",
+  "status": "draft-local-simulated-only",
+  "descriptor": "0035-swarm-lift-qualification",
+  "execution_schema_version": "swarm-mission-execution-v2",
+  "observation_schema_version": "swarm-robot-observation-v2",
+  "context_mapping": "engram-simulation-cedar-context-v2",
+  "effect": "simulation.lift-at-detent-stopped",
+  "targets": {
+    "load": 0.0,
+    "travel": 0.25
+  },
+  "units": {
+    "position": "m",
+    "velocity": "m/s",
+    "effort": "N"
+  },
+  "admission": "explicit-registration-opt-in-current-source-manifest-and-session",
+  "maximum_bytes": 1048576
+}

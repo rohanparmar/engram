@@ -15,10 +15,11 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 static DESCRIPTORS: LazyLock<Result<DescriptorPool, ()>> = LazyLock::new(|| {
-    let bytes =
-        include_bytes!("../../../../proto/compatibility/draft-baselines/0030-swarm-context.binpb");
+    let bytes = include_bytes!(
+        "../../../../proto/compatibility/draft-baselines/0033-swarm-planning-http.binpb"
+    );
     if format!("{:x}", Sha256::digest(bytes))
-        != "706d6dbb274ba0ddb3e70d4f7ee4dd66510896a3792667d1dff1784214bfda47"
+        != "8258dd8f1592ad108d0411378d187570a9341f19a7227437411b55b1aaa2f1a8"
     {
         return Err(());
     }
@@ -40,7 +41,11 @@ http_message!(
     MissionContextRequest,
     MissionContext,
     MissionResultRequest,
-    MissionResult
+    MissionResult,
+    ConstructionPlanIntent,
+    ConstructionPlanContextRequest,
+    ConstructionPlanContext,
+    ConstructionPlanCandidate
 );
 
 fn descriptor<M: HttpMessage>() -> Result<MessageDescriptor, MissionApiError> {

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.mechanisms.test_mechanisms.CadPickupTests.test_delayed_cancel_cannot_take_new_held_custody",
+    "tests.swarm.mechanisms.test_cooperative.CooperativeTests.test_delayed_pair_cancel_cannot_take_new_held_custody"
+  ],
+  "environment": {
+    "PYTHONPATH": "python:."
+  },
+  "exit_code": 0,
+  "duration_s": 110.84594304199982,
+  "pre_sha256": {
+    "python/engram_swarm/controllers/manipulation.py": "b4c3af68d215832b196dfb72ec4d210b7c18488ba49257a5ca92493134fb3fec",
+    "python/engram_swarm/sim/mechanisms.py": "a65c7080399d3ce825d9be7c86aaddd7c1a164f1b7b130f7832b26fac48777eb",
+    "python/engram_swarm/sim/world.py": "eb65779b7397107f3ef70e10d8cfd943e81cc921a6434e4d85f235382af0f415",
+    "tests/swarm/mechanisms/test_mechanisms.py": "1a132d52deff7b9ee178e44c5f30c80aaac3d71aca5f505fa70e54614677c2fa",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "bc5363fdbb9744f566f82cf8c541556cc1dbb2979abd9e6969d35c74cee213b4",
+    "demo/swarm/robots/mechanisms-v1.json": "3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8"
+  },
+  "post_sha256": {
+    "python/engram_swarm/controllers/manipulation.py": "b4c3af68d215832b196dfb72ec4d210b7c18488ba49257a5ca92493134fb3fec",
+    "python/engram_swarm/sim/mechanisms.py": "a65c7080399d3ce825d9be7c86aaddd7c1a164f1b7b130f7832b26fac48777eb",
+    "python/engram_swarm/sim/world.py": "eb65779b7397107f3ef70e10d8cfd943e81cc921a6434e4d85f235382af0f415",
+    "tests/swarm/mechanisms/test_mechanisms.py": "1a132d52deff7b9ee178e44c5f30c80aaac3d71aca5f505fa70e54614677c2fa",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "bc5363fdbb9744f566f82cf8c541556cc1dbb2979abd9e6969d35c74cee213b4",
+    "demo/swarm/robots/mechanisms-v1.json": "3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8"
+  }
+}

@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel (tests.swarm.mechanisms.test_cooperative.CooperativeTests.test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_cooperative.py", line 63, in test_original_panel_uses_both_real_arms_and_synchronized_supported_cancel
+    self.assertEqual(status.phase, "HELD")
+AssertionError: 'UNKNOWN' != 'HELD'
+- UNKNOWN
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 28.864s
+
+FAILED (failures=1)
+cooperative pickup CooperativeStatus(execution_id='pair', robot_names=('A1', 'L1'), phase='UNKNOWN', reason='SUPPORT_NOT_REESTABLISHED', accepted_tick=500, updated_tick=6842) MechanismObservation(robot_name='A1', tick=6900, joint_positions=(0.24930744991204765, -0.1490896003412417, -0.37058933966438545, 2.288700542361085e-06, 5.3618215394704914e-05, -1.1708373349344263), joint_velocities=(0.001721306649930755, -0.0008669375096974873, -0.0034243349683973833, -0.00015744495196472704, 0.002185986256648756, -6.524386517307268e-08), actuator_efforts=(0.23152851005945124, 0.053468015067604756, 20.7312045022743, -0.0018693321758708784, -0.1318026344311818, -1.1188984839796686e-05), tool_pose=Pose(xyz_m=(-12.74975074431905, 3.4998019273768173, 0.21435314132004243), quaternion_xyzw=(-4.5053130875952156e-05, 2.1518389146383194e-05, 0.19803752469408067, 0.9801944380173844)), tool_force_n=(0.16241066662027978, 0.3839342479880595, 6.9146412594424005), tool_torque_nm=(-0.008467690124248159, 0.00354253709292319, -1.0220312214514747e-06), attached_part_name=None, physical_effect_verified=False) MechanismObservation(robot_name='L1', tick=6900, joint_positions=(0.249306904677912, 0.14929123772138078, -0.3705054429328575, -1.8669145538511242e-05, -3.436644182718506e-05, -1.1708373271882353), joint_velocities=(-0.0017015688097035194, 7.166275796611982e-07, -0.0006272960845299407, -0.000492187475892887, 0.000910693125661923, 2.155724925993151e-08), actuator_efforts=(0.3422606302442291, 0.14344004687952724, 20.428948380431336, 0.00691410241390963, -0.005482858267205322, -1.4077343830653206e-06), tool_pose=Pose(xyz_m=(-11.84982842416507, 3.500043150525804, 0.21452710079024606), quaternion_xyzw=(4.4607443306159314e-05, -9.127645931071038e-06, 0.1990921148466188, 0.9799807792670037)), tool_force_n=(-0.013408802421850361, 0.06313041266760112, 6.810498575345559), tool_torque_nm=(-0.0016349822789864454, -0.0003572607662493453, -3.5453224411562627e-07), attached_part_name=None, physical_effect_verified=False)

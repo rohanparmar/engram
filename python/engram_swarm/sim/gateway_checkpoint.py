@@ -105,6 +105,8 @@ def implementation_identity() -> dict:
             "controllers.py",
             "profiles.py",
             "native_material.py",
+            "manipulation_observations.py",
+            "gateway_manipulation.py",
             "construction.py",
             "gateway_wire.py",
             "gateway_state.py",
@@ -112,7 +114,16 @@ def implementation_identity() -> dict:
             "transport.py",
         )
     ]
-    paths.append(directory.parent / "contracts.py")
+    paths.extend(
+        (
+            directory.parent / "contracts.py",
+            directory / "mechanisms.py",
+            directory.parent / "controllers/manipulation.py",
+            directory / "energy.py",
+            directory / "chargers.py",
+            directory.parent / "controllers/docking.py",
+        )
+    )
     sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     return {
         "source_sha256": sources,

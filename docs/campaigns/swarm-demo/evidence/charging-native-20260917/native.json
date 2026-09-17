@@ -1,0 +1,73 @@
+{
+  "after_cancel": {
+    "charge_input_wh": 3.6133333333333217,
+    "charge_loss_wh": 0.36133333333333445,
+    "custody": "C1",
+    "draw_wh": 0.29418404015388094,
+    "energy_wh": 82.95781595985282,
+    "pack_id": "pack-C1-001",
+    "spill_wh": 0.0,
+    "temperature_c": 25.130018878295314,
+    "unserved_wh": 0.0
+  },
+  "after_charge": {
+    "charge_input_wh": 3.6133333333333217,
+    "charge_loss_wh": 0.36133333333333445,
+    "custody": "C1",
+    "draw_wh": 0.2802951512649899,
+    "energy_wh": 82.97170484874123,
+    "pack_id": "pack-C1-001",
+    "spill_wh": 0.0,
+    "temperature_c": 25.130044884697526,
+    "unserved_wh": 0.0
+  },
+  "before": {
+    "charge_input_wh": 0.0,
+    "charge_loss_wh": 0.0,
+    "custody": "C1",
+    "draw_wh": 0.0,
+    "energy_wh": 80.0,
+    "pack_id": "pack-C1-001",
+    "spill_wh": 0.0,
+    "temperature_c": 25.0,
+    "unserved_wh": 0.0
+  },
+  "charged_pose": {
+    "quaternion_xyzw": [
+      -2.064384243330986e-5, -1.8717749505770582e-5, -2.3862011482476885e-5,
+      0.9999999993270402
+    ],
+    "x_m": -2.8079571285092726,
+    "y_m": -1.9999796288957843,
+    "z_m": 0.21998503029102323
+  },
+  "charged_status": {
+    "accepted_tick": 0,
+    "execution_id": "evidence-charge",
+    "phase": "CHARGING",
+    "reason": null,
+    "robot_name": "C1",
+    "updated_tick": 1999
+  },
+  "evidence_class": "PHYSICS_MODULE_ONLY",
+  "layout_sha256": "047cd2c09327ed585e99ef65e5b76004877bbe18c845d9c56a92424dceb5648d",
+  "mujoco_version": "3.13.0",
+  "profile_sha256": "40b2595d19ff98b1546e08026c7247ddb42cab35e2881ffa42162de2c5ed88ed",
+  "source_sha256": {
+    "demo/swarm/physics/charging-v1.json": "31f1e47ac8a9a24238c49b73c7779dc875f30fe42294d33eed1d7d896ae1462b",
+    "demo/swarm/physics/energy-charging-v1.json": "ce8fa53b195bcb13e330a9f801fa814cf53cb8a2da0797c4e371dddbd6f816f5",
+    "python/engram_swarm/controllers/docking.py": "f423c69fa72fd157366d59412675650f78092c3a936328d0cf4c851dcbe696ba",
+    "python/engram_swarm/sim/chargers.py": "61f64e9226a5bbf16aac10c392b099a2271c16796cdcb45f2236a79eacfeff12",
+    "python/engram_swarm/sim/energy.py": "cee950da8f37e448ef75438978e46258742d78bf8863026cb977f1b9fd327416",
+    "python/engram_swarm/sim/world.py": "c83f1dc9f91be857d84f41848c89d90acc280b2a840c05d4134b7115fe4b3171",
+    "tests/swarm/charging/test_boundaries.py": "664227e25e5e74d068ad51f64502cb36ffcdfbce3cd5241b7834541d7d3fd149",
+    "tests/swarm/charging/test_world.py": "b86ec353497dfcffebbac81b14d3577229b124335b566b2738299c26bdc772d3",
+    "tests/swarm/energy/test_energy.py": "7cf9cb2197769f3057b1248959c4888e1639b510ac852129340089d0c1b875d8"
+  },
+  "start_pose": {
+    "quaternion_xyzw": [0.0, 0.0, 0.0, 1.0],
+    "x_m": -3.0,
+    "y_m": -2.0,
+    "z_m": 0.22
+  }
+}

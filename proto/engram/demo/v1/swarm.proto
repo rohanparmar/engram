@@ -144,10 +144,31 @@ message Park {
   string parking_zone = 1;
 }
 
+// Named installed lift detent. No model-supplied height or actuator values.
+message Lift {
+  string target_name = 1;
+}
+
+// Names resolve only against separately approved installed manipulation data.
+// Neither request supplies a pose, a constraint index, custody, or success.
+message Pickup {
+  string part_name = 1;
+  string grasp_name = 2;
+}
+
+message Place {
+  string part_name = 1;
+  string grasp_name = 2;
+  string destination_name = 3;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
     Park park = 2;
+    Lift lift = 3;
+    Pickup pickup = 4;
+    Place place = 5;
   }
 }
 
@@ -235,6 +256,46 @@ message Proximity {
   string frame_name = 3;
 }
 
+// Declared mechanism joint sensors; units follow the frozen mechanism profile.
+message JointReadings {
+  repeated string joint_names = 1;
+  repeated double positions = 2;
+  repeated double velocities = 3;
+  repeated double efforts = 4;
+}
+
+// Fresh native measurements, not controller phase or canonical custody.
+// Poses use scene coordinates; distances/speeds/forces use SI units.
+// Grasp and support connectors are distinct predeclared physical constraints.
+message ManipulationReadings {
+  string part_name = 1;
+  string grasp_name = 2;
+  string destination_name = 3;
+  Pose tool_pose = 4;
+  Pose part_pose = 5;
+  double position_error_m = 6;
+  double orientation_error_rad = 7;
+  double relative_speed_m_s = 8;
+  double part_speed_m_s = 9;
+  double tool_contact_force_n = 10;
+  double support_force_n = 11;
+  string support_name = 12;
+  bool grasp_connector_active = 13;
+  bool grasp_connector_binding_valid = 14;
+  double grasp_connector_force_n = 15;
+  bool support_connector_active = 16;
+  bool support_connector_binding_valid = 17;
+  double support_position_error_m = 18;
+  double support_orientation_error_rad = 19;
+  double support_contact_force_n = 20;
+  double support_relative_speed_m_s = 21;
+  double support_relative_angular_speed_rad_s = 22;
+  bool support_observed = 23;
+  bool support_latch_fault = 24;
+  double relative_angular_speed_rad_s = 25;
+  double part_angular_speed_rad_s = 26;
+}
+
 message RobotObservation {
   string schema_version = 1;
   Scope scope = 2;
@@ -253,6 +314,8 @@ message RobotObservation {
   oneof reading {
     Odometry odometry = 13;
     Proximity proximity = 14;
+    JointReadings joints = 15;
+    ManipulationReadings manipulation = 16;
   }
 }
 
@@ -441,10 +504,45 @@ message SimulationWorkerBinding {
   // Distinct initially registered sensor signer; never the model worker.
   bytes sensor_actor_id = 3;
 }
+// Trusted, frozen qualification for an explicitly selected simulated lift.
+// These limits are not model intent and do not assert observed success or
+// hardware calibration. A v2 owner must bind them to the installed mechanism,
+// current RobotManifest, declared sensor and named Lift target before dispatch.
+message SimulationLiftQualification {
+  string joint_name = 1;
+  // Prismatic lift units: metres, metres/second, and newtons.
+  double target_position_m = 2;
+  double position_tolerance_m = 3;
+  double stopped_velocity_m_s = 4;
+  double max_effort_n = 5;
+  string sensor_name = 6;
+  bytes sensor_profile_sha256 = 7;
+}
+
+// Trusted, frozen single-arm qualification for separately opted-in v3 owners.
+// This is neither model intent nor evidence of physical/canonical success.
+message SimulationManipulationQualification {
+  string robot_name = 1;
+  string part_name = 2;
+  string grasp_name = 3;
+  uint32 grasp_index = 4;
+  string destination_name = 5;
+  string sensor_name = 6;
+  bytes sensor_profile_sha256 = 7;
+  double part_mass_kg = 8;
+  double position_tolerance_m = 9;
+  double orientation_tolerance_rad = 10;
+  double stopped_velocity_m_s = 11;
+  double max_tool_force_n = 12;
+  double min_support_force_n = 13;
+  uint64 stable_duration_ticks = 14;
+  double stopped_angular_velocity_rad_s = 15;
+}
+
 message SimulationSkillBinding {
   string task_name = 1;
   bytes robot_id = 2;
-  SkillRequest request = 3; // exactly one operator-approved navigate/park zone
+  SkillRequest request = 3; // exactly one separately approved named operation
   engram.v1.ProcedureVersion procedure = 4;
   bytes procedure_sha256 = 5; // SHA256 of exact deterministic procedure bytes
   bytes binding_sha256 = 6; // SHA256 of frozen binding preimage, documented by owner
@@ -455,6 +553,11 @@ message SimulationSkillBinding {
   double max_speed_m_s = 11;
   // Operator-frozen target for this accepted named zone; never model input.
   Pose target_pose = 12;
+  // Absent for navigation. Required only by separately opted-in lift execution
+  // profiles; legacy v1 admission does not gain lift support from this field.
+  SimulationLiftQualification lift = 13;
+  // Absent for legacy v1/v2. A new field never grants new dispatch authority.
+  SimulationManipulationQualification manipulation = 14;
 }
 message SimulationVerificationProfile {
   bytes verifier_profile_sha256 = 1;
@@ -608,6 +711,12 @@ message GatewayInitialize {
   repeated GatewayRobotBinding robots = 10;
   repeated GatewaySkillBinding skills = 11;
   uint64 max_lease_duration_ns = 12;
+  // Optional exact installed mechanism tuple; absent preserves the drive-only world.
+  bytes mechanisms_profile_sha256 = 13;
+  // Explicit opt-in execution profile version. Empty preserves the legacy
+  // v1/v2 ten-second maximum; v3 must be selected and validated independently
+  // of the requested duration. This field itself grants no authority.
+  string execution_profile_version = 14;
 }
 message GatewayGrant {
   // Exact already committed canonical command; deadline is positive and based
@@ -896,4 +1005,37 @@ message MissionPlanHistoryEvent {
     ConstructionPlanCatalogue catalogue_frozen = 8;
     ConstructionPlanAccepted plan_accepted = 9;
   }
+}
+
+// Read-only, supervisor-scoped plan page. Zero expected_revision starts a read;
+// subsequent pages retain the returned revision and refuse a changed plan.
+message ConstructionPlanContextRequest {
+  bytes mission_id = 1;
+  uint64 expected_revision = 2;
+  string after_task_name = 3;
+  uint32 max_nodes = 4;
+}
+
+message ConstructionPlanContext {
+  string schema_version = 1;
+  Scope scope = 2;
+  uint64 mission_sequence = 3;
+  bytes catalogue_sha256 = 4;
+  bytes goal_sha256 = 5;
+  bytes design_sha256 = 6;
+  uint64 revision = 7;
+  uint32 required_count = 8;
+  uint32 task_count = 9;
+  repeated ConstructionPlanNode nodes = 10;
+  string next_task_name = 11;
+  bool has_more = 12;
+}
+
+// Stateless qualification of the exact model intent. This is not acceptance,
+// assignment, authorization or a physical Outcome. Accept revalidates all
+// current inputs and requires SHA256 of the exact canonical intent bytes.
+message ConstructionPlanCandidate {
+  Scope scope = 1;
+  bytes intent_sha256 = 2;
+  ConstructionPlanAccepted proposed_plan = 3;
 }

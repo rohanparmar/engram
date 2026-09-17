@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "kind": "UNFINISHED_USER_REQUESTED_CHECKPOINT",
+  "source": {
+    "implementation_before_format": "5483581f2d13f9263da6e430a24bbd2b6c5a7139",
+    "formatted_narrow_test_source": "b2e2fdc1fd04fb7cc0ae7dda25b347f576023508",
+    "lint_fixture_only_successor": "f9a0dd8f1fbd4c2623134395c6c0710f726b470d",
+    "whole_root_test": "INTERRUPTED_NOT_QUALIFIED",
+    "all_campaign_acceptance": "INCOMPLETE",
+    "reorientation": "5 PASS / 1 FAIL; unreachable fixture fails during pickup",
+    "evaluator": "1 PASS / 1 FAIL; positive solar stability expectation not satisfied"
+  },
+  "archive": "final-checkpoint-20260917.tar.gz",
+  "bytes": 386278,
+  "sha256": "ce643262851ee37a79f07dad501552a9b01dc14e0e1a099ac2a81fe625f7f734",
+  "files": [
+    {
+      "path": "construction-root/combined-spec-closure.md",
+      "bytes": 5074,
+      "sha256": "73f0a821d3de89fb8b63c76bc2deb86ca799271b5883ad007220d402d8cd76f0"
+    },
+    {
+      "path": "construction-root/combined-standards-summary.md",
+      "bytes": 642,
+      "sha256": "c799639c9385aa53268e6b056362a1723d62c8f561875e975fd456c67ef430b3"
+    },
+    {
+      "path": "construction-root/manifest-fixed-root-fmt.json",
+      "bytes": 309,
+      "sha256": "681d9e7b467d70bd14f3e62125e6b492cc74788344717d706341563983be44ce"
+    },
+    {
+      "path": "construction-root/manifest-fixed-root-lint.json",
+      "bytes": 312,
+      "sha256": "e290dc70576781e68b2e47739f1cb2270c7e092815a6010727517e2dfbe0c1e8"
+    },
+    {
+      "path": "construction-root/public-docker-root-test.json",
+      "bytes": 1100,
+      "sha256": "71c088678e1793a2a61ad5741ba08f6f01c98c2a970c35a4c9e30aed03d64493"
+    },
+    {
+      "path": "construction-root/public-docker-root-test.log",
+      "bytes": 1675591,
+      "sha256": "832bb641df2444b4056757466f77ba05d9f1b7f1c9f8bf3d403a9e57c2019703"
+    },
+    {
+      "path": "effects-root/engram-effects-assembly-spec-db69.md",
+      "bytes": 3093,
+      "sha256": "08c4b5fd2efa13fdce9aea58f41fe821de01ea804f861de6b630189d1f3d5363"
+    },
+    {
+      "path": "effects-root/engram-effects-assembly-standards-db69.md",
+      "bytes": 3414,
+      "sha256": "98597b33029572326be933380c10ad9355f307dd0174acdef9862eaed12829bd"
+    },
+    {
+      "path": "effects-root/engram-effects-spec-1807.md",
+      "bytes": 2116,
+      "sha256": "1d97bd0ae82e5e418d1849760db3b72edc45a97babb0a1912ec57c25772cfc0f"
+    },
+    {
+      "path": "effects-root/engram-effects-standards-1807.md",
+      "bytes": 2264,
+      "sha256": "05f374627dbcc70028f2234727b331e47aa5d7155026a8d42cdcc2a37884f527"
+    },
+    {
+      "path": "effects-root/format-audit.json",
+      "bytes": 529,
+      "sha256": "8187decf4eec4547e1b462a1686dd85995bf3de864c27855a5dae2420b931e3c"
+    },
+    {
+      "path": "effects-root/manifest-refresh-audit.json",
+      "bytes": 527,
+      "sha256": "679fce158c47ae7ae0373cde6ac4b0c1d3ff68a1c394e3c7b4c2d1a991b5dd50"
+    },
+    {
+      "path": "effects-root/public-docker-root-test.json",
+      "bytes": 1095,
+      "sha256": "6df72ce29d644282dea0ea70430699bfb7f0b3abeb677fa146dc94e98baeafb3"
+    },
+    {
+      "path": "effects-root/public-docker-root-test.log",
+      "bytes": 1475332,
+      "sha256": "0fa1976bff8064318c75dc456a9b85358567546b15730c425cbd9ecb15b63073"
+    },
+    {
+      "path": "effects-root/root-fmt.json",
+      "bytes": 294,
+      "sha256": "99dddb9956be6af79f21c8e15569b650b6e4ac88a3034ffef737f11bbd3b8f57"
+    },
+    {
+      "path": "effects-root/root-lint.json",
+      "bytes": 298,
+      "sha256": "8ee767089fed1411aa84fce162e1bd320e3a750e2103c086330d4e0fa2fd89de"
+    },
+    {
+      "path": "evaluator-development/loose-stock-green.log",
+      "bytes": 271,
+      "sha256": "28e84cca7e870b3ce9f5104af05478305fd6c9c1e266f367d83116e94a5944f4"
+    },
+    {
+      "path": "evaluator-development/loose-stock-red.log",
+      "bytes": 953,
+      "sha256": "ee492960945dc465a4bd8a106840552d8160aa4823e89a50cab7daa7ddde90cd"
+    },
+    {
+      "path": "evaluator-development/stability-first.log",
+      "bytes": 1207,
+      "sha256": "6142db5a3e51a7fd3877a3fed996c30abc41ba19bde40a411c626dcd9478e366"
+    },
+    {
+      "path": "evaluator-development/stability-red.log",
+      "bytes": 3902,
+      "sha256": "fb0d8c5e9af1b6b63e0b137b50c55ea03e926d31f774fc0f01c27eddb297fe11"
+    },
+    {
+      "path": "final-checkpoint/engram-final-checkpoint-spec.md",
+      "bytes": 2978,
+      "sha256": "6a2780e659f0fcf7b8eca66b91fd171cf483fdd7abdb49ebba71cec1a0a6c971"
+    },
+    {
+      "path": "final-checkpoint/engram-final-checkpoint-standards.md",
+      "bytes": 2535,
+      "sha256": "e471ab2d3c18de32999b5e6db47b36a5adc661ddaf04d06cc5c5c538b4854f1b"
+    },
+    {
+      "path": "final-checkpoint/format-pins.json",
+      "bytes": 826,
+      "sha256": "ce63b2267c59524a1a4865f98a5387b7d5b2f0e9ae4f3e122f65379d1502e9ff"
+    },
+    {
+      "path": "final-checkpoint/narrow-battery_swap.json",
+      "bytes": 424,
+      "sha256": "6671e26d6f33ad3a1abba6c76bb0fadc9049fd434428fd57cb4e09890a442499"
+    },
+    {
+      "path": "final-checkpoint/narrow-battery_swap.log",
+      "bytes": 1648,
+      "sha256": "411ef6308470ea4eae560954cba886877c6abd82a69adcc5afd5538ead5a8a92"
+    },
+    {
+      "path": "final-checkpoint/narrow-final_goal.json",
+      "bytes": 367,
+      "sha256": "f7dd56d1f31a254b5c9a26a7455d1ad75bb5020735a5321e2ea25a7c9df1b7f8"
+    },
+    {
+      "path": "final-checkpoint/narrow-final_goal.log",
+      "bytes": 1205,
+      "sha256": "0cf3763d31ad6521482f0692b99adf0e25580b4d45e9d37171235bf0ee047e77"
+    },
+    {
+      "path": "final-checkpoint/narrow-manipulation.json",
+      "bytes": 421,
+      "sha256": "a6af56ac4473eb0865cedf6064e7f5d173842ef8575fcde5676160b1d09cf19f"
+    },
+    {
+      "path": "final-checkpoint/narrow-manipulation.log",
+      "bytes": 6002,
+      "sha256": "48bf11c6dd31dfddc07d6956b0ccf0f4b49c306362baa49dec2fed21c75359c0"
+    },
+    {
+      "path": "final-checkpoint/narrow-mobile_service.json",
+      "bytes": 379,
+      "sha256": "c91a7465f04024898dde6ed50db089eb90098a43a3f5cb7da09d0bf4eabbc530"
+    },
+    {
+      "path": "final-checkpoint/narrow-mobile_service.log",
+      "bytes": 312,
+      "sha256": "388f77f57ac43b297abc78c55d581c1b68f1183b8a47beec01270b552ed2e7c3"
+    },
+    {
+      "path": "final-checkpoint/narrow-reorientation.json",
+      "bytes": 374,
+      "sha256": "3ea9c4dc4be6e9702c99ec40de06ec3993ed8b6c11a572cbf3a22bd3d5506425"
+    },
+    {
+      "path": "final-checkpoint/narrow-reorientation.log",
+      "bytes": 63666,
+      "sha256": "729cb61b1d5af4bd0c335780d102409b1a51ea703bc4620932a0a80cb2fd9952"
+    },
+    {
+      "path": "final-checkpoint/root-fmt.json",
+      "bytes": 138,
+      "sha256": "16a269dcb0cdd126faaaa06c19414319b9309a9bf5e8b014a5f32c1a93befc24"
+    },
+    {
+      "path": "final-checkpoint/root-fmt.log",
+      "bytes": 9615,
+      "sha256": "87b8e21c01bf37fa6eb6d7a27648af1ee02ea47e4ea4f2c05e2be43df4a3a5bb"
+    },
+    {
+      "path": "final-checkpoint/root-lint-fixed.json",
+      "bytes": 277,
+      "sha256": "9a23e15937d9abcebbdd9f52f3a6fd6f7ae04df88c7f17792a38a26de8657a91"
+    },
+    {
+      "path": "final-checkpoint/root-lint-fixed.log",
+      "bytes": 38354,
+      "sha256": "9539319841145bd3aa55d88587bf2543716623719c65cbced4c30f166210dea1"
+    },
+    {
+      "path": "final-checkpoint/root-lint.json",
+      "bytes": 280,
+      "sha256": "1a72bae82c25fac5a442a5d66ab756834e49fcfed85493abd168b4b41e538151"
+    },
+    {
+      "path": "final-checkpoint/root-lint.log",
+      "bytes": 43481,
+      "sha256": "3d5d9f8371a9b855714409cba0792a7255f970044d9f0108769a2fed6b0e962d"
+    },
+    {
+      "path": "final-checkpoint/root-test-stop.json",
+      "bytes": 242,
+      "sha256": "8cb24c73c18db6dd1b71d7295e2cfdda9906633dda32facf38c959f5419bb1de"
+    },
+    {
+      "path": "final-checkpoint/root-test.json",
+      "bytes": 281,
+      "sha256": "1bef1e26cfef72357de969629c027c5157448edb73d5552135f3f1525a3bbe9a"
+    },
+    {
+      "path": "final-checkpoint/root-test.log",
+      "bytes": 46513,
+      "sha256": "6124675158ede0a0d9b122e076a6aabe343ee6f2ab8a75fe745e32c286b96928"
+    },
+    {
+      "path": "final-checkpoint/source-map.json",
+      "bytes": 494,
+      "sha256": "8afb2b8cb2181424e6663762a423e2156eea9c626290cc212a14764c97c24ba4"
+    },
+    {
+      "path": "manipulation-failed-attempt/commands.json",
+      "bytes": 40688,
+      "sha256": "05866163cbb608c51b7da3a7aa6263b91fdfa01f1fa1ed65b0ac9050972d5bb2"
+    },
+    {
+      "path": "manipulation-failed-attempt/native-manipulation.stderr",
+      "bytes": 3555,
+      "sha256": "e3daa9395c1163a5d2e068cca209e0f4c5f97165d2573a0e866f23adf4425f14"
+    },
+    {
+      "path": "manipulation-failed-attempt/native-manipulation.stdout",
+      "bytes": 324,
+      "sha256": "1ae96aba9f6ee8b0c1431630962bf318b085d9f11ca1980e62365958b441b456"
+    },
+    {
+      "path": "service-integration/integrated-native.json",
+      "bytes": 537,
+      "sha256": "e2075dc781bd198d766300272191a49de34fb281b60e9f8d56188aeada978d02"
+    },
+    {
+      "path": "service-integration/integrated-native.log",
+      "bytes": 11595,
+      "sha256": "80a4ac5ea7eb6ba3541b8de6f26387a810f4f7666c7e44a1aecffe70cbb16044"
+    }
+  ]
+}

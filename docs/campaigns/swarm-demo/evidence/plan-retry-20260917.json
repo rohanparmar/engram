@@ -1,0 +1,56 @@
+{
+  "archive": "plan-retry-20260917.tar.gz",
+  "sha256": "0a40d5560ef5c4f96cc6d05770eff04cbeedda5652a2e9686bae6108c4cbaf46",
+  "original_commit": "bfa5e545",
+  "reason": "Preserve exact captured stdout including trailing blank lines without treating logs as formatted source. All members verified byte-for-byte before packaging.",
+  "members": {
+    "clippy.txt": {
+      "bytes": 2116,
+      "sha256": "2f8ea9beb633da98a6ef5c8d1883c356f8d5df1c64063994fe5c165777c3e032"
+    },
+    "green-cleanup.stdout": {
+      "bytes": 65,
+      "sha256": "f52a784f11841493e5e6b7601d6f728196b55fffea0e5f91c87f2dc3e9ff341f"
+    },
+    "green-commands.json": {
+      "bytes": 43984,
+      "sha256": "781f4cddbc5255bbe6ed7f8189e127f7ba14b1977c4c4c22a4eed14e67989c95"
+    },
+    "green-database.json": {
+      "bytes": 236,
+      "sha256": "9ef30b25d9d3bd689239e1b12bda4046d6b7f36c547d5e04cb1afe90e615f628"
+    },
+    "green-planning-owner.stderr": {
+      "bytes": 641,
+      "sha256": "dcd6c0ecbebc4ce020964f4a0f85fbfacb63e49b77057a52517e70bdeaab6eeb"
+    },
+    "green-planning-owner.stdout": {
+      "bytes": 506,
+      "sha256": "9178c2ed83f66328d45b106fc33327d9709f24bc1879d1fd4e8979de06b0c745"
+    },
+    "red-cleanup.stdout": {
+      "bytes": 65,
+      "sha256": "0a44d4004d86f3baadbd91093a5ca2ba1a0601470056fe9e2947de5e51f62fad"
+    },
+    "red-commands.json": {
+      "bytes": 44050,
+      "sha256": "95db93116307a65370607749a970a63c2725465298fa3bd56d242072caa14b0e"
+    },
+    "red-database.json": {
+      "bytes": 236,
+      "sha256": "a68cf00884c78ce2dbbd387926361d27bc31b02b451ae7c589d0e47b97e567d7"
+    },
+    "red-planning-owner.stderr": {
+      "bytes": 3061,
+      "sha256": "900f81102ac4209425cf58f5d77eca1157ac0e370361bb0557fa4489c93e2c72"
+    },
+    "red-planning-owner.stdout": {
+      "bytes": 338,
+      "sha256": "6e6d506593e1616c3f4d6a49e61e5591d621d601bf1b3c951e860db69d2de4d3"
+    },
+    "source-sha256.json": {
+      "bytes": 219,
+      "sha256": "71be6f47a2f620e2386d27d6e036e6ea8230064992506cab04526bb514db9265"
+    }
+  }
+}

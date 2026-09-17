@@ -1,0 +1,459 @@
+//! Actual native single-arm manipulation, production delivery/collector and owned `PostgreSQL` Outcome.
+#[path = "../execution_owner/fixture.rs"]
+#[allow(dead_code, reason = "shared real database fixture")]
+mod fixture;
+#[path = "../execution_owner/gateway.rs"]
+#[allow(dead_code, reason = "shared real native process fixture")]
+mod gateway;
+use engram_core::{
+    demo::{self, ProcessRole},
+    proto,
+};
+use engram_hub::mission::CustodyStatus;
+use engram_hub::mission::{
+    execution_schema_registrations, manipulation_execution_schema_registrations,
+    mission_schema_registration,
+};
+use engram_inspector_api::swarm::{
+    driver::{DriverReportSource, NativeMissionDriver, NativeOdometryCollector, OdometrySource},
+    gateway::{GatewayBinding, GatewayClient, GatewayCredentials},
+};
+use engram_mission::{MissionError, MissionSnapshot, TaskDefinition};
+#[path = "owner_fixture.rs"]
+mod owner_fixture;
+use prost::Message;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::{os::unix::fs::PermissionsExt, path::Path, time::Duration};
+use uuid::Uuid;
+fn unhex(s: &str) -> Vec<u8> {
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
+}
+fn private(path: &Path) {
+    std::fs::create_dir(path).unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+fn source(actor_id: Uuid, seed: u8) -> DriverReportSource {
+    DriverReportSource {
+        actor_id,
+        signing_key: ed25519_dalek::SigningKey::from_bytes(&[seed; 32]),
+        key_validity: engram_core::signature::KeyValidity::new(1_700_000_000, 0, 2_100_000_000, 0)
+            .unwrap(),
+    }
+}
+
+fn intent(
+    f: &fixture::Fixture,
+    state: &MissionSnapshot,
+    b: &demo::SimulationSkillBinding,
+    assignment: bool,
+    key: &str,
+) -> demo::WorkerIntent {
+    let robot = f.definition.robot_ids[0];
+    demo::WorkerIntent {
+        schema_version: "engram.swarm-demo/intent.v1".into(),
+        mission_id: f.definition.scope.mission_id.as_bytes().to_vec(),
+        idempotency_key: key.into(),
+        expected_revisions: vec![
+            demo::AggregateRevision {
+                aggregate: format!("task.{}", b.task_name),
+                revision: state.tasks[&b.task_name].revision,
+            },
+            demo::AggregateRevision {
+                aggregate: format!("robot.{robot}"),
+                revision: state.robots[&robot],
+            },
+        ],
+        operation: Some(if assignment {
+            demo::worker_intent::Operation::Assignment(demo::AssignmentIntent {
+                task_name: b.task_name.clone(),
+                robot_id: robot.as_bytes().to_vec(),
+            })
+        } else {
+            demo::worker_intent::Operation::Skill(demo::SkillIntent {
+                task_name: b.task_name.clone(),
+                robot_id: robot.as_bytes().to_vec(),
+                request: b.request.clone(),
+            })
+        }),
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual authenticated native single-arm world"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one public owner to native grasp evidence and canonical custody scenario"
+)]
+async fn native_pickup_place_proves_exclusive_custody_from_original_public_evidence() {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let evidence = Path::new(&std::env::var("ENGRAM_SWARM_EVIDENCE_DIR").unwrap()).join("native");
+    std::fs::create_dir_all(&evidence).unwrap();
+    let mut f = fixture::Fixture::new();
+    f.definition.tasks = vec![
+        TaskDefinition {
+            task_name: "pickup".into(),
+            resources: vec!["asset.solar-01.mast".into(), "mechanism.A1.arm".into()],
+        },
+        TaskDefinition {
+            task_name: "place".into(),
+            resources: vec![
+                "asset.solar-01.mast".into(),
+                "mate.solar-01.base-to-mast".into(),
+                "mechanism.A1.arm".into(),
+            ],
+        },
+    ];
+    let directory = workspace.join(".cache/gw").join(format!(
+        "manip-{}",
+        &Uuid::now_v7().simple().to_string()[16..]
+    ));
+    let mut native = gateway::Capture::start_script(
+        &workspace,
+        &directory,
+        &json!({"operator":f.definition.operator_actor_id.to_string(),"driver":f.driver.to_string(),"export_client_credentials":true}),
+        "tests/swarm/manipulation/gateway_capture.py",
+    );
+    let metadata = native.hello["metadata"].clone();
+    f.boot = Uuid::from_slice(&unhex(native.hello["boot_id"].as_str().unwrap())).unwrap();
+    f.definition.scene_sha256 = unhex(metadata["scene_sha256"].as_str().unwrap())
+        .try_into()
+        .unwrap();
+    f.definition.profile_sha256 = unhex(metadata["profile_sha256"].as_str().unwrap())
+        .try_into()
+        .unwrap();
+    let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    f.setup(&admin).await;
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let profile = owner_fixture::profile(&f, &url).await;
+    let robot = f.definition.robot_ids[0];
+    let s = &f.definition.scope;
+    let mission = s.mission_id;
+    let config = demo::GatewayInitialize {
+        execution_profile_version: profile.schema_version.clone(),
+        scope: Some(demo::Scope {
+            tenant_id: s.tenant_id.as_bytes().to_vec(),
+            site_id: s.site_id.as_bytes().to_vec(),
+            mission_id: mission.as_bytes().to_vec(),
+            run_id: s.run_id.as_bytes().to_vec(),
+            purpose: s.purpose.clone(),
+        }),
+        run_epoch: 1,
+        scene_sha256: profile.scene_sha256.clone(),
+        source_profile_sha256: profile.physics_profile_sha256.clone(),
+        model_sha256: unhex(metadata["model_sha256"].as_str().unwrap()),
+        static_scene_sha256: profile.scene_sha256.clone(),
+        static_scene_mjcf: std::fs::read(directory.join("scene.xml")).unwrap(),
+        mechanisms_profile_sha256: unhex(metadata["mechanisms_sha256"].as_str().unwrap()),
+        coordinator_generation: 1,
+        policy_epoch: 1,
+        robots: ["C1", "C2", "C3", "A1", "L1", "I1", "S1"]
+            .into_iter()
+            .map(|name| demo::GatewayRobotBinding {
+                robot_id: if name == "A1" { robot } else { Uuid::now_v7() }
+                    .as_bytes()
+                    .to_vec(),
+                robot_name: name.into(),
+                assignment_fence: 1,
+            })
+            .collect(),
+        skills: profile
+            .skills
+            .iter()
+            .map(|b| {
+                let mut resources = f
+                    .definition
+                    .tasks
+                    .iter()
+                    .find(|t| t.task_name == b.task_name)
+                    .unwrap()
+                    .resources
+                    .clone();
+                resources.extend([format!("robot.{robot}"), format!("task.{}", b.task_name)]);
+                resources.sort();
+                demo::GatewaySkillBinding {
+                    binding: Some(b.clone()),
+                    resources,
+                }
+            })
+            .collect(),
+        max_lease_duration_ns: profile.max_lease_duration_ns,
+    };
+    let config_path = directory.join("configuration.pb");
+    std::fs::write(&config_path, config.encode_to_vec()).unwrap();
+    assert_eq!(
+        native.request("initialize", Some(&config_path))["ready"],
+        true
+    );
+    let mut registry = vec![
+        mission_schema_registration(),
+        engram_core::event::action_outcome_schema_registration(),
+    ];
+    registry.extend(execution_schema_registrations());
+    registry.extend(manipulation_execution_schema_registrations());
+    let mut store = f.open(&url, &registry).await;
+    let operator = f.actor(ProcessRole::Operator);
+    store
+        .create(&operator, &f.definition, "create")
+        .await
+        .unwrap();
+    store
+        .configure_execution(&operator, mission, &profile, "profile")
+        .await
+        .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
+    let material: Value = serde_json::from_slice(
+        &std::fs::read(directory.join("native-client.private.json")).unwrap(),
+    )
+    .unwrap();
+    let credentials = |name: &str| GatewayCredentials {
+        socket_path: directory.join("gateway.sock"),
+        credential_name: name.into(),
+        secret: unhex(material["keys"][name].as_str().unwrap())
+            .try_into()
+            .unwrap(),
+        peer_uid: material["peer_uid"].as_u64().unwrap().try_into().unwrap(),
+    };
+    let binding = || GatewayBinding {
+        boot_id: f.boot,
+        scope: config.scope.clone().unwrap(),
+        run_epoch: 1,
+        configuration_sha256: Sha256::digest(config.encode_to_vec()).into(),
+        dt_numerator: 1,
+        dt_denominator: 500,
+    };
+    let reports_dir = directory.join("reports");
+    private(&reports_dir);
+    let open_reports = || {
+        NativeMissionDriver::open(
+            binding(),
+            credentials("operator"),
+            credentials("driver"),
+            f.actor(ProcessRole::Driver),
+            source(f.driver, 2),
+            &reports_dir,
+        )
+    };
+    let mut reports = open_reports().unwrap();
+    let journal = directory.join("manipulation");
+    private(&journal);
+    let open_collector = || {
+        NativeOdometryCollector::open_manipulation(
+            binding(),
+            credentials("driver"),
+            vec![OdometrySource {
+                robot_id: robot,
+                sensor_name: "A1.arm.manipulation".into(),
+                actor: f.sensor_actor(),
+                source: source(f.sensor, 3),
+            }],
+            &journal,
+        )
+    };
+    let mut collector = open_collector().unwrap();
+    let initial = store.read(&operator, mission).await.unwrap();
+    assert_eq!(
+        store
+            .assign(
+                &f.actor(ProcessRole::Supervisor),
+                &intent(
+                    &f,
+                    &initial,
+                    &profile.skills[1],
+                    true,
+                    "place-before-custody"
+                )
+            )
+            .await,
+        Err(MissionError::ResourceBusy)
+    );
+    let mut results = vec![];
+    for b in &profile.skills {
+        let before = store.read(&operator, mission).await.unwrap();
+        store
+            .assign(
+                &f.actor(ProcessRole::Supervisor),
+                &intent(&f, &before, b, true, &format!("assign-{}", b.task_name)),
+            )
+            .await
+            .unwrap();
+        let assigned = store.read(&operator, mission).await.unwrap();
+        let input = intent(&f, &assigned, b, false, &format!("request-{}", b.task_name));
+        let (mut client, _) = GatewayClient::connect(&credentials("driver"))
+            .await
+            .unwrap();
+        let clock = client.sample_session(&binding(), robot).await.unwrap();
+        let receipt = store
+            .request_skill(&f.actor(ProcessRole::Worker), &input, &clock)
+            .await
+            .unwrap();
+        fixture::require_execution(&admin, s.tenant_id, &receipt).await;
+        assert_eq!(
+            store
+                .request_skill(&f.actor(ProcessRole::Worker), &input, &clock)
+                .await
+                .unwrap(),
+            receipt
+        );
+        let execution = Uuid::from_slice(&receipt.execution_id).unwrap();
+        assert_eq!(
+            store.read_custody(&operator, mission).await.unwrap().1[0].status,
+            CustodyStatus::Unresolved
+        );
+        let clock = client.sample_session(&binding(), robot).await.unwrap();
+        let command = store
+            .dispatch_command(&f.actor(ProcessRole::Driver), mission, execution, &clock)
+            .await
+            .unwrap();
+        let command_path = directory.join(format!("{}.pb", b.task_name));
+        std::fs::write(&command_path, command.encode_to_vec()).unwrap();
+        assert_eq!(
+            native.request("lose-ack", Some(&command_path))["lost_ack"],
+            true
+        );
+        let poll = reports.poll(&mut store).await.unwrap();
+        assert!(poll.dispatched.is_empty());
+        assert!(poll.admitted_reports > 0);
+        drop(reports);
+        reports = open_reports().unwrap();
+        assert!(reports
+            .poll(&mut store)
+            .await
+            .unwrap()
+            .dispatched
+            .is_empty());
+        assert_eq!(
+            native.request("wait-terminal", Some(&command_path))["phase"],
+            "ADAPTER_PHASE_COMPLETED"
+        );
+        reports.poll(&mut store).await.unwrap();
+        let mut window = collector
+            .poll(&mut store, robot, execution, &directory)
+            .await
+            .unwrap();
+        let unknown = store
+            .verify_execution(
+                &f.actor(ProcessRole::Verifier),
+                mission,
+                execution,
+                &[],
+                &window.session,
+                &directory,
+                &format!("missing-{}", b.task_name),
+            )
+            .await
+            .unwrap();
+        assert_eq!(unknown.verdict, demo::EffectVerdict::Unknown as i32);
+        assert_eq!(
+            store.read_custody(&operator, mission).await.unwrap().1[0].status,
+            CustodyStatus::Unresolved
+        );
+        drop(collector);
+        collector = open_collector().unwrap();
+        for _ in 0..140 {
+            window = collector
+                .poll(&mut store, robot, execution, &directory)
+                .await
+                .unwrap();
+            tokio::time::sleep(Duration::from_millis(35)).await;
+        }
+        let result = store
+            .verify_execution(
+                &f.actor(ProcessRole::Verifier),
+                mission,
+                execution,
+                &window.observation_ids,
+                &window.session,
+                &directory,
+                &format!("verify-{}", b.task_name),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            result.verdict,
+            demo::EffectVerdict::Verified as i32,
+            "{result:?}"
+        );
+        assert_eq!(
+            result.predicate,
+            if b.task_name == "pickup" {
+                "simulation.part-held-stopped"
+            } else {
+                "simulation.part-supported-released"
+            }
+        );
+        let custody = store.read_custody(&operator, mission).await.unwrap().1;
+        assert_eq!(custody.len(), 1);
+        assert_eq!(custody[0].execution_id, execution);
+        assert!(custody[0].outcome_event_id.is_some());
+        assert_eq!(
+            custody[0].status,
+            if b.task_name == "pickup" {
+                CustodyStatus::Held
+            } else {
+                CustodyStatus::Placed
+            }
+        );
+        assert_eq!(
+            custody[0].holder_robot_id,
+            if b.task_name == "pickup" {
+                Some(robot)
+            } else {
+                None
+            }
+        );
+        let snapshot = store.read(&operator, mission).await.unwrap();
+        assert_eq!(store.rebuild(&operator, mission).await.unwrap(), snapshot);
+        results.push(json!({"task":b.task_name,"execution_id":execution,"predicate":result.predicate,"observations":window.observation_ids.len()}));
+        std::fs::write(
+            evidence.join(format!("{}-verification.pb", b.task_name)),
+            result.encode_to_vec(),
+        )
+        .unwrap();
+    }
+    let row = admin
+        .query_one(
+            "SELECT count(*) FROM engram.action_outcomes WHERE tenant_id=$1 AND status='SUCCEEDED'",
+            &[&s.tenant_id],
+        )
+        .await
+        .unwrap();
+    assert_eq!(row.get::<_, i64>(0), 2);
+    std::fs::write(
+        evidence.join("results.json"),
+        serde_json::to_vec_pretty(&results).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        evidence.join("execution-profile.pb"),
+        profile.encode_to_vec(),
+    )
+    .unwrap();
+    let canonical = evidence.join("canonical");
+    std::fs::create_dir(&canonical).unwrap();
+    for row in admin
+        .query(
+            "SELECT protobuf FROM engram.event_admission_records WHERE tenant_id=$1",
+            &[&s.tenant_id],
+        )
+        .await
+        .unwrap()
+    {
+        let raw: Vec<u8> = row.get(0);
+        let event = proto::EventEnvelope::decode(raw.as_slice()).unwrap();
+        std::fs::write(
+            canonical.join(format!(
+                "{}.pb",
+                Uuid::from_slice(&event.event_id).unwrap().simple()
+            )),
+            raw,
+        )
+        .unwrap();
+    }
+}

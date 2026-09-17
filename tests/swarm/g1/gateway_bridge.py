@@ -14,7 +14,12 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "python"), str(ROOT / "gen/python"), str(ROOT / "tests/swarm/gateway")]
+sys.path[:0] = [
+    str(ROOT),
+    str(ROOT / "python"),
+    str(ROOT / "gen/python"),
+    str(ROOT / "tests/swarm/gateway"),
+]
 from engram_swarm.sim.profiles import load_profile  # noqa: E402
 from engram_swarm.sim.transport import GatewayClient  # noqa: E402
 from engram.demo.v1 import swarm_pb2 as wire  # noqa: E402
@@ -219,7 +224,7 @@ def main():
         if name in os.environ
     }
     environment.update(
-        PYTHONPATH=f"{ROOT / 'python'}:{ROOT / 'gen/python'}", PYTHONDONTWRITEBYTECODE="1"
+        PYTHONPATH=f"{ROOT}:{ROOT / 'python'}:{ROOT / 'gen/python'}", PYTHONDONTWRITEBYTECODE="1"
     )
     capture = None
     (directory / "observations").mkdir()

@@ -51,7 +51,9 @@ class FixtureBranchSelfTest(unittest.TestCase):
             cls.shared_environment.pop(variable, None)
         cls.shared_environment.update(
             {
-                "ENGRAM_TOOL_CACHE_DIR": str(ROOT / ".cache/engram-tools"),
+                "ENGRAM_TOOL_CACHE_DIR": os.environ.get(
+                    "ENGRAM_TOOL_CACHE_DIR", str(ROOT / ".cache/engram-tools")
+                ),
                 "ENGRAM_MISE_ROOT": subprocess.run(
                     [str(ROOT / "scripts/mise.sh"), "--print-root"],
                     cwd=ROOT,

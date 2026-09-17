@@ -147,7 +147,12 @@ class ConstructionWorldTests(unittest.TestCase):
                     quaternion_matrix(item.pose.quaternion_xyzw) @ pose.xyz_m + item.pose.xyz_m
                 )
                 np.testing.assert_allclose(data.site_xpos[site.id], expected, atol=1e-9)
-        self.assertEqual(model.neq, 0)
+        self.assertEqual(model.neq, 28)
+        self.assertEqual(int(data.eq_active.sum()), 0)
+        self.assertEqual(
+            {model.equality(i).name for i in range(model.neq)},
+            {f"assembly.{mate.mate_name}" for mate in self.construction.mates},
+        )
 
     def test_private_complete_native_cut_preserves_all_parts_in_offline_next_step(self):
         world = make_world(self.construction)

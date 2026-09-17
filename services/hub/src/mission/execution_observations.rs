@@ -94,7 +94,7 @@ impl MissionStore<'_> {
             || envelope.site_id != s.site_id.as_bytes()
             || envelope.robot_id != observed.robot_id
             || observed.scope.as_ref() != Some(&wire::scope_proto(s))
-            || observed.source_profile_sha256 != profile.physics_profile_sha256
+            || !super::execution_lift::source_matches(&profile, &observed)
             || time.epoch != profile.run_epoch
             || profile.gateway_boot_id != boot.as_bytes()
             || !profile.workers.iter().any(|worker| {
@@ -204,6 +204,12 @@ pub(super) fn check_sensor(
             Ok(())
         }
         Some(demo::robot_observation::Reading::Proximity(_)) if sensor.modality == "proximity" => {
+            Ok(())
+        }
+        Some(demo::robot_observation::Reading::Joints(_)) if sensor.modality == "joints" => Ok(()),
+        Some(demo::robot_observation::Reading::Manipulation(_))
+            if sensor.modality == "manipulation" =>
+        {
             Ok(())
         }
         None if !observed.available => Ok(()),

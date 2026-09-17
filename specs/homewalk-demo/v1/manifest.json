@@ -730,7 +730,7 @@
     },
     {
       "path": "gen/manifest.sha256",
-      "sha256": "1550220b11c5d547a693dcd702e199c63b1c9a5f427ab2025ba2d0463a2dd69e"
+      "sha256": "39e0c72c7d9c701003f00ba2dfdf2aa500e44258a820deaaa249e3035f343278"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -798,7 +798,7 @@
     },
     {
       "path": "proto/compatibility/draft-baselines/manifest.jsonl",
-      "sha256": "58a711e50a88a0b733eaec7495decfb554d53b152252f9529bdcf0eefaff5c9b"
+      "sha256": "486ae823d89f4f9eeefa07ffe2576b209a65a20c0c345cc25657e6acacce9068"
     },
     {
       "path": "proto/engram/v1/homewalk_demo.proto",
@@ -930,7 +930,7 @@
     },
     {
       "path": "scripts/test.sh",
-      "sha256": "6b860b9839c69a48743af6e18dbea77a04567174f62a1367b0cdb98c902ed55f"
+      "sha256": "c8cb02cae93d767153aef06de3ba693f76e47d78e6a3e2349a1e152536aff653"
     },
     {
       "path": "sdk/python/native-import/README.md",

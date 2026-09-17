@@ -112,8 +112,24 @@ pub(super) async fn insert_request(
     )?;
     let proposal_id = wire::id(&proposal.action_proposal_id)?;
     let decision_id = wire::id(&decision.decision_id)?;
-    let expected = json!([{"effect_type":"simulation.at-zone-stopped","resource_id":assignment.robot_id.to_string(),"expected_value":{"string_value":zone},"risk_group":"LOW"}]);
-    let parameters = json!({"zone":zone});
+    let expected = json!([{"effect_type":super::execution_lift::effect(skill.request.as_ref().ok_or(MissionError::InvalidStoredState)?),"resource_id":assignment.robot_id.to_string(),"expected_value":{"string_value":zone},"risk_group":"LOW"}]);
+    let parameters = serde_json::Value::Object(
+        proposal
+            .parameters
+            .as_ref()
+            .ok_or(MissionError::InvalidStoredState)?
+            .fields
+            .iter()
+            .map(|(k, v)| {
+                let value = match &v.kind {
+                    Some(prost_types::value::Kind::StringValue(s)) => json!(s),
+                    Some(prost_types::value::Kind::NumberValue(n)) => json!(n),
+                    _ => serde_json::Value::Null,
+                };
+                (k.clone(), value)
+            })
+            .collect(),
+    );
     tx.execute("INSERT INTO engram.action_proposals(action_proposal_id,tenant_id,site_id,robot_id,task_id,skill,parameters,expected_effects,planner_version,created_at,purpose_scope) VALUES($1,$2,$3,$4,NULL,$5,$6,$7,$8,$9,ARRAY[$10])",&[&proposal_id,&s.tenant_id,&s.site_id,&assignment.robot_id,&name,&parameters,&expected,&proposal.planner_version.as_ref().ok_or(MissionError::InvalidStoredState)?.version,&utc(proposal.created_at.as_ref())?,&s.purpose]).await.map_err(database)?;
     let final_decision = engram_core::proto::Decision::try_from(decision.final_decision)
         .map_err(|_| MissionError::InvalidStoredState)?;

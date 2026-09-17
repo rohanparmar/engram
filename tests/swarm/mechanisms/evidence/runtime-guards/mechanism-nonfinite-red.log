@@ -1,0 +1,16 @@
+F
+======================================================================
+FAIL: test_nonfinite_state_zeros_controls_and_marks_execution_unknown (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_nonfinite_state_zeros_controls_and_marks_execution_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_mechanisms.py", line 61, in test_nonfinite_state_zeros_controls_and_marks_execution_unknown
+    self.assertEqual(controller.status('finite').phase, 'UNKNOWN')
+AssertionError: 'ACCEPTED' != 'UNKNOWN'
+- ACCEPTED
++ UNKNOWN
+
+
+----------------------------------------------------------------------
+Ran 1 test in 1.177s
+
+FAILED (failures=1)

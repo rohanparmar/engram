@@ -1,0 +1,76 @@
+{
+  "archive": "native-lift-transport-20260917.tar.gz",
+  "sha256": "4013ba8f6d42e3f4f5632f83e1b3a493b6e91883862e52bd534e976ddbc4a7c9",
+  "scope": "native authenticated named lift; canonical G1 remains drive-only",
+  "checks": [
+    {
+      "name": "native-lift",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.gateway.test_mechanism_transport"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 6.036,
+      "stdout": "native-lift.stdout",
+      "stderr": "native-lift.stderr",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "30782425282e3dd6607c959814c87742339b763336f6d2bd4539f574f63c14fd"
+    },
+    {
+      "name": "native-drive-regressions",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.gateway.test_transport"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 21.851,
+      "stdout": "native-drive-regressions.stdout",
+      "stderr": "native-drive-regressions.stderr",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "b5db35c939dbf4a801f352daced9cada85d8a7a95704003262944aca794b08cd"
+    },
+    {
+      "name": "python-contracts",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "tests.swarm.contracts.test_intents",
+        "tests.swarm.contracts.test_observations",
+        "tests.swarm.contracts.test_gateway_contracts"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.048,
+      "stdout": "python-contracts.stdout",
+      "stderr": "python-contracts.stderr",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "1b54e7bd3e4f0557cdf06d1076b6ef63ce21d6c17ecec62d2881ac93eafe1fed"
+    },
+    {
+      "name": "ruff",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/ruff",
+        "check",
+        "python/engram_swarm/contracts.py",
+        "python/engram_swarm/sim/gateway_checkpoint.py",
+        "python/engram_swarm/sim/gateway_state.py",
+        "python/engram_swarm/sim/native_material.py",
+        "tests/swarm/gateway/test_mechanism_transport.py",
+        "tests/swarm/contracts/test_observations.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.01,
+      "stdout": "ruff.stdout",
+      "stderr": "ruff.stderr",
+      "stdout_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

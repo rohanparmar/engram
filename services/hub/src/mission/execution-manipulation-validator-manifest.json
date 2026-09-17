@@ -1,0 +1,15 @@
+{
+  "context_mapping": "engram-simulation-cedar-context-v3",
+  "custody": "derived-only-from-admitted-canonical-history",
+  "descriptor": "0036-swarm-manipulation-qualification",
+  "effects": [
+    "simulation.part-held-stopped",
+    "simulation.part-supported-released"
+  ],
+  "execution_schema_version": "swarm-mission-execution-v3",
+  "lease_cap_ns": 60000000000,
+  "maximum_bytes": 1048576,
+  "observation_schema_version": "swarm-robot-observation-v3",
+  "profile": "engram.swarm-manipulation-execution/v3",
+  "status": "draft-local-simulated-only"
+}

@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_world_drives_actual_lift_and_exports_mechanism_checkpoint (tests.swarm.mechanisms.test_world_mechanisms.WorldMechanismTests.test_world_drives_actual_lift_and_exports_mechanism_checkpoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/mechanisms/test_world_mechanisms.py", line 19, in test_world_drives_actual_lift_and_exports_mechanism_checkpoint
+    self.assertEqual(world.mechanism_observation("C1").tick, world.tick)
+AssertionError: 3499 != 3500
+
+----------------------------------------------------------------------
+Ran 1 test in 0.993s
+
+FAILED (failures=1)

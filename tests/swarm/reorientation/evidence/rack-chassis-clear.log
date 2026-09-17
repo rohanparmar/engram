@@ -1,0 +1,20 @@
+admission native [-13.400041649556947, 4.400000050017836, 0.21999191153649425] [-12.90000039598594, 5.350029411630233, 0.014986377549099093] MechanismObservation(robot_name='A1', tick=500, joint_positions=(3.4419315878609324e-05, -2.0975439053316143e-09, 2.145580179572985e-06, -4.195143332712161e-09, -1.3354930622876957e-05, -1.4146716860522199e-11), joint_velocities=(-0.002988846581148108, 2.303957100809339e-08, 0.00032841646708323043, 4.402538953916987e-09, 0.00034940214720134694, 2.2897645777432955e-10), actuator_efforts=(0.24149795507932587, 1.0687111498196267e-05, 20.532242157160482, 7.928861762012647e-07, -0.0015355674221783407, 4.0362695415741104e-10), tool_pose=Pose(xyz_m=(-12.750023213060505, 4.399999034874879, 1.1850060375596767), quaternion_xyzw=(-3.4424927127745496e-10, -1.5892793976732057e-05, -7.759356340594416e-07, 0.9999999998734083)), tool_force_n=(0.0263062406549751, 7.215057586942848e-07, 6.844026473333616), tool_torque_nm=(-1.459647176466062e-08, 0.0007135619639737323, -2.20396776813979e-09), attached_part_name=None, physical_effect_verified=False)
+pickup CommandStatus(execution_id='flat-pick', robot_name='A1', phase='FAILED', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=500, updated_tick=7246) MechanismObservation(robot_name='A1', tick=7300, joint_positions=(0.4502247807855478, 0.30213624596161087, -1.3323143457717068, 1.571089651266685, -0.0026533366554067884, -1.570778646849252), joint_velocities=(0.0020817994848243, 0.0003346739801933672, -0.0007913424605245657, -0.0023814266068664324, -0.004679967054265402, 9.576574221906086e-06), actuator_efforts=(-0.6153456461592995, -0.041173910505919634, 20.556685182751863, 1.4448753475299445, 0.038650626628130104, -0.00034741028577460063), tool_pose=Pose(xyz_m=(-12.300830668322817, 4.921589926955015, 0.06774391697043504), quaternion_xyzw=(0.49971047467153107, 0.5004220927210163, -0.4995590063604889, 0.5003078749973788)), tool_force_n=(-6.8377089805161555, -0.4892380328291869, 0.1580110564131189), tool_torque_nm=(0.013095402246105937, -0.1807626193107837, -0.00013383556186621966), attached_part_name=None, physical_effect_verified=False)
+F
+======================================================================
+FAIL: test_original_flat_rack_side_rotates_into_named_mate (tests.swarm.reorientation.test_flat_stock.FlatStockTests.test_original_flat_rack_side_rotates_into_named_mate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/tests/swarm/reorientation/test_flat_stock.py", line 17, in test_original_flat_rack_side_rotates_into_named_mate
+    self._place("rack")
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/tests/swarm/reorientation/test_flat_stock.py", line 64, in _place
+    self.assertEqual(controller.status("flat-pick").phase, "HELD")
+AssertionError: 'FAILED' != 'HELD'
+- FAILED
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 32.258s
+
+FAILED (failures=1)

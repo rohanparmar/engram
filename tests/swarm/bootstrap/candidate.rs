@@ -122,6 +122,7 @@ pub fn input() -> G1BootstrapInput {
     let now = chrono::Utc::now().timestamp();
     G1BootstrapInput {
         native: demo::GatewayInitialize {
+            execution_profile_version: String::new(),
             scope: Some(demo::Scope {
                 tenant_id: Uuid::now_v7().as_bytes().to_vec(),
                 site_id: Uuid::now_v7().as_bytes().to_vec(),
@@ -154,6 +155,8 @@ pub fn input() -> G1BootstrapInput {
             resources: vec!["corridor.c1".into(), "zone.work-c1".into()],
         },
         skill: demo::SimulationSkillBinding {
+            manipulation: None,
+            lift: None,
             task_name: "g1-navigate".into(),
             robot_id: robots[0].worker.robot_id.clone(),
             request: Some(demo::SkillRequest {

@@ -1,0 +1,48 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.mechanisms.test_mechanisms",
+    "tests.swarm.mechanisms.test_world_mechanisms",
+    "tests.swarm.mechanisms.test_cooperative",
+    "tests.swarm.physics.test_construction"
+  ],
+  "environment": {
+    "PYTHONPATH": "python:."
+  },
+  "exit_code": 1,
+  "duration_s": 654.0141313330005,
+  "pre_sha256": {
+    "python/engram_swarm/controllers/assembly.py": "54d860cbcf37967c52a4fd25c2fb87eee1d6c3e2b1bbe01d4f44ea505c1a2da2",
+    "python/engram_swarm/controllers/manipulation.py": "bc759acdcbdbbd46d8dfe8755d87c99b7d3a15d835bebbd9f7957a965de689ac",
+    "python/engram_swarm/sim/construction.py": "768e97282399da5aa4fe5de39823f55aaa28ea5a3f4e67977a0b0f92f1a77a9c",
+    "python/engram_swarm/sim/mechanisms.py": "5d14e5b3a0c0348de9993860cb5ea321d6a83f092e7e94905af7e82d9c4fb9d5",
+    "python/engram_swarm/sim/world.py": "ca26158f654fcba15ea0503c67e4191ceb7ea12c58cd2ffe7fc22f1ba9a51e75",
+    "tests/swarm/mechanisms/test_mechanisms.py": "a52537fba7bdc0675799e6018535fbc3cdbddeb2c2c3af011300d582e639cbb0",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "bc5363fdbb9744f566f82cf8c541556cc1dbb2979abd9e6969d35c74cee213b4",
+    "tests/swarm/physics/test_construction.py": "5c6e4efb040caaa156546e58be965329628300d0de951f70fcdbb4609a1bdbf9",
+    "demo/swarm/robots/mechanisms-v1.json": "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98",
+    "tests/swarm/assembly/test_cooperative_assembly.py": "e2ef5dcd72355f8070272e521c87a2cec8c8ffbd1d43bf5549ac5368124a8b34",
+    "tests/swarm/assembly/test_latches.py": "c6bfd8218db5250d45c9661ccaf33b2ab0178adad09daf754ab48fb569b55b7f",
+    "tests/swarm/assembly/test_placement.py": "a3f346426f7cb4fbd5229299260cc496234bef54927f1b12ed008c8abaa07545",
+    "tests/swarm/assembly/trace.py": "1541c641261bae23fd2c85bfbed577b4fde84d67792b0e2279a9e974eb2749ea"
+  },
+  "post_sha256": {
+    "python/engram_swarm/controllers/assembly.py": "54d860cbcf37967c52a4fd25c2fb87eee1d6c3e2b1bbe01d4f44ea505c1a2da2",
+    "python/engram_swarm/controllers/manipulation.py": "bc759acdcbdbbd46d8dfe8755d87c99b7d3a15d835bebbd9f7957a965de689ac",
+    "python/engram_swarm/sim/construction.py": "768e97282399da5aa4fe5de39823f55aaa28ea5a3f4e67977a0b0f92f1a77a9c",
+    "python/engram_swarm/sim/mechanisms.py": "5d14e5b3a0c0348de9993860cb5ea321d6a83f092e7e94905af7e82d9c4fb9d5",
+    "python/engram_swarm/sim/world.py": "ca26158f654fcba15ea0503c67e4191ceb7ea12c58cd2ffe7fc22f1ba9a51e75",
+    "tests/swarm/mechanisms/test_mechanisms.py": "a52537fba7bdc0675799e6018535fbc3cdbddeb2c2c3af011300d582e639cbb0",
+    "tests/swarm/mechanisms/test_world_mechanisms.py": "976e466bb1b31d96b787f200da141b55e614ae1570f0c4c463e952e274ff80fa",
+    "tests/swarm/mechanisms/test_cooperative.py": "bc5363fdbb9744f566f82cf8c541556cc1dbb2979abd9e6969d35c74cee213b4",
+    "tests/swarm/physics/test_construction.py": "5c6e4efb040caaa156546e58be965329628300d0de951f70fcdbb4609a1bdbf9",
+    "demo/swarm/robots/mechanisms-v1.json": "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98",
+    "tests/swarm/assembly/test_cooperative_assembly.py": "e2ef5dcd72355f8070272e521c87a2cec8c8ffbd1d43bf5549ac5368124a8b34",
+    "tests/swarm/assembly/test_latches.py": "c6bfd8218db5250d45c9661ccaf33b2ab0178adad09daf754ab48fb569b55b7f",
+    "tests/swarm/assembly/test_placement.py": "a3f346426f7cb4fbd5229299260cc496234bef54927f1b12ed008c8abaa07545",
+    "tests/swarm/assembly/trace.py": "1541c641261bae23fd2c85bfbed577b4fde84d67792b0e2279a9e974eb2749ea"
+  }
+}

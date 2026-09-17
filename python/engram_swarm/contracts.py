@@ -121,8 +121,21 @@ def _decode_wire(payload, cls):
 
 def _skill(request) -> None:
     skill = request.WhichOneof("operation")
-    _require(skill in {"navigate", "park"})
-    zone = request.navigate.destination_zone if skill == "navigate" else request.park.parking_zone
+    _require(skill in {"navigate", "park", "lift", "pickup", "place"})
+    if skill in {"pickup", "place"}:
+        value = getattr(request, skill)
+        _name(value.part_name)
+        _name(value.grasp_name)
+        if skill == "place":
+            _name(value.destination_name)
+        return
+    zone = (
+        request.lift.target_name
+        if skill == "lift"
+        else request.navigate.destination_zone
+        if skill == "navigate"
+        else request.park.parking_zone
+    )
     _name(zone)
 
 
@@ -163,7 +176,14 @@ def _scope(scope) -> None:
 def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     """Validate structure only; the gateway must authenticate/recheck every grant."""
     command = _decode_wire(payload, wire.SkillCommand)
-    _require(command.schema_version == "engram.swarm-demo/command.v1")
+    _require(
+        command.schema_version
+        == (
+            "engram.swarm-demo/command.v3"
+            if command.request.WhichOneof("operation") in {"pickup", "place"}
+            else "engram.swarm-demo/command.v1"
+        )
+    )
     _scope(command.scope)
     for value in (command.execution_id, command.decision_id, command.robot_id):
         _uuid(value)
@@ -190,7 +210,15 @@ def decode_command_wire(payload: bytes) -> wire.SkillCommand:
 def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
     """Validate a public sensor report; neither the agent nor this decoder verifies effects."""
     observed = _decode_wire(payload, wire.RobotObservation)
-    _require(observed.schema_version == "engram.swarm-demo/observation.v1")
+    _require(
+        observed.schema_version
+        in {"engram.swarm-demo/observation.v1", "engram.swarm-demo/observation.v2"}
+    )
+    if observed.schema_version == "engram.swarm-demo/observation.v2":
+        _require(
+            observed.WhichOneof("reading") == "joints"
+            or (not observed.available and observed.WhichOneof("reading") is None)
+        )
     _scope(observed.scope)
     for value in (observed.observation_id, observed.robot_id):
         _uuid(value)
@@ -207,7 +235,7 @@ def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
     if not observed.available:
         _require(reading is None)
         return observed
-    _require(reading in {"odometry", "proximity"})
+    _require(reading in {"odometry", "proximity", "joints"})
     if reading == "odometry":
         odometry = observed.odometry
         pose = odometry.pose
@@ -226,6 +254,14 @@ def decode_observation_wire(payload: bytes) -> wire.RobotObservation:
         _require(all(math.isfinite(value) for value in values))
         _require(abs(sum(value * value for value in values[3:7]) - 1) <= 1e-6)
         _require(odometry.speed_m_s >= 0 and odometry.position_uncertainty_m >= 0)
+    elif reading == "joints":
+        joints = observed.joints
+        count = len(joints.joint_names)
+        _require(1 <= count <= 6 and len(set(joints.joint_names)) == count)
+        for name in joints.joint_names:
+            _name(name)
+        for values in (joints.positions, joints.velocities, joints.efforts):
+            _require(len(values) == count and all(math.isfinite(v) for v in values))
     else:
         proximity = observed.proximity
         _name(proximity.frame_name)

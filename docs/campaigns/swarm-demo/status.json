@@ -1,6 +1,6 @@
 {
   "campaign": "engram-only-construction-swarm",
-  "status": "IMPLEMENTING",
+  "status": "CHECKPOINTED_INCOMPLETE_AWAITING_USER",
   "base_commit": "5d808cbf78b883e404950777531360502812a8f4",
   "source_import_sha256": "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
   "implemented_test_suites": ["SW-00", "SW-01"],
@@ -19,15 +19,15 @@
     "SW-11": "IN_PROGRESS",
     "SW-12": "IN_PROGRESS",
     "SW-13": "IN_PROGRESS",
-    "SW-14": "NOT_IMPLEMENTED",
-    "SW-15": "NOT_IMPLEMENTED",
-    "SW-16": "NOT_IMPLEMENTED",
-    "SW-17": "NOT_IMPLEMENTED",
+    "SW-14": "IN_PROGRESS",
+    "SW-15": "IN_PROGRESS",
+    "SW-16": "IN_PROGRESS",
+    "SW-17": "IN_PROGRESS",
     "SW-18": "NOT_IMPLEMENTED",
-    "SW-19": "NOT_IMPLEMENTED",
-    "SW-20": "NOT_IMPLEMENTED",
-    "SW-21": "NOT_IMPLEMENTED",
-    "SW-22": "NOT_IMPLEMENTED",
+    "SW-19": "IN_PROGRESS",
+    "SW-20": "IN_PROGRESS",
+    "SW-21": "IN_PROGRESS",
+    "SW-22": "IN_PROGRESS",
     "SW-23": "NOT_IMPLEMENTED",
     "SW-24": "NOT_IMPLEMENTED",
     "SW-25": "NOT_IMPLEMENTED",
@@ -86,8 +86,12 @@
     "X03": "NOT_RUN"
   },
   "notes": [
-    "SW-00 and initial SW-01 development suites pass; full fixed-head gates and independent review remain pending.",
-    "Native MuJoCo/CAD setup and external-source viewer smoke have been observed; no LIVE mission or product acceptance is claimed.",
-    "SW-02 and early SW-05/SW-06 work are isolated agent candidates, not integrated delivery."
-  ]
+    "User requested all active work be checkpointed, pushed and merged, then development stop pending further instruction.",
+    "G1c exact approved live-model C1 navigation passed at source51a2f627; this is not full campaign acceptance.",
+    "Canonical CAD planning and native lift, cooperative handling, contact charging, usage wear and anchored battery exchange have bounded qualification evidence.",
+    "Canonical manipulation, flat-stock reorientation, mobile service and independent evaluator are preserved unfinished; see checkpoint report for failed and unrun checks.",
+    "All formal campaign acceptance entries remain NOT_RUN at their full requested scope. No task is promoted to DONE by source presence or a component test."
+  ],
+  "checkpoint_source_commit": "b2e2fdc1fd04fb7cc0ae7dda25b347f576023508",
+  "checkpoint_report": "CHECKPOINT-20260917-STOP.md"
 }

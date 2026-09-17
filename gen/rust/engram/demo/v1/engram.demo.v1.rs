@@ -62,9 +62,33 @@ pub struct Park {
     #[prost(string, tag="1")]
     pub parking_zone: ::prost::alloc::string::String,
 }
+/// Named installed lift detent. No model-supplied height or actuator values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Lift {
+    #[prost(string, tag="1")]
+    pub target_name: ::prost::alloc::string::String,
+}
+/// Names resolve only against separately approved installed manipulation data.
+/// Neither request supplies a pose, a constraint index, custody, or success.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Pickup {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Place {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub destination_name: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SkillRequest {
-    #[prost(oneof="skill_request::Operation", tags="1, 2")]
+    #[prost(oneof="skill_request::Operation", tags="1, 2, 3, 4, 5")]
     pub operation: ::core::option::Option<skill_request::Operation>,
 }
 /// Nested message and enum types in `SkillRequest`.
@@ -75,6 +99,12 @@ pub mod skill_request {
         Navigate(super::Navigate),
         #[prost(message, tag="2")]
         Park(super::Park),
+        #[prost(message, tag="3")]
+        Lift(super::Lift),
+        #[prost(message, tag="4")]
+        Pickup(super::Pickup),
+        #[prost(message, tag="5")]
+        Place(super::Place),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -215,6 +245,76 @@ pub struct Proximity {
     #[prost(string, tag="3")]
     pub frame_name: ::prost::alloc::string::String,
 }
+/// Declared mechanism joint sensors; units follow the frozen mechanism profile.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct JointReadings {
+    #[prost(string, repeated, tag="1")]
+    pub joint_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(double, repeated, tag="2")]
+    pub positions: ::prost::alloc::vec::Vec<f64>,
+    #[prost(double, repeated, tag="3")]
+    pub velocities: ::prost::alloc::vec::Vec<f64>,
+    #[prost(double, repeated, tag="4")]
+    pub efforts: ::prost::alloc::vec::Vec<f64>,
+}
+/// Fresh native measurements, not controller phase or canonical custody.
+/// Poses use scene coordinates; distances/speeds/forces use SI units.
+/// Grasp and support connectors are distinct predeclared physical constraints.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ManipulationReadings {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub destination_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="4")]
+    pub tool_pose: ::core::option::Option<Pose>,
+    #[prost(message, optional, tag="5")]
+    pub part_pose: ::core::option::Option<Pose>,
+    #[prost(double, tag="6")]
+    pub position_error_m: f64,
+    #[prost(double, tag="7")]
+    pub orientation_error_rad: f64,
+    #[prost(double, tag="8")]
+    pub relative_speed_m_s: f64,
+    #[prost(double, tag="9")]
+    pub part_speed_m_s: f64,
+    #[prost(double, tag="10")]
+    pub tool_contact_force_n: f64,
+    #[prost(double, tag="11")]
+    pub support_force_n: f64,
+    #[prost(string, tag="12")]
+    pub support_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="13")]
+    pub grasp_connector_active: bool,
+    #[prost(bool, tag="14")]
+    pub grasp_connector_binding_valid: bool,
+    #[prost(double, tag="15")]
+    pub grasp_connector_force_n: f64,
+    #[prost(bool, tag="16")]
+    pub support_connector_active: bool,
+    #[prost(bool, tag="17")]
+    pub support_connector_binding_valid: bool,
+    #[prost(double, tag="18")]
+    pub support_position_error_m: f64,
+    #[prost(double, tag="19")]
+    pub support_orientation_error_rad: f64,
+    #[prost(double, tag="20")]
+    pub support_contact_force_n: f64,
+    #[prost(double, tag="21")]
+    pub support_relative_speed_m_s: f64,
+    #[prost(double, tag="22")]
+    pub support_relative_angular_speed_rad_s: f64,
+    #[prost(bool, tag="23")]
+    pub support_observed: bool,
+    #[prost(bool, tag="24")]
+    pub support_latch_fault: bool,
+    #[prost(double, tag="25")]
+    pub relative_angular_speed_rad_s: f64,
+    #[prost(double, tag="26")]
+    pub part_angular_speed_rad_s: f64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RobotObservation {
     #[prost(string, tag="1")]
@@ -243,7 +343,7 @@ pub struct RobotObservation {
     pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(string, tag="12")]
     pub evidence_class: ::prost::alloc::string::String,
-    #[prost(oneof="robot_observation::Reading", tags="13, 14")]
+    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16")]
     pub reading: ::core::option::Option<robot_observation::Reading>,
 }
 /// Nested message and enum types in `RobotObservation`.
@@ -254,6 +354,10 @@ pub mod robot_observation {
         Odometry(super::Odometry),
         #[prost(message, tag="14")]
         Proximity(super::Proximity),
+        #[prost(message, tag="15")]
+        Joints(super::JointReadings),
+        #[prost(message, tag="16")]
+        Manipulation(super::ManipulationReadings),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -532,13 +636,70 @@ pub struct SimulationWorkerBinding {
     #[prost(bytes="vec", tag="3")]
     pub sensor_actor_id: ::prost::alloc::vec::Vec<u8>,
 }
+/// Trusted, frozen qualification for an explicitly selected simulated lift.
+/// These limits are not model intent and do not assert observed success or
+/// hardware calibration. A v2 owner must bind them to the installed mechanism,
+/// current RobotManifest, declared sensor and named Lift target before dispatch.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationLiftQualification {
+    #[prost(string, tag="1")]
+    pub joint_name: ::prost::alloc::string::String,
+    /// Prismatic lift units: metres, metres/second, and newtons.
+    #[prost(double, tag="2")]
+    pub target_position_m: f64,
+    #[prost(double, tag="3")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="4")]
+    pub stopped_velocity_m_s: f64,
+    #[prost(double, tag="5")]
+    pub max_effort_n: f64,
+    #[prost(string, tag="6")]
+    pub sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="7")]
+    pub sensor_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+/// Trusted, frozen single-arm qualification for separately opted-in v3 owners.
+/// This is neither model intent nor evidence of physical/canonical success.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationManipulationQualification {
+    #[prost(string, tag="1")]
+    pub robot_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub grasp_name: ::prost::alloc::string::String,
+    #[prost(uint32, tag="4")]
+    pub grasp_index: u32,
+    #[prost(string, tag="5")]
+    pub destination_name: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="7")]
+    pub sensor_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(double, tag="8")]
+    pub part_mass_kg: f64,
+    #[prost(double, tag="9")]
+    pub position_tolerance_m: f64,
+    #[prost(double, tag="10")]
+    pub orientation_tolerance_rad: f64,
+    #[prost(double, tag="11")]
+    pub stopped_velocity_m_s: f64,
+    #[prost(double, tag="12")]
+    pub max_tool_force_n: f64,
+    #[prost(double, tag="13")]
+    pub min_support_force_n: f64,
+    #[prost(uint64, tag="14")]
+    pub stable_duration_ticks: u64,
+    #[prost(double, tag="15")]
+    pub stopped_angular_velocity_rad_s: f64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationSkillBinding {
     #[prost(string, tag="1")]
     pub task_name: ::prost::alloc::string::String,
     #[prost(bytes="vec", tag="2")]
     pub robot_id: ::prost::alloc::vec::Vec<u8>,
-    /// exactly one operator-approved navigate/park zone
+    /// exactly one separately approved named operation
     #[prost(message, optional, tag="3")]
     pub request: ::core::option::Option<SkillRequest>,
     #[prost(message, optional, tag="4")]
@@ -562,6 +723,13 @@ pub struct SimulationSkillBinding {
     /// Operator-frozen target for this accepted named zone; never model input.
     #[prost(message, optional, tag="12")]
     pub target_pose: ::core::option::Option<Pose>,
+    /// Absent for navigation. Required only by separately opted-in lift execution
+    /// profiles; legacy v1 admission does not gain lift support from this field.
+    #[prost(message, optional, tag="13")]
+    pub lift: ::core::option::Option<SimulationLiftQualification>,
+    /// Absent for legacy v1/v2. A new field never grants new dispatch authority.
+    #[prost(message, optional, tag="14")]
+    pub manipulation: ::core::option::Option<SimulationManipulationQualification>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SimulationVerificationProfile {
@@ -850,6 +1018,14 @@ pub struct GatewayInitialize {
     pub skills: ::prost::alloc::vec::Vec<GatewaySkillBinding>,
     #[prost(uint64, tag="12")]
     pub max_lease_duration_ns: u64,
+    /// Optional exact installed mechanism tuple; absent preserves the drive-only world.
+    #[prost(bytes="vec", tag="13")]
+    pub mechanisms_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Explicit opt-in execution profile version. Empty preserves the legacy
+    /// v1/v2 ten-second maximum; v3 must be selected and validated independently
+    /// of the requested duration. This field itself grants no authority.
+    #[prost(string, tag="14")]
+    pub execution_profile_version: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GatewayGrant {
@@ -1352,6 +1528,58 @@ pub mod mission_plan_history_event {
         #[prost(message, tag="9")]
         PlanAccepted(super::ConstructionPlanAccepted),
     }
+}
+/// Read-only, supervisor-scoped plan page. Zero expected_revision starts a read;
+/// subsequent pages retain the returned revision and refuse a changed plan.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConstructionPlanContextRequest {
+    #[prost(bytes="vec", tag="1")]
+    pub mission_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="2")]
+    pub expected_revision: u64,
+    #[prost(string, tag="3")]
+    pub after_task_name: ::prost::alloc::string::String,
+    #[prost(uint32, tag="4")]
+    pub max_nodes: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanContext {
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(uint64, tag="3")]
+    pub mission_sequence: u64,
+    #[prost(bytes="vec", tag="4")]
+    pub catalogue_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub goal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub design_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub revision: u64,
+    #[prost(uint32, tag="8")]
+    pub required_count: u32,
+    #[prost(uint32, tag="9")]
+    pub task_count: u32,
+    #[prost(message, repeated, tag="10")]
+    pub nodes: ::prost::alloc::vec::Vec<ConstructionPlanNode>,
+    #[prost(string, tag="11")]
+    pub next_task_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="12")]
+    pub has_more: bool,
+}
+/// Stateless qualification of the exact model intent. This is not acceptance,
+/// assignment, authorization or a physical Outcome. Accept revalidates all
+/// current inputs and requires SHA256 of the exact canonical intent bytes.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ConstructionPlanCandidate {
+    #[prost(message, optional, tag="1")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="2")]
+    pub intent_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="3")]
+    pub proposed_plan: ::core::option::Option<ConstructionPlanAccepted>,
 }
 // Unreleased, opt-in SIMULATED demo contract. This does not extend physical
 // dispatch authority or release EMP v1. All IDs ending in _id below are raw

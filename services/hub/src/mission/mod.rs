@@ -5,10 +5,14 @@
 
 mod context;
 mod context_history;
+mod custody;
 mod driver_work;
+pub use custody::{CustodyStatus, PartCustody};
 mod execution;
 mod execution_artifacts;
 mod execution_decision;
+mod execution_lift;
+mod execution_manipulation;
 mod execution_observations;
 mod execution_policy;
 mod execution_policy_owner;
@@ -17,16 +21,25 @@ mod execution_reports;
 mod execution_verification;
 mod execution_wire;
 pub mod local_database;
+mod plan_codec;
+mod plan_wire;
+mod plans;
 mod postgres;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
-pub use execution_wire::execution_schema_registrations;
+pub use execution_wire::{
+    execution_schema_registrations, lift_execution_schema_registrations,
+    manipulation_execution_schema_registrations,
+};
+pub use plan_wire::plan_schema_registration;
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
 /// Exposing these bytes grants no policy admission or activation authority.
 pub const SIMULATION_CEDAR_SCHEMA: &str = execution_policy::SCHEMA;
+/// Separately selected construction context; does not broaden the v1 schema.
+pub const SIMULATION_CEDAR_LIFT_SCHEMA: &str = execution_policy::LIFT_SCHEMA;
 
 /// Validate a candidate using the execution owner's unchanged wire checks.
 ///
@@ -286,6 +299,10 @@ impl<'registry> MissionStore<'registry> {
     /// # Errors
     /// Denies stale or unauthorized requests; exact authorized retries return
     /// the original receipt, while changed bytes under that key conflict.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one locked authorization and Event/projection commit is reviewed together"
+    )]
     pub async fn assign(
         &mut self,
         actor: &AuthenticatedActor,
@@ -320,6 +337,24 @@ impl<'registry> MissionStore<'registry> {
         {
             return receipt_result(receipt);
         }
+        let (_, planning, executions) = postgres::history_with_execution(
+            &transaction,
+            &state,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            self.configuration.source_actor_id,
+        )
+        .await?;
+        planning
+            .check_current_task(
+                &transaction,
+                &self.configuration,
+                &state,
+                &request.task_name,
+                request.robot_id,
+            )
+            .await?;
+        executions.check_assignment(&request.task_name, request.robot_id)?;
         let resources = state.assignment_resources(&request)?;
         postgres::lock_resources(&transaction, &state, &resources).await?;
         let assignment = match state.assign(&request) {
@@ -696,3 +731,6 @@ async fn append(
         _ => Err(MissionError::AdmissionDenied),
     }
 }
+
+/// Separate offline single-arm Cedar context; requires explicit profile v3.
+pub const SIMULATION_CEDAR_MANIPULATION_SCHEMA: &str = execution_policy::MANIPULATION_SCHEMA;

@@ -1,0 +1,21 @@
+E
+======================================================================
+ERROR: test_original_flat_rack_side_rotates_into_named_mate (tests.swarm.reorientation.test_flat_stock.FlatStockTests.test_original_flat_rack_side_rotates_into_named_mate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/tests/swarm/reorientation/test_flat_stock.py", line 17, in test_original_flat_rack_side_rotates_into_named_mate
+    self._place("rack")
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/tests/swarm/reorientation/test_flat_stock.py", line 51, in _place
+    controller.submit(command, tick)
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/python/engram_swarm/controllers/manipulation.py", line 247, in submit
+    self._admit_manipulation(execution, robot)
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/python/engram_swarm/controllers/manipulation.py", line 493, in _admit_manipulation
+    self._workspace(robot, execution.goal)
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/python/engram_swarm/controllers/manipulation.py", line 588, in _workspace
+    raise PhysicsError("INVALID_COMMAND", "UNREACHABLE_WORKSPACE")
+engram_swarm.sim.profiles.PhysicsError: INVALID_COMMAND: UNREACHABLE_WORKSPACE
+
+----------------------------------------------------------------------
+Ran 1 test in 3.280s
+
+FAILED (errors=1)

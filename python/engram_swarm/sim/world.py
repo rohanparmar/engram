@@ -23,6 +23,16 @@ from .profiles import PhysicsError, WorldProfile, load_profile
 if TYPE_CHECKING:
     from .construction import Construction
     from .energy import EnergyObservation, EnergyProfile, EnergySnapshot
+    from .wear import WearProfile, WearObservation
+    from .mechanisms import Mechanisms
+    from engram_swarm.controllers.manipulation import (
+        LiftCommand,
+        ManipulationCommand,
+        MechanismObservation,
+        SupportTarget,
+        CooperativeManipulationCommand,
+        CooperativeStatus,
+    )
 
 
 @dataclass(frozen=True)
@@ -387,6 +397,11 @@ class World:
         static_scene_sha256: str | None = None,
         construction: Construction | None = None,
         energy_profile: EnergyProfile | None = None,
+        charging_layout=None,
+        battery_layout=None,
+        wear_profile: WearProfile | None = None,
+        mechanisms: Mechanisms | None = None,
+        support_targets: tuple[SupportTarget, ...] = (),
     ):
         self.profile = profile or load_profile()
         self.profile.validate()
@@ -420,6 +435,47 @@ class World:
             construction.compose(root, self.profile.sha256, self.static_scene_sha256)
             self.mjcf = ET.tostring(root, encoding="unicode")
             self.construction_sha256 = construction.sha256
+        self._manipulation = None
+        self._battery_layout = battery_layout
+        self._battery_service = None
+        if battery_layout is not None:
+            from .batteries import MobileBatteryLayout
+
+            if (
+                not isinstance(battery_layout, MobileBatteryLayout)
+                or mechanisms is None
+                or energy_profile is not None
+            ):
+                raise PhysicsError(
+                    "INVALID_BATTERY_LAYOUT", "TRUSTED_LAYOUT_AND_MECHANISMS_REQUIRED"
+                )
+            root = ET.fromstring(self.mjcf)
+            battery_layout.compose(root, self.profile)
+            self.mjcf = ET.tostring(root, encoding="unicode")
+            support_targets = support_targets + battery_layout.destinations
+        mechanism_bindings = None
+        if mechanisms is not None:
+            from .mechanisms import Mechanisms
+
+            if not isinstance(mechanisms, Mechanisms):
+                raise PhysicsError("INVALID_MECHANISM", "TRUSTED_MECHANISMS_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            mechanism_bindings = mechanisms.compose(root, construction)
+            if battery_layout is not None:
+                mechanism_bindings = battery_layout.bind_mechanisms(root, mechanism_bindings)
+            self.mjcf = ET.tostring(root, encoding="unicode")
+        elif support_targets:
+            raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
+        self._charging = None
+        self._charging_layout = charging_layout
+        if charging_layout is not None:
+            from .chargers import ChargingLayout
+
+            if not isinstance(charging_layout, ChargingLayout) or energy_profile is None:
+                raise PhysicsError("INVALID_CHARGER", "CHARGING_ENERGY_PROFILE_REQUIRED")
+            root = ET.fromstring(self.mjcf)
+            charging_layout.compose(root, self.profile, energy_profile)
+            self.mjcf = ET.tostring(root, encoding="unicode")
         self.model_sha256 = hashlib.sha256(self.mjcf.encode()).hexdigest()
         self._model = mujoco.MjModel.from_xml_string(self.mjcf)
         self._data = mujoco.MjData(self._model)
@@ -441,8 +497,15 @@ class World:
             )
             for name in self._robots
         }
+        self._wheel_actuator_ids = np.array([i for ids in self._actuators.values() for i in ids])
         self._fault_reason: str | None = None
         mujoco.mj_forward(self._model, self._data)
+        if mechanism_bindings is not None:
+            from engram_swarm.controllers.manipulation import ManipulationController
+
+            self._manipulation = ManipulationController(
+                self._model, self._data, mechanism_bindings, destinations=support_targets
+            )
         self._check_native_state()
         self._forward_controls: bytes | None = None
         if construction is not None:
@@ -453,6 +516,18 @@ class World:
                 for g in contact.geom
             ):
                 raise PhysicsError("INVALID_CONSTRUCTION", "INITIAL_PART_CONTACT")
+        self._wear = None
+        if wear_profile is not None:
+            from .wear import WearSystem
+
+            self._wear = WearSystem(self._model, wear_profile)
+            self._wear_source_sha256 = hashlib.sha256(
+                Path(__file__).with_name("wear.py").read_bytes()
+            ).hexdigest()
+            mujoco.mj_forward(self._model, self._data)
+
+        if battery_layout is not None:
+            energy_profile = battery_layout.energy_profile(self._model)
         self._energy = None
         self._energy_profile = energy_profile
         if energy_profile is not None:
@@ -474,9 +549,65 @@ class World:
                 Path(__file__).with_name("energy.py").read_bytes()
             ).hexdigest()
 
+        if charging_layout is not None:
+            from engram_swarm.controllers.docking import DockingController
+
+            self._charging = DockingController(self, charging_layout)
+
+    def submit_dock(self, command) -> CommandStatus:
+        """Trusted bounded docking request; station ownership is local exclusion only."""
+        from engram_swarm.controllers.docking import DockCommand
+
+        if (
+            not isinstance(command, DockCommand)
+            or not isinstance(command.execution_id, str)
+            or not isinstance(command.robot_name, str)
+        ):
+            raise PhysicsError("INVALID_COMMAND", "DOCK_COMMAND")
+        self._require_healthy()
+        if self._charging is None:
+            raise PhysicsError("INVALID_CHARGER", "CHARGING_DISABLED")
+        if command.execution_id in self._commands or (
+            self._manipulation is not None and command.execution_id in self._manipulation.executions
+        ):
+            raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+        if command.execution_id in self._charging.commands:
+            return self._charging.submit(command)
+        active = self._active.get(command.robot_name)
+        if (active is not None and not active.terminal) or (
+            self._manipulation is not None
+            and (
+                command.robot_name in self._manipulation.active
+                or command.robot_name in self._manipulation.attachments
+            )
+        ):
+            raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+        if (
+            command.robot_name in self._robots
+            and self._robots[command.robot_name].parked_replacement
+        ):
+            raise PhysicsError("PARKED_REPLACEMENT", "REJOIN_NOT_IMPLEMENTED")
+        return self._charging.submit(command)
+
+    def dock_status(self, execution_id: str) -> CommandStatus:
+        if self._charging is None or execution_id not in self._charging.statuses:
+            raise PhysicsError("UNKNOWN_EXECUTION", "DOCK_NOT_FOUND")
+        return self._charging.statuses[execution_id]
+
+    def cancel_dock(self, execution_id: str) -> CommandStatus:
+        self.dock_status(execution_id)
+        return self._charging.cancel(execution_id)
+
     @property
     def sim_time_s(self) -> float:
         return float(self._data.time)
+
+    def wear_observation(self, module_id: str) -> WearObservation:
+        """Measured actuator symptoms; ground wear stays in private cuts."""
+        self._require_healthy()
+        if self._wear is None:
+            raise PhysicsError("INVALID_WEAR", "WEAR_DISABLED")
+        return self._wear.observation(module_id)
 
     def energy_observation(self, robot_name: str) -> EnergyObservation:
         """Declared local estimate; no canonical/public transport is implied."""
@@ -489,6 +620,84 @@ class World:
         """Private accounting copy, including after fault; never an agent input."""
         return None if self._energy is None else self._energy.snapshot()
 
+    def submit_mechanism(
+        self, command: LiftCommand | ManipulationCommand | CooperativeManipulationCommand
+    ) -> CommandStatus | CooperativeStatus:
+        """Trusted native dispatch only; never grants canonical execution authority."""
+        from engram_swarm.controllers.manipulation import (
+            LiftCommand,
+            ManipulationCommand,
+            CooperativeManipulationCommand,
+        )
+
+        controller = self._mechanisms_required()
+        if not isinstance(
+            command, (LiftCommand, ManipulationCommand, CooperativeManipulationCommand)
+        ):
+            raise PhysicsError("INVALID_COMMAND", "MECHANISM_COMMAND_REQUIRED")
+        if not isinstance(command.execution_id, str):
+            raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
+        if command.execution_id in self._commands:
+            raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+        if self._charging is not None:
+            if command.execution_id in self._charging.commands:
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+        if command.execution_id not in controller.executions:
+            self._require_healthy()
+            names = (
+                command.robot_names
+                if isinstance(command, CooperativeManipulationCommand)
+                else (command.robot_name,)
+            )
+            if not isinstance(names, tuple) or not all(isinstance(name, str) for name in names):
+                raise PhysicsError("INVALID_COMMAND", "MECHANISM_WORKER_NAMES")
+            for name in names:
+                if self._charging is not None and name in self._charging.active:
+                    raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
+                drive = self._active.get(name)
+                if drive and not drive.terminal:
+                    raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
+                if name in self._robots:
+                    sample = self.observe(name)
+                    if sample.speed_m_s > 0.02 or abs(sample.yaw_rate_rad_s) > 0.05:
+                        raise PhysicsError("ROBOT_BUSY", "STATIONARY_BASE_REQUIRED")
+        return controller.submit(command, self.tick)
+
+    def manipulation_observation(
+        self, robot_name: str, part_name: str, grasp_name: str, destination_name: str = ""
+    ):
+        """Measured grasp/support state; never inferred from attachment bookkeeping."""
+        from .manipulation_observations import observe
+
+        self._require_healthy()
+        return observe(
+            self._mechanisms_required(), robot_name, part_name, grasp_name, destination_name
+        )
+
+    def mate_observation(self, mate_name: str):
+        """Ideal local connector measurements; visibility/authority belongs to the owner."""
+        self._require_healthy()
+        return self._mechanisms_required().assembly.observe(mate_name)
+
+    def mechanism_status(self, execution_id: str) -> CommandStatus | CooperativeStatus:
+        return self._mechanisms_required().status(execution_id)
+
+    def cancel_mechanism(self, execution_id: str) -> CommandStatus | CooperativeStatus:
+        self._require_healthy()
+        return self._mechanisms_required().cancel(execution_id, self.tick)
+
+    def mechanism_observation(self, robot_name: str) -> MechanismObservation:
+        """Copy declared joint/tool measurements, including retained fault custody."""
+        controller = self._mechanisms_required()
+        if robot_name not in controller.robots:
+            raise PhysicsError("UNKNOWN_ROBOT", "MECHANISM_MAPPING_REQUIRED")
+        return controller.observe(robot_name)
+
+    def _mechanisms_required(self):
+        if self._manipulation is None:
+            raise PhysicsError("INVALID_MECHANISM", "MECHANISMS_DISABLED")
+        return self._manipulation
+
     def submit(self, command: MotionCommand) -> CommandStatus:
         if (
             not isinstance(command, MotionCommand)
@@ -496,12 +705,19 @@ class World:
             or not 1 <= len(command.execution_id) <= 128
         ):
             raise PhysicsError("INVALID_COMMAND", "EXECUTION_ID_REQUIRED")
+        if self._manipulation is not None and command.execution_id in self._manipulation.executions:
+            raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
+        if self._charging is not None:
+            if command.execution_id in self._charging.commands:
+                raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
         previous = self._commands.get(command.execution_id)
         if previous is not None:
             if previous.command != command:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
             return previous.status()
         self._require_healthy()
+        if self._charging is not None and command.robot_name in self._charging.active:
+            raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
         if command.robot_name not in self._robots:
             raise PhysicsError("UNKNOWN_ROBOT", "PROFILE_MAPPING_REQUIRED")
         if self._robots[command.robot_name].parked_replacement:
@@ -524,6 +740,11 @@ class World:
             or (command.kind != "hold" and command.max_speed_m_s == 0)
         ):
             raise PhysicsError("INVALID_COMMAND", "SPEED_OUT_OF_BOUNDS")
+        if self._manipulation is not None and (
+            command.robot_name in self._manipulation.active
+            or command.robot_name in self._manipulation.attachments
+        ):
+            raise PhysicsError("ROBOT_BUSY", "MECHANISM_EXECUTION_OR_CUSTODY_ACTIVE")
         active = self._active.get(command.robot_name)
         if active and not active.terminal:
             raise PhysicsError("ROBOT_BUSY", "EXECUTION_STILL_ACTIVE")
@@ -653,6 +874,7 @@ class World:
                     zone = self._zones.get(controller.command.zone_name)
                     controls = controller.update(self.observe(name), zone, self.profile, self.tick)
                     self._data.ctrl[list(self._actuators[name])] = controls
+            connections = () if self._charging is None else self._charging.update()
             # Only construction uses cached dynamics. The model remains implicitfast;
             # World changes controls, never native positions/velocities. An external
             # callback can change other inputs, so retain the full pipeline in that case.
@@ -669,6 +891,13 @@ class World:
                 )
             )
             try:
+                if self._manipulation is not None:
+                    try:
+                        changed = self._manipulation.update(self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"MECHANISM_{error.reason}")
+                    if changed:
+                        self._forward_controls = None
                 if reuse_forward and self._forward_controls is not None:
                     mujoco.mj_checkPos(self._model, self._data)
                     mujoco.mj_checkVel(self._model, self._data)
@@ -683,21 +912,31 @@ class World:
                     mujoco.mj_step(self._model, self._data)
                 self.tick += 1
                 self._check_native_state()
+                sample = None
                 if self._energy is not None:
-                    # Matched actuator force/velocity still describe this step.
-                    # The existing forward below would replace those samples.
-                    # No charge connections are supplied here: contacts are the
-                    # force-evaluation sample, not fresh end-of-step evidence.
                     try:
-                        result = self._energy.advance(self._data, end_tick=self.tick)
+                        sample = self._energy.sample_step(self._data, end_tick=self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
+                if self._wear is not None:
+                    try:
+                        self._wear.advance(self._data, end_tick=self.tick)
+                    except PhysicsError as error:
+                        self._fail_closed(f"WEAR_{error.reason}")
+                # Recompute actuation after force-limit mutation before caching dynamics.
+                mujoco.mj_forward(self._model, self._data)
+                self._check_native_state()
+                if self._charging is not None:
+                    connections = self._charging.end_connections()
+                if self._energy is not None:
+                    try:
+                        result = self._energy.advance(
+                            self._data, end_tick=self.tick, connections=connections, sample=sample
+                        )
                     except PhysicsError as error:
                         self._fail_closed(f"ENERGY_ACCOUNTING_{error.reason}")
                     if result.depleted_robots:
-                        # Preserve this completed tick and its accounting deficit.
-                        # This pause is not evidence of a physical stopping effect.
                         self._fail_closed("ENERGY_DEPLETED")
-                mujoco.mj_forward(self._model, self._data)
-                self._check_native_state()
                 self._forward_controls = self._data.ctrl.tobytes() if reuse_forward else None
             except PhysicsError:
                 raise
@@ -715,6 +954,10 @@ class World:
         for controller in self._active.values():
             if not controller.terminal:
                 controller.transition("UNKNOWN", self.tick, reason)
+        if self._charging is not None:
+            self._charging.fail_closed(reason)
+        if self._manipulation is not None:
+            self._manipulation.fail_closed(self.tick, reason)
         raise PhysicsError("PHYSICS_FAULT", reason)
 
     def _check_native_state(self) -> None:
@@ -732,10 +975,21 @@ class World:
             self._fail_closed("NATIVE_WARNING")
         if not math.isclose(self.sim_time_s, self.tick * self.profile.dt, rel_tol=0, abs_tol=1e-7):
             self._fail_closed("SIM_CLOCK_DIVERGED")
-        if np.any(np.abs(self._data.ctrl) > self.profile.max_wheel_speed_rad_s + 1e-8) or np.any(
-            np.abs(self._data.actuator_force) > self.profile.max_motor_torque_nm + 1e-8
+        if np.any(
+            np.abs(self._data.ctrl[self._wheel_actuator_ids])
+            > self.profile.max_wheel_speed_rad_s + 1e-8
+        ) or np.any(
+            np.abs(self._data.actuator_force[self._wheel_actuator_ids])
+            > self.profile.max_motor_torque_nm + 1e-8
         ):
             self._fail_closed("ACTUATOR_BOUND_EXCEEDED")
+        if self._manipulation is not None:
+            for robot, ids in self._manipulation.actuators.items():
+                limits = self._manipulation.axis_limits[robot][4]
+                if np.any(np.abs(self._data.ctrl[ids]) > limits + 1e-8) or np.any(
+                    np.abs(self._data.actuator_force[ids]) > limits + 1e-8
+                ):
+                    self._fail_closed("MECHANISM_ACTUATOR_BOUND_EXCEEDED")
         for qpos, dof in zip(self._free_qpos, self._free_dof):
             velocity = self._data.qvel[dof : dof + 6]
             if (
@@ -805,8 +1059,8 @@ class World:
             tuple(map(float, self._data.qpos)),
             tuple(map(float, self._data.qvel)),
             tuple(map(float, self._data.qacc)),
-            tuple(map(float, self._data.ctrl)),
-            tuple(map(float, self._data.actuator_force)),
+            tuple(map(float, self._data.ctrl[self._wheel_actuator_ids])),
+            tuple(map(float, self._data.actuator_force[self._wheel_actuator_ids])),
             bodies,
             tuple(contacts),
             self._fault_reason,
@@ -850,6 +1104,30 @@ class World:
             metadata["construction_sha256"] = self._construction.sha256
             metadata["construction_stock_sha256"] = self._construction.stock_sha256
             metadata["construction_source_sha256"] = self._construction.source_sha256
+        if self._manipulation is not None:
+            metadata["mechanisms"] = self._manipulation.checkpoint_state()
+        if self._charging is not None:
+            metadata["charging"] = {
+                "layout": asdict(self._charging_layout),
+                "layout_sha256": self._charging_layout.sha256,
+                "source_sha256": {
+                    name: hashlib.sha256(path.read_bytes()).hexdigest()
+                    for name, path in (
+                        ("chargers.py", Path(__file__).with_name("chargers.py")),
+                        ("docking.py", Path(__file__).parent.parent / "controllers" / "docking.py"),
+                    )
+                },
+                "commands": [asdict(c) for c in self._charging.commands.values()],
+                "statuses": [asdict(v) for v in self._charging.statuses.values()],
+            }
+        if self._wear is not None:
+            metadata["wear"] = {
+                "state": self._wear.checkpoint_state(),
+                "source_sha256": self._wear_source_sha256,
+                "model_mjb_sha256": hashlib.sha256(model.tobytes()).hexdigest(),
+            }
+        if self._battery_layout is not None:
+            metadata["battery_layout_sha256"] = self._battery_layout.sha256
         if self._energy is not None:
             metadata["energy"] = {
                 "profile": asdict(self._energy_profile),
