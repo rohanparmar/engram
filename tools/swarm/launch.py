@@ -32,6 +32,20 @@ def encoded(document) -> bytes:
     return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+def runtime_directory(root: Path, name: str) -> Path:
+    """Create or reopen a private owned runtime directory without following links."""
+    with assets.directory(root) as parent:
+        try:
+            os.mkdir(name, mode=0o700, dir_fd=parent)
+        except FileExistsError:
+            pass
+        with assets.directory(name, root_fd=parent) as directory:
+            info = os.fstat(directory)
+            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                raise LaunchError("PRIVATE_RUNTIME_DIRECTORY_REQUIRED")
+    return root / name
+
+
 def new_identity(purpose: str, *, valid_for_seconds: int) -> dict:
     """Create local source material once; LIVE accounting is a separate owner."""
     if type(valid_for_seconds) is not int or not 0 < valid_for_seconds <= 86_400:
@@ -293,15 +307,7 @@ class BackendRun:
             raise LaunchError("NATIVE_NOT_RUNNING")
         root = self.native.workspace
         for name in ("reports", "observations", "supervisor-operations", "worker-operations"):
-            with assets.directory(root) as parent:
-                try:
-                    os.mkdir(name, mode=0o700, dir_fd=parent)
-                except FileExistsError:
-                    pass
-                with assets.directory(name, root_fd=parent) as directory:
-                    info = os.fstat(directory)
-                    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-                        raise LaunchError("PRIVATE_RUNTIME_DIRECTORY_REQUIRED")
+            runtime_directory(root, name)
         self._sessions = {
             "supervisor": secrets.token_hex(32),
             "workers": [secrets.token_hex(32) for _ in self.native.identity["robots"]],
@@ -411,30 +417,66 @@ class BackendRun:
             os.replace(name, "model-activity.json", src_dir_fd=parent, dst_dir_fd=parent)
             os.fsync(parent)
 
-    def mission_tools(self, role: str):
+    def mission_tools(self, role: str, *, robot_name: str | None = None):
         from uuid import UUID
         from engram_swarm.agents.mission_tools import MissionTools
 
-        if role not in {"supervisor", "worker"} or self.ready is None:
+        if (
+            role not in {"supervisor", "worker"}
+            or self.ready is None
+            or (role == "supervisor" and robot_name is not None)
+        ):
             raise LaunchError("INVALID_MODEL_ROLE")
         identity = self.native.identity
-        robot = identity["robots"][0]
+        index = next(
+            (
+                i
+                for i, member in enumerate(identity["robots"])
+                if robot_name is None or member["name"] == robot_name
+            ),
+            None,
+        )
+        if index is None:
+            raise LaunchError("INVALID_MODEL_ROLE")
+        robot = identity["robots"][index]
+        robot_id = UUID(robot["robot_id"]).bytes
         initialize = wire.GatewayInitialize.FromString(self.native.initialize)
+        roster = sorted({bytes(skill.binding.robot_id) for skill in initialize.skills})
+        operations = sorted(
+            {
+                skill.binding.request.WhichOneof("operation")
+                for skill in initialize.skills
+                if skill.binding.robot_id == robot_id
+            }
+        )
+        if role == "worker" and not operations:
+            raise LaunchError("WORKER_SKILL_UNAVAILABLE")
+        directory_name = (
+            f"worker-{robot['robot_id']}-operations"
+            if role == "worker" and index != 0
+            else f"{role}-operations"
+        )
         return MissionTools(
             origin=self.ready["origin"],
             bearer_token=self._sessions["supervisor"]
             if role == "supervisor"
-            else self._sessions["workers"][0],
+            else self._sessions["workers"][index],
             scope=initialize.scope,
             role=role,
-            robot_id=UUID(robot["robot_id"]).bytes,
+            robot_id=robot_id,
             actor_id=UUID(
                 identity["supervisor_actor_id"]
                 if role == "supervisor"
                 else robot["worker_actor_id"]
             ).bytes,
             coordinator_generation=1,
-            operation_directory=self.native.workspace / f"{role}-operations",
+            operation_directory=runtime_directory(self.native.workspace, directory_name),
+            assignment_robot_ids=roster if role == "supervisor" and len(roster) > 1 else None,
+            skill_operations=(
+                operations
+                if role == "worker" and any(op not in {"navigate", "park"} for op in operations)
+                else ("navigate", "park")
+            ),
         )
 
     async def __aexit__(self, _kind, _value, _traceback):

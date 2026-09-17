@@ -63,12 +63,12 @@ def _object(properties):
     }
 
 
-def _skill_schema():
-    # Native transport may grow before canonical verification is qualified.
-    # Advertise only installed owner capabilities; generated fields bind shape.
+def _skill_schema(operations):
+    # Trusted setup selects supported named proposals. The owner still checks
+    # its admitted profile and policy before dispatch; tools grant no authority.
     branches = []
     for field in wire.SkillRequest.DESCRIPTOR.oneofs_by_name["operation"].fields:
-        if field.name not in {"navigate", "park"}:
+        if field.name not in operations:
             continue
         branches.append(
             _object(
@@ -130,6 +130,8 @@ class MissionTools:
         operation_directory,
         timeout_seconds=2,
         planning_enabled=False,
+        assignment_robot_ids=None,
+        skill_operations=("navigate", "park"),
     ):
         try:
             parsed = urlsplit(origin)
@@ -152,6 +154,27 @@ class MissionTools:
                 raise ValueError("configuration")
             _scope(scope)
             robot, actor = _identifier(robot_id), _identifier(actor_id)
+            if (
+                not isinstance(skill_operations, (tuple, list))
+                or not 1 <= len(skill_operations) <= 5
+                or any(
+                    operation not in ("navigate", "park", "lift", "pickup", "place")
+                    for operation in skill_operations
+                )
+                or len(set(skill_operations)) != len(skill_operations)
+            ):
+                raise ValueError("skill operations")
+            if assignment_robot_ids is not None:
+                if (
+                    role != "supervisor"
+                    or not isinstance(assignment_robot_ids, (tuple, list))
+                    or not 1 <= len(assignment_robot_ids) <= 128
+                ):
+                    raise ValueError("assignment roster")
+                for member in assignment_robot_ids:
+                    _uuid(member)
+                if len(set(assignment_robot_ids)) != len(assignment_robot_ids):
+                    raise ValueError("duplicate assignment robot")
         except (ValueError, TypeError, ContractError):
             raise MissionToolError("INVALID_TRUSTED_CONFIGURATION") from None
         self._planning_enabled = planning_enabled and role == "supervisor"
@@ -160,6 +183,14 @@ class MissionTools:
         self._scope.CopyFrom(scope)
         self._role, self._robot, self._actor = role, bytes(robot_id), bytes(actor_id)
         self._generation, self._timeout = coordinator_generation, timeout_seconds
+        self._skill_operations = tuple(sorted(skill_operations))
+        self._assignment_robots = (
+            None
+            if assignment_robot_ids is None
+            else {
+                base64.b64encode(member).decode(): bytes(member) for member in assignment_robot_ids
+            }
+        )
         self._path = f"/v0/swarm/missions/{_identifier(scope.mission_id)}"
         self._directory = Path(operation_directory)
         self._binding = {
@@ -169,6 +200,10 @@ class MissionTools:
             "actor": actor,
             "generation": str(coordinator_generation),
         }
+        if self._assignment_robots is not None:
+            self._binding["assignment_robots"] = sorted(self._assignment_robots)
+        if self._skill_operations != ("navigate", "park"):
+            self._binding["skill_operations"] = list(self._skill_operations)
         with self._journal() as directory:
             self._records(directory)
 
@@ -250,7 +285,17 @@ class MissionTools:
                         not plan
                         and (
                             intent.WhichOneof("operation") != operation
-                            or getattr(intent, operation).robot_id != self._robot
+                            or getattr(intent, operation).robot_id
+                            not in (
+                                self._assignment_robots.values()
+                                if self._assignment_robots is not None
+                                else (self._robot,)
+                            )
+                            or (
+                                operation == "skill"
+                                and intent.skill.request.WhichOneof("operation")
+                                not in self._skill_operations
+                            )
                         )
                     )
                     or (
@@ -339,8 +384,7 @@ class MissionTools:
     def _fingerprint(name, arguments):
         return hashlib.sha256(_json([name, arguments])).hexdigest()
 
-    @staticmethod
-    def _proposal(intent):
+    def _proposal(self, intent):
         if isinstance(intent, wire.ConstructionPlanIntent):
             return {
                 "expectedRevision": str(intent.expected_revision),
@@ -356,6 +400,8 @@ class MissionTools:
         }
         if operation == "skill":
             result["request"] = _document(value.request)
+        elif self._assignment_robots is not None:
+            result["robotId"] = base64.b64encode(value.robot_id).decode()
         return result
 
     def _retain(self, name, call):
@@ -390,6 +436,11 @@ class MissionTools:
                     json_format.ParseDict(node, intent.nodes.add())
                 body = _json(_document(intent))
             else:
+                robot = (
+                    self._assignment_robots[args["robotId"]]
+                    if name == "request_assignment" and self._assignment_robots is not None
+                    else self._robot
+                )
                 intent = wire.WorkerIntent(
                     schema_version=INTENT_VERSION,
                     mission_id=self._scope.mission_id,
@@ -398,12 +449,12 @@ class MissionTools:
                 for aggregate, revision in sorted(
                     {
                         "task." + args["taskName"]: args["taskRevision"],
-                        "robot." + _identifier(self._robot): args["robotRevision"],
+                        "robot." + _identifier(robot): args["robotRevision"],
                     }.items()
                 ):
                     intent.expected_revisions.add(aggregate=aggregate, revision=int(revision))
                 operation = intent.assignment if name == "request_assignment" else intent.skill
-                operation.task_name, operation.robot_id = args["taskName"], self._robot
+                operation.task_name, operation.robot_id = args["taskName"], robot
                 if name == "request_skill":
                     json_format.ParseDict(args["request"], operation.request)
                 body = _json(_document(intent))
@@ -555,7 +606,9 @@ class MissionTools:
         mutation = "request_assignment" if self._role == "supervisor" else "request_skill"
         proposal = {"taskName": NAME, "taskRevision": U64, "robotRevision": U64}
         if mutation == "request_skill":
-            proposal["request"] = _skill_schema()
+            proposal["request"] = _skill_schema(self._skill_operations)
+        elif self._assignment_robots is not None:
+            proposal["robotId"] = {"type": "string", "enum": sorted(self._assignment_robots)}
         specs = {
             context_name: (
                 "Read current scoped mission state and original local recovery keys.",
