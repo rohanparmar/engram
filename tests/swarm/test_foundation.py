@@ -88,7 +88,10 @@ class FoundationTests(unittest.TestCase):
                     CAMPAIGN / "evidence/engram-catalog-5d808cbf.json.raw",
                     "ORIGINAL_CATALOG_CHANGED",
                 ),
-                (CAMPAIGN / "evidence/shared-catalog-schema47-test.json", "CATALOG_REFRESH_CHANGED"),
+                (
+                    CAMPAIGN / "evidence/shared-catalog-schema47-test.json",
+                    "CATALOG_REFRESH_CHANGED",
+                ),
                 ("Cargo.lock", "SHARED_PATH_CHANGED"),
                 ("crates/engram-version/src/lib.rs", "SHARED_PATH_CHANGED"),
             ):
