@@ -24,6 +24,12 @@ Origin but checks one if present. Duplicate credentials/Host/Origin, cookies,
 role headers and foreign Fetch Metadata are refused. Browser presentation
 credentials confer no mission authority. The owner independently checks current
 generation, actor, registration, manifest and admitted scope on each operation.
+Before either POST mutation, `MissionStore::check_scope` compares all configured
+scope fields against the immutable admitted mission definition. It uses the
+existing public-role/current-source/manifest checks, returns no projection and
+has no context-page budget. A mismatch returns `SCOPE_DENIED` before a gateway
+sample, receipt or execution. The mutation then repeats its normal current
+authorization within its own write transaction; the read grants no authority.
 
 ## Public transport
 
@@ -114,7 +120,7 @@ image/tag mutation or global override was made. Each actual database setup ends
 with successful ownership verification and removal of only its own container
 and volumes. Failed pre-setup image inspections allocate no database resource.
 
-The final 21 actual TCP/PostgreSQL cases pass in 5.36 seconds. They include a
+The initial 21 actual TCP/PostgreSQL cases pass in 5.36 seconds. They include a
 3032-byte complete protobuf response that expands to 5200 JSON bytes: an 8192
 budget returns the whole item, while 4096 returns the typed budget refusal.
 A separate first-item protobuf overflow reaches the owner's same typed error.
@@ -132,6 +138,35 @@ Rust formatting, Python Ruff and Inspector library/mission-test Clippy with
 warnings denied pass; the archive also retains each earlier lint failure.
 No generated binding was edited, and no dependency or shared lock changed in
 this implementation slice. Independent review remains pending at freeze.
+
+## Full-scope review correction
+
+Independent Spec review of `c92cf6e46440ae894684dc3e16783090076d57c5` found that
+GET checked the returned full scope, while POST checked only the mission ID.
+Valid trusted configuration for the same mission but a different run could
+therefore admit a mutation. Two actual TCP regressions reproduced that defect:
+assignment returned 202 and advanced sequence 3 to 4; skill returned 202,
+advanced sequence 4 to 5 and sampled the clock once. Both retained a receipt.
+
+The owner-backed scope check now refuses both with 403 and
+`ERROR_CODE_SCOPE_DENIED`. Independent owner reads confirm the entire mission
+snapshot is unchanged, original-key recovery has `found=false`, and no clock
+sample occurs. The existing privileged `MissionStore::read` still excludes
+workers; the correction reuses the public read authorization helper instead of
+widening privileged access or assembling a context page. All five immutable
+scope fields are compared. Existing mutations still recheck current authority,
+and this precheck depends only on the admitted definition's immutability.
+
+Both new cases pass in 0.35 seconds. All 23 actual TCP/PostgreSQL tests then pass
+in 5.33 seconds, including valid Supervisor assignment, valid Worker skill,
+original-key recovery, expiry/revocation and response budgets. Rust 2021
+formatting, Inspector library/mission-test Clippy and Hub all-target Clippy pass
+with warnings denied. All three owned database runs verify ownership and remove
+their own container and volumes. Exact red/green/regression command receipts,
+source hashes and the unchanged original evidence digests are retained in
+`tests/swarm/mission_api/evidence/scope-review.json.gz` and
+`tests/swarm/mission_api/evidence/scope-manifest.json`. No canonical wire,
+migration, policy, shared lock or dependency changes are part of this correction.
 
 Full root gates, dedicated launcher composition, driver integration, real native
 clock evidence, provider execution and G1 remain separate. No provider request,

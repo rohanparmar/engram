@@ -520,6 +520,7 @@ async fn mutation(
         return Err(MissionApiError::invalid());
     }
     let mut owner = state.0.owner.lock().await;
+    owner.check_scope(&session.actor, &state.0.scope).await?;
     let receipt = match (&intent.operation, role) {
         (Some(demo::worker_intent::Operation::Assignment(_)), ProcessRole::Supervisor) => {
             owner.assign(&session.actor, &intent).await?
