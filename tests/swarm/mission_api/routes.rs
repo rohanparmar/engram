@@ -110,7 +110,23 @@ impl Server {
         let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
         f.setup(&admin).await;
         let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
-        let profile = f.execution_profile(&url).await;
+        let mut profile = f.execution_profile(&url).await;
+        if f.definition.tasks.len() > 1 {
+            use sha2::Digest as _;
+            let original = profile.skills[0].clone();
+            profile.skills = f
+                .definition
+                .tasks
+                .iter()
+                .map(|task| {
+                    let mut binding = original.clone();
+                    binding.task_name.clone_from(&task.task_name);
+                    binding.binding_sha256.clear();
+                    binding.binding_sha256 = sha2::Sha256::digest(binding.encode_to_vec()).to_vec();
+                    binding
+                })
+                .collect();
+        }
         let mut owner = f.open(&url, &REGISTRY).await;
         owner
             .create(&f.actor(ProcessRole::Operator), &f.definition, "create")
@@ -1189,4 +1205,78 @@ async fn dropped_response_body_recovers_the_original_execution_by_its_original_k
         .await;
     assert_eq!(status, 202, "{retry}");
     assert_eq!(retry, recovered["originalReceipt"]);
+}
+
+#[tokio::test]
+#[ignore = "requires explicit owned PostgreSQL mission API harness"]
+async fn context_json_budget_pages_whole_parents_without_skips_or_snapshot_changes() {
+    let mut f = fixture::Fixture::new();
+    for index in 0..20 {
+        f.definition.tasks.push(engram_mission::TaskDefinition {
+            task_name: format!("page-{index:02}"),
+            resources: std::iter::once("zone.work-c1".into())
+                .chain((0..5).map(|r| format!("resource.{index:02}.{r}.{}", "x".repeat(45))))
+                .collect(),
+        });
+    }
+    let expected = f
+        .definition
+        .tasks
+        .iter()
+        .map(|t| t.task_name.clone())
+        .collect::<std::collections::BTreeSet<_>>();
+    let server = Server::from_fixture(f, ClockMode::Fresh, Duration::from_mins(1), None).await;
+    let mut after = String::new();
+    let mut sequence = String::from("0");
+    let mut seen = std::collections::BTreeSet::new();
+    let mut pages = 0;
+    loop {
+        let (status, context) = server.get("context", &format!("afterTaskName={after}&expectedMissionSequence={sequence}&maxTasks=32&maxResponseBytes=7168"), SUPERVISOR_TOKEN).await;
+        assert_eq!(status, 200, "{context}");
+        assert!(serde_json::to_vec(&context).unwrap().len() <= 7168);
+        if sequence == "0" {
+            sequence = context["missionSequence"].as_str().unwrap().into();
+        }
+        assert_eq!(context["missionSequence"], sequence);
+        let tasks = context["tasks"].as_array().unwrap();
+        assert!(!tasks.is_empty());
+        for task in tasks {
+            assert!(seen.insert(task["taskName"].as_str().unwrap().to_owned()));
+        }
+        pages += 1;
+        assert!(pages <= 21);
+        if !context["hasMore"].as_bool().unwrap() {
+            break;
+        }
+        let next = context["nextTaskName"].as_str().unwrap();
+        assert_eq!(next, tasks.last().unwrap()["taskName"]);
+        assert!(next > after.as_str());
+        after = next.into();
+    }
+    assert!(pages > 1);
+    assert_eq!(seen, expected);
+    let (status, worker) = server
+        .get("context", "maxResponseBytes=7168", WORKER_TOKEN)
+        .await;
+    assert_eq!(status, 200);
+    assert!(worker["tasks"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+#[ignore = "requires explicit owned PostgreSQL mission API harness"]
+async fn context_json_budget_refuses_one_indivisible_parent() {
+    let mut f = fixture::Fixture::new();
+    f.definition.tasks[0]
+        .resources
+        .extend((0..58).map(|r| format!("resource.{r:02}.{}", "x".repeat(70))));
+    let server = Server::from_fixture(f, ClockMode::Fresh, Duration::from_mins(1), None).await;
+    let (status, error) = server
+        .get(
+            "context",
+            "maxTasks=1&maxResponseBytes=7168",
+            SUPERVISOR_TOKEN,
+        )
+        .await;
+    assert_eq!(status, 400);
+    assert_eq!(error["code"], "ERROR_CODE_BUDGET_EXHAUSTED");
 }

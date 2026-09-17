@@ -384,6 +384,31 @@ pub fn router(state: MissionApiState) -> Router {
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }
+// JSON expands protobuf fields; retain whole visible tasks from the same owner cut.
+// A removed suffix remains reachable through the last retained task cursor.
+fn encode_context_page(
+    context: &mut demo::MissionContext,
+    limit: usize,
+) -> Result<Vec<u8>, MissionApiError> {
+    loop {
+        match codec::encode(context, limit) {
+            Ok(bytes) => return Ok(bytes),
+            Err(error) if error == MissionApiError::budget() && context.tasks.len() > 1 => {
+                context.tasks.pop();
+                context.has_more = true;
+                context.next_task_name.clone_from(
+                    &context
+                        .tasks
+                        .last()
+                        .ok_or_else(MissionApiError::unavailable)?
+                        .task_name,
+                );
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 async fn projection(
     State(state): State<MissionApiState>,
     Extension(session): Extension<Arc<Session>>,
@@ -400,7 +425,7 @@ async fn projection(
         "context" => {
             let query: demo::MissionContextRequest =
                 codec::decode_query(&uri, &state.0.scope.mission_id)?;
-            let context = state
+            let mut context = state
                 .0
                 .owner
                 .lock()
@@ -408,7 +433,7 @@ async fn projection(
                 .read_context(&session.actor, &query)
                 .await?;
             (
-                codec::encode(&context, response_limit(query.max_response_bytes))?,
+                encode_context_page(&mut context, response_limit(query.max_response_bytes))?,
                 context.scope,
             )
         }
