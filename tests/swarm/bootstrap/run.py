@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Production bootstrap seam in a fresh owned, offline PostgreSQL database."""
+
+from __future__ import annotations
+
+import os
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mission"))
+from harness import EVIDENCE, ROOT, cleanup, run, setup
+
+sources = []
+for relative in [
+    "services/inspector-api/src/swarm/bootstrap.rs",
+    "services/inspector-api/src/swarm/bootstrap_postgres.rs",
+    "services/inspector-api/tests/swarm_bootstrap.rs",
+    "services/hub/src/mission/mod.rs",
+    "services/hub/src/robots/mod.rs",
+    "tests/swarm/bootstrap/candidate.rs",
+    "tests/swarm/bootstrap/cold_process.rs",
+    "tests/swarm/bootstrap/provision.rs",
+    "tests/swarm/bootstrap/run.py",
+    "tests/swarm/mission/harness.py",
+    "services/hub/src/mission/execution_policy_schema.json",
+    "config/event-integrity/draft-m1-002-profile.json",
+    "Cargo.lock",
+]:
+    content = (ROOT / relative).read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    destination = EVIDENCE / "sources" / digest
+    destination.parent.mkdir(exist_ok=True)
+    destination.write_bytes(content)
+    sources.append({"path": relative, "sha256": digest})
+(EVIDENCE / "sources.json").write_text(json.dumps(sources, indent=2) + "\n")
+run("source-head", ["git", "rev-parse", "HEAD"])
+run("source-status", ["git", "status", "--short", "--branch"])
+
+record = setup()
+try:
+    environment = {
+        **os.environ,
+        "CARGO_NET_OFFLINE": "true",
+        "UV_OFFLINE": "1",
+        "COREPACK_ENABLE_NETWORK": "0",
+        "ENGRAM_MISE_NO_DOWNLOAD": "1",
+        "ENGRAM_CONFORMANCE_OFFLINE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CARGO_TARGET_DIR": str(ROOT / ".cache/swarm-cargo-target"),
+        "CARGO_BUILD_JOBS": "2",
+        "ENGRAM_SWARM_TEST_URL": f"postgresql://swarm_test:synthetic-swarm-only@127.0.0.1:{record['port']}/engram",
+        "ENGRAM_SWARM_TEST_ADMIN_URL": f"postgresql://postgres:postgres@127.0.0.1:{record['port']}/engram",
+    }
+    run(
+        "bootstrap",
+        [
+            str(ROOT / "scripts/mise.sh"),
+            "exec",
+            "--",
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "-p",
+            "engram-inspector-api",
+            "--test",
+            "swarm_bootstrap",
+            "--",
+            "--include-ignored",
+            "--nocapture",
+            "--skip",
+            "cold_read_process",
+            *sys.argv[1:],
+        ],
+        env=environment,
+    )
+finally:
+    cleanup(record)

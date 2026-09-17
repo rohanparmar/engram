@@ -208,6 +208,29 @@ impl RobotRegistry {
         &self,
         manifest: &ValidatedRobotManifest,
     ) -> Result<RegistrationReceipt, RobotRegistryError> {
+        self.register(manifest, false).await
+    }
+
+    /// Register generation one, or replay that exact still-active declaration.
+    /// Dedicated-site bootstrap cannot replace any existing initial manifest or
+    /// return a later activation as an initial receipt. The check uses the same
+    /// robot lock and transaction as ordinary registration, before any write.
+    ///
+    /// # Errors
+    /// Returns [`RobotRegistryError::VersionConflict`] for another initial
+    /// declaration or a later generation, plus ordinary registration failures.
+    pub async fn register_initial_manifest(
+        &self,
+        manifest: &ValidatedRobotManifest,
+    ) -> Result<RegistrationReceipt, RobotRegistryError> {
+        self.register(manifest, true).await
+    }
+
+    async fn register(
+        &self,
+        manifest: &ValidatedRobotManifest,
+        initial_only: bool,
+    ) -> Result<RegistrationReceipt, RobotRegistryError> {
         let robot_id = Uuid::from_bytes(manifest.identity().robot_id().into_bytes());
         if robot_id != self.scope.robot_id() {
             return Err(RobotRegistryError::RobotMismatch);
@@ -226,6 +249,15 @@ impl RobotRegistry {
         let active = load_active_for_update(&transaction, &self.scope).await?;
         let manifest_version = manifest.identity().manifest_version();
         let storage_sha256 = manifest.identity().storage_digest();
+        if initial_only
+            && active.as_ref().is_some_and(|current| {
+                current.token.activation_generation != 1
+                    || current.token.manifest_version != manifest_version
+                    || current.token.manifest_storage_sha256 != *storage_sha256
+            })
+        {
+            return Err(RobotRegistryError::VersionConflict);
+        }
         let existing = load_version_digest(
             &transaction,
             self.scope.tenant_id(),

@@ -1,0 +1,264 @@
+//! Private original Event delivery bytes, with no canonical mission state.
+
+use std::fs::File;
+use std::io::{Read, Write};
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+
+use engram_core::demo;
+use engram_core::event::SchemaAdmission;
+use engram_core::proto::{EventEnvelope, HybridLogicalClock, PrivacyClass, RetentionClass};
+use engram_core::signature::{self, SigningKeyRecord};
+use engram_hub::mission::execution_schema_registrations;
+use engram_mission::{valid_id, MissionError};
+use prost::Message;
+use prost_types::{Any, Timestamp};
+use rustix::fs::{open, openat, Mode, OFlags};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+use super::{DriverReportSource, GatewayBinding};
+
+const MAX_EVENT_BYTES: u64 = 1_048_576;
+const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_FILES: u32 = 4096;
+
+pub(super) struct ReportJournal {
+    root: File,
+    binding: demo::Scope,
+    boot_id: Uuid,
+    time: demo::SimulationTime,
+    source: DriverReportSource,
+    uid: u32,
+    count: u32,
+    bytes: u64,
+}
+
+impl ReportJournal {
+    pub(super) fn open(
+        directory: &Path,
+        binding: &GatewayBinding,
+        source: DriverReportSource,
+        uid: u32,
+    ) -> Result<Self, MissionError> {
+        if !directory.is_absolute()
+            || std::fs::canonicalize(directory).map_err(io_error)? != directory
+            || !valid_id(source.actor_id)
+            || !valid_id(binding.boot_id)
+            || !super::super::valid_scope(&binding.scope)
+        {
+            return Err(MissionError::InvalidArgument);
+        }
+        let root = File::from(
+            open(
+                directory,
+                OFlags::RDONLY
+                    | OFlags::DIRECTORY
+                    | OFlags::NOFOLLOW
+                    | OFlags::NONBLOCK
+                    | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .map_err(io_error)?,
+        );
+        let metadata = root.metadata().map_err(io_error)?;
+        if metadata.uid() != uid || metadata.mode() & 0o777 != 0o700 {
+            return Err(MissionError::AdmissionDenied);
+        }
+        root.try_lock().map_err(io_error)?;
+        let mut result = Self {
+            root,
+            binding: binding.scope.clone(),
+            boot_id: binding.boot_id,
+            time: demo::SimulationTime {
+                run_id: binding.scope.run_id.clone(),
+                epoch: binding.run_epoch,
+                dt_numerator: binding.dt_numerator,
+                dt_denominator: binding.dt_denominator,
+                tick: 0,
+            },
+            source,
+            uid,
+            count: 0,
+            bytes: 0,
+        };
+        // ponytail: one bounded scan on open; this exclusive journal has one
+        // writer and stores at most 4096 delivery files / 64 MiB.
+        for entry in std::fs::read_dir(directory).map_err(io_error)? {
+            let entry = entry.map_err(io_error)?;
+            let name = entry.file_name();
+            let name = name.to_str().ok_or(MissionError::InvalidStoredState)?;
+            let bytes = result.read(name)?.ok_or(MissionError::InvalidStoredState)?;
+            result.count += 1;
+            result.bytes += bytes.len() as u64;
+            if result.count > MAX_FILES || result.bytes > MAX_TOTAL_BYTES {
+                return Err(MissionError::ResponseBudgetExceeded);
+            }
+        }
+        let mut digest = Sha256::new();
+        digest.update(b"engram.swarm-demo/report-delivery.v1\0");
+        digest.update(binding.scope.encode_to_vec());
+        digest.update(binding.boot_id.as_bytes());
+        digest.update(binding.configuration_sha256);
+        digest.update(binding.run_epoch.to_le_bytes());
+        digest.update(binding.dt_numerator.to_le_bytes());
+        digest.update(binding.dt_denominator.to_le_bytes());
+        digest.update(result.source.actor_id.as_bytes());
+        digest.update(result.source.signing_key.verifying_key().as_bytes());
+        let expected = digest.finalize();
+        match result.read("binding.bin")? {
+            Some(retained) if retained.as_slice() == expected.as_slice() => {}
+            None if result.count == 0 => result.write("binding.bin", &expected)?,
+            _ => return Err(MissionError::ScopeDenied),
+        }
+        Ok(result)
+    }
+
+    fn read(&self, name: &str) -> Result<Option<Vec<u8>>, MissionError> {
+        if !super::super::assets::safe_relative_path(name) || name.contains('/') {
+            return Err(MissionError::InvalidStoredState);
+        }
+        let descriptor = match openat(
+            &self.root,
+            name,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            Ok(fd) => fd,
+            Err(rustix::io::Errno::NOENT) => return Ok(None),
+            Err(_) => return Err(MissionError::InvalidStoredState),
+        };
+        let mut file = File::from(descriptor);
+        let metadata = file.metadata().map_err(io_error)?;
+        if !metadata.is_file()
+            || metadata.uid() != self.uid
+            || metadata.mode() & 0o777 != 0o600
+            || metadata.nlink() != 1
+            || metadata.len() > MAX_EVENT_BYTES
+        {
+            return Err(MissionError::InvalidStoredState);
+        }
+        let mut bytes = Vec::new();
+        Read::by_ref(&mut file)
+            .take(MAX_EVENT_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(io_error)?;
+        if bytes.len() as u64 > MAX_EVENT_BYTES {
+            return Err(MissionError::InvalidStoredState);
+        }
+        // Sync this same validated descriptor, including after a previous
+        // failed directory sync; no pathname reopen can substitute a FIFO.
+        file.sync_all().map_err(io_error)?;
+        self.root.sync_all().map_err(io_error)?;
+        Ok(Some(bytes))
+    }
+
+    fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), MissionError> {
+        if bytes.len() as u64 > MAX_EVENT_BYTES
+            || self.count >= MAX_FILES
+            || self.bytes + bytes.len() as u64 > MAX_TOTAL_BYTES
+        {
+            return Err(MissionError::ResponseBudgetExceeded);
+        }
+        let mut file = File::from(
+            openat(
+                &self.root,
+                name,
+                OFlags::WRONLY
+                    | OFlags::CREATE
+                    | OFlags::EXCL
+                    | OFlags::NOFOLLOW
+                    | OFlags::NONBLOCK
+                    | OFlags::CLOEXEC,
+                Mode::RUSR | Mode::WUSR,
+            )
+            .map_err(io_error)?,
+        );
+        // Creation may survive a later write/sync error. Reserve its full
+        // budget now; reopening recounts any partial file conservatively.
+        self.count += 1;
+        self.bytes += bytes.len() as u64;
+        file.write_all(bytes).map_err(io_error)?;
+        file.sync_all().map_err(io_error)?;
+        self.root.sync_all().map_err(io_error)?;
+        Ok(())
+    }
+
+    pub(super) fn retain(&mut self, report: &demo::AdapterReport) -> Result<Vec<u8>, MissionError> {
+        let time = report.time.as_ref().ok_or(MissionError::ScopeDenied)?;
+        if report.gateway_boot_id != self.boot_id.as_bytes()
+            || report.report_cursor == 0
+            || time.run_id != self.time.run_id
+            || time.epoch != self.time.epoch
+            || time.dt_numerator != self.time.dt_numerator
+            || time.dt_denominator != self.time.dt_denominator
+        {
+            return Err(MissionError::ScopeDenied);
+        }
+        let execution =
+            Uuid::from_slice(&report.execution_id).map_err(|_| MissionError::InvalidArgument)?;
+        if !valid_id(execution) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let name = format!("{execution}-{}.pb", report.report_cursor);
+        let payload = report.encode_to_vec();
+        if let Some(bytes) = self.read(&name)? {
+            let event = EventEnvelope::decode(bytes.as_slice())
+                .map_err(|_| MissionError::InvalidStoredState)?;
+            if event.source_actor_id != self.source.actor_id.as_bytes()
+                || event.tenant_id != self.binding.tenant_id
+                || event.site_id != self.binding.site_id
+                || event.event_type != "engram.swarm.adapter.reported"
+                || event.payload.as_ref().is_none_or(|p| p.value != payload)
+            {
+                return Err(MissionError::IdempotencyConflict);
+            }
+            return Ok(bytes);
+        }
+        let now = chrono::Utc::now();
+        let recorded = Timestamp {
+            seconds: now.timestamp(),
+            nanos: i32::try_from(now.timestamp_subsec_nanos()).map_err(io_error)?,
+        };
+        let observed = report.produced_at.ok_or(MissionError::InvalidArgument)?;
+        let envelope = EventEnvelope {
+            event_id: Uuid::now_v7().as_bytes().to_vec(),
+            tenant_id: self.binding.tenant_id.clone(),
+            site_id: self.binding.site_id.clone(),
+            source_actor_id: self.source.actor_id.as_bytes().to_vec(),
+            observed_at: Some(observed),
+            recorded_at: Some(recorded),
+            hlc: Some(HybridLogicalClock {
+                physical_time_ms: now.timestamp_millis(),
+                node_id: self.source.actor_id.as_bytes().to_vec(),
+                ..Default::default()
+            }),
+            event_type: "engram.swarm.adapter.reported".into(),
+            schema_version: "swarm-adapter-report-v1".into(),
+            payload: Some(Any {
+                type_url: "type.googleapis.com/engram.demo.v1.AdapterReport".into(),
+                value: payload,
+            }),
+            trace_id: Uuid::now_v7().as_bytes().to_vec(),
+            privacy_class: PrivacyClass::SiteInternal as i32,
+            retention_class: RetentionClass::AuditRequired as i32,
+            ..Default::default()
+        };
+        let registry = execution_schema_registrations();
+        let admission = SchemaAdmission::new(&registry).map_err(io_error)?;
+        let validated = admission.validate(envelope).map_err(io_error)?;
+        let signed = signature::sign(
+            &validated,
+            &SigningKeyRecord::new(&self.source.signing_key, self.source.key_validity),
+        )
+        .map_err(io_error)?
+        .wire()
+        .to_vec();
+        self.write(&name, &signed)?;
+        Ok(signed)
+    }
+}
+
+fn io_error<T>(_: T) -> MissionError {
+    MissionError::InvalidStoredState
+}
