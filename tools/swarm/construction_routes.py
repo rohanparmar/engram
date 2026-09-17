@@ -170,9 +170,19 @@ def expand_routes():
             positions["A1"] = (px, py, yaw)
             if name.endswith(".base") or ".tray-" in name:
                 route("A1", [(px, 9.8, yaw)], loaded=True, reverse=True)
+                # Clear the stock at the original high turn point, then leave
+                # room for the loaded rack beside the static north post at X=-3.
+                transit_y = 9.5 if fx > -4.5 else 9.8
+                transit = [(-6.5, transit_y, 0)] if transit_y < 9.8 else []
                 route(
                     "A1",
-                    [(px, 9.8, 0), (fx, 9.8, 0), (fx, 9.8, heading), (fx, fy, heading)],
+                    [
+                        (px, 9.8, 0),
+                        *transit,
+                        (fx, transit_y, 0),
+                        (fx, transit_y, heading),
+                        (fx, fy, heading),
+                    ],
                     loaded=True,
                 )
             elif name.endswith((".mast", ".rail", ".top-rail")):

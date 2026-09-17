@@ -25,6 +25,33 @@ class FullRouteTests(unittest.TestCase):
             ]
         )
 
+    def test_loaded_north_transit_reserves_clearance_before_the_static_post(self):
+        plan, _ = expand_routes()
+        second = next(p for p in plan["parents"] if p["task_name"] == "rack-02.base")
+        east = [
+            s
+            for s in second["stages"]
+            if s["operation"] == "loaded_transport"
+            and not s["reverse"]
+            and s["target_xy_yaw"][2] == 0
+            and s["target_xy_yaw"][0] > -4.5
+        ]
+        self.assertTrue(east)
+        # The actual rack half-width, post face at Y=10.35 and finite braking
+        # margin require room beyond the failed 5 cm surface gap at Y=9.8.
+        self.assertTrue(all(s["target_xy_yaw"][1] <= 9.5 for s in east))
+        # L1 approaches become separate ancillary parents in material generation.
+        self.assertLessEqual(
+            max(
+                sum(
+                    not (s["operation"] == "navigate" and s["robot_name"] == "L1")
+                    for s in p["stages"]
+                )
+                for p in plan["parents"]
+            ),
+            32,
+        )
+
     def test_final_corner_has_separate_translation_and_rotation(self):
         plan, _ = expand_routes()
         corner = [
