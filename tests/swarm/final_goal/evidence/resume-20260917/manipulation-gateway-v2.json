@@ -77,5 +77,12 @@
     "tests/swarm/reorientation/test_flat_stock.py": "75417a491bc513c9ead96d037c9b28a8a259be84be2bd0381a168103c2346513"
   },
   "source_unchanged": true,
-  "log_sha256": "8fce9640892a0fd235c93681e5fb21a2211cecc91e38156127ca84b1e824f9af"
+  "log_sha256": "8fce9640892a0fd235c93681e5fb21a2211cecc91e38156127ca84b1e824f9af",
+  "log_archive": {
+    "path": "manipulation-gateway-v2.log.gz",
+    "format": "gzip",
+    "content_sha256": "8fce9640892a0fd235c93681e5fb21a2211cecc91e38156127ca84b1e824f9af",
+    "archive_sha256": "7bf98be7ba64ad825b70981f49c2ef250b490707b5b4294b33eb657dcbff7e47",
+    "uncompressed_bytes": 2689
+  }
 }
