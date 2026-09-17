@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use super::authored_g1::{authored_c1_navigate, AuthoredG1Material};
+use super::authored_g1::{authored_c1_from_tuple, AuthoredG1Material, AuthoredTuple, G1_TUPLE};
 use super::bootstrap::{
     prepare_native_initialize, BootstrapError, G1BootstrapCandidate, G1BootstrapInput,
     ManifestInput, SignerInput,
@@ -51,11 +51,43 @@ struct PrivateRobot {
     sensor: PrivateSigner,
 }
 
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum NativeVariant {
+    #[default]
+    G1,
+    ConstructionV1,
+}
+
+impl NativeVariant {
+    fn inputs(self) -> AuthoredTuple {
+        match self {
+            Self::G1 => G1_TUPLE,
+            Self::ConstructionV1 => AuthoredTuple {
+                profile: include_bytes!(
+                    "../../../../demo/swarm/physics/construction-v1/profile.json"
+                ),
+                visuals: include_bytes!(
+                    "../../../../demo/swarm/assets/construction-worksite-v1/native-visuals.json"
+                ),
+                mission: include_bytes!(
+                    "../../../../demo/swarm/missions/construction-c1-navigate-v1.json"
+                ),
+                static_scene: include_bytes!(
+                    "../../../../demo/swarm/assets/construction-worksite-v1/scene.xml"
+                ),
+            },
+        }
+    }
+}
+
 /// No Serialize or Debug: seeds never become a public launch artifact.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PrivateIdentity {
     schema_version: String,
+    #[serde(default)]
+    native_variant: NativeVariant,
     tenant_id: Uuid,
     site_id: Uuid,
     mission_id: Uuid,
@@ -143,14 +175,11 @@ impl PreparedRun {
 
     fn prepare(identity: PrivateIdentity) -> Result<Self, BootstrapError> {
         identity.validate()?;
-        let visuals: Value = serde_json::from_slice(include_bytes!(
-            "../../../../demo/swarm/robots/g1-visuals.json"
-        ))
-        .map_err(|_| invalid("authored visuals"))?;
-        let mission: Value = serde_json::from_slice(include_bytes!(
-            "../../../../demo/swarm/missions/g1-c1-navigate-v1.json"
-        ))
-        .map_err(|_| invalid("authored mission"))?;
+        let inputs = identity.native_variant.inputs();
+        let visuals: Value =
+            serde_json::from_slice(inputs.visuals).map_err(|_| invalid("authored visuals"))?;
+        let mission: Value =
+            serde_json::from_slice(inputs.mission).map_err(|_| invalid("authored mission"))?;
         let raw_native = demo::GatewayInitialize {
             scope: Some(identity.scope()),
             run_epoch: 1,
@@ -158,10 +187,7 @@ impl PreparedRun {
             source_profile_sha256: hash(&visuals, "source_profile_sha256")?,
             model_sha256: hash(&visuals, "source_model_sha256")?,
             static_scene_sha256: hash(&visuals, "source_static_recipe_sha256")?,
-            static_scene_mjcf: include_bytes!(
-                "../../../../demo/swarm/assets/authored-worksite-v1/scene.xml"
-            )
-            .to_vec(),
+            static_scene_mjcf: inputs.static_scene.to_vec(),
             coordinator_generation: 1,
             policy_epoch: 1,
             max_lease_duration_ns: 10_000_000_000,
@@ -185,7 +211,7 @@ impl PreparedRun {
                 sensor_actor_id: robot.sensor.actor_id.as_bytes().to_vec(),
             })
             .collect::<Vec<_>>();
-        let mut material = authored_c1_navigate(
+        let mut material = authored_c1_from_tuple(
             &raw_native,
             &workers,
             identity.procedure_id,
@@ -193,6 +219,7 @@ impl PreparedRun {
                 seconds: identity.not_before,
                 nanos: 0,
             },
+            inputs,
         )?;
         let manifests = std::mem::take(&mut material.manifests)
             .into_iter()

@@ -1,0 +1,43 @@
+{
+  "schema_version": "engram.swarm-demo/authored-g1-c1.v1",
+  "goal": "Navigate C1 to work-c1 and verify the stopped public observation interval",
+  "task_name": "g1-c1-navigate",
+  "robot_name": "C1",
+  "destination_zone": "work-c1",
+  "resources": [
+    "zone.work-c1"
+  ],
+  "imported_scene_sha256": "7752c416b38a87ebf3057bbb7e1c1fe51a24406eeee99acfc10f685c00d882dc",
+  "physics_profile_file_sha256": "d94a957c67c6e5de6b61e8123cf972b618dff2dcdacf7f1ed068d272cf981a8c",
+  "max_duration_ticks": 5000,
+  "sensor_profile_id": "engram.swarm.ideal-own-odometry-rays-contact.v1",
+  "stop_conditions": {
+    "controlled_braking": [
+      "CONTACT_DETECTED",
+      "OBSTACLE_DETECTED"
+    ],
+    "native_fault_pause": [
+      "NONFINITE_NATIVE_STATE",
+      "ACTUATOR_BOUND_EXCEEDED"
+    ]
+  },
+  "verification": {
+    "position_tolerance_m": 0.06,
+    "heading_tolerance_rad": 0.06,
+    "stopped_speed_m_s": 0.025,
+    "stopped_yaw_rate_rad_s": 0.06,
+    "stopped_duration_ticks": 100,
+    "max_observation_age_ticks": 50,
+    "max_position_uncertainty_m": 0.02
+  },
+  "limitations": [
+    "SIMULATED base motion only; this goal does not complete the authored construction design",
+    "Own-base xbody pose and velocity are ideal, noiseless and zero-latency; no calibrated estimator or wheel-odometry drift claim",
+    "The 0.02 m uncertainty ceiling is an explicit modeled acceptance limit, not a measured confidence interval",
+    "Proximity consists of three 3 m geometric rays; no complete footprint or hidden-state detection claim",
+    "Target position is planar XY; target Z is unused by this navigate verifier",
+    "Current native command reconciliation, public interval and available authenticated durable cut remain required for success",
+    "No operative Cedar policy approval or dispatch is conferred by this artifact",
+    "The 28 CAD stock bodies are physically present; this navigation checkpoint does not assemble them."
+  ]
+}

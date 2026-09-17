@@ -102,7 +102,7 @@ def configuration(path):
     optional = {"codex_binary", "budget_path", "approval_path"}
     if (
         not isinstance(config, dict)
-        or set(config) - required - optional
+        or set(config) - required - optional - {"native_variant"}
         or not required <= config.keys()
     ):
         raise LaunchError("INVALID_SETUP_CONFIGURATION")
@@ -127,6 +127,10 @@ def configuration(path):
             raise LaunchError("ABSOLUTE_SETUP_PATH_REQUIRED")
     if len(os.fsencode(Path(config["workspace"]) / "run/native/gateway.sock")) > 103:
         raise LaunchError("NATIVE_SOCKET_PATH_TOO_LONG")
+    if type(config.get("native_variant", "g1")) is not str or config.get(
+        "native_variant", "g1"
+    ) not in {"g1", "construction-v1"}:
+        raise LaunchError("UNSUPPORTED_NATIVE_VARIANT")
     if config["mode"] == "LIVE" and not optional <= config.keys():
         raise LaunchError("LIVE_CONFIGURATION_REQUIRED")
     return config
@@ -542,7 +546,7 @@ async def execute(operation, config_path):
     launch.update(
         {
             key: config[key]
-            for key in ("codex_binary", "budget_path", "approval_path")
+            for key in ("codex_binary", "budget_path", "approval_path", "native_variant")
             if key in config
         }
     )

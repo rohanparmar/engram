@@ -17,10 +17,13 @@ CAD_MANIFEST = "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7
 
 
 def registered_profile(digest: bytes):
-    if digest.hex() == CONSTRUCTION_PROFILE:
-        profile = load_profile(ROOT / "demo/swarm/physics/construction-v1/profile.json")
-    else:
-        profile = load_profile()
+    try:
+        if digest.hex() == CONSTRUCTION_PROFILE:
+            profile = load_profile(ROOT / "demo/swarm/physics/construction-v1/profile.json")
+        else:
+            profile = load_profile()
+    except OSError:
+        raise PhysicsError("UNSUPPORTED_PROFILE", "PROFILE_UNAVAILABLE") from None
     if profile.sha256 != digest.hex():
         raise PhysicsError("UNSUPPORTED_PROFILE", "PROFILE_MISMATCH")
     return profile
@@ -33,8 +36,14 @@ def registered_construction(profile):
     from .construction import Construction
 
     directory = ROOT / "demo/swarm/physics/construction-v1"
-    with assets.directory(directory) as parent, assets.local_file(parent, "stock.json") as source:
-        stock = source.read(65_537)
+    try:
+        with (
+            assets.directory(directory) as parent,
+            assets.local_file(parent, "stock.json") as source,
+        ):
+            stock = source.read(65_537)
+    except (OSError, assets.ImportFailure):
+        raise PhysicsError("INVALID_CONSTRUCTION", "PINNED_STOCK_UNAVAILABLE") from None
     return Construction.load(
         ROOT / "demo/swarm/cad/design-v1/export",
         manifest_sha256=CAD_MANIFEST,

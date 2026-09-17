@@ -125,11 +125,19 @@ class ApprovalTest(unittest.TestCase):
 
 class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
     async def test_retained_identity_binds_real_native_boot_without_policy_or_key_output(self):
-        parent = ROOT / ".cache/gw"
-        parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="launch-", dir=parent) as directory:
+        variant = os.environ.get("ENGRAM_SWARM_TEST_NATIVE_VARIANT", "g1")
+        self.assertIn(variant, {"g1", "construction-v1"})
+        with tempfile.TemporaryDirectory(prefix="sw-launch-", dir="/tmp") as directory:
             root = Path(directory).resolve()
-            source = ROOT / "demo/swarm/assets/authored-worksite-v1"
+            source = (
+                ROOT
+                / "demo/swarm/assets"
+                / (
+                    "construction-worksite-v1"
+                    if variant == "construction-v1"
+                    else "authored-worksite-v1"
+                )
+            )
             settings = root / "import.json"
             settings.write_text(
                 json.dumps(
@@ -147,6 +155,8 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
             workspace = root / "run"
             workspace.mkdir(mode=0o700)
             identity = new_identity("swarm-launch-qualification", valid_for_seconds=3600)
+            if variant != "g1":
+                identity["native_variant"] = variant
             binary = Path(os.environ["ENGRAM_SWARM_LAUNCH_BINARY"])
             async with NativeRun(workspace, Path(imported["asset_root"]), binary, identity) as run:
                 candidate = run.candidate
@@ -326,7 +336,14 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
 
                             frame = await asyncio.to_thread(browser_stream)
                             self.assertEqual(frame["missionPhase"], "MISSION_PHASE_COMPLETE")
-                            self.assertEqual(len(frame["bodies"]), 21)
+                            self.assertEqual(
+                                len(frame["bodies"]), 49 if variant == "construction-v1" else 21
+                            )
+                            if variant == "construction-v1":
+                                self.assertEqual(
+                                    sum(b["bodyName"].startswith("part.") for b in frame["bodies"]),
+                                    28,
+                                )
                             complete = (workspace / "runtime-configuration.json").read_bytes()
                             self.assertEqual(
                                 base64.b64decode(frame["configurationSha256"]),

@@ -18,6 +18,22 @@ const STATIC: &[u8] =
     include_bytes!("../../../../demo/swarm/assets/authored-worksite-v1/scene.xml");
 const MISSION: &[u8] = include_bytes!("../../../../demo/swarm/missions/g1-c1-navigate-v1.json");
 
+/// Installed authored inputs; never populated from worker/model arguments.
+#[derive(Clone, Copy)]
+pub(crate) struct AuthoredTuple {
+    pub profile: &'static [u8],
+    pub visuals: &'static [u8],
+    pub mission: &'static [u8],
+    pub static_scene: &'static [u8],
+}
+
+pub(crate) const G1_TUPLE: AuthoredTuple = AuthoredTuple {
+    profile: PROFILE,
+    visuals: VISUALS,
+    mission: MISSION,
+    static_scene: STATIC,
+};
+
 /// Canonical declarations and their explicit local preimages. Manifest pairs
 /// and declaration preimages preserve the supplied native roster order.
 pub struct AuthoredG1Material {
@@ -43,9 +59,19 @@ pub fn authored_c1_navigate(
     procedure_id: Uuid,
     issued_at: Timestamp,
 ) -> Result<AuthoredG1Material, BootstrapError> {
-    let profile: Value = json_bytes(PROFILE)?;
-    let mission: Value = json_bytes(MISSION)?;
-    validate_tuple(native, workers, procedure_id, &mission)?;
+    authored_c1_from_tuple(native, workers, procedure_id, issued_at, G1_TUPLE)
+}
+
+pub(crate) fn authored_c1_from_tuple(
+    native: &demo::GatewayInitialize,
+    workers: &[demo::SimulationWorkerBinding],
+    procedure_id: Uuid,
+    issued_at: Timestamp,
+    inputs: AuthoredTuple,
+) -> Result<AuthoredG1Material, BootstrapError> {
+    let profile: Value = json_bytes(inputs.profile)?;
+    let mission: Value = json_bytes(inputs.mission)?;
+    validate_tuple(native, workers, procedure_id, &mission, inputs)?;
     let zone = profile["zones"]
         .as_array()
         .and_then(|zones| {
@@ -102,7 +128,7 @@ pub fn authored_c1_navigate(
     let mut declaration_preimages = Vec::with_capacity(7);
     for robot in &native.robots {
         let (manifest, artifact, preimage) =
-            manifest(robot, &profile, &mission, &procedure, issued_at)?;
+            manifest(robot, &profile, &mission, &procedure, issued_at, inputs)?;
         manifests.push((manifest, artifact));
         declaration_preimages.push(preimage);
     }
@@ -111,9 +137,9 @@ pub fn authored_c1_navigate(
         declaration_preimages,
         task,
         skill,
-        goal_preimage: MISSION.to_vec(),
-        verification: verification(&mission, &profile)?,
-        verification_preimage: MISSION.to_vec(),
+        goal_preimage: inputs.mission.to_vec(),
+        verification: verification(&mission, &profile, inputs.mission)?,
+        verification_preimage: inputs.mission.to_vec(),
     })
 }
 
@@ -122,15 +148,17 @@ fn validate_tuple(
     workers: &[demo::SimulationWorkerBinding],
     procedure_id: Uuid,
     mission: &Value,
+    inputs: AuthoredTuple,
 ) -> Result<(), BootstrapError> {
-    let visuals: Value = json_bytes(VISUALS)?;
+    let visuals: Value = json_bytes(inputs.visuals)?;
     if native.scene_sha256 != hash(mission, "imported_scene_sha256")?
         || native.source_profile_sha256 != hash(&visuals, "source_profile_sha256")?
         || native.model_sha256 != hash(&visuals, "source_model_sha256")?
         || native.static_scene_sha256 != hash(&visuals, "source_static_recipe_sha256")?
-        || native.static_scene_mjcf != STATIC
-        || Sha256::digest(STATIC).as_slice() != native.static_scene_sha256
-        || Sha256::digest(PROFILE).as_slice() != hash(mission, "physics_profile_file_sha256")?
+        || native.static_scene_mjcf != inputs.static_scene
+        || Sha256::digest(inputs.static_scene).as_slice() != native.static_scene_sha256
+        || Sha256::digest(inputs.profile).as_slice()
+            != hash(mission, "physics_profile_file_sha256")?
         || !native.skills.is_empty()
         || native.robots.len() != 7
         || workers.len() != 7
@@ -171,6 +199,7 @@ fn validate_tuple(
 fn verification(
     mission: &Value,
     profile: &Value,
+    mission_bytes: &[u8],
 ) -> Result<demo::SimulationVerificationProfile, BootstrapError> {
     let v = &mission["verification"];
     for field in [
@@ -190,7 +219,7 @@ fn verification(
         return Err(invalid("verifier physics interval"));
     }
     Ok(demo::SimulationVerificationProfile {
-        verifier_profile_sha256: Sha256::digest(MISSION).to_vec(),
+        verifier_profile_sha256: Sha256::digest(mission_bytes).to_vec(),
         position_tolerance_m: number(v, "position_tolerance_m")?,
         heading_tolerance_rad: number(v, "heading_tolerance_rad")?,
         stopped_speed_m_s: number(v, "stopped_speed_m_s")?,
@@ -207,6 +236,7 @@ fn manifest(
     mission: &Value,
     procedure: &proto::ProcedureVersion,
     issued_at: Timestamp,
+    inputs: AuthoredTuple,
 ) -> Result<(ValidatedRobotManifest, proto::ArtifactVersion, Vec<u8>), BootstrapError> {
     let name = &robot.robot_name;
     let base = format!("{name}.base");
@@ -216,8 +246,8 @@ fn manifest(
         "robot_name":name,"robot_id":id(&robot.robot_id)?.to_string(),
         "issued_at":{"seconds":issued_at.seconds,"nanos":issued_at.nanos},
         "physics_profile_file_sha256":hash(mission,"physics_profile_file_sha256")?,
-        "mission_material_sha256":Sha256::digest(MISSION).to_vec(),
-        "native_geometry_metadata_sha256":Sha256::digest(VISUALS).to_vec(),
+        "mission_material_sha256":Sha256::digest(inputs.mission).to_vec(),
+        "native_geometry_metadata_sha256":Sha256::digest(inputs.visuals).to_vec(),
         "procedure_id":if selected {Some(id(&procedure.procedure_id)?.to_string())} else {None},
         "procedure_version":if selected {Some(&procedure.version)} else {None},
         "ordinary_skill":if selected {Some("navigate")} else {None},
@@ -243,7 +273,7 @@ fn manifest(
         software_versions: vec![proto::ArtifactVersion {
             name: "authored-physics-profile".into(),
             version: text(profile, "profile_id")?.into(),
-            content_hash: Sha256::digest(PROFILE).to_vec(),
+            content_hash: Sha256::digest(inputs.profile).to_vec(),
         }],
         sensor_capabilities: sensors(name, profile, mission)?,
         // Only the selected C1 motion capability is exposed in this candidate.
@@ -288,7 +318,7 @@ fn manifest(
                 "OBSTACLE_DETECTED".into(),
             ],
             // Local declared source identity; not a canonical signature/hash rule.
-            content_hash: Sha256::digest(MISSION).to_vec(),
+            content_hash: Sha256::digest(inputs.mission).to_vec(),
             ..Default::default()
         }),
         issued_at: Some(issued_at),
