@@ -50,7 +50,7 @@ on neighboring original solar-panel stock; no collision was removed.
 
 ## Executed evidence
 
-The [receipt directory](../../../tests/swarm/final_goal/evidence/resume-20260917/)
+The repository directory `tests/swarm/final_goal/evidence/resume-20260917/`
 contains full stdout/stderr and per-file source SHA-256 identities; the tested
 files were unchanged during each command. Receipt `source_head` is the base
 commit; its `source_sha256` map binds the uncommitted implementation under test.
