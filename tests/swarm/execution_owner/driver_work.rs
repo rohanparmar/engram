@@ -443,6 +443,139 @@ async fn driver_work_refuses_expired_current_source_without_mutating_policy() {
 
 #[tokio::test]
 #[ignore = "requires the explicit owned PostgreSQL execution harness"]
+async fn driver_work_survives_unrelated_sensor_source_expiry() {
+    let f = fixture::Fixture::new();
+    let expiring = f.sensor;
+    unrelated_source_expiry(f, expiring).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the explicit owned PostgreSQL execution harness"]
+async fn driver_work_survives_unrelated_verifier_source_expiry() {
+    let f = fixture::Fixture::new();
+    let expiring = f.verifier;
+    unrelated_source_expiry(f, expiring).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "actual source expiry preserves read-only recovery while existing dispatch and verification remain denied"
+)]
+async fn unrelated_source_expiry(f: fixture::Fixture, expiring: Uuid) {
+    use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+    let admin = fixture::connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    f.setup(&admin).await;
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let profile = f.execution_profile(&url).await;
+    let mut registry = vec![mission_schema_registration()];
+    registry.extend(engram_hub::mission::execution_schema_registrations());
+    let mut document: Value = serde_json::from_slice(f.policy().exact_bytes()).unwrap();
+    let end = chrono::Utc::now().timestamp() + 5;
+    for source in document["sources"].as_array_mut().unwrap() {
+        if source["source_actor_id"] == fixture::hex(expiring.as_bytes()) {
+            source["keys"][0]["not_after"]["seconds"] = json!(end);
+        }
+    }
+    let candidate = SourceAdmissionPolicySnapshot::compile(
+        serde_json::to_vec(&document).unwrap().into_boxed_slice(),
+    )
+    .unwrap();
+    let mut store = f.open_with_policy(&url, &registry, candidate).await;
+    let operator = f.actor(ProcessRole::Operator);
+    let driver = f.actor(ProcessRole::Driver);
+    let mission = f.definition.scope.mission_id;
+    store
+        .create(&operator, &f.definition, "create")
+        .await
+        .unwrap();
+    store
+        .configure_execution(&operator, mission, &profile, "profile")
+        .await
+        .unwrap();
+    f.configure_cedar(&mut store, &profile).await;
+    store
+        .assign(&f.actor(ProcessRole::Supervisor), &f.intent("assign", true))
+        .await
+        .unwrap();
+    let gateway = GatewaySession::from_authenticated_driver(f.boot, 1, 100, 0, false).unwrap();
+    let receipt = store
+        .request_skill(
+            &f.actor(ProcessRole::Worker),
+            &f.intent("skill", false),
+            &gateway,
+        )
+        .await
+        .unwrap();
+    let execution = Uuid::from_slice(&receipt.execution_id).unwrap();
+    store
+        .dispatch_command(&driver, mission, execution, &gateway)
+        .await
+        .unwrap();
+    store
+        .record_adapter_report(
+            &driver,
+            mission,
+            &f.signed_report(&report(&f, execution), &registry),
+        )
+        .await
+        .unwrap();
+    let before = store
+        .read_driver_work(&driver, mission, 0, 0)
+        .await
+        .unwrap();
+    assert_eq!(before.items.len(), 1);
+    assert_eq!(before.items[0].execution_id, execution);
+    assert_eq!(
+        before.items[0].delivery,
+        demo::CommandDeliveryState::Acknowledged
+    );
+    assert_eq!(before.items[0].last_report_cursor, 1);
+    let rows = stored_rows(&admin, f.definition.scope.tenant_id).await;
+    // Expiry is frozen at dedicated site setup and reached through the actual
+    // clock. No source policy/old Event/trigger is modified for this regression.
+    tokio::time::timeout(std::time::Duration::from_secs(8), async {
+        while chrono::Utc::now().timestamp() < end {
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let recovered = store.read_driver_work(&driver, mission, 0, 0).await;
+    assert_eq!(
+        recovered,
+        Ok(before),
+        "an unrelated expired reporting key cannot hide original driver reconciliation work"
+    );
+    assert_eq!(
+        store
+            .dispatch_command(&driver, mission, execution, &gateway)
+            .await,
+        Err(MissionError::AdmissionDenied),
+        "dispatch keeps its complete current-source check"
+    );
+    assert_eq!(
+        store
+            .verify_execution(
+                &f.actor(ProcessRole::Verifier),
+                mission,
+                execution,
+                &[],
+                &gateway,
+                std::path::Path::new(".cache"),
+                "expired-source-verify"
+            )
+            .await,
+        Err(MissionError::AdmissionDenied),
+        "verification keeps its complete current-source check"
+    );
+    assert_eq!(
+        stored_rows(&admin, f.definition.scope.tenant_id).await,
+        rows
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires the explicit owned PostgreSQL execution harness"]
 #[allow(
     clippy::too_many_lines,
     reason = "two independently admitted report/index mismatches exercise the actual trusted read seam"

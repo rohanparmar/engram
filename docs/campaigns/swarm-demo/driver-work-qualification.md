@@ -17,9 +17,11 @@ must still use the existing current-authority dispatch, original-ID native
 reconciliation, admitted report and canonical verification seams.
 
 The authenticated session must match the immutable profile's driver actor and
-the current mission generation, tenant, site and purpose. Current source
-admission fails closed, including source-key expiry. A scoped repeatable-read
-transaction holds the existing mission shared lock, validates original admitted
+the current mission generation, tenant, site and purpose. The owner's current
+source candidate and exact driver reporting source must remain authorized;
+driver-key expiry refuses discovery. Unrelated sensor/verifier expiry remains
+a dispatch/verification barrier without hiding reconciliation work. A scoped
+repeatable-read transaction holds the existing mission shared lock, validates original admitted
 request/profile correlation and the actual last driver report's source, ID,
 cursor, boot/run and command-clock lineage, then returns existing projections.
 Changed Cedar policy, changed manifest and expired command leases remain
@@ -70,3 +72,22 @@ is published; recorded setup arguments contain the fixed synthetic DB login.
 Root `just fmt`, `just lint`, `just test`, independent fixed-commit review and
 launcher composition remain coordinator-owned. This checkpoint grants no
 operative policy approval and claims no LIVE, G1 or full campaign acceptance.
+
+## Independent review correction
+
+Spec review of `93a26d7f` identified that discovery reused the complete profile
+source preflight, so an unrelated sensor or verifier key expiry hid original
+work. Two actual PostgreSQL regressions reproduced `AdmissionDenied` after
+natural expiry of a key frozen at dedicated site setup. Discovery now checks
+only the exact driver reporting binding through the shared source predicate.
+Existing dispatch and verification callers retain the complete profile binding
+list and still refuse those expired sources. Original admitted request/report
+lineage checks and current driver-key expiry refusal are preserved.
+
+The final full owner suite passes all 28 PostgreSQL/native tests in 8.30 seconds
+(Cargo command 13.201 seconds); formatting and Hub all-target Clippy pass.
+Red/green source snapshots and exact receipts are retained in
+`tests/swarm/execution_owner/evidence/driver-source-review.json.gz` and its
+manifest. No source policy, old Event, projection or trigger was rewritten for
+the expiry regressions. Independent closure and coordinator integration remain
+separate from these observed owner results.
