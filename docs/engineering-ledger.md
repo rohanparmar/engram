@@ -18260,3 +18260,20 @@ The merged 0d9013de root run passed formatting and lint, then exposed a syntheti
 ### 2026-09-17 — Retain independent runtime review closures
 
 Independent Standards and Spec reports cover native bootstrap and mission provisioning; the original native-driver Spec review is retained. The driver quota P2 is closed after actual preserved-Event red/green recovery, and both review axes close the bootstrap test-child P3 after real deadline/spawn failure checks. Eight reports and exact digests are retained in runtime-reviewed-20260917. Merged consent reconciliation e5b7f93b is integrated with both additive ledger histories preserved. The reviewed components remain a partial G1 path: production input authoring, sensor collection, canonical verification orchestration, launcher/model/browser composition and exact combined root acceptance remain outstanding. No operative policy or LIVE invocation was added.
+
+### 2026-09-17 — Prepare original authored C1 mission inputs before native boot
+
+Added a pure production constructor over existing canonical types for the exact
+authored worksite, seven declared bases/sensors and one C1 Navigate task.
+Manifest declarations retain local preimages separately from storage digests;
+no protocol-integrity, calibration, unimplemented mechanism or policy-approval
+claim is made. The native preparation seam now works before host startup and
+final candidate construction repeats identical bytes after its actual boot.
+All fifteen bootstrap cases plus cold child passed, including actual native
+initialization/authenticated read and PostgreSQL provisioning/retry with zero
+operative policies/executions/integrity-verified manifests. Scoped Clippy,
+formatting, Ruff, Prettier and diff checks passed.
+`tests/swarm/bootstrap/evidence/authored-input-review.manifest.json` retains
+commands, failed attempts and source hashes. This remains a startup-only partial
+SW-13 slice; coordinator launcher wiring, operative human approval, model/effect
+and root acceptance remain separate.

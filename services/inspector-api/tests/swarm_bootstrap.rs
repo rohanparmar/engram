@@ -1,3 +1,7 @@
+#[path = "../../../tests/swarm/bootstrap/authored.rs"]
+mod authored;
+#[path = "../src/swarm/authored_g1.rs"]
+mod authored_g1;
 #[path = "../src/swarm/bootstrap.rs"]
 mod bootstrap;
 #[path = "../../../tests/swarm/bootstrap/candidate.rs"]
