@@ -192,6 +192,11 @@ class LoadedTransport:
         e = _Execution(
             command, w.tick, w.tick, tuple(v.command.execution_id for v in held), offsets
         )
+        zone = w._zones[command.zone_name]
+        e.aligning = (
+            float(np.linalg.norm(np.array((zone.x_m, zone.y_m)) - center))
+            <= self.POSITION_TOLERANCE
+        )
         self.commands[command.execution_id] = e
         for name in command.robot_names:
             self.active[name] = command.execution_id
