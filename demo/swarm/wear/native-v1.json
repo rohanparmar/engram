@@ -1,0 +1,23 @@
+{
+  "profile_id": "synthetic-native-wear-v1",
+  "modules": [
+    {
+      "module_id": "C2.drivetrain.original",
+      "robot_name": "C2",
+      "actuator_names": ["C2.wheel.left", "C2.wheel.right"],
+      "initial_wear": 0.85,
+      "alpha_per_second": 0.02,
+      "effort_exponent": 2,
+      "minimum_force_fraction": 0.2
+    },
+    {
+      "module_id": "A1.wrist.original",
+      "robot_name": "A1",
+      "actuator_names": ["A1.arm.roll", "A1.arm.pitch", "A1.arm.yaw"],
+      "initial_wear": 0.7,
+      "alpha_per_second": 0.02,
+      "effort_exponent": 2,
+      "minimum_force_fraction": 0.2
+    }
+  ]
+}
