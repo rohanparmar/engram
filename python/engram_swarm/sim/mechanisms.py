@@ -81,6 +81,7 @@ class MechanismBindings:
     stable_release_ticks: int
     lift_clearance_m: float
     mates: tuple[Mate, ...] = ()
+    cooperative_lift_clearance_m: float = 0.2
 
 
 @dataclass(frozen=True)
@@ -127,7 +128,14 @@ class Mechanisms:
                     in {
                         "engram.swarm-demo/actuated-mechanisms.v2",
                         "engram.swarm-demo/actuated-mechanisms.v3",
+                        "engram.swarm-demo/actuated-mechanisms.v4",
                     }
+                    else set()
+                )
+                | (
+                    {"cooperative_lift_clearance_m"}
+                    if isinstance(value, dict)
+                    and value.get("schema_version") == "engram.swarm-demo/actuated-mechanisms.v4"
                     else set()
                 ),
                 "PROFILE_FIELDS",
@@ -138,12 +146,20 @@ class Mechanisms:
                     "engram.swarm-demo/actuated-mechanisms.v1",
                     "engram.swarm-demo/actuated-mechanisms.v2",
                     "engram.swarm-demo/actuated-mechanisms.v3",
+                    "engram.swarm-demo/actuated-mechanisms.v4",
                 },
                 "VERSION",
             )
             if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v2":
                 require(value["grasp_connector"] == GRASP_CONNECTOR_V2, "GRASP_CONNECTOR_PROFILE")
-            v3 = value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v3"
+            v3 = value["schema_version"] in {
+                "engram.swarm-demo/actuated-mechanisms.v3",
+                "engram.swarm-demo/actuated-mechanisms.v4",
+            }
+            if value["schema_version"] == "engram.swarm-demo/actuated-mechanisms.v4":
+                require(
+                    value["cooperative_lift_clearance_m"] == 1.2, "COOPERATIVE_CLEARANCE_PROFILE"
+                )
             if v3:
                 require(value["grasp_connector"] == GRASP_CONNECTOR_V3, "GRASP_CONNECTOR_PROFILE")
             require(
@@ -333,6 +349,7 @@ class Mechanisms:
             v["stable_release_ticks"],
             v["lift_clearance_m"],
             construction.mates if construction else (),
+            v.get("cooperative_lift_clearance_m", v["lift_clearance_m"]),
         )
 
     def _arm(self, base, name, motors, sensors, bodies):
