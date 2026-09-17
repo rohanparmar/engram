@@ -14,7 +14,7 @@ import numpy as np
 
 from engram_swarm.cad import Design
 from engram_swarm.cad.types import Pose
-from engram_swarm.sim.construction import DESIGN_SHA256, GOAL_SHA256
+from engram_swarm.sim.construction import DESIGN_SHA256, GOAL_SHA256, LATCH_PROFILE
 from engram_swarm.sim.profiles import PhysicsError
 
 
@@ -81,16 +81,136 @@ class NativeGoalEvaluator:
             ).encode()
         ).hexdigest()
         self.model = model
+        self.stock = {p.part.part_name: p for p in construction.parts}
         self.bodies = {model.body(i).name: i for i in range(1, model.nbody)}
         self.equalities = {model.equality(i).name: i for i in range(model.neq)}
+        self._integrity_digest = None
+        self._intact = {}
         self._last_time = None
         self._stable_since = {}
 
     def _present(self, part):
-        body = self.bodies.get("part." + part.part_name)
-        return body is not None and math.isclose(
-            float(self.model.body_mass[body]), part.mass_kg, rel_tol=0, abs_tol=1e-8
+        return self._intact.get(part.part_name, False)
+
+    def _mesh_matches(self, geom, vertices):
+        if geom.type[0] != mujoco.mjtGeom.mjGEOM_MESH or geom.dataid[0] < 0:
+            return False
+        mesh = self.model.mesh(int(geom.dataid[0]))
+        rotation = np.zeros(9)
+        mujoco.mju_quat2Mat(rotation, geom.quat)
+        actual = (
+            self.model.mesh_vert[mesh.vertadr[0] : mesh.vertadr[0] + mesh.vertnum[0]]
+            @ rotation.reshape(3, 3).T
+            + geom.pos
         )
+        # MuJoCo stores centered, principal-axis mesh vertices in float32.
+        # Compare in the CAD body frame, retaining the 0.2 um cooking bound.
+        expected = np.asarray(vertices)
+        return actual.shape == expected.shape and np.allclose(actual, expected, rtol=0, atol=2e-7)
+
+    def _part_intact(self, part):
+        body = self.bodies.get("part." + part.part_name)
+        if body is None:
+            return False
+        native = self.model.body(body)
+        rotation = np.zeros(9)
+        mujoco.mju_quat2Mat(rotation, native.iquat)
+        rotation = rotation.reshape(3, 3)
+        if (
+            native.parentid[0] != 0
+            or native.jntnum[0] != 1
+            or self.model.jnt_type[native.jntadr[0]] != mujoco.mjtJoint.mjJNT_FREE
+            or not math.isclose(float(native.mass[0]), part.mass_kg, rel_tol=0, abs_tol=1e-8)
+            or not np.allclose(native.ipos, part.center_of_mass_m, rtol=0, atol=1e-9)
+            or not np.allclose(
+                rotation @ np.diag(native.inertia) @ rotation.T,
+                part.inertia_kg_m2,
+                rtol=0,
+                atol=1e-8,
+            )
+        ):
+            return False
+        stock = self.stock[part.part_name]
+        prefix = "part." + part.part_name
+        names = {prefix + ".visual"} | {
+            prefix + f".collision.{i}" for i in range(len(stock.collision_prisms))
+        }
+        actual_names = {
+            self.model.geom(i).name
+            for i in range(int(native.geomadr[0]), int(native.geomadr[0] + native.geomnum[0]))
+        }
+        if names != actual_names:
+            return False
+        visual = self.model.geom(prefix + ".visual")
+        if (
+            visual.bodyid[0] != body
+            or visual.contype[0]
+            or visual.conaffinity[0]
+            or not self._mesh_matches(visual, stock.visual.vertices_m)
+        ):
+            return False
+        for i, prism in enumerate(stock.collision_prisms):
+            geom = self.model.geom(prefix + f".collision.{i}")
+            if (
+                geom.bodyid[0] != body
+                or geom.contype[0] != 1
+                or geom.conaffinity[0] != 1
+                or not self._mesh_matches(geom, prism)
+            ):
+                return False
+        for connector in part.connectors:
+            try:
+                site = self.model.site("part." + connector.connector_name)
+            except KeyError:
+                return False
+            qx, qy, qz, qw = connector.pose.quaternion_xyzw
+            if (
+                site.bodyid[0] != body
+                or not np.allclose(site.pos, connector.pose.xyz_m, rtol=0, atol=1e-9)
+                or not np.allclose(site.quat, (qw, qx, qy, qz), rtol=0, atol=1e-9)
+            ):
+                return False
+        return True
+
+    def _check_integrity(self):
+        # Native profiles are mutable (wear/service elsewhere in the same
+        # model). Revalidate on model changes, never cache a name/mass verdict
+        # across geometry, connector, inertia or collision-mask changes.
+        digest = hashlib.sha256()
+        for name in (
+            "body_parentid",
+            "body_jntadr",
+            "body_jntnum",
+            "body_geomadr",
+            "body_geomnum",
+            "body_mass",
+            "body_ipos",
+            "body_iquat",
+            "body_inertia",
+            "jnt_type",
+            "geom_type",
+            "geom_bodyid",
+            "geom_dataid",
+            "geom_contype",
+            "geom_conaffinity",
+            "geom_pos",
+            "geom_quat",
+            "mesh_vert",
+            "mesh_vertadr",
+            "mesh_vertnum",
+            "site_bodyid",
+            "site_pos",
+            "site_quat",
+        ):
+            digest.update(getattr(self.model, name).tobytes())
+        value = digest.digest()
+        if value != self._integrity_digest:
+            inventory = {n for n in self.bodies if n.startswith("part.")}
+            exact_inventory = inventory == {"part." + n for n in self.parts}
+            self._intact = {
+                n: exact_inventory and self._part_intact(p) for n, p in self.parts.items()
+            }
+            self._integrity_digest = value
 
     def _posed(self, data, part):
         if not self._present(part):
@@ -111,6 +231,10 @@ class NativeGoalEvaluator:
         eq = self.equalities.get("assembly." + mate.mate_name)
         if eq is None or not data.eq_active[eq]:
             return False
+        if not self._present(self.parts[mate.support_part_name]) or not self._present(
+            self.parts[mate.installed_part_name]
+        ):
+            return False
         first = self.model.site("part." + mate.support_connector_name).id
         second = self.model.site("part." + mate.installed_connector_name).id
         if (
@@ -118,6 +242,9 @@ class NativeGoalEvaluator:
             or self.model.eq_objtype[eq] != mujoco.mjtObj.mjOBJ_SITE
             or self.model.eq_obj1id[eq] != first
             or self.model.eq_obj2id[eq] != second
+            or not np.array_equal(self.model.eq_solref[eq], LATCH_PROFILE["solref"])
+            or not np.array_equal(self.model.eq_solimp[eq], LATCH_PROFILE["solimp"])
+            or self.model.eq_data[eq, 10] != LATCH_PROFILE["torquescale_m"]
         ):
             return False
         distance, angle = _residual(
@@ -183,6 +310,7 @@ class NativeGoalEvaluator:
             or not math.isfinite(data.time)
         ):
             raise PhysicsError("INVALID_EVALUATOR", "NATIVE_STATE")
+        self._check_integrity()
         present = {name: self._present(part) for name, part in self.parts.items()}
         posed = {name: self._posed(data, part) for name, part in self.parts.items()}
         mated = {m.mate_name: self._mated(data, m) for m in self.inspection.mates}

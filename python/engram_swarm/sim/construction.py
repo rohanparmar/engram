@@ -33,6 +33,14 @@ VISUAL_DEFLECTION_M = 0.00002
 COLLISION_DEFLECTION_M = 0.0002
 MAX_VERTICES = 8192
 MAX_PIECES = 256
+# Versioned synthetic bolted-joint abstraction. These are constraint impedance
+# and rotational-residual scale, not motor-force or acceptance-limit increases.
+LATCH_PROFILE = {
+    "schema_version": "engram.swarm-demo/cad-latch.v2",
+    "solref": (0.02, 1.0),
+    "solimp": (0.9999, 0.9999, 0.001, 0.5, 2.0),
+    "torquescale_m": 0.5,
+}
 
 
 def _require(condition, reason):
@@ -313,6 +321,7 @@ class Construction:
                         "visual_deflection_m": VISUAL_DEFLECTION_M,
                         "collision_deflection_m": COLLISION_DEFLECTION_M,
                         "friction": [0.8, 0.005, 0.0001],
+                        "latch_profile": LATCH_PROFILE,
                     }
                 )
             ).hexdigest()
@@ -434,7 +443,7 @@ class Construction:
                 site1=f"part.{mate.support_connector_name}",
                 site2=f"part.{mate.installed_connector_name}",
                 active="false",
-                solref="0.02 1",
-                solimp="0.9 0.95 0.001",
-                torquescale="0.05",
+                solref=_numbers(LATCH_PROFILE["solref"]),
+                solimp=_numbers(LATCH_PROFILE["solimp"]),
+                torquescale=str(LATCH_PROFILE["torquescale_m"]),
             )

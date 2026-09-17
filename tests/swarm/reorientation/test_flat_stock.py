@@ -56,13 +56,15 @@ class FlatStockTests(unittest.TestCase):
                 size=".04 .12 .04",
             )
         if mode == "unreachable":
-            root.find("worldbody/body[@name='part.solar-01.base']").set("pos", "-9.45 2.45 1.3")
+            # Keep the high receiving stage out of the pickup sweep, so this
+            # negative actually reaches the place/rotation admission boundary.
+            root.find("worldbody/body[@name='part.solar-01.base']").set("pos", "-9.45 1.95 1.3")
             ET.SubElement(
                 root.find("worldbody"),
                 "geom",
                 name="receiving-stage",
                 type="box",
-                pos="-9.45 2.45 1.28",
+                pos="-9.45 1.95 1.28",
                 size=".4 .3 .02",
             )
         bindings = mechanism_profile().compose(root, construction)
