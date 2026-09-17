@@ -137,7 +137,7 @@ persistent mission, schema-release or existing inspector binding is changed.
 
 ## Checkpoint receipts
 
-The [evidence manifest](../../../tests/swarm/presentation_api/evidence/manifest.json)
+The [evidence manifest](https://github.com/rohanparmar/engram/blob/c20eca0b0ded40c352d2e6261a201eee3f7dd50d/tests/swarm/presentation_api/evidence/manifest.json)
 records source hashes, commands, UTC start times, exit status and retained logs.
 Final verification commands ran through `./scripts/mise.sh exec --` with downloads disabled,
 `CARGO_NET_OFFLINE=true` and an isolated `.cache/swarm-cargo-target`.
