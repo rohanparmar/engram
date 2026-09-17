@@ -1,0 +1,118 @@
+{
+  "schema": "engram.swarm-demo/canonical-full-v9-service-receipt.v1",
+  "archives": [
+    {
+      "archive": "canonical-full-v9-service-release-20260918.tar.gz",
+      "bytes": 777515,
+      "sha256": "fed9616660926656ce0cc32a617ac1c76d2e532a8a3df1cfd0512dc13c161a08",
+      "members": 2869,
+      "member_manifest_sha256": "4b964dffdacaecb639a7358985243b790c825d37c4034b8b3a00f95e064da2f1",
+      "verified_payload_members": 2868
+    },
+    {
+      "archive": "canonical-full-v9-debug-negatives-20260918.tar.gz",
+      "bytes": 377071,
+      "sha256": "6d9d05e7eed6d1345bcf508f7c080b1ab6b57ce96eac35049ae75f841cf742d5",
+      "members": 821,
+      "member_manifest_sha256": "1c8b42b2fd60daeb5940ba958d0c3ef5fd09d339d886e78536b3fd86be907bbf",
+      "verified_payload_members": 820
+    }
+  ],
+  "source_commit": "6c10dd43ee976f6fbb9a001dc86fd4d6d2442fb6",
+  "equivalent_integrated_product_source": "2fc24991",
+  "binary_source_commit": "9f7503a7f0df6c4958ea7b2b68d92f71f08967f7",
+  "binary_sha256": "45653ab227d2f9108a96717362fb2b78740e980ccf6c4ca15815ccc2e33674e5",
+  "binary_build_command": "cargo build --release --offline --locked -p engram-inspector-api --bin engram-swarm",
+  "binary_bytes": 23328112,
+  "physical_package": "construction-full-worksite-v9",
+  "execution_profile": "engram.swarm-demo/execution-profile.v6",
+  "profile_sha256": "60d19ac0aaf30c65e77c5437336756a5efa9c6cfb819c78a8466bc2444ae2ca9",
+  "tuple_sha256": "481b8827474e69e247920f445a9ba2c157801799b7eaea534e0b10fb189193b3",
+  "imported_scene_sha256": "cb5c751006519a8b03aaded9dcfc63595eea79c0127ceebe90ac856e0a84242a",
+  "native_model_sha256": "a76bbc41cf929ec09c691be2d9e5e71b541f99a6043a772d3d0fda8498085b9b",
+  "candidate_sha256": "cfdf22757aa8189bb0fe26f7d2b5ae3652ca6bbfbc5b6e43715ed22c516408c6",
+  "original_goal_parents": 34,
+  "original_requirements": 96,
+  "installed_tasks": 89,
+  "bindings": 739,
+  "model_calls": 0,
+  "live": false,
+  "full_goal_acceptance": "NOT_RUN",
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "FAIL_EXISTING_HTTP_READ_BOUND",
+      "build": "debug with exact policy compile cache and scoped SHA2 optimization",
+      "unittest_elapsed_seconds": 104.888,
+      "canonical_events": 143,
+      "http_unavailable_reads": 9,
+      "allowed_unavailable_reads": 8,
+      "native_reports": [
+        {
+          "phase": "ACCEPTED",
+          "tick": 4080
+        },
+        {
+          "phase": "STARTED",
+          "tick": 4090
+        },
+        {
+          "phase": "UNKNOWN",
+          "tick": 20650,
+          "reason": "HOST_SHUTDOWN"
+        }
+      ],
+      "note": "HOST_SHUTDOWN follows fixture assertion cleanup; not a stand-loss failure.",
+      "owned_database_cleanup": "PASS"
+    },
+    {
+      "attempt": 2,
+      "status": "COORDINATOR_STOP_BEFORE_OBSERVED_ADMISSION",
+      "canonical_events": 7,
+      "note": "Redundant debug rerun interrupted by coordinator before observed public admission; not a product failure.",
+      "owned_database_cleanup": "PASS"
+    },
+    {
+      "attempt": 3,
+      "status": "PASS",
+      "build": "release",
+      "fixture_elapsed_seconds": 177.10399379199953,
+      "unittest_elapsed_seconds": 178.739,
+      "harness_command_elapsed_seconds": 180.939,
+      "canonical_events": 516,
+      "public_tool_calls": 70,
+      "http_unavailable": 0,
+      "native_reports": [
+        {
+          "phase": "ACCEPTED",
+          "tick": 2650
+        },
+        {
+          "phase": "STARTED",
+          "tick": 2660
+        },
+        {
+          "phase": "COMPLETED",
+          "tick": 40520
+        }
+      ],
+      "execution_id": "01a0b156-b973-7a81-b88b-c6e6f0de131f",
+      "outcome_id": "01a0b159-173a-7251-95dd-569219c3fd49",
+      "mission_sequence": 12,
+      "verdict": "EFFECT_VERDICT_VERIFIED",
+      "status_enum": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+      "predicate": "simulation.battery-exchanged-postchecked",
+      "observation_ids": 125,
+      "retry_same_execution": true,
+      "retry_same_outcome": true,
+      "task_state": "TASK_STATE_VERIFIED",
+      "owned_database_cleanup": "PASS"
+    }
+  ],
+  "scope_notes": [
+    "Release artifact copied by byte identity; original build skipped only by archived prebuilt runner. Original owned harness, canonical service unittest, read bounds and session deadlines unchanged.",
+    "Successful attempt verifies directly at mission sequence 12; no UNKNOWN-to-VERIFIED transition claimed for this run.",
+    "Private configuration, database files, credentials and checkpoint arrays excluded. Public canonical Events, signed observation/report journals, native public observation CAS and source receipts retained.",
+    "This qualifies the bounded full-v9 service fixture only; full goal, construction parents, v10 and LIVE remain unqualified by this evidence."
+  ]
+}

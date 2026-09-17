@@ -18475,3 +18475,15 @@ verified; full parent, six-worker and LIVE acceptance remain open. No operative
 policy activation or budget change. Exact result boundaries, original failures,
 review and visual evidence are in the updated
 [integration report](task-reports/SW-16-release-service-integration-20260918.md).
+
+## 2026-09-18 — SW-21 full-v9 canonical service qualification
+
+Actual full-v9 service passes native execution, signed evidence, canonical
+VERIFIED and original-operation retry with the same Outcome: fixture 177.104 s,
+unittest 178.739 s, 125 observation references, 516 admitted Events and 70 public
+calls without HTTP_UNAVAILABLE. Exact release binary and current v9 Python
+identities are retained with two prior debug attempts, including the original
+read-bound failure. Owned cleanup passed for all attempts. No source or bound
+changes in this evidence slice; full goal remains NOT_RUN, with no v10, LIVE or
+hardware qualification. See the [report](task-reports/SW-21-full-v9-canonical-service-20260918.md)
+and its archive receipts; final root gates remain independently reported.
