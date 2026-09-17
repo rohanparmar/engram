@@ -52,7 +52,7 @@ def registered_construction(profile):
     )
 
 
-MECHANISM_PROFILE = "3828591840edae07b9aa1b40b3964ba4bc5522a1ee3525499d60d2673e3abfb8"
+MECHANISM_PROFILE = "e1055f863c2f16b607360e159743d39ad8ebebb8a29d6d90fb3039153210bc98"
 LIFT_TARGETS = {"travel": 0.25, "load": 0.0}
 
 
