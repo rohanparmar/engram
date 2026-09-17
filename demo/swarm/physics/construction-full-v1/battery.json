@@ -1,7 +1,7 @@
 {
   "schema_version": "engram.swarm.mobile-service-geometry.v3",
   "classification": "SYNTHETIC_NATIVE_COMPONENT_UNCALIBRATED",
-  "mechanism_profile_sha256": "3481a3b6b409ebe1f739d32895b922ad628765098737a1ef4872c834609c2b1f",
+  "mechanism_profile_sha256": "b631e54bd9f3a9076e566456174d5561056c9acfda397e24901e2b3e219ced8f",
   "pack_dimensions_m": [0.24, 0.16, 0.12],
   "pack_mass_kg": 4.0,
   "bay_offset_m": [0.0, -0.5, 0.3],

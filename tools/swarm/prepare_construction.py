@@ -25,7 +25,6 @@ from engram_swarm.sim.composition import (
     installed_full_routes,
 )
 from engram_swarm.sim.construction import GOAL_SHA256
-from engram_swarm.sim.native_material import MECHANISM_PROFILE
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "construction-full.v1"
@@ -77,7 +76,7 @@ def _sources(design):
     return goal, source
 
 
-def _manifest(identity, robot, operations, procedure, profile, model_digest):
+def _manifest(identity, robot, operations, procedure, profile, model_digest, mechanism_digest):
     name = robot["name"]
     rid = UUID(robot["robot_id"]).bytes
     frames = ["world", name + ".base", name + ".wheel.left", name + ".wheel.right"]
@@ -92,7 +91,7 @@ def _manifest(identity, robot, operations, procedure, profile, model_digest):
             "issued_at": identity["not_before"],
             "profile_sha256": profile.sha256,
             "model_sha256": model_digest,
-            "mechanisms_sha256": MECHANISM_PROFILE,
+            "mechanisms_sha256": mechanism_digest,
             "operations": operations,
             "classification": "SYNTHETIC_NATIVE_UNCALIBRATED",
             "integrity": "local candidate declaration; protocol signature preimage unspecified",
@@ -175,13 +174,22 @@ def _manifest(identity, robot, operations, procedure, profile, model_digest):
                 name + ".arm.manipulation",
                 "manipulation",
                 [name + ".arm.connector"],
-                {"sensor_profile_sha256": MECHANISM_PROFILE, "valid_for_ticks": 50},
+                {"sensor_profile_sha256": mechanism_digest, "valid_for_ticks": 50},
+            )
+        )
+    if name == "S1":
+        sensors.append(
+            (
+                "S1.battery-service",
+                "battery-service",
+                ["S1.base", "S1.arm.connector"],
+                {"sensor_profile_sha256": mechanism_digest, "valid_for_ticks": 50},
             )
         )
     if name == "I1":
         sensors.append(
             (
-                "I1.construction.inspection",
+                "I1.construction-inspection",
                 "construction-inspection",
                 ["I1.base"],
                 {
@@ -252,6 +260,7 @@ def prepare_material(identity):
     components = construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))
     world = World("offline-full-material", **components)
     profile = world.profile
+    mechanism_digest = components["mechanisms"].sha256
     if world.tick != 0:
         raise ValueError("OFFLINE_WORLD_ADVANCED")
     if {p.part.part_name: asdict(p.pose) for p in components["construction"].parts} != {
@@ -263,7 +272,9 @@ def prepare_material(identity):
         if actual != expected:
             raise ValueError("ORIGINAL_STOCK_CHANGED")
     goal_preimage, design_preimage = _sources(design)
-    operations = sorted({s["operation"] for p in plan["parents"] for s in p["stages"]})
+    operations = sorted(
+        {s["operation"] for p in plan["parents"] for s in p["stages"]} | {"battery_exchange"}
+    )
     procedure = skill_ir_pb2.ProcedureVersion(
         procedure_id=UUID(identity["procedure_id"]).bytes,
         version=VERSION,
@@ -289,7 +300,11 @@ def prepare_material(identity):
                 )
             }
         )
-        manifests[name] = _manifest(identity, r, allowed, procedure, profile, world.model_sha256)
+        if name in {"C1", "S1"}:
+            allowed = sorted(set(allowed) | {"battery_exchange"})
+        manifests[name] = _manifest(
+            identity, r, allowed, procedure, profile, world.model_sha256, mechanism_digest
+        )
     capabilities = tuple(
         WorkerCapability(
             name,
@@ -324,8 +339,8 @@ def prepare_material(identity):
         static_scene_mjcf=components["static_scene_mjcf"].encode(),
         coordinator_generation=1,
         policy_epoch=1,
-        max_lease_duration_ns=60000000000,
-        mechanisms_profile_sha256=bytes.fromhex(MECHANISM_PROFILE),
+        max_lease_duration_ns=600000000000,
+        mechanisms_profile_sha256=bytes.fromhex(mechanism_digest),
         execution_profile_version="engram.swarm-demo/execution-profile.v6",
     )
     for r in identity["robots"]:
@@ -372,7 +387,7 @@ def prepare_material(identity):
                 q = b.inspection
                 q.assembly_name = parent["task_name"]
                 q.robot_name = "I1"
-                q.sensor_name = "I1.construction.inspection"
+                q.sensor_name = "I1.construction-inspection"
                 q.sensor_profile_sha256 = bytes.fromhex(profile.sha256)
                 q.goal_sha256 = bytes.fromhex(GOAL_SHA256)
                 q.design_sha256 = bytes.fromhex(design.design_sha256)
@@ -383,7 +398,7 @@ def prepare_material(identity):
                 q.maximum_view_range_m = 3
                 q.stable_duration_ticks = 1000
                 q.requirement_names.extend(parent["requirement_names"])
-                for p in plan["parents"]:
+                for p in sorted(plan["parents"], key=lambda item: item["task_name"]):
                     if p.get("assembly_name") == parent["task_name"]:
                         q.parts.add(
                             part_name=p["part_name"],
@@ -392,6 +407,8 @@ def prepare_material(identity):
                             if p["part_name"].endswith(".base")
                             else 0,
                         )
+                resources.add("sensor.I1.construction-inspection")
+                resources.update("asset." + p.part_name for p in q.parts)
                 q.mate_names.extend(
                     sorted(
                         m.mate_name
@@ -408,7 +425,9 @@ def prepare_material(identity):
                 )
                 if destination:
                     request.destination_name = destination
-                    resources.add("mate." + destination)
+                    resources.add(
+                        ("support." if part.part_name.endswith(".base") else "mate.") + destination
+                    )
                 if joint:
                     request.partner_robot_id = ids["L1"]
                     request.partner_grasp_name = part.part_name + ".grasp.1"
@@ -442,7 +461,7 @@ def prepare_material(identity):
                             grasp_index=index,
                             destination_name=destination,
                             sensor_name=name + ".arm.manipulation",
-                            sensor_profile_sha256=bytes.fromhex(MECHANISM_PROFILE),
+                            sensor_profile_sha256=bytes.fromhex(mechanism_digest),
                             part_mass_kg=part.mass_kg,
                             position_tolerance_m=0.02,
                             orientation_tolerance_rad=math.pi / 60,
@@ -473,6 +492,29 @@ def prepare_material(identity):
                 )
                 effect = "simulation.part-" + ("cooperatively-" if joint else "") + suffix
             resources.add("robot." + str(UUID(bytes=ids[robot])))
+            if robot == "L1" and kind == "navigate":
+                ancillary = "approach-L1-" + parent["task_name"] + "-" + stage["stage_name"]
+                b.task_name = ancillary
+                tasks.append(
+                    dict(
+                        task_name=ancillary,
+                        resources=sorted(
+                            {
+                                "task." + ancillary,
+                                "robot." + str(UUID(bytes=ids[robot])),
+                                "zone." + stage["zone_name"],
+                            }
+                        ),
+                    )
+                )
+                catalogue.ancillary_task_names.append(ancillary)
+                nominal.task_qualifications.add(task_name=ancillary).allowed_combinations.add(
+                    worker_names=["L1"]
+                )
+                skills.append(b)
+                continue
+            if kind == "inspect":
+                resources.update("mate." + mate for mate in b.inspection.mate_names)
             b.stage.CopyFrom(
                 wire.SimulationTaskStage(
                     stage_name=stage["stage_name"],
@@ -484,6 +526,80 @@ def prepare_material(identity):
             previous = [stage["stage_name"]]
             skills.append(b)
         tasks.append(dict(task_name=parent["task_name"], resources=sorted(resources)))
+    for name in ("S1", "C1"):
+        nominal.workers.add(
+            worker_name=name,
+            robot_id=ids[name],
+            manifest_sha256=hashlib.sha256(_raw(manifests[name][0])).digest(),
+        )
+    service = wire.SimulationSkillBinding(
+        task_name="service-battery",
+        robot_id=ids["S1"],
+        procedure=procedure,
+        max_duration_ticks=100000,
+        max_speed_m_s=0.15,
+    )
+    service.request.battery_exchange.CopyFrom(
+        wire.BatteryExchange(
+            recipient_robot_id=ids["C1"],
+            replacement_pack_name="pack-spare-1",
+            depleted_cradle_name="depleted-1",
+        )
+    )
+    service.service.CopyFrom(
+        wire.SimulationBatteryServiceQualification(
+            recipient_robot_id=ids["C1"],
+            recipient_robot_name="C1",
+            service_worker_name="S1",
+            old_pack_name="pack-C1",
+            replacement_pack_name="pack-spare-1",
+            depleted_cradle_name="depleted-1",
+            service_bay_name="service-bay-1",
+            layout_sha256=bytes.fromhex(components["battery_layout"].sha256),
+            sensor_name="S1.battery-service",
+            sensor_profile_sha256=bytes.fromhex(mechanism_digest),
+            position_tolerance_m=0.01,
+            orientation_tolerance_rad=0.03,
+            stopped_velocity_m_s=0.02,
+            stopped_angular_velocity_rad_s=0.03,
+            min_old_pack_support_force_n=1,
+            min_connector_contact_force_n=0.05,
+            postcheck_joint_name="C1.lift.z",
+            postcheck_min_peak_position_m=0.04,
+            postcheck_return_position_m=0,
+            postcheck_position_tolerance_m=0.005,
+            min_departure_distance_m=0.75,
+            stable_duration_ticks=500,
+            max_wall_duration_ns=600000000000,
+        )
+    )
+    skills.append(service)
+    tasks.append(
+        dict(
+            task_name="service-battery",
+            resources=sorted(
+                {
+                    "task.service-battery",
+                    "robot." + str(UUID(bytes=ids["S1"])),
+                    "robot." + str(UUID(bytes=ids["C1"])),
+                    "mechanism.S1.arm",
+                    "mechanism.C1.lift",
+                    "asset.pack-C1",
+                    "asset.pack-spare-1",
+                    "service.service-bay-1",
+                    "cradle.depleted-1",
+                }
+            ),
+        )
+    )
+    catalogue.ancillary_task_names.append("service-battery")
+    nominal.task_qualifications.add(task_name="service-battery").allowed_combinations.add(
+        worker_names=["S1", "C1"]
+    )
+    catalogue.ancillary_task_names.sort()
+    for message, field in ((catalogue, "catalogue_sha256"), (nominal, "inputs_sha256")):
+        message.ClearField(field)
+        setattr(message, field, hashlib.sha256(_raw(message)).digest())
     verification = wire.SimulationVerificationProfile(
         verifier_profile_sha256=hashlib.sha256(
             _json(
