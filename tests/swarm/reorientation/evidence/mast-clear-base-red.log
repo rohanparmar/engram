@@ -1,0 +1,17 @@
+pickup CommandStatus(execution_id='flat-pick', robot_name='A1', phase='UNKNOWN', reason='SUPPORT_NOT_REESTABLISHED', accepted_tick=500, updated_tick=10200) MechanismObservation(robot_name='A1', tick=10300, joint_positions=(0.3002753129367441, 0.26284251333923325, -1.3355205050878238, 1.5707074647575061, -0.002276890871813511, -1.570767903077867), joint_velocities=(-0.0023150360514718692, 2.149442614907206e-05, 0.0003767793446609545, 0.0011812418171875247, 0.0006978013348957993, -4.4846349485546183e-07), actuator_efforts=(0.4521696619414983, 0.03055217128629924, 20.34717413921587, 1.4327333175904218, -0.005586325428684563, -8.405021807292214e-08), tool_pose=Pose(xyz_m=(-9.650693068809195, 3.081707252425104, 0.06447757693849485), quaternion_xyzw=(0.49951092323390767, 0.5004295073878952, -0.4995319538787899, 0.500526695351562)), tool_force_n=(-6.766754318525671, -1.438408843666464, -0.0416863491760206), tool_torque_nm=(0.04120716450431392, -0.17880439473388277, -0.0005808155894998104), attached_part_name=None, physical_effect_verified=False)
+F
+======================================================================
+FAIL: test_original_flat_mast_rotates_into_named_mate (tests.swarm.reorientation.test_flat_stock.FlatStockTests.test_original_flat_mast_rotates_into_named_mate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/engram-swarm-reorientation/tests/swarm/reorientation/test_flat_stock.py", line 43, in test_original_flat_mast_rotates_into_named_mate
+    self.assertEqual(controller.status("flat-pick").phase, "HELD")
+AssertionError: 'UNKNOWN' != 'HELD'
+- UNKNOWN
++ HELD
+
+
+----------------------------------------------------------------------
+Ran 1 test in 42.716s
+
+FAILED (failures=1)

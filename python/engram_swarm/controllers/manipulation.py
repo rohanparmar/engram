@@ -97,6 +97,9 @@ class _Execution:
     stop_tick: int | None = None
     cooperative_id: str | None = None
     mate_name: str | None = None
+    reorientation_waypoints: tuple[Pose, ...] = ()
+    reorientation_index: int = 0
+    reorientation_pose: Pose | None = None
 
     def transition(self, phase, tick, reason=None):
         self.phase, self.updated_tick, self.reason = phase, tick, reason
@@ -105,6 +108,14 @@ class _Execution:
 
 class ManipulationController:
     """Owns only mechanism controls and predeclared lifting-connector gates."""
+
+    TRAJECTORY_VERSION = "engram.swarm-demo/in-grasp-reorientation.v1"
+    CLEARANCE_MARGIN_M = 0.05
+    ROTATION_SAMPLE_RAD = 0.02
+    TRANSFER_SPEED_M_S = 0.05
+    TRANSFER_SPEED_RAD_S = 0.15
+    TRACKING_POSITION_M = 0.015
+    TRACKING_ANGLE_RAD = 0.04
 
     def __init__(self, model, data, bindings: MechanismBindings, *, destinations=()):
         self.model, self.data, self.bindings = model, data, bindings
@@ -480,6 +491,93 @@ class ManipulationController:
         else:
             raise PhysicsError("INVALID_COMMAND", "UNKNOWN_SKILL")
         self._workspace(robot, execution.goal)
+        if command.kind == "place" and not execution.cooperative_id:
+            self._plan_reorientation(execution, robot)
+
+    def _plan_reorientation(self, execution, robot):
+        current = self.observe(robot.name).tool_pose
+        execution.reorientation_waypoints = ()
+        execution.reorientation_index = 0
+        if pose_distance(current, execution.goal)[1] <= self.bindings.orientation_tolerance_rad:
+            return
+        part = self.parts[execution.command.part_name]
+        frame = part.grasp_frames[execution.command.grasp_index]
+        # Frozen CAD bounds are centered in X/Y with Z=0 at the part bottom.
+        # All corners bound the unchanged geometry throughout the rotation.
+        x, y, z = part.dimensions_m
+        corners = np.array(
+            [(a * x / 2, b * y / 2, c * z) for a in (-1, 1) for b in (-1, 1) for c in (0, 1)]
+        )
+        relative = (corners - frame.xyz_m) @ matrix(frame)
+        angle = pose_distance(current, execution.goal)[1]
+        count = max(1, math.ceil(angle / self.ROTATION_SAMPLE_RAD))
+        radius = float(np.linalg.norm(relative, axis=1).max())
+        below = max(
+            -float(
+                (relative @ matrix(interpolate_pose(current, execution.goal, i / count)).T)[
+                    :, 2
+                ].min()
+            )
+            for i in range(count + 1)
+        ) + radius * angle / (2 * count)
+        # The half-step angular bound covers the continuous sweep between samples.
+        held = self.attachments[robot.name]
+        source = held.original_support.pose
+        destination = execution.original_support.pose
+        support_z = max(
+            float((corners @ matrix(pose).T)[:, 2].min()) + pose.xyz_m[2]
+            for pose in (source, destination)
+        )
+        height = max(
+            current.xyz_m[2],
+            execution.goal.xyz_m[2] + self.bindings.lift_clearance_m,
+            support_z + below + self.CLEARANCE_MARGIN_M,
+        )
+        first = Pose((current.xyz_m[0], current.xyz_m[1], height), current.quaternion_xyzw)
+        second = Pose(first.xyz_m, execution.goal.quaternion_xyzw)
+        third = Pose(
+            (execution.goal.xyz_m[0], execution.goal.xyz_m[1], height),
+            execution.goal.quaternion_xyzw,
+        )
+        for waypoint in (first, second, third):
+            self._workspace(robot, waypoint)
+        execution.reorientation_waypoints = (first, second, third)
+        execution.reorientation_pose = current
+
+    def _reorientation(self, execution, robot, tick):
+        index = execution.reorientation_index
+        goal = execution.reorientation_waypoints[index]
+        current = execution.reorientation_pose
+        actual = self.observe(robot.name).tool_pose
+        distance, angle = pose_distance(current, goal)
+        tracking_distance, tracking_angle = pose_distance(actual, current)
+        if (
+            tracking_distance < self.TRACKING_POSITION_M
+            and tracking_angle < self.TRACKING_ANGLE_RAD
+        ):
+            fraction = min(
+                1.0,
+                self.TRANSFER_SPEED_M_S * self.bindings.dt_s / max(distance, 1e-12),
+                self.TRANSFER_SPEED_RAD_S * self.bindings.dt_s / max(angle, 1e-12),
+            )
+            execution.reorientation_pose = interpolate_pose(current, goal, fraction)
+        if self._stable(execution, tick, self._tool_at(robot, goal, 0.008), 50):
+            execution.reorientation_index += 1
+            if execution.reorientation_index == len(execution.reorientation_waypoints):
+                execution.reorientation_waypoints = ()
+                execution.transition(
+                    "STOP_REQUESTED" if execution.cancel_requested else "PLACE_APPROACH",
+                    tick,
+                    execution.reason,
+                )
+            else:
+                prefix = "STOP" if execution.cancel_requested else "PLACE"
+                execution.transition(
+                    prefix + ("_CLEARANCE", "_ROTATE", "_TRANSLATE")[execution.reorientation_index],
+                    tick,
+                    execution.reason,
+                )
+        return execution.reorientation_pose
 
     def _workspace(self, robot, pose):
         base = self.data.body(f"{robot.name}.base")
@@ -510,6 +608,16 @@ class ManipulationController:
             "profile_sha256": self.bindings.profile_sha256,
             "bindings": asdict(self.bindings),
             "source_sha256": self.source_sha256,
+            "trajectory_profile": {
+                "schema_version": self.TRAJECTORY_VERSION,
+                "clearance_margin_m": self.CLEARANCE_MARGIN_M,
+                "rotation_sample_rad": self.ROTATION_SAMPLE_RAD,
+                "linear_speed_m_s": self.TRANSFER_SPEED_M_S,
+                "angular_speed_rad_s": self.TRANSFER_SPEED_RAD_S,
+                "tracking_position_m": self.TRACKING_POSITION_M,
+                "tracking_angle_rad": self.TRACKING_ANGLE_RAD,
+                "payload_gravity": "measured COM lever moment for single-arm custody within unchanged actuator limits",
+            },
             "assembly": self.assembly.checkpoint_state(),
             "executions": {key: asdict(value) for key, value in sorted(self.executions.items())},
             "active": dict(sorted(self.active.items())),
@@ -589,6 +697,13 @@ class ManipulationController:
                 e.original_support.pose,
                 self.parts[e.command.part_name].grasp_frames[e.command.grasp_index],
             )
+            if not e.cooperative_id:
+                try:
+                    self._plan_reorientation(e, self.robots[robot])
+                except PhysicsError:
+                    e.transition("UNKNOWN", e.updated_tick, "RETURN_CLEARANCE_UNREACHABLE")
+                if e.reorientation_waypoints:
+                    e.transition("STOP_CLEARANCE", e.updated_tick, e.reason)
         else:
             self.targets[robot] = self.data.qpos[self.qadr[robot]].copy()
             self.velocities[robot].fill(0)
@@ -795,7 +910,23 @@ class ManipulationController:
                 pose, self.parts[e.command.part_name].grasp_frames[e.command.grasp_index]
             )
         if e.phase == "ACCEPTED":
-            e.transition("APPROACH" if e.command.kind == "pickup" else "PLACE_APPROACH", tick)
+            e.transition(
+                "APPROACH"
+                if e.command.kind == "pickup"
+                else "PLACE_CLEARANCE"
+                if e.reorientation_waypoints
+                else "PLACE_APPROACH",
+                tick,
+            )
+        if e.reorientation_waypoints and e.phase in {
+            "PLACE_CLEARANCE",
+            "PLACE_ROTATE",
+            "PLACE_TRANSLATE",
+            "STOP_CLEARANCE",
+            "STOP_ROTATE",
+            "STOP_TRANSLATE",
+        }:
+            return self._reorientation(e, robot, tick)
         if e.phase == "STOP_REQUESTED" and robot.name not in self.attachments:
             stopped = np.linalg.norm(self.data.qvel[self.dadr[robot.name]]) < 0.01
             if self._stable(e, tick, stopped, 100):
@@ -1090,11 +1221,24 @@ class ManipulationController:
             feedforward[0] += self._lift_load(robot)
         held = self.attachments.get(robot.name)
         if held:
-            jacp, _ = self._jacobian(robot)
+            jacp, jacr = self._jacobian(robot)
             current = self.executions.get(self.active.get(robot.name), held)
             feedforward += (
                 jacp[2] * self.parts[held.command.part_name].mass_kg * 9.81 * current.load_share
             )
+            if not held.cooperative_id:
+                offset = (
+                    self.data.body(f"part.{held.command.part_name}").xipos
+                    - self.data.site(robot.tool_site).xpos
+                )
+                weight = np.array(
+                    (
+                        0.0,
+                        0.0,
+                        self.parts[held.command.part_name].mass_kg * 9.81 * current.load_share,
+                    )
+                )
+                feedforward += jacr.T @ np.cross(offset, weight)
         lower, upper, speed, acceleration, force, kp, kd = self.axis_limits[robot.name]
         error = np.clip(target, lower, upper) - self.targets[robot.name]
         desired_velocity = np.clip(error * 4, -speed, speed)
@@ -1164,3 +1308,21 @@ def normal_offset(pose, distance):
     """Approach the grasp along its own outward normal, including side frames."""
     xyz = np.array(pose.xyz_m) + matrix(pose)[:, 2] * distance
     return Pose(tuple(map(float, xyz)), pose.quaternion_xyzw)
+
+
+def interpolate_pose(first, second, fraction):
+    """Shortest quaternion arc; interpolation drives actuators, never native poses."""
+    q1, q2 = np.array(first.quaternion_xyzw), np.array(second.quaternion_xyzw)
+    dot = float(q1 @ q2)
+    if dot < 0:
+        q2, dot = -q2, -dot
+    angle = math.acos(min(1.0, max(-1.0, dot)))
+    if angle < 1e-8:
+        quaternion = q1 + (q2 - q1) * fraction
+    else:
+        quaternion = (
+            math.sin((1 - fraction) * angle) * q1 + math.sin(fraction * angle) * q2
+        ) / math.sin(angle)
+    quaternion /= np.linalg.norm(quaternion)
+    xyz = np.array(first.xyz_m) + (np.array(second.xyz_m) - first.xyz_m) * fraction
+    return Pose(tuple(map(float, xyz)), tuple(map(float, quaternion)))
