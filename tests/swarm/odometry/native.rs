@@ -137,6 +137,7 @@ async fn exercise(replayed: bool) {
     resources.extend(["task.park-first".into(), format!("robot.{robot}")]);
     resources.sort();
     let config = demo::GatewayInitialize {
+        mechanisms_profile_sha256: vec![],
         scope: Some(demo::Scope {
             tenant_id: s.tenant_id.as_bytes().to_vec(),
             site_id: s.site_id.as_bytes().to_vec(),

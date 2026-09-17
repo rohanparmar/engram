@@ -119,7 +119,9 @@ pub(super) fn skill(request: &demo::SkillRequest) -> Result<(&'static str, &str)
             ("navigate", value.destination_zone.as_str())
         }
         Some(demo::skill_request::Operation::Park(value)) => ("park", value.parking_zone.as_str()),
-        None => return Err(MissionError::InvalidArgument),
+        Some(demo::skill_request::Operation::Lift(_)) | None => {
+            return Err(MissionError::InvalidArgument)
+        }
     };
     if !valid_name(zone) {
         return Err(MissionError::InvalidArgument);
@@ -752,6 +754,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
         {
             return Err(invalid);
         }
+        Some(demo::robot_observation::Reading::Joints(_)) => return Err(invalid),
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())

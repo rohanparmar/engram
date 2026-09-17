@@ -122,6 +122,7 @@ async fn authored_route_requires_public_evidence_then_preserves_unknown_on_exact
     resources.extend(["task.park-first".into(), format!("robot.{robot}")]);
     resources.sort();
     let config = demo::GatewayInitialize {
+        mechanisms_profile_sha256: vec![],
         scope: Some(demo::Scope {
             tenant_id: s.tenant_id.as_bytes().to_vec(),
             site_id: s.site_id.as_bytes().to_vec(),

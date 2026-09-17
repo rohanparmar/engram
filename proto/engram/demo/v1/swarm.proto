@@ -144,10 +144,16 @@ message Park {
   string parking_zone = 1;
 }
 
+// Named installed lift detent. No model-supplied height or actuator values.
+message Lift {
+  string target_name = 1;
+}
+
 message SkillRequest {
   oneof operation {
     Navigate navigate = 1;
     Park park = 2;
+    Lift lift = 3;
   }
 }
 
@@ -235,6 +241,14 @@ message Proximity {
   string frame_name = 3;
 }
 
+// Declared mechanism joint sensors; units follow the frozen mechanism profile.
+message JointReadings {
+  repeated string joint_names = 1;
+  repeated double positions = 2;
+  repeated double velocities = 3;
+  repeated double efforts = 4;
+}
+
 message RobotObservation {
   string schema_version = 1;
   Scope scope = 2;
@@ -253,6 +267,7 @@ message RobotObservation {
   oneof reading {
     Odometry odometry = 13;
     Proximity proximity = 14;
+    JointReadings joints = 15;
   }
 }
 
@@ -608,6 +623,8 @@ message GatewayInitialize {
   repeated GatewayRobotBinding robots = 10;
   repeated GatewaySkillBinding skills = 11;
   uint64 max_lease_duration_ns = 12;
+  // Optional exact installed mechanism tuple; absent preserves the drive-only world.
+  bytes mechanisms_profile_sha256 = 13;
 }
 message GatewayGrant {
   // Exact already committed canonical command; deadline is positive and based
