@@ -6,7 +6,7 @@ use prost::Message;
 use rustix::fs::{open, openat, Mode, OFlags};
 use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path};
 
@@ -32,17 +32,11 @@ pub(super) fn checkpoint(root: &Path, digest: &[u8]) -> Result<usize, MissionErr
     Ok(bytes.len())
 }
 
-fn read(
-    root: &Path,
-    directory: &str,
-    digest: &[u8],
-    extension: &str,
-    maximum: u64,
-) -> Result<Vec<u8>, MissionError> {
-    let denied = |_| MissionError::AdmissionDenied;
-    if !root.is_absolute() || digest.len() != 32 {
+fn directory(root: &Path, directory: &str) -> Result<(File, u32), MissionError> {
+    if !root.is_absolute() {
         return Err(MissionError::InvalidArgument);
     }
+    let denied = |_| MissionError::AdmissionDenied;
     let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let mut current = open("/", flags, Mode::empty()).map_err(denied)?;
     for component in root.components() {
@@ -70,6 +64,21 @@ fn read(
     if child_metadata.uid() != root_metadata.uid() || child_metadata.mode() & 0o022 != 0 {
         return Err(MissionError::AdmissionDenied);
     }
+    Ok((child, root_metadata.uid()))
+}
+
+fn read(
+    root: &Path,
+    subdirectory: &str,
+    digest: &[u8],
+    extension: &str,
+    maximum: u64,
+) -> Result<Vec<u8>, MissionError> {
+    let denied = |_| MissionError::AdmissionDenied;
+    if !root.is_absolute() || digest.len() != 32 {
+        return Err(MissionError::InvalidArgument);
+    }
+    let (child, owner_uid) = directory(root, subdirectory)?;
     let file: File = openat(
         &child,
         format!("{}.{}", hex(digest), extension),
@@ -80,7 +89,7 @@ fn read(
     .into();
     let metadata = file.metadata().map_err(|_| MissionError::AdmissionDenied)?;
     if !metadata.is_file()
-        || metadata.uid() != root_metadata.uid()
+        || metadata.uid() != owner_uid
         || metadata.mode() & 0o022 != 0
         || metadata.nlink() != 1
         || metadata.len() > maximum
@@ -95,4 +104,86 @@ fn read(
         return Err(MissionError::AdmissionDenied);
     }
     Ok(bytes)
+}
+
+/// Persist the existing typed `VerificationResult` as a complete public index.
+/// Individual signed observations and their canonical segment links stay intact.
+pub(super) fn verification_index(
+    root: &Path,
+    result: &demo::VerificationResult,
+) -> Result<([u8; 32], usize), MissionError> {
+    let bytes = result.encode_to_vec();
+    if bytes.len() > 1_048_576 || result.observation_ids.len() > 512 {
+        return Err(MissionError::InvalidArgument);
+    }
+    let digest: [u8; 32] = Sha256::digest(&bytes).into();
+    let (child, _) = directory(root, "evidence")?;
+    match openat(
+        &child,
+        format!("{}.pb", hex(&digest)),
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::from_bits_truncate(0o600),
+    ) {
+        Ok(fd) => {
+            let mut file: File = fd.into();
+            file.write_all(&bytes)
+                .and_then(|()| file.sync_all())
+                .and_then(|()| child.sync_all())
+                .map_err(|_| MissionError::AdmissionDenied)?;
+        }
+        Err(rustix::io::Errno::EXIST) => {}
+        Err(_) => return Err(MissionError::AdmissionDenied),
+    }
+    if read(root, "evidence", &digest, "pb", 1_048_576)? != bytes {
+        return Err(MissionError::AdmissionDenied);
+    }
+    Ok((digest, bytes.len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    #[test]
+    fn full_verification_index_reopens_every_entry_and_refuses_tampering_and_links() {
+        let root = std::env::temp_dir().join(format!(
+            "engram-verification-index-{}",
+            uuid::Uuid::now_v7()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::create_dir(root.join("evidence")).unwrap();
+        std::fs::set_permissions(
+            root.join("evidence"),
+            std::fs::Permissions::from_mode(0o700),
+        )
+        .unwrap();
+        let mut result = demo::VerificationResult {
+            observation_ids: (0..512)
+                .map(|_| uuid::Uuid::now_v7().as_bytes().to_vec())
+                .collect(),
+            evidence_sha256: vec![vec![7; 32]; 512],
+            ..Default::default()
+        };
+        let (digest, size) = verification_index(&root, &result).unwrap();
+        let reopened = read(&root, "evidence", &digest, "pb", 1_048_576).unwrap();
+        assert_eq!(reopened.len(), size);
+        assert_eq!(
+            demo::VerificationResult::decode(reopened.as_slice()).unwrap(),
+            result
+        );
+        assert_eq!(verification_index(&root, &result).unwrap(), (digest, size));
+        let file = root.join("evidence").join(format!("{}.pb", hex(&digest)));
+        std::fs::write(&file, b"tampered").unwrap();
+        assert!(verification_index(&root, &result).is_err());
+        std::fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink(root.join("absent"), &file).unwrap();
+        assert!(verification_index(&root, &result).is_err());
+        result
+            .observation_ids
+            .push(uuid::Uuid::now_v7().as_bytes().to_vec());
+        assert!(verification_index(&root, &result).is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

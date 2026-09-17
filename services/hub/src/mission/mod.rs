@@ -13,10 +13,6 @@ mod execution_artifacts;
 mod execution_construction;
 mod execution_cooperative;
 mod execution_decision;
-#[allow(
-    dead_code,
-    reason = "inspection execution routing is a separate owner checkpoint"
-)]
 mod execution_inspection;
 mod execution_inspection_wire;
 pub use execution_inspection_wire::inspection_execution_schema_registrations;

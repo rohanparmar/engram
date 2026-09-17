@@ -53,3 +53,38 @@ and both independent review axes remain integration responsibilities. Inspection
 signed registry is available but Inspect execution remains fail-closed pending its
 next owner slice. No full-v6 canonical/native acceptance, provider run, operative
 policy activation, or full-demo completion is claimed by this checkpoint.
+
+
+## Inspection and full verification checkpoint (2026-09-17 UTC)
+
+Inspection now requires exact original goal/design pins, the installed I1 physics
+sensor profile, frozen part/mate/requirement membership and all corresponding
+resources. The final stage requires independent public visibility, pose, stopped
+motion, release and support readings across the frozen continuous dwell. Native
+status alone is insufficient. Actual colon-delimited CAD requirements produced a
+retained failing public admission test; exact original inspection requirement
+syntax now passes. Battery-service observation modality admission is also wired.
+
+Full-profile v6 now has an explicit fixed navigation/park wall budget of30 seconds
+with unchanged5000 simulation ticks; lift remains<=10 seconds, manipulation<=180,
+inspection<=60 and service<=600. This follows measured slow full-world native
+execution; older profile semantics remain unchanged. A new exact candidate and
+operative policy approval are still required by the campaign.
+
+Draft44 binds every v6 verification, including UNKNOWN, to the frozen profile.
+The v6 verifier admits up to512 observations while legacy versions retain128.
+Canonical Outcomev1's256 evidence-reference cap is preserved: above255 readings,
+an immutable CAS object contains the existing VerificationResult protobuf with
+all original observation IDs and hashes. Outcome references that complete index
+plus any checkpoint; every individual canonical Event/segment link is retained.
+The index is a receipt over admitted public evidence, never independent evidence
+of physical success. CAS reopen, tampering, symlink and513-entry refusals pass.
+
+Observed final checks: public profile tests7 PASS; mission-filtered hub tests24
+PASS (including existing related integration helpers); hub Clippy --tests with
+-Dwarnings PASS; cargo fmt PASS; Draft44 generation/build/breaking PASS. Exact
+RED/GREEN compressed logs and hashes are under
+`tests/swarm/inspection_verifier/evidence/full-owner-v6/`. Full-root gates and
+independent review remain with integration. Actual v6 cooperative/service/
+inspection canonical native acceptance remains NOT_RUN; earlier actual v5
+single-arm staged acceptance is retained separately and is not upgraded.

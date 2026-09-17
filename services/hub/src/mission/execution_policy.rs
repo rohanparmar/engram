@@ -217,6 +217,16 @@ pub(super) fn request(
             json!(execution_wire::hex(&lift.sensor_profile_sha256)),
         );
     }
+    qualification_context(state, profile, binding, &mut request)?;
+    canonical_json(&request)
+}
+
+fn qualification_context(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    request: &mut Value,
+) -> Result<(), MissionError> {
     if let Some(q) = &binding.service {
         let peer = wire::id(&q.recipient_robot_id)?;
         let worker = profile
@@ -262,7 +272,35 @@ pub(super) fn request(
             context.insert(name.into(), json!(value));
         }
     }
-    canonical_json(&request)
+    if let Some(q) = &binding.inspection {
+        let context = request["context"]
+            .as_object_mut()
+            .ok_or(MissionError::InvalidStoredState)?;
+        context.remove("zone");
+        for (name, value) in [
+            ("assembly_name", q.assembly_name.clone()),
+            ("sensor_name", q.sensor_name.clone()),
+            (
+                "sensor_profile_sha256",
+                execution_wire::hex(&q.sensor_profile_sha256),
+            ),
+            ("goal_sha256", execution_wire::hex(&q.goal_sha256)),
+            ("design_sha256", execution_wire::hex(&q.design_sha256)),
+        ] {
+            context.insert(name.into(), json!(value));
+        }
+        context.insert(
+            "part_names".into(),
+            json!(q
+                .parts
+                .iter()
+                .map(|p| p.part_name.as_str())
+                .collect::<Vec<_>>()),
+        );
+        context.insert("mate_names".into(), json!(q.mate_names));
+        context.insert("requirement_names".into(), json!(q.requirement_names));
+    }
+    Ok(())
 }
 
 fn construction_context(

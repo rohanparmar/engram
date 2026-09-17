@@ -214,6 +214,16 @@ pub(super) fn check_sensor(
         {
             Ok(())
         }
+        Some(demo::robot_observation::Reading::BatteryService(_))
+            if sensor.modality == "battery-service" =>
+        {
+            Ok(())
+        }
+        Some(demo::robot_observation::Reading::ConstructionInspection(_))
+            if sensor.modality == "construction-inspection" =>
+        {
+            Ok(())
+        }
         None if !observed.available => Ok(()),
         _ => Err(MissionError::ScopeDenied),
     }
