@@ -77,3 +77,24 @@ reconciliation, routing/queue/inventory planning, other recipients/spares,
 repair/retirement, combined profile qualification, full regression/review, and
 campaign LIVE/held-out acceptance. Local journals and native checkpoint exports
 are evidence cuts; no restore implementation is claimed.
+
+## Fixed-source qualification and review closure
+
+Implementation `45532e553a01891c7361cff2c08b3b37f4cf7bd4` passed 43 tests
+in 83.177 s (exit 0): mobile service, stand energy, legacy battery exchange and
+service energy, energy, charging boundaries and World charging. Formatting-only
+`40b2524d56395bcdbcee1513878237665b5f1e1f` freezes profile SHA-256
+`32fbe89f00fc4c2c95db964f5b5a3b70f7f5ff4420375bc5b11492ccb0c33917`;
+its traced positive passed in 38.439 s, at the same tick 37831.
+
+Independent Spec review identified missing fresh physical stand support during
+DEPARTURE_CLEARANCE. A native fault moves both support rails away while leaving
+the stand equality active. RED: exact clearance stage remained active instead
+of UNKNOWN (1 failure, 21.283 s, exit 1). The guard now requires the same fresh
+stand contact/alignment/stopped reading as EXCHANGE. GREEN: fault regression
+and complete positive both passed (2 tests, 43.642 s, exit 0); completion and
+energy values remained unchanged. An earlier fault at POSTCHECK_PASSED passed
+because that status still belongs to EXCHANGE; that diagnostic is retained and
+is not presented as the reproduced bug. Ruff formatting/check and diff checks
+pass. Full root fmt/lint/test remain coordinator-owned; this is native component
+evidence, not canonical task completion or full-demo acceptance.
