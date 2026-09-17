@@ -33,3 +33,7 @@ public sensing is separately implemented; no signed native/database inspection
 Outcome, full constructed scene, independent evaluator agreement or LIVE result
 is claimed here. Root fmt/lint/test and independent review remain pending with
 the coordinator. No old profile or registration is changed.
+
+Installed source identity is exactly `I1.construction.inspection`, matching the
+frozen material generator and sensor resource. Four focused tests pass after
+aligning this literal; the earlier hyphen draft was never an active profile.
