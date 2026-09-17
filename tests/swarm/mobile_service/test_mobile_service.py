@@ -194,6 +194,32 @@ class MobileServiceTests(unittest.TestCase):
                 self.assertEqual(world.submit_battery_exchange(command), status)
                 self.assertEqual(len(world.energy_snapshot().packs), 10)
 
+    def test_lost_stand_contact_during_clearance_cannot_complete(self):
+        import mujoco
+        from engram_swarm.controllers.battery_service import ExchangeCommand
+
+        world = make_world()
+        world.advance(500)
+        command = ExchangeCommand("clearance-contact", "C1", "pack-spare-1", "depleted-1")
+        world.submit_battery_exchange(command)
+        for _ in range(40000):
+            world.advance()
+            if world.battery_service_observation()["status"]["phase"] == "DEPARTURE_CLEARANCE":
+                break
+        self.assertEqual(world.battery_exchange_status().phase, "DEPARTURE_CLEARANCE")
+        self.assertTrue(world.battery_service_observation()["stand"]["latch_active"])
+        # Native test-only contact loss while the connector equality remains active.
+        for name in ("service-stand-support", "service-stand-support-right"):
+            world._model.geom_pos[world._model.geom(name).id, 2] -= 0.03
+        mujoco.mj_forward(world._model, world._data)
+        self.assertFalse(world.battery_service_observation()["stand"]["ready"])
+        world.advance()
+        status = world.battery_exchange_status()
+        self.assertEqual(status.phase, "UNKNOWN")
+        self.assertIn("SERVICE_STAND_LOST", status.reason)
+        self.assertEqual(world.submit_battery_exchange(command), status)
+        self.assertEqual(len(world.energy_snapshot().packs), 10)
+
     def test_interrupted_old_pack_handling_never_consumes_replacement(self):
         import json
         from engram_swarm.controllers.battery_service import ExchangeCommand

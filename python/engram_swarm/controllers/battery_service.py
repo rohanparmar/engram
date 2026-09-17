@@ -623,7 +623,10 @@ class MobileBatteryService(BatteryService):
                 )
                 self._stage("DEPARTURE_CLEARANCE")
         elif self.stage == "DEPARTURE_CLEARANCE":
-            self._require(self.data.eq_active[self.stand], "SERVICE_STAND_LOST")
+            self._require(
+                self.data.eq_active[self.stand] and self.stand_observation()["ready"],
+                "SERVICE_STAND_LOST",
+            )
             status = self.manipulation.status(self.fork_key)
             self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
             if status.phase == "COMPLETED":
