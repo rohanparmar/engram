@@ -1,8 +1,6 @@
 """Native named stand work is externally supplied without touching pack history."""
 
-from dataclasses import asdict, replace
-import hashlib
-import json
+from dataclasses import replace
 import unittest
 import mujoco
 from engram_swarm.sim.energy import EnergySystem
@@ -49,18 +47,8 @@ class StandEnergyTests(unittest.TestCase):
 
     def test_legacy_profile_digest_is_unchanged(self):
         profile = energy_profile()
-        material = asdict(profile)
-        for name in (
-            "service_stand_actuator",
-            "service_stand_efficiency",
-            "service_stand_max_power_w",
-        ):
-            material.pop(name)
+        # Observed at fixed pre-composition f6a99f57; extensions must not repin it.
         self.assertEqual(
             profile.sha256,
-            hashlib.sha256(
-                json.dumps(
-                    material, sort_keys=True, separators=(",", ":"), allow_nan=False
-                ).encode()
-            ).hexdigest(),
+            "b650d20a63c66056c1a89550a8ab2aed6d1421adc0a17ea5be44bd510c0768c8",
         )
