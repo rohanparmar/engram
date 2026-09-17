@@ -62,3 +62,28 @@ at this documentation checkpoint. Their terminal receipts will be appended.
 The separate test-harness cleanup P3 is being corrected on its own branch.
 There has been no external checkout access, LIVE/model call, policy activation
 or G1/campaign acceptance in this reconciliation.
+
+## Subsequent conformance reconciliation
+
+The clean `b6ee3bde` conformance rerun passed the Rust workspace tests, including
+the corrected version assertion, then exited 101 after 280.310 seconds. Adding
+the separate `swarm_wire` binary had made the existing package-level
+`cargo run -p engram-golden-conformance` ambiguous. The focused unchanged
+command reproduced the failure in 0.078 seconds. Commit `945a815d` restores
+the package's original default executable with one `default-run` entry;
+the same native golden command then passed in 3.053 seconds. The explicit
+`--bin swarm_wire` selection is unchanged. No dependency identity or catalog
+entry changes are needed for this package metadata correction.
+
+The unchanged remaining conformance statements were extracted from the
+canonical script and passed in 43.214 seconds: TypeScript checking/runtime,
+the actual C++ build/unit/runtime, and byte comparison across all four
+languages. The unchanged final root-script TypeScript and 256-case property
+smoke stages then passed in 12.010 seconds. Both extracted scripts and their
+receipts are retained; these staged development runs do not stand for the
+required complete root invocation on one clean revision.
+
+The 20-entry archive `evidence/main-conformance-reconciliation-20260917.tar.gz`
+and adjacent manifest preserve this failed attempt, native red/green loop,
+tail scripts and terminal outputs. The exact final root run and final review
+remain pending. PR #253 tracks the correction.
