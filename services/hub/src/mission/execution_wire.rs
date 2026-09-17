@@ -935,7 +935,7 @@ fn validate_requested(
     let input = requested.input.as_ref().ok_or(invalid)?;
     super::execution_construction::valid_participants(input, skill)?;
     let policy = input.policy_evaluation.as_ref().ok_or(invalid)?;
-    super::execution_policy::validate_receipt(policy)?;
+    super::execution_policy::validate_receipt(policy, &event.schema_version)?;
     if decision.policy_result != policy.result
         || decision
             .policy_version
