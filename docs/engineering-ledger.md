@@ -18440,3 +18440,12 @@ tick 23367; no canonical requalification or LIVE claimed. Full root gates and
 independent correction review remain integration work. Report and exact receipts:
 `docs/task-reports/SW-23-module-repair-component-20260918.md` and
 `tests/swarm/repair/evidence/motion-guard/receipts.json`.
+
+## 2026-09-18 — SW-16 release/service integration checkpoint
+
+PR #264 merged at `13211bff`; next component integration is pushed to PR #265.
+Stow, native cache and guarded mechanical module replacement preserve existing
+limits and UNKNOWN semantics. Full-v7 clears one post but retains a parked-C3
+route blocker. Independent component reviews are complete; integrated gates
+remain running. No full-route or new LIVE acceptance is claimed. See
+[checkpoint report](task-reports/SW-16-release-service-integration-20260918.md).
