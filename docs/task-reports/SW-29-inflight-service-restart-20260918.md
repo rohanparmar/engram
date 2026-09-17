@@ -52,3 +52,47 @@ the final clean run, lint, full repository test and independent Standards/Spec
 reviews remain integration work. The API crash result alone does not establish
 fresh coordinator fencing or readiness for new dispatch. No public protocol,
 database schema, generated binding, immutable scene, policy or limit changed.
+
+## Completed database and baseline qualification
+
+At clean `1095740f`, the database/API restart variant passed in 191.700 scenario
+seconds / 196.058 owned-command seconds. The combined restart and reattachment
+took 2.645 seconds. The same inspected container ID has distinct before/after
+start timestamps. The original service reached VERIFIED/SUCCEEDED with 125
+observation references; its original retry returned the same Outcome. All 73
+public tool calls completed without HTTP_UNAVAILABLE. Owned cleanup passed.
+
+The unchanged service baseline through the shared scenario also passed at that
+source: 191.985 scenario seconds / 196.324 owned-command seconds, 128 observation
+references and 73 public calls without HTTP_UNAVAILABLE. The two cases used
+separate owned containers, native worlds and evidence directories. They ran
+concurrently; timings are qualification measurements, not comparative benchmarks.
+
+The database packet contains 2,993 checked public payloads, 1,165,925 archive
+bytes, SHA-256 `bf0732f5419dc5695e34349f3de19e27f9734feb92753e18384d00f018a14359`.
+The baseline packet contains 3,073 checked public payloads, 1,190,833 archive
+bytes, SHA-256 `dc2e7121e52443182f4b004b0bfcae424b466ab7b06bc9c50a105fd453835b72`.
+Both are under `tests/swarm/full_material/evidence/`, with source inventory,
+pinned runner, original command output and per-payload manifests. Root lint
+at clean `1095740f` passed in 170.774 seconds, including secret and docs checks.
+
+### Standards review
+
+Independent review of `a9270156...1095740f` found no hard blocker or actionable
+baseline smell. It checked AGENTS, CONTRIBUTING, the PR template, source-v1 and
+three DCO commits. Original result and retry assertions remain. The database
+helper checks scope/ownership before mutation and pins the immutable ID within
+one 30-second budget. All 3,034 initial API packet payloads were independently
+verified, including sizes/hashes and absence of private/config/SQLite names.
+Production, protocols and generated files are unchanged. Required root gates
+and broader acceptance were not inferred from this review.
+
+### Spec review
+
+Independent review of the same fixed diff found no bounded-slice blocker. SW-29
+requires the original execution/result after restart and protection of unrelated
+containers; the fixture exercises those public interfaces. INTERFACES section 8
+also requires a new generation before new dispatch. The fixture requests no new
+effect and leaves that generation transition, a fresh supervisor and whole-stack
+restore explicitly unqualified. The reviews predate the completed database and
+baseline receipts above; they did not claim those pending tests had passed.
