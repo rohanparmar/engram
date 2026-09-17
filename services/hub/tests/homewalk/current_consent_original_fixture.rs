@@ -224,6 +224,9 @@ pub fn rehash_grant(grant: &mut Value) {
     for field in ["consent_record_sha256", "operation_receipt_sha256"] {
         material.as_object_mut().unwrap().remove(field);
     }
+    // Match Python's sorted-key preimage even when a dependency enables
+    // serde_json's preserve_order feature for the shared test binary.
+    material.sort_all_objects();
     let wire = serde_json::to_vec(&material).unwrap();
     assert!(wire.is_ascii());
     let hash = sha(&wire);
@@ -235,6 +238,47 @@ pub fn rehash_grant(grant: &mut Value) {
     );
     grant["consent_record_sha256"] = hash.into();
     grant["operation_receipt_sha256"] = sha(receipt.as_bytes()).into();
+}
+
+#[test]
+fn synthetic_current_grant_hashes_ignore_object_insertion_order() {
+    fn reverse_objects(value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                let reversed = std::mem::take(fields).into_iter().rev();
+                *fields = reversed.collect();
+                fields.values_mut().for_each(reverse_objects);
+            }
+            Value::Array(values) => values.iter_mut().for_each(reverse_objects),
+            _ => {}
+        }
+    }
+
+    let (_, vectors) = fixture();
+    let body: Value = serde_json::from_str(vectors["enrollment_utf8"].as_str().unwrap()).unwrap();
+    let mut corpus: Value = serde_json::from_slice(&bytes(&body["corpus"])).unwrap();
+    let grant = corpus["consents"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap();
+    let expected = grant.clone();
+    reverse_objects(grant);
+    rehash_grant(grant);
+    assert_eq!(
+        grant["consent_record_sha256"],
+        expected["consent_record_sha256"]
+    );
+    assert_eq!(
+        grant["operation_receipt_sha256"],
+        expected["operation_receipt_sha256"]
+    );
+    engram_core::homewalk_native_consent::decode_consent_corpus(
+        &serde_json::to_vec(&corpus).unwrap(),
+        1_048_576,
+    )
+    .unwrap();
+    assert_eq!(bytes(&body["historical_corpus"]), ORIGINAL.as_bytes());
 }
 
 pub fn request(profile: &[u8], body: &Value) -> engram_hub::homewalk::consent::ConsentUseRequest {
