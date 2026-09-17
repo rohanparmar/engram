@@ -181,3 +181,31 @@ cooperative skill qualification is still disabled until the following slice.
 Targeted Clippy with warnings denied passes. These are local contract/reducer
 checks; actual staged/multi-mate/cooperative native canonical evidence remains
 pending. No operative policy was activated.
+
+## Staged parent acceptance, 2026-09-17
+
+Source `fa4b46e5` passed the actual isolated PostgreSQL/native acceptance
+`stages_keep_parent_running_until_verified_placement`: 1 passed, 0 failed,
+76.83 seconds. This commissioned single-mast run produced two canonical
+SUCCEEDED Outcomes from signed physical observations. Pickup kept the immutable
+`install-mast` parent RUNNING and retained its asset reservation; placement alone
+completed the parent and released reservations. Rebuilding the admitted history
+matched the live snapshot. Missing evidence remained UNKNOWN, prior-execution
+observations were refused, and original-ID transport reconciliation was retained.
+
+The first staged request exposed a receipt-decoder bug: the admitted v5 history
+was decoded with the legacy manipulation Cedar schema. The fix selects the
+schema from the exact admitted history version, preserving old version behavior.
+The gateway's v5 authenticated operator may advance a positive assignment fence;
+the stale-capability negative now supplies zero instead of treating a valid
+monotonic advance as an error. The earlier rejection logs are retained.
+
+Receipts, public evidence preimages, signed sensor/report journals and canonical
+Events are retained in
+[evidence archive](evidence/canonical-staged-manipulation-20260917.tar.gz) with
+[per-file hashes](evidence/canonical-staged-manipulation-20260917.json).
+Archive SHA-256: `83fb3422c3ce8b627a6f7cb7cdb2a8a3b45f7945c5eaa5de58032128bd3ce8f9`.
+Private credential handoff, gateway database and hidden native checkpoints are
+excluded. This does not qualify cooperative carrying, multi-mate assembly,
+battery service, the complete CAD plan or a LIVE provider run. Integrated root
+fmt/lint/test and fixed-point review remain the coordinator's gates.
