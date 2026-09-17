@@ -43,6 +43,7 @@ ALLOWED_TOOLS = frozenset(
         "get_observations",
         "query_experience",
         "get_execution",
+        "retry_operation",
         "inspect_cad",
         "get_resource_availability",
         "propose_plan",

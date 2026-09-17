@@ -1,0 +1,652 @@
+"""Trusted, bounded mission HTTP tools; model arguments never supply authority.
+
+The operation journal retains immutable request bytes for recovery, not mission
+state. Only the authenticated canonical owner grants work or verifies an effect.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import math
+import os
+from pathlib import Path
+import re
+import secrets
+import stat
+import time
+from urllib.parse import urlencode, urlsplit
+from uuid import UUID
+
+import jsonschema
+from google.protobuf import json_format
+
+from engram.demo.v1 import swarm_pb2 as wire
+from engram_swarm.contracts import ContractError, INTENT_VERSION, _scope, _uuid, decode_intent_json
+from .codex import DriverError, MAX_TOOL_BYTES, Tool, _decode, _json
+
+HTTP_BYTES = 7168  # Reserve space for the trusted recovery-key summary/wrapper.
+RECORD_BYTES = 32768
+RECORD_COUNT = 128
+NAME = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$", "maxLength": 128}
+U64 = {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$", "maxLength": 20}
+KEY = {
+    "type": "string",
+    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+}
+
+
+class MissionToolError(ValueError):
+    """Stable diagnostic without credentials, paths or remote debug text."""
+
+    def __init__(self, code, key=None, detail=None):
+        self.key, self.detail = key, detail
+        super().__init__(code)
+
+    def result(self, key=None):
+        return {
+            "error": str(self),
+            **({"operationKey": key or self.key} if key or self.key else {}),
+            **({"errorDetail": _document(self.detail)} if self.detail is not None else {}),
+        }
+
+
+def _object(properties):
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def _skill_schema():
+    # The generated oneof is the only source of supported skill/argument names.
+    branches = []
+    for field in wire.SkillRequest.DESCRIPTOR.oneofs_by_name["operation"].fields:
+        branches.append(
+            _object(
+                {
+                    field.json_name: _object(
+                        {child.json_name: NAME for child in field.message_type.fields}
+                    )
+                }
+            )
+        )
+    return {"oneOf": branches}
+
+
+def _document(message):
+    return json_format.MessageToDict(message, always_print_fields_with_no_presence=True)
+
+
+def _known_enums(message):
+    for field, value in message.ListFields():
+        for item in value if field.is_repeated else [value]:
+            if field.message_type is not None:
+                _known_enums(item)
+            elif field.enum_type is not None and item not in field.enum_type.values_by_number:
+                raise ValueError("unknown enum")
+
+
+def _parse(raw, kind):
+    try:
+        value = _decode(raw)
+        message = json_format.ParseDict(
+            value, kind(), ignore_unknown_fields=False, max_recursion_depth=16
+        )
+        _known_enums(message)
+        if _document(message) != value:
+            raise ValueError("noncanonical JSON")
+        return message
+    except (ValueError, TypeError, json_format.ParseError, DriverError):
+        raise MissionToolError("INVALID_HTTP_RESPONSE") from None
+
+
+def _identifier(value):
+    _uuid(value)
+    return str(UUID(bytes=value))
+
+
+class MissionTools:
+    """One trusted actor/generation/robot binding and its private retry journal."""
+
+    def __init__(
+        self,
+        *,
+        origin,
+        bearer_token,
+        scope,
+        role,
+        robot_id,
+        actor_id,
+        coordinator_generation,
+        operation_directory,
+        timeout_seconds=2,
+    ):
+        try:
+            parsed = urlsplit(origin)
+            if (
+                parsed.scheme != "http"
+                or parsed.hostname != "127.0.0.1"
+                or not parsed.port
+                or parsed.netloc != f"127.0.0.1:{parsed.port}"
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or not re.fullmatch(r"[0-9a-f]{64}", bearer_token)
+                or role not in {"supervisor", "worker"}
+                or type(coordinator_generation) is not int
+                or not 0 < coordinator_generation < 2**64
+                or type(timeout_seconds) not in (int, float)
+                or not math.isfinite(timeout_seconds)
+                or not 0 < timeout_seconds <= 5
+            ):
+                raise ValueError("configuration")
+            _scope(scope)
+            robot, actor = _identifier(robot_id), _identifier(actor_id)
+        except (ValueError, TypeError, ContractError):
+            raise MissionToolError("INVALID_TRUSTED_CONFIGURATION") from None
+        self.origin, self._token, self._port = origin, bearer_token, parsed.port
+        self._scope = wire.Scope()
+        self._scope.CopyFrom(scope)
+        self._role, self._robot, self._actor = role, bytes(robot_id), bytes(actor_id)
+        self._generation, self._timeout = coordinator_generation, timeout_seconds
+        self._path = f"/v0/swarm/missions/{_identifier(scope.mission_id)}"
+        self._directory = Path(operation_directory)
+        self._binding = {
+            "scope": _document(scope),
+            "role": role,
+            "robot": robot,
+            "actor": actor,
+            "generation": str(coordinator_generation),
+        }
+        with self._journal() as directory:
+            self._records(directory)
+
+    @contextmanager
+    def _journal(self):
+        fd = None
+        try:
+            if not self._directory.is_absolute() or self._directory.resolve() != self._directory:
+                raise MissionToolError("PRIVATE_JOURNAL_REQUIRED")
+            fd = os.open(self._directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            info = os.fstat(fd)
+            if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                raise MissionToolError("PRIVATE_JOURNAL_REQUIRED")
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield fd
+        except OSError:
+            raise MissionToolError("JOURNAL_UNAVAILABLE") from None
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def _read_record(self, directory, name):
+        try:
+            if not re.fullmatch(KEY["pattern"], name.removesuffix(".json")) or not name.endswith(
+                ".json"
+            ):
+                raise ValueError("name")
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            with os.fdopen(fd, "rb") as stream:
+                info = os.fstat(stream.fileno())
+                if (
+                    not stat.S_ISREG(info.st_mode)
+                    or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600
+                    or info.st_nlink != 1
+                    or not 0 < info.st_size <= RECORD_BYTES
+                ):
+                    raise ValueError("private record")
+                raw = stream.read(RECORD_BYTES + 1)
+            record = _decode(raw)
+            if (
+                set(record)
+                != {
+                    "schema",
+                    "binding",
+                    "call",
+                    "tool",
+                    "arguments_sha256",
+                    "key",
+                    "request",
+                    "request_sha256",
+                }
+                or record["schema"] != "engram.swarm-demo/tool-operation.v1"
+                or record["key"] + ".json" != name
+                or record["binding"] != self._binding
+                or record["tool"]
+                != ("request_assignment" if self._role == "supervisor" else "request_skill")
+                or not isinstance(record["call"], list)
+                or len(record["call"]) != 3
+                or any(not isinstance(v, str) or not 1 <= len(v) <= 256 for v in record["call"])
+            ):
+                raise ValueError("record scope")
+            body = base64.b64decode(record["request"], validate=True)
+            if hashlib.sha256(body).hexdigest() != record["request_sha256"]:
+                raise ValueError("request checksum")
+            intent = decode_intent_json(body)
+            operation = "assignment" if self._role == "supervisor" else "skill"
+            if (
+                intent.mission_id != self._scope.mission_id
+                or intent.idempotency_key != record["key"]
+                or intent.WhichOneof("operation") != operation
+                or getattr(intent, operation).robot_id != self._robot
+                or _json(_document(intent)) != body
+                or self._fingerprint(record["tool"], self._proposal(intent))
+                != record["arguments_sha256"]
+            ):
+                raise ValueError("request mismatch")
+            return record
+        except (OSError, ValueError, TypeError, KeyError, DriverError, ContractError):
+            raise MissionToolError("INVALID_OPERATION_JOURNAL") from None
+
+    def _records(self, directory):
+        records = []
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if len(records) >= RECORD_COUNT:
+                    raise MissionToolError("JOURNAL_LIMIT")
+                records.append(self._read_record(directory, entry.name))
+        return sorted(records, key=lambda record: record["key"])
+
+    @staticmethod
+    def _fingerprint(name, arguments):
+        return hashlib.sha256(_json([name, arguments])).hexdigest()
+
+    @staticmethod
+    def _proposal(intent):
+        operation = intent.WhichOneof("operation")
+        value = getattr(intent, operation)
+        revisions = {item.aggregate: str(item.revision) for item in intent.expected_revisions}
+        result = {
+            "taskName": value.task_name,
+            "taskRevision": revisions["task." + value.task_name],
+            "robotRevision": revisions["robot." + _identifier(value.robot_id)],
+        }
+        if operation == "skill":
+            result["request"] = _document(value.request)
+        return result
+
+    def _retain(self, name, call):
+        identity = [call.thread_id, call.turn_id, call.call_id]
+        if any(not isinstance(v, str) or not 1 <= len(v) <= 256 for v in identity):
+            raise MissionToolError("INVALID_CALL_ID")
+        fingerprint = self._fingerprint(name, call.arguments)
+        with self._journal() as directory:
+            records = self._records(directory)
+            for record in records:
+                if record["call"] == identity:
+                    if record["arguments_sha256"] != fingerprint:
+                        raise MissionToolError("IDEMPOTENCY_CONFLICT", record["key"])
+                    return record, False
+            for record in records:
+                if record["arguments_sha256"] == fingerprint:
+                    return record, False  # A fresh model call cannot replace an ambiguous key.
+            if len(records) >= RECORD_COUNT:
+                raise MissionToolError("JOURNAL_LIMIT")
+            value = (time.time_ns() // 1_000_000) << 80
+            value |= 7 << 76 | secrets.randbits(12) << 64 | 2 << 62 | secrets.randbits(62)
+            key = str(UUID(int=value))
+            args = call.arguments
+            intent = wire.WorkerIntent(
+                schema_version=INTENT_VERSION,
+                mission_id=self._scope.mission_id,
+                idempotency_key=key,
+            )
+            for aggregate, revision in sorted(
+                {
+                    "task." + args["taskName"]: args["taskRevision"],
+                    "robot." + _identifier(self._robot): args["robotRevision"],
+                }.items()
+            ):
+                intent.expected_revisions.add(aggregate=aggregate, revision=int(revision))
+            operation = intent.assignment if name == "request_assignment" else intent.skill
+            operation.task_name, operation.robot_id = args["taskName"], self._robot
+            if name == "request_skill":
+                json_format.ParseDict(args["request"], operation.request)
+            body = _json(_document(intent))
+            decode_intent_json(body)
+            record = {
+                "schema": "engram.swarm-demo/tool-operation.v1",
+                "binding": self._binding,
+                "call": identity,
+                "tool": name,
+                "arguments_sha256": fingerprint,
+                "key": key,
+                "request": base64.b64encode(body).decode(),
+                "request_sha256": hashlib.sha256(body).hexdigest(),
+            }
+            raw = _json(record)
+            if len(raw) > RECORD_BYTES:
+                raise MissionToolError("JOURNAL_LIMIT")
+            try:
+                fd = os.open(
+                    key + ".json",
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                    0o600,
+                    dir_fd=directory,
+                )
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.fsync(directory)
+            except OSError:
+                raise MissionToolError("JOURNAL_UNAVAILABLE", key) from None
+            return record, True
+
+    async def _post(self, record):
+        key = record["key"]
+        try:
+            # Recheck and sync even after a prior partial fsync failure or restart.
+            with self._journal() as directory:
+                retained = self._read_record(directory, key + ".json")
+                if retained != record:
+                    raise MissionToolError("INVALID_OPERATION_JOURNAL")
+                fd = os.open(key + ".json", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory)
+                try:
+                    os.fsync(fd)
+                    os.fsync(directory)
+                finally:
+                    os.close(fd)
+            route = (
+                "assignments:request"
+                if record["tool"] == "request_assignment"
+                else "skills:request"
+            )
+            receipt = await self._http(
+                "POST",
+                self._path + "/" + route,
+                base64.b64decode(record["request"], validate=True),
+                wire.IntentReceipt,
+                key,
+            )
+            if (
+                receipt.mission_id != self._scope.mission_id
+                or receipt.idempotency_key != key
+                or len(receipt.intent_sha256) != 32
+            ):
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+            return {"receipt": _document(receipt), "operationKey": key}
+        except (MissionToolError, OSError) as error:
+            if isinstance(error, MissionToolError):
+                return error.result(key)
+            return {"error": "JOURNAL_UNAVAILABLE", "operationKey": key}
+
+    async def _result(self, query, record=None):
+        result = await self._get("results", query, wire.MissionResult)
+        if result.schema_version != "engram.swarm-demo/result.v1":
+            raise MissionToolError("INVALID_HTTP_RESPONSE")
+        by_key = query.WhichOneof("selector") == "idempotency_key"
+        if not result.found:
+            if (
+                not by_key
+                or result.HasField("original_receipt")
+                or result.HasField("original_intent")
+                or result.HasField("summary")
+                or result.history
+                or result.has_more
+            ):
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+        elif by_key:
+            receipt = result.original_receipt
+            if (
+                not result.HasField("original_receipt")
+                or receipt.idempotency_key != query.idempotency_key
+                or receipt.mission_id != self._scope.mission_id
+                or len(receipt.intent_sha256) != 32
+            ):
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+            if self._role == "worker":
+                if not result.HasField("original_intent"):
+                    raise MissionToolError("INVALID_HTTP_RESPONSE")
+                original = _json(_document(result.original_intent))
+                intent = decode_intent_json(original)
+                if (
+                    intent.idempotency_key != query.idempotency_key
+                    or intent.mission_id != self._scope.mission_id
+                    or intent.skill.robot_id != self._robot
+                ):
+                    raise MissionToolError("HTTP_SCOPE_MISMATCH")
+                if record is not None and original != base64.b64decode(
+                    record["request"], validate=True
+                ):
+                    raise MissionToolError("ORIGINAL_REQUEST_MISMATCH")
+            elif result.HasField("original_intent"):
+                raise MissionToolError("INVALID_HTTP_RESPONSE")
+        elif (
+            result.HasField("original_receipt")
+            or result.HasField("original_intent")
+            or result.summary.decision.execution_id != query.execution_id
+        ):
+            raise MissionToolError("INVALID_HTTP_RESPONSE")
+        return result
+
+    async def _retry(self, key):
+        try:
+            with self._journal() as directory:
+                record = self._read_record(directory, key + ".json")
+            query = wire.MissionResultRequest(
+                mission_id=self._scope.mission_id,
+                idempotency_key=key,
+                max_items=8,
+                max_response_bytes=HTTP_BYTES,
+            )
+            result = await self._result(query, record)
+            if result.found:
+                return {"result": _document(result), "operationKey": key}
+            return await self._post(record)
+        except (MissionToolError, ContractError) as error:
+            if isinstance(error, MissionToolError):
+                return error.result(key)
+            return {"error": "INVALID_HTTP_RESPONSE", "operationKey": key}
+
+    def tools(self):
+        context_name = "get_mission_context" if self._role == "supervisor" else "get_worker_context"
+        mutation = "request_assignment" if self._role == "supervisor" else "request_skill"
+        proposal = {"taskName": NAME, "taskRevision": U64, "robotRevision": U64}
+        if mutation == "request_skill":
+            proposal["request"] = _skill_schema()
+        specs = {
+            context_name: (
+                "Read current scoped mission state and original local recovery keys.",
+                _object(
+                    {
+                        "afterTaskName": {"type": "string", "maxLength": 128},
+                        "expectedMissionSequence": U64,
+                        "maxTasks": {"type": "integer", "minimum": 1, "maximum": 32},
+                    }
+                ),
+            ),
+            "get_execution": (
+                "Read an original result only. Pending/UNKNOWN is not verified success.",
+                _object(
+                    {
+                        "selector": {
+                            "oneOf": [
+                                _object({"idempotencyKey": KEY}),
+                                _object({"executionId": {"type": "string", "maxLength": 24}}),
+                            ]
+                        },
+                        "afterMissionSequence": U64,
+                        "maxItems": {"type": "integer", "minimum": 1, "maximum": 16},
+                    }
+                ),
+            ),
+            mutation: (
+                "Propose work using observed task/robot revisions. A receipt records admission or denial, not verified effect.",
+                _object(proposal),
+            ),
+            "retry_operation": (
+                "Recover original key first; only if absent resend the exact saved request. Never create a replacement key.",
+                _object({"idempotencyKey": KEY}),
+            ),
+        }
+        return tuple(
+            Tool(
+                name,
+                description,
+                schema,
+                lambda call, name=name, schema=schema: self._handle(name, schema, call),
+            )
+            for name, (description, schema) in specs.items()
+        )
+
+    async def _handle(self, name, schema, call):
+        try:
+            if len(_json(call.arguments)) > MAX_TOOL_BYTES or not jsonschema.Draft202012Validator(
+                schema
+            ).is_valid(call.arguments):
+                raise MissionToolError("INVALID_ARGUMENT")
+            if name in {"get_mission_context", "get_worker_context"}:
+                query = wire.MissionContextRequest(
+                    mission_id=self._scope.mission_id,
+                    after_task_name=call.arguments["afterTaskName"],
+                    expected_mission_sequence=int(call.arguments["expectedMissionSequence"]),
+                    max_tasks=call.arguments["maxTasks"],
+                    max_response_bytes=HTTP_BYTES,
+                )
+                context = await self._get("context", query, wire.MissionContext)
+                if (
+                    context.schema_version != "engram.swarm-demo/context.v1"
+                    or context.coordinator_generation != self._generation
+                    or context.evidence_class != "SIMULATED"
+                ):
+                    raise MissionToolError("INVALID_HTTP_RESPONSE")
+                if self._role == "worker" and any(
+                    task.assigned_robot_id != self._robot
+                    or any(skill.robot_id != self._robot for skill in task.skills)
+                    for task in context.tasks
+                ):
+                    raise MissionToolError("HTTP_SCOPE_MISMATCH")
+                with self._journal() as directory:
+                    records = self._records(directory)
+                result = {
+                    "context": _document(context),
+                    "unreconciledOperationKeys": [r["key"] for r in records[-16:]],
+                    "moreOperationKeys": len(records) > 16,
+                }
+            elif name == "get_execution":
+                query = json_format.ParseDict(
+                    call.arguments["selector"], wire.MissionResultRequest()
+                )
+                query.mission_id = self._scope.mission_id
+                query.after_mission_sequence = int(call.arguments["afterMissionSequence"])
+                query.max_items, query.max_response_bytes = call.arguments["maxItems"], HTTP_BYTES
+                if query.WhichOneof("selector") == "execution_id":
+                    _uuid(query.execution_id)
+                    if (
+                        base64.b64encode(query.execution_id).decode()
+                        != call.arguments["selector"]["executionId"]
+                    ):
+                        raise MissionToolError("INVALID_ARGUMENT")
+                result = {"result": _document(await self._result(query))}
+            elif name in {"request_assignment", "request_skill"}:
+                record, created = self._retain(name, call)
+                result = (
+                    await self._post(record)
+                    if created
+                    else {"error": "OPERATION_UNRESOLVED", "operationKey": record["key"]}
+                )
+            else:
+                result = await self._retry(call.arguments["idempotencyKey"])
+            if len(_json(result)) > MAX_TOOL_BYTES:
+                raise MissionToolError("TOOL_OUTPUT_LIMIT", result.get("operationKey"))
+            return result
+        except (MissionToolError, DriverError) as error:
+            return error.result() if isinstance(error, MissionToolError) else {"error": str(error)}
+        except (ValueError, TypeError, OverflowError, ContractError, json_format.ParseError):
+            return {"error": "INVALID_ARGUMENT"}
+
+    async def _get(self, route, message, kind):
+        query = _document(message)
+        query.pop("missionId")
+        result = await self._http(
+            "GET", self._path + "/" + route + "?" + urlencode(query), b"", kind
+        )
+        if result.scope != self._scope:
+            raise MissionToolError("HTTP_SCOPE_MISMATCH")
+        return result
+
+    async def _http(self, method, path, body, kind, key=None):
+        writer = None
+        try:
+            async with asyncio.timeout(self._timeout):
+                reader, writer = await asyncio.open_connection("127.0.0.1", self._port, limit=8192)
+                headers = {
+                    "Host": self.origin.removeprefix("http://"),
+                    "Authorization": "Bearer " + self._token,
+                    "Origin": self.origin,
+                    "Connection": "close",
+                    "Accept": "application/json",
+                }
+                if method == "POST":
+                    headers.update(
+                        {
+                            "Content-Type": "application/json",
+                            "Content-Length": str(len(body)),
+                            "Idempotency-Key": key,
+                        }
+                    )
+                head = (
+                    f"{method} {path} HTTP/1.1\r\n"
+                    + "".join(f"{name}: {value}\r\n" for name, value in headers.items())
+                    + "\r\n"
+                )
+                writer.write(head.encode("ascii") + body)
+                await writer.drain()
+                response = await reader.readuntil(b"\r\n\r\n")
+                lines = response.decode("ascii").split("\r\n")
+                match = re.fullmatch(r"HTTP/1\.[01] ([0-9]{3}) [^\r\n]*", lines[0])
+                fields = {}
+                for line in lines[1:-2]:
+                    name, value = line.split(":", 1)
+                    name = name.lower()
+                    if name in fields:
+                        raise ValueError("duplicate header")
+                    fields[name] = value.strip()
+                if (
+                    not match
+                    or fields.get("content-type") != "application/json"
+                    or "transfer-encoding" in fields
+                    or "content-encoding" in fields
+                ):
+                    raise ValueError("framing")
+                length = fields.get("content-length", "")
+                if not re.fullmatch(r"[1-9][0-9]{0,4}", length) or int(length) > HTTP_BYTES:
+                    raise MissionToolError("HTTP_RESPONSE_LIMIT")
+                raw = await reader.readexactly(int(length))
+                status = int(match.group(1))
+                if status != (200 if method == "GET" else 202):
+                    error = _parse(raw, wire.Error)
+                    if error.code not in wire.ErrorCode.values() or error.code == 0:
+                        raise ValueError("error code")
+                    _uuid(error.correlation_id)
+                    error.ClearField("reason")
+                    raise MissionToolError(wire.ErrorCode.Name(error.code), detail=error)
+                return _parse(raw, kind)
+        except (
+            TimeoutError,
+            OSError,
+            asyncio.IncompleteReadError,
+            asyncio.LimitOverrunError,
+            UnicodeError,
+            ValueError,
+            ContractError,
+        ) as error:
+            if isinstance(error, MissionToolError):
+                raise
+            raise MissionToolError("HTTP_UNAVAILABLE") from None
+        finally:
+            if writer is not None:
+                writer.close()
+                try:
+                    async with asyncio.timeout(0.2):
+                        await writer.wait_closed()
+                except (OSError, TimeoutError):
+                    pass
