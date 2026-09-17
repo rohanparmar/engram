@@ -1,0 +1,61 @@
+{
+  "schema": "engram.swarm-demo/native-v11-corrected-service-scope.v1",
+  "source_commit": "187dac1a7cf35e3340b8c6cdae6ba3628467fed6",
+  "source_files_reverified": 106,
+  "script_sha256": "bb8de85e1ec2bf10d2b4f67f93697e808976fa637ad454fac195b13533c49bbc",
+  "profile_sha256": "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f",
+  "start": "original full-v11 stock and robot poses; no resets",
+  "completed_parents": [
+    "rack-01.base",
+    "rack-02.base",
+    "solar-01.base"
+  ],
+  "completed_stage_count": 85,
+  "service_admission_tick": 443100,
+  "stop_observed_tick": 477900,
+  "wall_seconds": 1747.8794632499994,
+  "terminal_reason": "INVALID_BATTERY_SERVICE.SERVICE_TOOL_NOT_CLEAR",
+  "actual_remaining_attachment": {
+    "A1": "solar-02.base"
+  },
+  "public_service_worker_attachment": null,
+  "scope": "Corrected finite proximity and terminal identity source; native diagnostic only, original full construction and concurrent service remain incomplete. Retained World unchanged at477900; no LIVE/provider/activation.",
+  "files": {
+    "script.py": {
+      "path": "script.py.gz",
+      "bytes": 4568,
+      "sha256": "d7e31bec6e319219db94c089aeaa3b3a9c02dcef1aa963e5f2d27ceb1a8ddbf8",
+      "uncompressed_sha256": "bb8de85e1ec2bf10d2b4f67f93697e808976fa637ad454fac195b13533c49bbc"
+    },
+    "source.json": {
+      "path": "source.json.gz",
+      "bytes": 13093,
+      "sha256": "e6ede0984208e3f6670d9ea444ac8b173871f8676c82f6d92fa9925c12f98823",
+      "uncompressed_sha256": "7a13a2f1afa02bb378f0b1c11040668e14f60934b3546c3e8c1ef55d9cf11446"
+    },
+    "native.log": {
+      "path": "native.log.gz",
+      "bytes": 126386,
+      "sha256": "6b47cdce7defaa0bd098bb740b947e8cf37c85bbd1e5149d22c5cc74653ffb36",
+      "uncompressed_sha256": "5f664e2a0ebdbd3d0ac359d0835942b2d751a1764e33d0240c2ee08ff7a033cb"
+    },
+    "events.jsonl": {
+      "path": "events.jsonl.gz",
+      "bytes": 179093,
+      "sha256": "231671eced90ba9495e71d34e41bbb1e7fa17ac5af09fada4136e33aa660f54f",
+      "uncompressed_sha256": "f3bd4857f0a2953137a1886a10564179eef98422bbfdf3667cd87b32e53c4cb0"
+    },
+    "presentation.jsonl": {
+      "path": "presentation.jsonl.gz",
+      "bytes": 87143,
+      "sha256": "90022ce473e4cc8ce1aedce843272ea1d55d95b531e8489f3ee80ae0f49c9bdc",
+      "uncompressed_sha256": "1d27d3f9ea2749e13cac2f70a63d216b49ba5876a8dc7bb874cee019cc326596"
+    },
+    "service-scope-probe.json": {
+      "path": "service-scope-probe.json.gz",
+      "bytes": 1851,
+      "sha256": "73b17477219aac98b5d821cb7206ebeb2bed80851c516746094501b8d2a79b6a",
+      "uncompressed_sha256": "42352ab903545d5993ff813038a9af190486f47661a44d61bf15d9d5d1c88ad6"
+    }
+  }
+}

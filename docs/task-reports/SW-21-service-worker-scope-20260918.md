@@ -49,3 +49,19 @@ are recorded with the checkpoint. Root fmt/lint/test, independent review and a
 complete concurrent physical positive remain pending. This checkpoint is not a
 merge-ready or full-demo acceptance claim, and performs no LIVE/provider call or
 operative activation.
+
+## Corrected-source original-start reproduction
+
+The separately frozen `187dac1a` run, including the finite sensor corrections
+and terminal transport identity fix, reproduced the same service departure
+error at tick 477900 in 1747.879 seconds. It completed the same three base
+parents and 85 native construction stages from original starts. Public S1
+again had no attachment; A1 held `solar-02.base`, and the stand reported
+603.527 N with its latch active. All 106 inventoried source files were
+reverified unchanged. Exact raw bytes, the script, source inventory, public
+observations and presentation snapshots are retained under
+`tests/swarm/full_material/evidence/v11-corrected-service-scope/`.
+
+The failed World remains paused at that boundary. A new original-start
+diagnostic runs in a separate checkout frozen at `6e6835f2`, retaining the
+commissioned stand failure as unresolved and without changing physical bounds.
