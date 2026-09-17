@@ -1,0 +1,26 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.swarm.gateway.test_transport.NativeGatewayTests.test_current_status_matches_native_sample_and_is_absent_without_a_world",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-physics",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "python:gen/python"
+  },
+  "exit_code": 1,
+  "elapsed_seconds": 0.617774,
+  "stdout": "",
+  "stderr": "test_current_status_matches_native_sample_and_is_absent_without_a_world (tests.swarm.gateway.test_transport.NativeGatewayTests.test_current_status_matches_native_sample_and_is_absent_without_a_world) ... FAIL\n\n======================================================================\nFAIL: test_current_status_matches_native_sample_and_is_absent_without_a_world (tests.swarm.gateway.test_transport.NativeGatewayTests.test_current_status_matches_native_sample_and_is_absent_without_a_world)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/rohanparmar/Desktop/engram-swarm-physics/tests/swarm/gateway/test_transport.py\", line 200, in test_current_status_matches_native_sample_and_is_absent_without_a_world\n    self.assertTrue(ready.HasField(\"status\"))\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 1 test in 0.320s\n\nFAILED (failures=1)\n",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_state.py": "fbd48c0fedeac78076c8b50bddb2f26feaf947fec168ac8dafa000ec8db3eb2d",
+    "python/engram_swarm/sim/transport.py": "5d8d3d2c6fd210a5577a06b55504521edbe8879b96a10373e4f0292c8efa5367",
+    "python/engram_swarm/sim/gateway_wire.py": "e79a428f20273ce5fded71a4a28d3bce830d3c9dbcc5d3d9f04992c16f706be6",
+    "tests/swarm/gateway/test_transport.py": "ef26ca8f7529b3aec98bc8ce29268f1daa8f981051c0d560d0e34f971c7c3c38",
+    "proto/engram/demo/v1/swarm.proto": "1e0cab948afacf88de47ae72b1e83222175e47fcd514e3ff4937f4bb8bf160fe",
+    "proto/compatibility/draft-baselines/0031-swarm-gateway-status.binpb": "2235570101b6cfd7de01534080f92bfcdfd844356b4db6d1c50a7263d85b5c72"
+  }
+}

@@ -5,6 +5,46 @@ This slice implements the actual single-World local host on
 owns protocol generation, canonical Decision/outbox/source admission, the Rust
 adapter, ledger, root gates, independent review and complete acceptance.
 
+## Current status follow-up
+
+The draft31 producer adds `GatewayReply.status` after each initialized operation
+on the single native owner thread, immediately before its boot-relative reply
+clock. No simulation step occurs between these captures. The status carries the
+current run/epoch/tick, timestep and exact initialized configuration hash. Its
+fault bit combines dispatch durability failure, owner failure and stopping.
+It is an authenticated private runtime fact, not model input or canonical
+Outcome verification. A successful Observe may coexist with a dispatch fault.
+
+Hello and operations without an initialized native world omit status. This
+includes journal-only reconciliation after restart: retained original reports
+do not imply a restored world or clear safety. Rate-limit/transport failures
+outside the owner thread also cannot supply this cut. The trusted Rust consumer
+must refuse missing status and check boot/run/epoch/configuration; that consumer
+is implemented and qualified separately. The Python `GatewayClient` continues
+to expose raw authenticated replies without constructing authority.
+
+The actual-process test first failed because Initialize omitted status, then
+passed after the ten-line owner change. It checks native observation and
+presentation time equality, advancing ticks and boot-relative clocks, exact
+configuration, typed-error status, and absence before initialization and in
+Hello. A real OS checkpoint write failure confirms that Observe still returns
+public readings with fault set; Reconcile and rejected Grant also carry the
+fault. Actual shutdown reports stopping, and SIGKILL/restart reconciliation
+retains history while omitting unrestored status. The existing owner-failure
+branch is included conservatively but no new injected numerical-engine failure
+is claimed by these tests.
+
+All 18 gateway tests passed in 23.128 seconds, including 15 native subprocess
+cases, two offline native export cases and one CAS system-call test. Scoped
+formatting and lint passed. Receipts 39–46 retain the red, green, failure cases,
+complete gateway regression and checks; `tests/swarm/gateway/evidence/` retains
+their exact source snapshots in `native-status-20260917.tar.gz` with its manifest.
+The canonical draft31 descriptor hash is
+`2235570101b6cfd7de01534080f92bfcdfd844356b4db6d1c50a7263d85b5c72`.
+Controllers, World, profile, scene, leases, original report clocks and native
+terminal-cut behavior are unchanged. Combined root gates, consumer integration,
+operative policy approval and LIVE/G1 acceptance remain coordinator-owned.
+
 The implementation base is `3517d69ec09f27f6a113ba411a14436e02db0396`, the local
 cherry-pick of the coordinator's draft27 `d27c1d6f` following draft26 `8a73a1df`.
 Its predecessor is clean CAD checkpoint `9a0ba83429faa9f6b34add2c64a4aa3baabbb3ec`.
