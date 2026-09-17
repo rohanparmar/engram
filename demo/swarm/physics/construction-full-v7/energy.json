@@ -1,0 +1,333 @@
+{
+  "profile_id": "construction-service-energy-v1",
+  "packs": [
+    {
+      "pack_id": "pack-C1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 12,
+      "custody": "C1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-C2",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "C2",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-C3",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "C3",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-A1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "A1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-L1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "L1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-S1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "S1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-I1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 300,
+      "custody": "I1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-spare-1",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 450,
+      "custody": "cradle-pack-spare-1",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-spare-2",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 450,
+      "custody": "cradle-pack-spare-2",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    },
+    {
+      "pack_id": "pack-spare-3",
+      "capacity_wh": 500,
+      "health_fraction": 1,
+      "initial_energy_wh": 450,
+      "custody": "cradle-pack-spare-3",
+      "compatibility": "synthetic-48V-pack",
+      "nominal_voltage_v": 48,
+      "initial_temperature_c": 25.0,
+      "thermal_capacity_j_per_k": 10000.0,
+      "cooling_w_per_k": 1.0,
+      "ambient_temperature_c": 25.0
+    }
+  ],
+  "robots": [
+    {
+      "robot_name": "C1",
+      "pack_id": "pack-C1",
+      "actuator_names": ["C1.wheel.left", "C1.wheel.right", "C1.lift.z"],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "C1.charge-port"
+    },
+    {
+      "robot_name": "C2",
+      "pack_id": "pack-C2",
+      "actuator_names": ["C2.wheel.left", "C2.wheel.right", "C2.lift.z"],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "C2.charge-port"
+    },
+    {
+      "robot_name": "C3",
+      "pack_id": "pack-C3",
+      "actuator_names": ["C3.wheel.left", "C3.wheel.right", "C3.lift.z"],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "C3.charge-port"
+    },
+    {
+      "robot_name": "A1",
+      "pack_id": "pack-A1",
+      "actuator_names": [
+        "A1.wheel.left",
+        "A1.wheel.right",
+        "A1.arm.x",
+        "A1.arm.y",
+        "A1.arm.z",
+        "A1.arm.roll",
+        "A1.arm.pitch",
+        "A1.arm.yaw"
+      ],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "A1.charge-port"
+    },
+    {
+      "robot_name": "L1",
+      "pack_id": "pack-L1",
+      "actuator_names": [
+        "L1.wheel.left",
+        "L1.wheel.right",
+        "L1.arm.x",
+        "L1.arm.y",
+        "L1.arm.z",
+        "L1.arm.roll",
+        "L1.arm.pitch",
+        "L1.arm.yaw"
+      ],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "L1.charge-port"
+    },
+    {
+      "robot_name": "S1",
+      "pack_id": "pack-S1",
+      "actuator_names": [
+        "S1.wheel.left",
+        "S1.wheel.right",
+        "S1.arm.x",
+        "S1.arm.y",
+        "S1.arm.z",
+        "S1.arm.roll",
+        "S1.arm.pitch",
+        "S1.arm.yaw"
+      ],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "S1.charge-port"
+    },
+    {
+      "robot_name": "I1",
+      "pack_id": "pack-I1",
+      "actuator_names": ["I1.wheel.left", "I1.wheel.right"],
+      "actuator_efficiency": 0.8,
+      "idle_w": 20,
+      "aux_w": 5,
+      "max_tool_w": 0,
+      "connector_geom": "I1.charge-port"
+    }
+  ],
+  "energy_multiplier": 1.0,
+  "chargers": [
+    {
+      "charger_id": "dock-1",
+      "connector_geom": "dock-1.port",
+      "compatibility": "synthetic-48V-pack",
+      "max_power_w": 2400.0,
+      "efficiency": 0.9,
+      "taper_start_soc": 0.8,
+      "min_temperature_c": 0.0,
+      "derate_temperature_c": 40.0,
+      "max_temperature_c": 45.0
+    },
+    {
+      "charger_id": "dock-2",
+      "connector_geom": "dock-2.port",
+      "compatibility": "synthetic-48V-pack",
+      "max_power_w": 2400.0,
+      "efficiency": 0.9,
+      "taper_start_soc": 0.8,
+      "min_temperature_c": 0.0,
+      "derate_temperature_c": 40.0,
+      "max_temperature_c": 45.0
+    },
+    {
+      "charger_id": "pack-charger-1",
+      "connector_geom": "pack-charger-1.port",
+      "compatibility": "synthetic-48V-pack",
+      "max_power_w": 500,
+      "efficiency": 0.9,
+      "taper_start_soc": 0.8,
+      "min_temperature_c": 0.0,
+      "derate_temperature_c": 40.0,
+      "max_temperature_c": 45.0
+    }
+  ],
+  "telemetry": {
+    "soc_bias_fraction": 0.0,
+    "soc_error_fraction": 0.02,
+    "voltage_bias_v": 0.0,
+    "voltage_error_v": 0.1,
+    "current_bias_a": 0.0,
+    "current_error_a": 0.1
+  },
+  "service_stand_actuator": "service-stand.lift",
+  "service_stand_efficiency": 0.8,
+  "service_stand_max_power_w": 500.0,
+  "pack_charge_ports": [
+    {
+      "pack_id": "pack-C1",
+      "connector_geom": "pack-charge-port.pack-C1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-C2",
+      "connector_geom": "pack-charge-port.pack-C2",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-C3",
+      "connector_geom": "pack-charge-port.pack-C3",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-A1",
+      "connector_geom": "pack-charge-port.pack-A1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-L1",
+      "connector_geom": "pack-charge-port.pack-L1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-S1",
+      "connector_geom": "pack-charge-port.pack-S1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-I1",
+      "connector_geom": "pack-charge-port.pack-I1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-spare-1",
+      "connector_geom": "pack-charge-port.pack-spare-1",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-spare-2",
+      "connector_geom": "pack-charge-port.pack-spare-2",
+      "charger_id": "pack-charger-1"
+    },
+    {
+      "pack_id": "pack-spare-3",
+      "connector_geom": "pack-charge-port.pack-spare-3",
+      "charger_id": "pack-charger-1"
+    }
+  ]
+}
