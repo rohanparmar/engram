@@ -119,12 +119,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "navigate": {
@@ -234,12 +230,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       },
       "park": {
@@ -349,12 +341,8 @@
             },
             "type": "Record"
           },
-          "principalTypes": [
-            "Worker"
-          ],
-          "resourceTypes": [
-            "Robot"
-          ]
+          "principalTypes": ["Worker"],
+          "resourceTypes": ["Robot"]
         }
       }
     },
