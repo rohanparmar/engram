@@ -653,14 +653,14 @@ class World:
         if self._charging is not None:
             if command.execution_id in self._charging.commands:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
-            if command.robot_name in self._charging.active:
-                raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
         previous = self._commands.get(command.execution_id)
         if previous is not None:
             if previous.command != command:
                 raise PhysicsError("IDEMPOTENCY_CONFLICT", "EXECUTION_PAYLOAD_CHANGED")
             return previous.status()
         self._require_healthy()
+        if self._charging is not None and command.robot_name in self._charging.active:
+            raise PhysicsError("ROBOT_BUSY", "DOCK_EXECUTION_ACTIVE")
         if command.robot_name not in self._robots:
             raise PhysicsError("UNKNOWN_ROBOT", "PROFILE_MAPPING_REQUIRED")
         if self._robots[command.robot_name].parked_replacement:

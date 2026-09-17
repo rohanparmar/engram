@@ -11,7 +11,7 @@ Its canonical preimage must match its hash, immutable goal/design and every miss
 task/requirement. It refuses freezing after work starts. `preview_plan(actor,
 intent, nominal)` is a supervisor-only stateless qualification; `accept_plan` takes
 the same arguments and appends an accepted revision. `nominal` is a separate
-trusted backend input, never part of model intent. Both verify its canonical hash,
+trusted backend input, never part of model intent. Preview and new acceptance verify its canonical hash,
 current registered robot UUID/manifest storage hash, nominal combinations and the
 kernel's full-goal/revision/started-node rules. `read_plan` returns the frozen
 catalogue, optional accepted plan and the same-transaction mission sequence to a
@@ -96,3 +96,35 @@ container metadata variables; the corrected command and failure are retained.
 
 Root fmt/lint/test and independent two-axis review belong to the coordinator's
 combined frozen delivery checkpoint, not this isolated implementation lane.
+
+
+## Manifest rotation and exact authorized retry — 2026-09-17
+
+Review correction against source-v1/INTERFACES.md:62: “Exact authorized retry
+returns the retained result.” A previously accepted plan is history, not new
+manifest authority. `accept_plan` now checks its retained exact-key/digest result
+before current-manifest qualification. Current scope, local source candidate,
+supervisor identity and generation remain checked first. New acceptance, preview,
+assignment and skill admission continue to require current manifests.
+
+The revised real PostgreSQL regression rotates the robot through RobotRegistry,
+then expects the original plan receipt. Before the fix it failed with ScopeDenied;
+after the fix the receipt matches exactly. Operator retries, new acceptance using
+the old nominal inputs, and old-plan assignment/skill remain ScopeDenied. Mission
+state is unchanged and rebuild agrees. All four owner scenarios passed (0.50 s
+execution), including concurrent idempotency, changed-key payload conflict and
+supervisor generation replacement. Native Outcome integration was unchanged and
+not rerun for this lookup-order correction. No policy activation or dispatch.
+
+Evidence is in `evidence/plan-retry-20260917/`: red/green test outputs, command
+receipts, database ownership and verified cleanup, and source SHA-256 values.
+The command receipt lists all migration outputs; those ancillary outputs remain
+in the isolated worktree `.cache/retry-red` and `.cache/retry-green`. Focused
+reproduction uses the same managed variables above and
+`python tests/swarm/planning_owner/run.py owner::`. The original red filter was
+`source_denial_rolls_back_freeze_and_manifest_rotation_preserves_authorized_receipt`.
+The owned DBs were removed after each run. The idle driver target was reused;
+coordinator build targets and sources were untouched. Root gates remain owned by
+the coordinator under the bounded-lane instruction.
+Targeted `cargo clippy --offline --locked -p engram-hub --test swarm_planning --
+-D warnings`, focused rustfmt check and `git diff --check` all passed.

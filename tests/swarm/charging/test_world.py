@@ -147,6 +147,25 @@ class WorldChargingTests(unittest.TestCase):
         world.advance(20)
         self.assertEqual(pack(world).charge_input_wh, before)
 
+    def test_completed_motion_retry_during_docking_returns_original_without_control(self):
+        from engram_swarm.sim.controllers import MotionCommand
+
+        world = setup()
+        prior = MotionCommand("prior", "C1", "hold", None, 1000, 0)
+        world.submit(prior)
+        world.cancel("prior")
+        world.advance(1000)
+        stopped = world.command_status("prior")
+        self.assertEqual(stopped.phase, "STOPPED")
+        world.submit_dock(DockCommand("dock", "C1", "dock-1", 5000, 0.1, 0.9))
+        before = world.checkpoint_state()
+        self.assertEqual(world.submit(prior), stopped)
+        with self.assertRaisesRegex(PhysicsError, "IDEMPOTENCY_CONFLICT"):
+            world.submit(replace(prior, max_duration_ticks=500))
+        with self.assertRaisesRegex(PhysicsError, "DOCK_EXECUTION_ACTIVE"):
+            world.submit(replace(prior, execution_id="new"))
+        self.assertEqual(world.checkpoint_state(), before)
+
     def test_docking_excludes_motion_and_execution_id_reuse(self):
         from engram_swarm.sim.controllers import MotionCommand
 
