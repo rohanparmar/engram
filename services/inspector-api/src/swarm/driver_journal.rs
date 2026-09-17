@@ -407,6 +407,76 @@ mod quota_tests {
     use std::os::unix::fs::PermissionsExt as _;
 
     #[test]
+    fn native_service_fault_machine_reason_signs_without_changing_unknown() {
+        // Original public report from the failed full-v7 owned fixture. The old
+        // human-readable exception must remain rejected, never rewritten in place.
+        let original = demo::AdapterReport::decode(
+            &include_bytes!("../../../../tests/swarm/full_material/evidence/canonical-service/v7-stand-lost-native-report.pb")[..],
+        )
+        .unwrap();
+        let directory = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("engram-service-fault-report-{}", Uuid::now_v7()));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let binding = GatewayBinding {
+            boot_id: Uuid::from_slice(&original.gateway_boot_id).unwrap(),
+            scope: demo::Scope {
+                tenant_id: Uuid::now_v7().as_bytes().to_vec(),
+                site_id: Uuid::now_v7().as_bytes().to_vec(),
+                mission_id: Uuid::now_v7().as_bytes().to_vec(),
+                run_id: original.time.as_ref().unwrap().run_id.clone(),
+                purpose: "swarm-demo".into(),
+            },
+            run_epoch: 1,
+            configuration_sha256: [5; 32],
+            dt_numerator: 1,
+            dt_denominator: 500,
+        };
+        let source = DriverReportSource {
+            actor_id: Uuid::now_v7(),
+            signing_key: ed25519_dalek::SigningKey::from_bytes(&[4; 32]),
+            key_validity: engram_core::signature::KeyValidity::new(
+                1_700_000_000,
+                0,
+                2_100_000_000,
+                0,
+            )
+            .unwrap(),
+        };
+        let mut journal = ReportJournal::open(
+            &directory,
+            &binding,
+            source,
+            std::fs::metadata(&directory).unwrap().uid(),
+        )
+        .unwrap();
+        assert!(matches!(
+            journal.retain(&original),
+            Err(MissionError::InvalidStoredState)
+        ));
+        assert_eq!(journal.files.names(), &["binding.bin"]);
+        // A distinct synthetic report exercises the corrected producer form.
+        let mut corrected = original.clone();
+        corrected.execution_id = Uuid::now_v7().as_bytes().to_vec();
+        corrected.error.as_mut().unwrap().reason =
+            "INVALID_BATTERY_SERVICE.SERVICE_STAND_LOST".into();
+        let wire = journal.retain(&corrected).unwrap();
+        let event = EventEnvelope::decode(wire.as_slice()).unwrap();
+        let payload = demo::AdapterReport::decode(event.payload.unwrap().value.as_slice()).unwrap();
+        assert_eq!(payload, corrected);
+        assert_eq!(payload.phase, demo::AdapterPhase::Unknown as i32);
+        assert_eq!(journal.retain(&corrected).unwrap(), wire);
+        assert_eq!(
+            original.error.unwrap().reason,
+            "INVALID_BATTERY_SERVICE: SERVICE_STAND_LOST"
+        );
+        drop(journal);
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn full_v6_retains_more_than_legacy_quota_and_reopens_originals() {
         let directory = std::env::temp_dir()
             .canonicalize()

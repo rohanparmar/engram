@@ -124,3 +124,29 @@ passed in 4.98 s. Actual paired/loaded terminal capture and newer physical v6/v7
 tuples are not qualified by this service run. Root fmt/lint/test and independent
 review apply at integration. Full construction goal, held-out campaigns, LIVE
 model calls and operative policy activation remain NOT_RUN here.
+
+
+## Integrated v7 negative and fault-report grammar
+
+The frozen integrated `6390b26e` full-v7 service attempt failed. Retained native
+SQLite public report bytes establish ACCEPTED 5780, STARTED 5790, then UNKNOWN
+41270 with `INVALID_BATTERY_SERVICE: SERVICE_STAND_LOST`. The backend exited
+`InvalidStoredState` before retaining that third signed report. The frozen
+AdapterReport validator accepts a bounded machine name; colon and space are
+invalid. Exact original report bytes reproduce rejection at ReportJournal's
+actual signing seam. They remain unchanged in evidence.
+
+The two World battery-service PhysicsError boundaries now preserve code and
+reason as `INVALID_BATTERY_SERVICE.SERVICE_STAND_LOST`. This changes only the
+producer's machine token: UNKNOWN, finite stops, energy isolation and custody
+behavior are unchanged. Rust admission grammar is unchanged. An injected native
+World regression failed at both boundaries before the fix (5.976 s) and passed
+after it (6.154 s). The signed-journal regression rejects the original malformed
+report and accepts a distinct synthetic machine-token UNKNOWN report, preserving
+exact bytes on retry (1 test, 0.04 s). This does not resolve or qualify the
+physical stand-loss failure. No provider/LIVE call or operative policy activation.
+
+Receipts and the original public report are under
+`tests/swarm/full_material/evidence/canonical-service/` with
+`v7-service-fault-reason-receipt.json`. Root integration owns full fmt/lint/test;
+this isolated slice runs focused native tests, signing and strict library Clippy.

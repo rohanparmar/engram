@@ -1,0 +1,30 @@
+   Compiling engram-core v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-core)
+   Compiling engram-version v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-version)
+   Compiling mcap v0.25.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/third_party/mcap)
+   Compiling engram-telemetry v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-telemetry)
+   Compiling engram-decision v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-decision)
+   Compiling engram-identity v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-identity)
+   Compiling engram-mcap-adapter v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/adapters/mcap)
+   Compiling engram-mission v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-mission)
+   Compiling engram-query v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-query)
+   Compiling engram-ledger v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-ledger)
+   Compiling engram-validators v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/validators)
+   Compiling engram-append v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-append)
+   Compiling engram-replay v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-replay)
+   Compiling engram-evidence v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-evidence)
+   Compiling engram-hub v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/services/hub)
+   Compiling engram-state v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-state)
+   Compiling engram-skill v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-skill)
+   Compiling engram-execution v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-execution)
+   Compiling engram-compiler v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/crates/engram-compiler)
+   Compiling engram-rerun-adapter v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/adapters/rerun)
+   Compiling engram-projection-engine v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/services/projection-engine)
+   Compiling engram-inspector-api v0.1.0-dev.0 (/Users/rohanparmar/Desktop/engram-swarm-v7-service-diagnosis/services/inspector-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.40s
+     Running unittests src/lib.rs (/Users/rohanparmar/Desktop/engram-swarm-service-canonical-resume/.cache/swarm-cargo-target/debug/deps/engram_inspector_api-e7b4c232232a72b3)
+
+running 1 test
+test swarm::driver::journal::quota_tests::native_service_fault_machine_reason_signs_without_changing_unknown ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.04s
+

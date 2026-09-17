@@ -1179,7 +1179,7 @@ class World:
                     try:
                         self._battery_service.before_control()
                     except PhysicsError as error:
-                        self._battery_service.fail_closed(str(error))
+                        self._battery_service.fail_closed(f"{error.code}.{error.reason}")
                 if self._module_service is not None:
                     try:
                         self._module_service.before_control(self.tick)
@@ -1199,7 +1199,7 @@ class World:
                     try:
                         self._battery_service.after_control()
                     except PhysicsError as error:
-                        self._battery_service.fail_closed(str(error))
+                        self._battery_service.fail_closed(f"{error.code}.{error.reason}")
                 if self._transport is not None:
                     self._transport.update()
                 if (
