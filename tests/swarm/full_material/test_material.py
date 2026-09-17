@@ -6,6 +6,7 @@ import json
 import unittest
 
 from engram.demo.v1 import swarm_pb2 as wire
+from engram.v1 import robot_manifest_pb2
 from tools.swarm.launch import new_identity
 
 
@@ -44,6 +45,23 @@ class FullMaterialTests(unittest.TestCase):
             wire.SimulationSkillBinding.FromString(base64.b64decode(raw))
             for raw in material["skills"]
         ]
+        manifests = [
+            robot_manifest_pb2.RobotManifest.FromString(base64.b64decode(m["manifest"]))
+            for m in material["manifests"]
+        ]
+        manifest_by_robot = {m.robot_id: m for m in manifests}
+        for task in material["tasks"]:
+            self.assertFalse(any(r.startswith(("robot.", "task.")) for r in task["resources"]))
+        for binding in bindings:
+            operation = binding.request.WhichOneof("operation")
+            self.assertEqual(len(binding.procedure.skill_slots), 1)
+            self.assertEqual(
+                list(binding.procedure.skill_slots[0].compatible_skill_names), [operation]
+            )
+            skill = next(
+                s for s in manifest_by_robot[binding.robot_id].skills if s.skill_name == operation
+            )
+            self.assertIn(binding.procedure.version, skill.versions)
         resources = {t["task_name"]: set(t["resources"]) for t in material["tasks"]}
         for binding in bindings:
             if binding.HasField("inspection"):
