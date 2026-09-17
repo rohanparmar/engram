@@ -1,0 +1,17 @@
+{
+  "status": "BLOCKED_COMPILATION: shared draft41/42 owner compatibility changes pending; collector tests not reached",
+  "command": "cargo test -p engram-inspector-api --lib swarm::driver::observations::tests",
+  "target": "/tmp/engram-sw21-collector-target",
+  "logs": [
+    {
+      "file": "sw17-inspection-collector-first.log.gz",
+      "raw_sha256": "e499d719628eba1b97cb0a2e78a497c4643ec2a2f201e4dd39d660337d346a70",
+      "gzip_sha256": "906fd9460678aa576a9317f7c140c2f631a6c9c6e06e1ac398df458aec002d5d"
+    },
+    {
+      "file": "sw17-inspection-collector-second.log.gz",
+      "raw_sha256": "a5fd25417c6d46d571acda5bb4d6cd065d5e6ddb5418c7970bf56213546f3565",
+      "gzip_sha256": "26746fd7d1a37c1567c15ad6a453ca142d3c5414bf70a1a16c0036ee0bcad2f0"
+    }
+  ]
+}
