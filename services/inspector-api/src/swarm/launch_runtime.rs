@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
 use engram_core::event::EventSchemaRegistration;
 use engram_core::signature::KeyValidity;
 use engram_hub::mission::{
@@ -98,6 +99,7 @@ fn publish(
     state: &engram_mission::MissionSnapshot,
     live: bool,
     active_calls: u32,
+    configuration_sha256: [u8; 32],
 ) -> Result<(), BootstrapError> {
     let status = state
         .tasks
@@ -136,7 +138,7 @@ fn publish(
             energy_multiplier: 1.0,
             wear_multiplier: 1.0,
             events: vec![],
-            configuration_sha256: Sha256::digest(prepared.native.encode_to_vec()).to_vec(),
+            configuration_sha256: configuration_sha256.to_vec(),
             presentation_sequence: 0,
         })
         .map_err(|_| invalid("presentation publish"))
@@ -372,8 +374,29 @@ pub async fn serve_json(
     )
     .map_err(|_| invalid("runtime API"))?;
     let mut router = mission::router(api);
+    let mut runtime_preimage = None;
     let presentation = if let Some(config) = &input.presentation {
         let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
+        let body_names = frame
+            .bodies
+            .iter()
+            .map(|body| body.body_name.clone())
+            .collect::<std::collections::BTreeSet<_>>();
+        let complete = serde_json::to_vec(&json!({
+            "schema_version":"engram.swarm-demo/runtime-configuration.v1",
+            "native_configuration_sha256":hex(&Sha256::digest(prepared.native.encode_to_vec())),
+            "candidate_sha256":hex(&candidate.candidate_sha256()),
+            "mode":if input.live {"LIVE"}else{"DETERMINISTIC"},
+            "configured_model":if input.live {Some("gpt-6-astra")}else{None},
+            "logical_roles":if input.live {vec!["supervisor","C1-worker"]}else{vec![]},
+            "body_names":body_names,
+            "active_robots":["C1"], "parked_robots":["C2","C3","A1","L1","I1","S1"],
+            "source_kind":"AUTHORED", "energy_multiplier":1.0, "wear_multiplier":1.0,
+            "energy_model":"NOT_IMPLEMENTED", "wear_model":"NOT_IMPLEMENTED"
+        }))
+        .map_err(|_| invalid("runtime configuration"))?;
+        let configuration_sha256: [u8; 32] = Sha256::digest(&complete).into();
+        runtime_preimage = Some(complete);
         let (viewer, publisher, revoker) = launch_viewer::open(
             PresentationConfig {
                 origin: origin.clone(),
@@ -384,7 +407,7 @@ pub async fn serve_json(
                     .as_slice()
                     .try_into()
                     .map_err(|_| invalid("scene hash"))?,
-                configuration_sha256: Sha256::digest(prepared.native.encode_to_vec()).into(),
+                configuration_sha256,
                 body_names: frame
                     .bodies
                     .iter()
@@ -403,8 +426,16 @@ pub async fn serve_json(
             .await
             .read(&supervisor, prepared.identity.mission_id)
             .await?;
-        publish(&publisher, &prepared, frame, &state, input.live, 0)?;
-        Some((publisher, revoker))
+        publish(
+            &publisher,
+            &prepared,
+            frame,
+            &state,
+            input.live,
+            0,
+            configuration_sha256,
+        )?;
+        Some((publisher, revoker, configuration_sha256))
     } else {
         None
     };
@@ -413,6 +444,7 @@ pub async fn serve_json(
         "origin":origin, "mission_id":prepared.identity.mission_id,
         "run_id":prepared.identity.run_id, "candidate_sha256":input.candidate_sha256,
         "policy_activated":input.approved_policy_sha256.is_some(),
+        "runtime_configuration":runtime_preimage.as_ref().map(|bytes|super::STANDARD.encode(bytes)),
         "viewer_url":input.presentation.as_ref().map(|_|format!("{origin}/?mission={}", prepared.identity.mission_id)),
     }))
     .map_err(|_| invalid("runtime readiness"))?;
@@ -498,7 +530,9 @@ pub async fn serve_json(
                         .await?;
                 }
             }
-            if let (Some(config), Some((publisher, _))) = (&input.presentation, &presentation) {
+            if let (Some(config), Some((publisher, _, configuration_sha256))) =
+                (&input.presentation, &presentation)
+            {
                 let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
                 let state = store
                     .read(&supervisor, prepared.identity.mission_id)
@@ -524,6 +558,7 @@ pub async fn serve_json(
                     &state,
                     input.live,
                     active_calls,
+                    *configuration_sha256,
                 )?;
             }
         }

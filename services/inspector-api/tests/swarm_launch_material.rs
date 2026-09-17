@@ -37,8 +37,14 @@ fn retained_private_identity_prepares_identical_authored_native_bytes_without_a_
     assert_eq!(native.skills.len(), 1);
     let skill = native.skills[0].binding.as_ref().unwrap();
     assert_eq!(skill.max_duration_ticks, 5000);
-    assert_eq!(skill.target_pose.as_ref().unwrap().x_m.to_bits(), 1.0_f64.to_bits());
-    assert_eq!(skill.target_pose.as_ref().unwrap().y_m.to_bits(), (-2.0_f64).to_bits());
+    assert_eq!(
+        skill.target_pose.as_ref().unwrap().x_m.to_bits(),
+        1.0_f64.to_bits()
+    );
+    assert_eq!(
+        skill.target_pose.as_ref().unwrap().y_m.to_bits(),
+        (-2.0_f64).to_bits()
+    );
     assert_eq!(
         native.scope.as_ref().unwrap().run_id,
         Uuid::parse_str(input["run_id"].as_str().unwrap())

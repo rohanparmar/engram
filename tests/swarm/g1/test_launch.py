@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+from contextlib import AsyncExitStack
 import hashlib
 import json
 import os
@@ -11,9 +12,41 @@ import unittest
 
 from engram.demo.v1 import swarm_pb2 as wire
 from tools.swarm.import_assets import import_assets
-from tools.swarm.launch import BackendRun, NativeRun, new_identity
+from tools.swarm.launch import BackendRun, BrowserRun, NativeRun, new_identity, private_document
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+class ApprovalTest(unittest.TestCase):
+    def test_exact_private_approval_and_refusals_without_dependencies(self):
+        from tools.swarm.launch import LaunchError, operator_approval, retain
+        from tools.swarm.import_assets import ImportFailure
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            candidate = {"candidate_sha256": "a" * 64, "cedar_policy_sha256": "b" * 64}
+            with self.assertRaises(FileNotFoundError):
+                operator_approval(root / "absent.json", candidate)
+            cases = [
+                b"{",
+                json.dumps({**candidate, "operator_approved": False}).encode(),
+                json.dumps(
+                    {**candidate, "operator_approved": True, "candidate_sha256": "c" * 64}
+                ).encode(),
+                json.dumps(
+                    {**candidate, "operator_approved": True, "cedar_policy_sha256": "c" * 64}
+                ).encode(),
+                json.dumps({**candidate, "operator_approved": True, "extra": 1}).encode(),
+            ]
+            for index, data in enumerate(cases):
+                name = f"refusal-{index}.json"
+                retain(root, name, data)
+                with self.assertRaises((LaunchError, ImportFailure)):
+                    operator_approval(root / name, candidate)
+            retain(
+                root, "approved.json", json.dumps({**candidate, "operator_approved": True}).encode()
+            )
+            self.assertEqual(operator_approval(root / "approved.json", candidate), "b" * 64)
 
 
 class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
@@ -110,96 +143,135 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
                         approved_policy_sha256=candidate["cedar_policy_sha256"],
                         ui_root=Path(os.environ["ENGRAM_SWARM_TEST_UI_ROOT"]),
                     ) as backend:
+                        async with AsyncExitStack() as stack:
+                            browser = None
+                            if os.environ.get("ENGRAM_SWARM_BROWSER_CLI"):
+                                browser = await stack.enter_async_context(
+                                    BrowserRun(
+                                        backend, Path(os.environ["ENGRAM_SWARM_BROWSER_CLI"])
+                                    )
+                                )
 
-                        async def invoke(role, name, arguments, call_id):
-                            tool = next(
-                                t for t in backend.mission_tools(role).tools() if t.name == name
-                            )
-                            result = await tool.handler(
-                                ToolCall("fixture-thread", "fixture-turn", call_id, arguments)
-                            )
-                            self.assertNotIn("error", result, result)
-                            return result
+                            async def invoke(role, name, arguments, call_id):
+                                tool = next(
+                                    t for t in backend.mission_tools(role).tools() if t.name == name
+                                )
+                                result = await tool.handler(
+                                    ToolCall("fixture-thread", "fixture-turn", call_id, arguments)
+                                )
+                                self.assertNotIn("error", result, result)
+                                return result
 
-                        query = {
-                            "afterTaskName": "",
-                            "expectedMissionSequence": "0",
-                            "maxTasks": 16,
-                        }
-                        context = await invoke("supervisor", "get_mission_context", query, "before")
-                        task = context["context"]["tasks"][0]
-                        skill = task["skills"][0]
-                        await invoke(
-                            "supervisor",
-                            "request_assignment",
-                            {
-                                "taskName": task["taskName"],
-                                "taskRevision": task["taskRevision"],
-                                "robotRevision": skill["robotRevision"],
-                            },
-                            "assign",
-                        )
-                        context = await invoke("worker", "get_worker_context", query, "assigned")
-                        task = context["context"]["tasks"][0]
-                        await invoke(
-                            "worker",
-                            "request_skill",
-                            {
-                                "taskName": task["taskName"],
-                                "taskRevision": task["taskRevision"],
-                                "robotRevision": task["skills"][0]["robotRevision"],
-                                "request": task["skills"][0]["request"],
-                            },
-                            "execute",
-                        )
-                        for attempt in range(40):
-                            await asyncio.sleep(0.5)
-                            if backend.child.returncode is not None:
-                                await backend.__aexit__(None, None, None)
-                                diagnostics = [
-                                    p.read_text() for p in workspace.glob("backend-*.stderr")
-                                ]
-                                self.fail(f"backend stopped: {diagnostics}")
+                            query = {
+                                "afterTaskName": "",
+                                "expectedMissionSequence": "0",
+                                "maxTasks": 16,
+                            }
                             context = await invoke(
-                                "supervisor", "get_mission_context", query, f"poll-{attempt}"
+                                "supervisor", "get_mission_context", query, "before"
                             )
-                            if context["context"]["tasks"][0]["state"] == "TASK_STATE_VERIFIED":
-                                break
-                        self.assertEqual(
-                            context["context"]["tasks"][0]["state"], "TASK_STATE_VERIFIED", context
-                        )
-                        self.assertTrue(backend.ready["viewer_url"])
-
-                        def browser_stream():
-                            from urllib.request import Request, urlopen
-
-                            page = Request(
-                                backend.ready["viewer_url"],
-                                headers={
-                                    "Sec-Fetch-Mode": "navigate",
-                                    "Sec-Fetch-Dest": "document",
-                                    "Sec-Fetch-Site": "none",
-                                    "Sec-Fetch-User": "?1",
+                            task = context["context"]["tasks"][0]
+                            skill = task["skills"][0]
+                            await invoke(
+                                "supervisor",
+                                "request_assignment",
+                                {
+                                    "taskName": task["taskName"],
+                                    "taskRevision": task["taskRevision"],
+                                    "robotRevision": skill["robotRevision"],
                                 },
+                                "assign",
                             )
-                            with urlopen(page, timeout=5) as response:
-                                self.assertEqual(response.status, 200)
-                                cookie = response.headers["Set-Cookie"].split(";")[0]
-                                self.assertIn(b"<html", response.read(262145).lower())
-                            request = Request(
-                                f"{backend.ready['origin']}/v0/swarm/missions/{identity['mission_id']}/stream",
-                                headers={"Cookie": cookie, "Sec-Fetch-Site": "same-origin"},
+                            context = await invoke(
+                                "worker", "get_worker_context", query, "assigned"
                             )
-                            with urlopen(request, timeout=5) as response:
-                                for _ in range(8):
-                                    line = response.readline(1048577)
-                                    if line.startswith(b"data:"):
-                                        return json.loads(line.removeprefix(b"data:"))
-                            raise AssertionError("no presentation frame")
+                            task = context["context"]["tasks"][0]
+                            await invoke(
+                                "worker",
+                                "request_skill",
+                                {
+                                    "taskName": task["taskName"],
+                                    "taskRevision": task["taskRevision"],
+                                    "robotRevision": task["skills"][0]["robotRevision"],
+                                    "request": task["skills"][0]["request"],
+                                },
+                                "execute",
+                            )
+                            for attempt in range(40):
+                                await asyncio.sleep(0.5)
+                                if backend.child.returncode is not None:
+                                    await backend.__aexit__(None, None, None)
+                                    diagnostics = [
+                                        p.read_text() for p in workspace.glob("backend-*.stderr")
+                                    ]
+                                    self.fail(f"backend stopped: {diagnostics}")
+                                context = await invoke(
+                                    "supervisor", "get_mission_context", query, f"poll-{attempt}"
+                                )
+                                if context["context"]["tasks"][0]["state"] == "TASK_STATE_VERIFIED":
+                                    break
+                            self.assertEqual(
+                                context["context"]["tasks"][0]["state"],
+                                "TASK_STATE_VERIFIED",
+                                context,
+                            )
+                            self.assertTrue(backend.ready["viewer_url"])
 
-                        frame = await asyncio.to_thread(browser_stream)
-                        self.assertEqual(frame["missionPhase"], "MISSION_PHASE_COMPLETE")
-                        self.assertEqual(len(frame["bodies"]), 21)
+                            def browser_stream():
+                                from urllib.request import Request, urlopen
+
+                                browser_state = private_document(backend.browser_state_path)
+                                cookie = (
+                                    "engram_swarm_presentation="
+                                    + browser_state["cookies"][0]["value"]
+                                )
+                                page = Request(
+                                    backend.ready["viewer_url"],
+                                    headers={
+                                        "Cookie": cookie,
+                                        "Sec-Fetch-Mode": "navigate",
+                                        "Sec-Fetch-Dest": "document",
+                                        "Sec-Fetch-Site": "none",
+                                        "Sec-Fetch-User": "?1",
+                                    },
+                                )
+                                with urlopen(page, timeout=5) as response:
+                                    self.assertEqual(response.status, 200)
+                                    self.assertIsNone(response.headers.get("Set-Cookie"))
+                                    self.assertIn(b"<html", response.read(262145).lower())
+                                request = Request(
+                                    f"{backend.ready['origin']}/v0/swarm/missions/{identity['mission_id']}/stream",
+                                    headers={"Cookie": cookie, "Sec-Fetch-Site": "same-origin"},
+                                )
+                                with urlopen(request, timeout=5) as response:
+                                    for _ in range(8):
+                                        line = response.readline(1048577)
+                                        if line.startswith(b"data:"):
+                                            return json.loads(line.removeprefix(b"data:"))
+                                raise AssertionError("no presentation frame")
+
+                            frame = await asyncio.to_thread(browser_stream)
+                            self.assertEqual(frame["missionPhase"], "MISSION_PHASE_COMPLETE")
+                            self.assertEqual(len(frame["bodies"]), 21)
+                            complete = (workspace / "runtime-configuration.json").read_bytes()
+                            self.assertEqual(
+                                base64.b64decode(frame["configurationSha256"]),
+                                hashlib.sha256(complete).digest(),
+                            )
+                            self.assertEqual(json.loads(complete)["mode"], "DETERMINISTIC")
+                            if browser is not None:
+                                output = ROOT / "output/playwright"
+                                output.mkdir(parents=True, exist_ok=True)
+                                snapshot = await browser.command("snapshot")
+                                console = await browser.command("console", "error")
+                                (output / "swarm-g1-console.txt").write_bytes(console)
+                                (output / "swarm-g1-launch.txt").write_bytes(snapshot)
+                                await browser.command(
+                                    "screenshot", "--filename", str(output / "swarm-g1-launch.png")
+                                )
+                                self.assertNotIn(b"AWAITING SNAPSHOT", snapshot, console.decode())
+                                self.assertIn(b"complete", snapshot, console.decode())
+
             self.assertFalse((workspace / "native/gateway.sock").exists())
             self.assertTrue((workspace / "candidate.json").is_file())
 

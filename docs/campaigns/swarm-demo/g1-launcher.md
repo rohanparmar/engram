@@ -22,6 +22,7 @@ an owned mode-0600 JSON configuration containing these fields:
 - `setup_url`: explicit local PostgreSQL provisioning connection.
 - `database_url`: ordinary scoped application connection to the same migrated database.
 - `ui_root`: absolute built `ui/swarm/dist` directory.
+- `browser_cli`: absolute installed pinned Playwright CLI JavaScript entrypoint.
 
 URLs stay in the private file, never command arguments or model tools. The
 backend refuses nonliteral-loopback database hosts. The application account must
@@ -76,13 +77,28 @@ browser-stream state. Existing `tests/swarm/g1/run.py` remains unchanged.
 The complete deterministic assignment/action/verification/viewer-stream check
 passed in 18.430 seconds overall. Earlier attempts exposed a draft policy that
 rejected its post-request revision, a missing ActionOutcome registration and
-observation gaps; the fixes preserve canonical verification criteria. Browser
-credential bootstrap has an open review correction: anonymous navigation must
-not mint a session. That correction and trusted browser provisioning precede
-operative use.
+observation gaps; the fixes preserve canonical verification criteria. The launcher now provisions a private browser state file with the existing
+read-only HttpOnly cookie, then starts headed Chrome through the installed CLI.
+Anonymous navigation cannot mint a session. The presentation configuration hash
+binds retained runtime-configuration.json bytes, including native configuration,
+policy candidate, mode, configured model, roles, roster and unimplemented
+energy/wear declarations. Approval refusal cases and per-attempt source/binary
+attribution are covered by the launcher check.
+
+A real headed-browser regression exposed blocked embedded Spark WebAssembly.
+The page content policy allows data: fetches for these bundled bytes while
+external network destinations remain excluded. Browser rendering is checked
+separately from the canonical task and SSE assertions.
 
 Current startup is fresh-run-only. It retains private identities, candidate,
 source journals and provider receipts, but it does not yet implement complete
 restart/resume orchestration. A completed model turn or an HTTP 200 is not G1
 acceptance. Full root gates, independent review and LIVE/GPU acceptance must be
 recorded on the integrated revision.
+
+The corrected deterministic headed-Chrome loop passed in 21.622 seconds with
+zero console errors. Visual inspection confirmed the authored Gaussian worksite,
+robot geometry and canonical complete state. This establishes this narrow
+rendered loop only; no LIVE call or full construction acceptance occurred.
+Evidence: `evidence/g1-browser-review-closure-20260917.tar.gz`
+(SHA-256 `47fc3cea5cc7ef5f123911a12a05eeb6f5651592c60065867f7c8cf9c85357e1`).

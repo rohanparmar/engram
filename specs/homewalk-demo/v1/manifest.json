@@ -1514,7 +1514,7 @@
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_original_fixture.rs",
-      "sha256": "c9c5520f6e6dd8d4ab035f817e3fbc3ff6216d1aa5750727423cc38613059f84"
+      "sha256": "0fe702b3135fc670bfd7c369e892b73707635fe5f04b4c2ffd74fcaa328305d7"
     },
     {
       "path": "services/hub/tests/homewalk/current_consent_races.rs",

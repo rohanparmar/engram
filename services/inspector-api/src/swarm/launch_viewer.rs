@@ -23,7 +23,7 @@ const INDEX_LIMIT: u64 = 256 * 1024;
 const UI_ASSET_LIMIT: u64 = 8 * 1024 * 1024;
 const UI_TOTAL_LIMIT: usize = 32 * 1024 * 1024;
 const UI_ASSET_COUNT: usize = 64;
-const HTML_CSP: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:; font-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
+const HTML_CSP: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
 
 #[derive(Clone)]
 struct UiState {

@@ -272,6 +272,8 @@ class BackendRun:
         self.database_url, self.setup_url = database_url, setup_url
         self.approved_policy_sha256 = approved_policy_sha256
         self.ui_root, self.live = ui_root, live
+        self.browser_state_path = None
+        self._presentation_token = secrets.token_hex(32)
         self.child = None
         self.ready = None
         self._errors = None
@@ -322,7 +324,7 @@ class BackendRun:
                 "gateway": self._gateway("presentation"),
                 "scene_root": str(self.native.scene_root),
                 "ui_root": str(self.ui_root),
-                "token": secrets.token_hex(32),
+                "token": self._presentation_token,
             },
         }
         self.model_activity(0)
@@ -353,6 +355,34 @@ class BackendRun:
                 or self.ready.get("mission_id") != self.native.identity["mission_id"]
             ):
                 raise LaunchError("BACKEND_READINESS_MISMATCH")
+            if self.ui_root is not None:
+                complete = base64.b64decode(self.ready["runtime_configuration"], validate=True)
+                retain(root, "runtime-configuration.json", complete)
+                name = f"browser-{uuid7()}.private.json"
+                retain(
+                    root,
+                    name,
+                    encoded(
+                        {
+                            "cookies": [
+                                {
+                                    "name": "engram_swarm_presentation",
+                                    "value": self._presentation_token,
+                                    "domain": "127.0.0.1",
+                                    "path": "/",
+                                    "httpOnly": True,
+                                    "secure": False,
+                                    "sameSite": "Strict",
+                                    "expires": min(
+                                        time.time() + 1800, self.native.identity["not_after"]
+                                    ),
+                                }
+                            ],
+                            "origins": [],
+                        }
+                    ),
+                )
+                self.browser_state_path = root / name
             return self
         except BaseException:
             await self.__aexit__(None, None, None)
@@ -431,7 +461,7 @@ async def run_live_g1(backend: BackendRun, *, codex_binary: Path, budget_path: P
     from engram_swarm.agents.budget import LiveBudget
     from engram_swarm.agents.codex import CodexDriver, ToolCall
 
-    if backend.ready is None or not backend.ready.get("policy_activated"):
+    if backend.ready is None or not backend.ready.get("policy_activated") or not backend.live:
         raise LaunchError("OPERATOR_POLICY_APPROVAL_REQUIRED")
     supervisor = backend.mission_tools("supervisor")
     worker = backend.mission_tools("worker")
@@ -506,10 +536,84 @@ def private_document(path: Path):
             return assets.strict_json(source.read(65_537))
 
 
+def operator_approval(path: Path, candidate: dict) -> str:
+    """Validate the operator's exact retained approval; never create one."""
+    approval = private_document(path)
+    if (
+        set(approval) != {"candidate_sha256", "cedar_policy_sha256", "operator_approved"}
+        or approval["operator_approved"] is not True
+        or approval["candidate_sha256"] != candidate["candidate_sha256"]
+        or approval["cedar_policy_sha256"] != candidate["cedar_policy_sha256"]
+    ):
+        raise LaunchError("OPERATOR_APPROVAL_MISMATCH")
+    return approval["cedar_policy_sha256"]
+
+
+class BrowserRun:
+    """A separate owned browser, provisioned by the trusted launcher."""
+
+    def __init__(self, backend: BackendRun, cli: Path):
+        self.backend, self.cli = backend, cli
+        self.session = f"swarm-{uuid7()}"
+
+    async def command(self, *arguments):
+        import shutil
+
+        node = shutil.which("node")
+        if node is None or not self.cli.is_absolute() or self.cli.resolve() != self.cli:
+            raise LaunchError("PINNED_BROWSER_CLI_REQUIRED")
+        child = await asyncio.create_subprocess_exec(
+            node,
+            str(self.cli),
+            f"-s={self.session}",
+            *arguments,
+            cwd=self.backend.native.workspace,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            output, error = await asyncio.wait_for(child.communicate(), timeout=30)
+            if child.returncode or len(output) > 1_048_576 or len(error) > 65_536:
+                raise LaunchError("BROWSER_COMMAND_FAILED")
+            # CLI-generated cookie-loading code may contain private values.
+            # Never forward its output into model context or public logs.
+            return output
+        finally:
+            if child.returncode is None:
+                child.kill()
+                await child.wait()
+
+    async def __aenter__(self):
+        if self.backend.browser_state_path is None or not self.backend.ready.get("viewer_url"):
+            raise LaunchError("VIEWER_SESSION_REQUIRED")
+        try:
+            await self.command(
+                "open", "--headed", "--browser", "chrome", "--idle-timeout", "300000"
+            )
+            await self.command("state-load", str(self.backend.browser_state_path))
+            await self.command("goto", self.backend.ready["viewer_url"])
+            return self
+        except BaseException:
+            await self.__aexit__(None, None, None)
+            raise
+
+    async def __aexit__(self, _kind, _value, _traceback):
+        await self.command("close")
+
+
 async def launch_config(config_path: Path, *, live: bool):
     """Explicit operator entry point; installed binaries and imported assets only."""
     config = private_document(config_path)
-    required = {"workspace", "scene_root", "binary", "database_url", "setup_url", "ui_root"}
+    required = {
+        "workspace",
+        "scene_root",
+        "binary",
+        "database_url",
+        "setup_url",
+        "ui_root",
+        "browser_cli",
+    }
     optional = {"codex_binary", "budget_path", "approval_path"}
     if not required <= config.keys() or config.keys() - required - optional:
         raise LaunchError("INVALID_LAUNCH_CONFIGURATION")
@@ -543,19 +647,10 @@ async def launch_config(config_path: Path, *, live: bool):
                 if time.monotonic() >= deadline:
                     raise LaunchError("OPERATOR_APPROVAL_WAIT_EXPIRED")
                 try:
-                    approval = private_document(approval_path)
+                    approved = operator_approval(approval_path, native.candidate)
                 except FileNotFoundError:
                     await asyncio.sleep(1)
                     continue
-                if (
-                    set(approval)
-                    != {"candidate_sha256", "cedar_policy_sha256", "operator_approved"}
-                    or approval["operator_approved"] is not True
-                    or approval["candidate_sha256"] != native.candidate["candidate_sha256"]
-                    or approval["cedar_policy_sha256"] != native.candidate["cedar_policy_sha256"]
-                ):
-                    raise LaunchError("OPERATOR_APPROVAL_MISMATCH")
-                approved = approval["cedar_policy_sha256"]
                 break
         async with BackendRun(
             native,
@@ -566,17 +661,18 @@ async def launch_config(config_path: Path, *, live: bool):
             live=live,
         ) as backend:
             print(json.dumps(backend.ready), flush=True)
-            if live:
-                result = await run_live_g1(
-                    backend,
-                    codex_binary=Path(config["codex_binary"]),
-                    budget_path=Path(config["budget_path"]),
-                )
-                print(json.dumps(result), flush=True)
-            else:
-                await backend.child.wait()
-                if backend.child.returncode:
-                    raise LaunchError("BACKEND_STOPPED")
+            async with BrowserRun(backend, Path(config["browser_cli"])):
+                if live:
+                    result = await run_live_g1(
+                        backend,
+                        codex_binary=Path(config["codex_binary"]),
+                        budget_path=Path(config["budget_path"]),
+                    )
+                    print(json.dumps(result), flush=True)
+                else:
+                    await backend.child.wait()
+                    if backend.child.returncode:
+                        raise LaunchError("BACKEND_STOPPED")
 
 
 def main():
