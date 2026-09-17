@@ -582,6 +582,7 @@ class World:
 
     def wear_observation(self, module_id: str) -> WearObservation:
         """Measured actuator symptoms; ground wear stays in private cuts."""
+        self._require_healthy()
         if self._wear is None:
             raise PhysicsError("INVALID_WEAR", "WEAR_DISABLED")
         return self._wear.observation(module_id)

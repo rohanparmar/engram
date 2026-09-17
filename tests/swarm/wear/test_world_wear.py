@@ -101,3 +101,25 @@ class WorldWearTests(unittest.TestCase):
         self.assertGreater(distances[0], 0.9)
         self.assertLess(distances[1], distances[0] * 0.5)
         print("native robot navigation 2s displacement_m", distances)
+
+    def test_native_fault_does_not_publish_last_good_wear_diagnostic_as_current(self):
+        from engram_swarm.sim import PhysicsError
+
+        profile = WearProfile(
+            "fault", (ModuleSpec("C1.drive", "C1", ("C1.wheel.left",), 0, 0.1, 2, 0.1),)
+        )
+        world = World("fault", wear_profile=profile)
+        world.advance(1)
+        previous = mujoco.get_mjcb_control()
+
+        def fail(model, data):
+            raise RuntimeError("intentional native fault")
+
+        try:
+            mujoco.set_mjcb_control(fail)
+            with self.assertRaises(PhysicsError):
+                world.advance(1)
+        finally:
+            mujoco.set_mjcb_control(previous)
+        with self.assertRaises(PhysicsError):
+            world.wear_observation("C1.drive")
