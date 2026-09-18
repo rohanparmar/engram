@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from engram_swarm.sim.composition import (
-    FULL_PROFILE_SHA256,
+    FULL_V17_PROFILE_SHA256,
     construction_service_components,
     installed_full_routes,
 )
@@ -13,7 +13,7 @@ from engram_swarm.sim.composition import (
 
 class SecondRackBalanceTests(unittest.TestCase):
     def test_final_loaded_turn_clears_parked_reserve_without_moving_goal(self):
-        routes = installed_full_routes(FULL_PROFILE_SHA256)
+        routes = installed_full_routes(FULL_V17_PROFILE_SHA256)
         parent = next(p for p in routes["parents"] if p["task_name"] == "rack-02.base")
         self.assertEqual(parent["target_pose"]["xyz_m"], [-2.0, 3.0, 0.0])
         self.assertEqual(parent["final_robot_poses"][0]["y_m"], 2.6)
@@ -22,7 +22,7 @@ class SecondRackBalanceTests(unittest.TestCase):
             self.assertEqual(stage["max_duration_ticks"], 30000)
 
     def test_only_second_rack_balance_corridor_and_derived_departure_change(self):
-        components = construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))
+        components = construction_service_components(bytes.fromhex(FULL_V17_PROFILE_SHA256))
         self.assertEqual(
             components["pickup_lateral_targets"],
             (("rack-01.base", 0.25), ("rack-02.base", 0.25)),
@@ -31,7 +31,7 @@ class SecondRackBalanceTests(unittest.TestCase):
         before = json.loads(
             (root / "demo/swarm/physics/construction-full-v16/routes.json").read_bytes()
         )
-        after = installed_full_routes(FULL_PROFILE_SHA256).copy()
+        after = installed_full_routes(FULL_V17_PROFILE_SHA256).copy()
         self.assertEqual(
             after.pop("pickup_lateral_targets"),
             {
@@ -64,7 +64,7 @@ class SecondRackBalanceTests(unittest.TestCase):
 
         world = World(
             "second-rack-inner-acquisition",
-            **construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256)),
+            **construction_service_components(bytes.fromhex(FULL_V17_PROFILE_SHA256)),
         )
         sample = world.observe("A1")
         zone = Zone(
