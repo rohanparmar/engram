@@ -1,4 +1,4 @@
-# Scripted solar workcell concept
+# Interactive solar workcell concept
 
 ## Bounded objective
 
@@ -9,7 +9,9 @@ and handoffs. The environment will be a downloaded World Labs Marble world.
 The supplied reference is [scifi-fetch-quest](https://github.com/isaac-mason/scifi-fetch-quest)
 and its [video](https://youtu.be/TiLRhSdGsqY).
 
-This authorizes an isolated scripted presentation. It does **not** replace or
+The user then selected an **interactive sandbox with scenario controls**, and
+confirmed that the world has not been downloaded: prepare its import now.
+This authorizes an isolated concept simulation. It does **not** replace or
 complete SW-32's authoritative event-driven cockpit, A27/A28/A29, any canonical
 milestone, or the physical/LIVE acceptance campaign. The source plan and existing
 `index.html` viewer are unchanged. No locked decision or policy is modified.
@@ -17,15 +19,29 @@ milestone, or the physical/LIVE acceptance campaign. The source plan and existin
 ## Presentation contract
 
 - `/concept.html` persistently identifies itself as SCRIPTED CONCEPT.
-- A 165-second authored sequence shows design, parallel construction, cooperative
+- The default is a paused interactive sandbox. Choose full workcell (28 parts),
+  solar arrays (16) or equipment racks (12); optionally swap C1/C2 assignments.
+  Apply & reset starts the selected plan afresh while retaining the loaded world.
+- Open workcell, blocked west lane and C1 offline presets establish initial state.
+  During a run, block/clear the west lane, choose a detour, take any of six workers
+  offline/restore it, or step to the next completion/hold. Other eligible work
+  continues; a reserved task pauses when an assigned worker becomes unavailable.
+  Joint panel placement reserves both manipulators and waits for structure work.
+- Sandbox counters and poses follow scenario state. A detour starts at the held
+  delivery pose. Route clearing changes future work; an active detour keeps its
+  current path to avoid teleporting. Inspection/service motion pauses when offline.
+  Completion counts selected construction parts; inspection is illustrative and
+  is not an independent acceptance gate. Scenario progress is not seekable.
+- Guided demo preserves the 165-second authored sequence: design, parallel construction, cooperative
   handoff, an obstructed delivery lane and detour, inspection and completion.
 - The design chapter shows a simulated Codex CAD workspace, feature tree, active
   operations and export progress alongside the actual original CAD geometry.
 - The original design-v1 GLB supplies all 28 components: four solar arrays and
   two equipment racks. Six worker roles have distinct modeled geometry/colors;
   C3 is a stationary spare. Motion, energy, outcomes and activity are illustrative.
-- Play, pause, replay, seeking, chapter navigation, speed, camera presets and CAD
-  targets are available. Seeking reconstructs state rather than retaining history.
+- Play/pause, reset, speed, camera presets and CAD targets are available in both
+  modes. Guided mode adds replay, seeking and chapter navigation. Its seeking
+  reconstructs state rather than retaining history. Modes preserve their own state.
 - Users can import a local SPZ, standalone RAD, PLY or SPLAT environment and an
   optional self-contained GLB visual collider. Scale, offset, height, yaw and
   axis controls align both. No world is bundled. Imports are not persisted.
@@ -47,8 +63,11 @@ From the repository root with the pinned toolchain installed:
 
 The production output is `.cache/swarm-concept-dist/`; it contains the concept page,
 its code, and the existing CAD asset. The existing viewer build is separate.
-For repeatable inspection use `?t=85&autoplay=0`. For a live presentation, start
-at zero, import and align the desired world, close settings, then press play.
+Open `/concept.html` for the paused sandbox. Apply a scenario, then choose Run
+scenario or Next task. For repeatable guided inspection use
+`?mode=presentation&t=85&autoplay=0`. Switch to Guided demo to show the design
+sequence, then return to the sandbox for audience intervention. Import and align
+the desired world when available; the user has not downloaded it yet.
 Choose a relatively open work area with room for the roughly 22-by-16 scene-unit
 workcell. Imported geometry does not automatically reposition the authored route.
 SPZ/RAD exports retain their source axes unless the operator selects the flip.
@@ -72,5 +91,6 @@ current environment. Successful replacement discards the old collider so it
 cannot occlude a different world. Removal of this separate page and concept
 scripts is the rollback; canonical behavior is unaffected.
 
-See [the task report](../../task-reports/SW-32-concept-demo-20260918.md) for
+See [the sandbox report](../../task-reports/SW-32-concept-sandbox-20260918.md)
+for the interactive extension. See [the original task report](../../task-reports/SW-32-concept-demo-20260918.md) for
 observed checks, review and outstanding qualifications.

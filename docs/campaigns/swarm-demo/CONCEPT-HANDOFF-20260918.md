@@ -1,4 +1,4 @@
-# Resume the scripted concept presentation
+# Resume the interactive concept sandbox
 
 ## Current objective
 
@@ -8,36 +8,37 @@ coordination and handoffs, inside a World Labs world that the user downloads.
 Read [the concept contract](concept-demo.md) and
 [observed verification](../../task-reports/SW-32-concept-demo-20260918.md).
 
-The implementation is `9fbb9e93b254da2211b713dc4b0d5284e95899c4` on
-`task/SW-32-concept-demo`, pushed. `task/SW-32-concept-delivery` adds only this
-handoff and retained evidence. Resolve the eventual PR/main merge live rather than
-assuming the implementation SHA is main. Main before delivery is `a8eddc44` / PR289.
+The guided concept was merged in PR290 at main `ac42e38f`. The interactive
+extension is frozen at `3af93b5d551cc907336ac6110e7dd4976ed0131f` on pushed
+`task/SW-32-concept-sandbox`; `task/SW-32-sandbox-delivery` adds only evidence and
+handoff updates. Resolve its PR/main merge live when resuming.
 
 ## Present or continue
 
-1. The production preview currently runs at
-   `http://127.0.0.1:5187/concept.html` from
-   `/Users/rohanparmar/Desktop/eg-concept-demo/.cache/swarm-concept-dist`.
-   The development preview uses port5186. Revalidate listeners if resuming later.
-2. The user has not provided their World Labs export path. Import their standalone
-   SPZ/RAD/PLY/SPLAT, optionally its self-contained GLB, then align scale/height/yaw
-   and X/Z. Use the axis flip only if appropriate to that export. Imports live in
-   browser memory and need reselection after reload. A new world clears its old
-   collider. Preserve SCRIPTED CONCEPT labeling.
-3. Show the design phase, transport/assembly, joint lift, blocked-lane detour and
-   final CAD overlay comparison. Playback is 165s at 1× with pause/replay/seek.
-4. Check actual geometry placement and occlusion in the supplied world. The reference
-   RAD loader passed; that does not qualify the user's missing asset. Scripted paths
-   need an open workcell area; they do not automatically avoid imported obstacles.
-5. The frozen final root test has finished: exit 1 in 215.684162s. Its Python
-   group reports 249 passes/1 failure on the existing `gen/manifest.sha256` digest
-   mismatch, independently reproduced on clean main a8eddc44. Later fail-fast
-   checks did not run. Fmt/lint and focused concept checks passed. The terminal
-   receipt is retained in the task report and at
-   `/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/concept-9fbb9-test.json`.
+1. The production preview uses `http://127.0.0.1:5187/concept.html` and the
+   interactive build at `/Users/rohanparmar/Desktop/eg-concept-sandbox/.cache/swarm-concept-dist`.
+   Development uses port5188. Revalidate listeners on a later run.
+2. The default sandbox is paused. Choose scope/preset/courier assignments, Apply &
+   reset, then Run scenario or Next task. Block a lane, choose a detour or take a
+   worker offline to show the affected work holding while eligible work continues.
+   The full plan has 28 parts; solar has16 and racks12. Guided demo preserves
+   design/CAD/transport/joint-lift/detour choreography and chapter seeking.
+3. The user explicitly confirmed the World Labs environment has **not** been
+   downloaded and asked to **prepare world import**. Import is ready. Continue
+   with the layout preview until the user supplies their export; missing scene
+   alignment is not a blocker for this requested preparation. Once supplied,
+   select the local splat and optional self-contained GLB through Import world,
+   align scale/height/yaw/X/Z and flip only when appropriate. Reset and mode
+   changes preserve the loaded scene; reloading the page requires reselection.
+4. Keep SCRIPTED CONCEPT disclosure. World geometry provides visual depth/shadow
+   reference, not collision planning, navmesh navigation or physical acceptance.
+   Inspect the actual user's geometry and choose an open workcell when available.
+5. Read the [sandbox report](../../task-reports/SW-32-concept-sandbox-20260918.md)
+   for frozen validation and known repository baseline failures. Preserve failed
+   receipts and distinguish concept interaction from full Engram acceptance.
 
-Success for the presentation is a coherent visible concept using the user's
-aligned world. Full Engram acceptance is a separate unfinished objective.
+The requested sandbox and importer preparation are the current deliverable.
+A user-world qualification and the underlying full build remain separate work.
 
 ## Preserved engineering work
 

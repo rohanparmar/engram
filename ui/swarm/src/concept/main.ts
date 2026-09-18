@@ -1,7 +1,9 @@
 import "./style.css";
 import { ConceptWorld } from "./world.ts";
 
-const DURATION = 165;
+import { DURATION } from "./scenario.ts";
+import { Sandbox, type SandboxConfig } from "./sandbox.ts";
+import { mountSandboxPanel } from "./sandbox-panel.ts";
 const chapters = [
   {
     time: 0,
@@ -94,6 +96,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
       <div class="mission-brief"><strong>Solar workcell</strong><span>Four solar arrays. Two equipment racks.</span></div>
     </div>
 
+    <div id="sandbox-panel"></div>
     <div class="workspace">
       <section class="stage-column" aria-label="Construction concept simulation">
         <div class="scene-shell">
@@ -111,8 +114,8 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
             <div class="cad-window-bar"><span class="cad-window-icon" aria-hidden="true">⊞</span><strong>CAD workspace <span>· Codex</span></strong><span class="cad-window-dot" aria-hidden="true"></span></div>
             <div class="cad-file-tab">solar-workcell.cad <span>ILLUSTRATIVE</span></div>
             <div class="cad-desktop">
-              <ol class="cad-feature-tree" aria-label="CAD feature tree"><li data-feature="0"><span>⌑</span> Site sketch</li><li data-feature="1"><span>▧</span> Solar arrays <small>×4</small></li><li data-feature="1"><span>▤</span> Equipment racks <small>×2</small></li><li data-feature="2"><span>┄</span> Service lanes</li></ol>
-              <svg class="cad-plan-preview" viewBox="0 0 120 100" aria-hidden="true"><defs><pattern id="cad-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#30554f" stroke-width="0.4" /></pattern></defs><rect width="120" height="100" fill="url(#cad-grid)" /><path class="cad-boundary" d="M10 12h100v76H10z" /><g class="cad-assemblies"><path d="M18 22h17v20H18zm22 0h17v20H40zm22 0h17v20H62zm22 0h17v20H84z" /><path d="M26 22v20m22-20v20m22-20v20m22-20v20M18 32h17m5 0h17m5 0h17m5 0h17" /><path d="M18 62h17v15H18zm22 0h17v15H40z" /></g><path class="cad-lanes" d="M14 51h92M106 22v55" /><path class="cad-axis" d="M6 92h10M6 92V82" /><circle class="cad-sketch-point" cx="10" cy="12" r="2" /><circle class="cad-sketch-point" cx="110" cy="88" r="2" /></svg>
+              <ol class="cad-feature-tree" aria-label="CAD feature tree"><li data-feature="0"><span>⌑</span> Site sketch</li><li data-feature="1" data-scope="solar"><span>▧</span> Solar arrays <small>×4</small></li><li data-feature="1" data-scope="racks"><span>▤</span> Equipment racks <small>×2</small></li><li data-feature="2"><span>┄</span> Service lanes</li></ol>
+              <svg class="cad-plan-preview" viewBox="0 0 120 100" aria-hidden="true"><defs><pattern id="cad-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#30554f" stroke-width="0.4" /></pattern></defs><rect width="120" height="100" fill="url(#cad-grid)" /><path class="cad-boundary" d="M10 12h100v76H10z" /><g class="cad-assemblies"><path data-scope="solar" d="M18 22h17v20H18zm22 0h17v20H40zm22 0h17v20H62zm22 0h17v20H84z" /><path data-scope="solar" d="M26 22v20m22-20v20m22-20v20m22-20v20M18 32h17m5 0h17m5 0h17m5 0h17" /><path data-scope="racks" d="M18 62h17v15H18zm22 0h17v15H40z" /></g><path class="cad-lanes" d="M14 51h92M106 22v55" /><path class="cad-axis" d="M6 92h10M6 92V82" /><circle class="cad-sketch-point" cx="10" cy="12" r="2" /><circle class="cad-sketch-point" cx="110" cy="88" r="2" /></svg>
             </div>
             <div class="cad-active-tool"><span>ACTIVE TOOL</span><strong id="cad-tool">Footprint sketch</strong><small id="cad-operation">Define the shared construction site</small></div>
             <div class="cad-export"><div><span id="cad-export-label">Assembly target</span><strong id="cad-export-count">28 components</strong></div><div class="cad-export-track"><span id="cad-export-progress"></span></div></div>
@@ -137,7 +140,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
           <div class="playback-controls">
             <button id="play-pause" class="play-button" aria-label="Pause simulation">${icons.pause}</button>
             <button id="replay" class="icon-button replay-button" aria-label="Replay from start" title="Replay (R)">${icons.replay}</button>
-            <div class="playback-time"><span id="time-current">00:00</span><span>/ 02:45</span></div>
+            <div class="playback-time"><span id="time-current">00:00</span><span id="time-total">/ 02:45</span></div>
             <div class="timeline-wrap"><input id="timeline" type="range" min="0" max="165" value="0" step="0.1" aria-label="Simulation time" /><div class="timeline-ticks" aria-hidden="true">${chapters
               .slice(1)
               .map(
@@ -153,8 +156,8 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
 
       <aside class="mission-control" aria-label="Codex mission control">
         <div class="control-heading"><div class="codex-avatar" aria-hidden="true">⌘</div><div><span class="eyebrow">COORDINATION LAYER</span><h2>Codex <span>/ Mission control</span></h2></div><span class="control-light" aria-hidden="true"></span></div>
-        <div class="mission-summary"><div class="summary-label"><span>WORKCELL ASSEMBLY</span><span id="progress-percent">0%</span></div><div class="progress-track"><span id="mission-progress"></span></div><div class="mission-metrics"><div><strong><span id="parts-placed">0</span><small> / 28</small></strong><span>components placed</span></div><div><strong id="handoffs">0</strong><span>cargo handoffs</span></div><div><strong>06</strong><span>specialists</span></div></div></div>
-        <div class="plan-section"><div class="section-heading"><h3>Shared work plan</h3><span>6 CHAPTERS</span></div><ol class="task-flow">${chapters.map((chapter, index) => `<li data-task="${index}" class="${index === 0 ? "is-active" : ""}"><span class="task-node">${String(index + 1).padStart(2, "0")}</span><div><strong>${chapter.detail}</strong><span>${chapter.owner}</span></div><span class="task-state">${index === 0 ? "ACTIVE" : "QUEUED"}</span></li>`).join("")}</ol></div>
+        <div class="mission-summary"><div class="summary-label"><span>WORKCELL ASSEMBLY</span><span id="progress-percent">0%</span></div><div class="progress-track"><span id="mission-progress"></span></div><div class="mission-metrics"><div><strong><span id="parts-placed">0</span><small> / <span id="parts-total">28</span></small></strong><span>components placed</span></div><div><strong id="handoffs">0</strong><span>cargo handoffs</span></div><div><strong>06</strong><span>specialists</span></div></div></div>
+        <div class="plan-section"><div class="section-heading"><h3>Shared work plan</h3><span id="plan-count">6 CHAPTERS</span></div><ol class="task-flow">${chapters.map((chapter, index) => `<li data-task="${index}" class="${index === 0 ? "is-active" : ""}"><span class="task-node">${String(index + 1).padStart(2, "0")}</span><div><strong>${chapter.detail}</strong><span>${chapter.owner}</span></div><span class="task-state">${index === 0 ? "ACTIVE" : "QUEUED"}</span></li>`).join("")}</ol></div>
         <div class="activity-section"><div class="section-heading"><h3>Illustrative activity</h3><span class="activity-symbol" aria-hidden="true">↳</span></div><ol id="activity-feed" class="activity-feed" aria-label="Scripted tool calls and outcomes"></ol><div class="activity-footnote"><span></span>Scripted tool calls & outcomes</div></div>
       </aside>
     </div>
@@ -186,7 +189,14 @@ async function start(): Promise<void> {
   let time = Number.isFinite(requestedTime)
     ? Math.max(0, Math.min(DURATION, requestedTime))
     : 0;
+  let mode: "sandbox" | "presentation" =
+    query.get("mode") === "presentation" ? "presentation" : "sandbox";
+  let config: SandboxConfig = { scope: "full", swapCouriers: false };
+  let preset: "normal" | "blocked" | "outage" = "normal";
+  const sandbox = new Sandbox(config);
+  let frame = sandbox.snapshot();
   let playing =
+    mode === "presentation" &&
     query.get("autoplay") !== "0" &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches &&
     time < DURATION;
@@ -201,11 +211,60 @@ async function start(): Promise<void> {
   const playButton = element<HTMLButtonElement>("play-pause");
   const environmentDialog = element<HTMLDialogElement>("environment-dialog");
 
+  const taskFlow = document.querySelector<HTMLOListElement>(".task-flow")!;
+  const guidedPlan = taskFlow.innerHTML;
+  let lastPlan = "";
+  const panel = mountSandboxPanel(element("sandbox-panel"), {
+    onMode(nextMode) {
+      mode = nextMode;
+      playing = false;
+      priorPhase = -1;
+      lastPlan = "";
+      taskFlow.innerHTML = guidedPlan;
+      render();
+      updatePlayButton();
+    },
+    onApply(nextConfig, nextPreset) {
+      config = nextConfig;
+      preset = nextPreset;
+      resetSandbox();
+    },
+    onRoute(route) {
+      frame = sandbox.setRoute(route);
+      render();
+    },
+    onWorker(id, available) {
+      frame = sandbox.setWorkerAvailable(id, available);
+      render();
+    },
+    onNext() {
+      playing = false;
+      frame = sandbox.next();
+      render();
+      updatePlayButton();
+    },
+  });
+
+  function resetSandbox(): void {
+    frame = sandbox.reset(config);
+    if (preset === "blocked") frame = sandbox.setRoute("blocked");
+    if (preset === "outage") frame = sandbox.setWorkerAvailable("C1", false);
+    playing = false;
+    priorPhase = -1;
+    previousFrame = performance.now();
+    render();
+    updatePlayButton();
+  }
+
   function updatePlayButton(): void {
     playButton.innerHTML = playing ? icons.pause : icons.play;
     playButton.setAttribute(
       "aria-label",
-      playing ? "Pause simulation" : "Play simulation",
+      playing
+        ? "Pause simulation"
+        : mode === "sandbox"
+          ? "Run scenario"
+          : "Play simulation",
     );
     playButton.title = `${playing ? "Pause" : "Play"} (Space)`;
     document.body.classList.toggle("is-playing", playing);
@@ -223,7 +282,9 @@ async function start(): Promise<void> {
   }
 
   function render(updateUi = true): void {
-    const status = world.setTime(time);
+    const interactive = mode === "sandbox";
+    const status = interactive ? world.setSandbox(frame) : world.setTime(time);
+    const totalParts = interactive ? frame.totalParts : 28;
     if (status.phaseIndex !== priorPhase) {
       priorPhase = status.phaseIndex;
       if (autoCamera)
@@ -232,9 +293,19 @@ async function start(): Promise<void> {
     }
     if (!updateUi) return;
     const cadWorkspace = element("cad-workspace");
-    cadWorkspace.hidden = time >= 25;
-    if (time < 25) {
-      const step = Math.min(3, Math.floor(time / 6));
+    cadWorkspace.hidden = interactive ? frame.elapsed > 0 : time >= 25;
+    cadWorkspace
+      .querySelectorAll<HTMLElement | SVGElement>("[data-scope]")
+      .forEach((part) => {
+        part.style.display =
+          interactive &&
+          config.scope !== "full" &&
+          part.dataset.scope !== config.scope
+            ? "none"
+            : "";
+      });
+    if (!cadWorkspace.hidden) {
+      const step = interactive ? 3 : Math.min(3, Math.floor(time / 6));
       const tools = [
         ["Footprint sketch", "Define the shared construction site"],
         ["Parametric assemblies", "Place four arrays and two equipment racks"],
@@ -245,8 +316,12 @@ async function start(): Promise<void> {
         ],
       ];
       cadWorkspace.dataset.step = String(step);
-      element("cad-tool").textContent = tools[step][0];
-      element("cad-operation").textContent = tools[step][1];
+      element("cad-tool").textContent = interactive
+        ? "Scenario plan ready"
+        : tools[step][0];
+      element("cad-operation").textContent = interactive
+        ? "Choose a scenario, then run or step through the work"
+        : tools[step][1];
       cadWorkspace
         .querySelectorAll<HTMLElement>("[data-feature]")
         .forEach((feature) => {
@@ -254,19 +329,138 @@ async function start(): Promise<void> {
           feature.classList.toggle("is-current", featureStep === step);
           feature.classList.toggle("is-ready", featureStep < step);
         });
-      const exported = Math.floor(
-        Math.min(1, Math.max(0, (time - 18) / 6)) * 28,
-      );
-      element("cad-export-label").textContent =
-        step === 3 ? "Scripted export" : "Assembly target";
+      const exported = interactive
+        ? totalParts
+        : Math.floor(Math.min(1, Math.max(0, (time - 18) / 6)) * 28);
+      element("cad-export-label").textContent = interactive
+        ? "Selected CAD parts"
+        : step === 3
+          ? "Scripted export"
+          : "Assembly target";
       element("cad-export-count").textContent =
-        step === 3 ? `${exported} / 28 components` : "28 components";
-      element("cad-export-progress").style.width = `${(exported / 28) * 100}%`;
+        step === 3 ? `${exported} / ${totalParts} components` : "28 components";
+      element("cad-export-progress").style.width =
+        `${(exported / totalParts) * 100}%`;
     }
-    element("time-current").textContent = formatTime(time);
-    timeline.value = String(time);
-    timeline.style.setProperty("--playhead", `${(time / DURATION) * 100}%`);
-    timeline.setAttribute("aria-valuetext", `${formatTime(time)} of 02:45`);
+    panel.update({
+      mode,
+      route: frame.route,
+      unavailable: frame.unavailable,
+      complete: frame.complete,
+      totalParts,
+      ...config,
+    });
+    document.body.dataset.mode = mode;
+    element("time-current").textContent = formatTime(
+      interactive ? frame.elapsed : time,
+    );
+    element("time-total").textContent = interactive ? "elapsed" : "/ 02:45";
+    element("replay").setAttribute(
+      "aria-label",
+      interactive ? "Reset scenario" : "Replay from start",
+    );
+    element("replay").title = interactive ? "Reset scenario (R)" : "Replay (R)";
+    element("parts-total").textContent = String(totalParts);
+    timeline.disabled = interactive;
+    timeline.max = interactive ? "100" : String(DURATION);
+    timeline.value = String(interactive ? status.progress * 100 : time);
+    timeline.style.setProperty(
+      "--playhead",
+      `${(interactive ? status.progress : time / DURATION) * 100}%`,
+    );
+    timeline.setAttribute(
+      "aria-label",
+      interactive ? "Scenario completion" : "Simulation time",
+    );
+    timeline.setAttribute(
+      "aria-valuetext",
+      interactive
+        ? `${status.partsPlaced} of ${totalParts} parts`
+        : `${formatTime(time)} of 02:45`,
+    );
+    document.querySelector<HTMLElement>(".chapter-list")!.hidden = interactive;
+    document.querySelector<HTMLElement>(".timeline-ticks")!.hidden =
+      interactive;
+    document.querySelector<HTMLElement>(".mission-brief span")!.textContent =
+      interactive && config.scope === "solar"
+        ? "Four solar arrays. 16 components."
+        : interactive && config.scope === "racks"
+          ? "Two equipment racks. 12 components."
+          : "Four solar arrays. Two equipment racks.";
+    document.querySelector<HTMLElement>(
+      ".activity-footnote",
+    )!.lastChild!.textContent = interactive
+      ? "Simulated decisions & outcomes"
+      : "Scripted tool calls & outcomes";
+    element("activity-feed").setAttribute(
+      "aria-label",
+      interactive
+        ? "Simulated decisions and outcomes"
+        : "Scripted tool calls and outcomes",
+    );
+    if (interactive) {
+      const assemblies = [
+        ...new Set(frame.jobs.map((job) => job.part.split(".")[0])),
+      ];
+      const plan = assemblies.map((name) => {
+        const batch = frame.jobs.filter((job) =>
+          job.part.startsWith(`${name}.`),
+        );
+        const placed = batch.filter((job) => job.state === "complete").length;
+        const active = batch.find((job) => job.state === "active");
+        const held =
+          active &&
+          status.workers.some(
+            (worker) =>
+              [
+                active.courier,
+                active.worker,
+                ...(active.joint ? ["L1"] : []),
+              ].includes(worker.id as typeof active.worker) &&
+              ["Holding", "Unavailable"].includes(worker.status),
+          );
+        return { name, placed, total: batch.length, active, held };
+      });
+      const key = JSON.stringify(
+        plan.map((row) => ({
+          ...row,
+          active: row.active && {
+            part: row.active.part,
+            courier: row.active.courier,
+            worker: row.active.worker,
+            joint: row.active.joint,
+          },
+        })),
+      );
+      if (key !== lastPlan) {
+        lastPlan = key;
+        taskFlow.replaceChildren(
+          ...plan.map((row, index) => {
+            const item = document.createElement("li");
+            item.className =
+              row.placed === row.total
+                ? "is-complete"
+                : row.active
+                  ? "is-active"
+                  : "";
+            item.innerHTML = `<span class="task-node">${String(index + 1).padStart(2, "0")}</span><div><strong>${row.name.replace("solar-", "Solar array ").replace("rack-", "Equipment rack ")}</strong><span></span></div><span class="task-state"></span>`;
+            item.querySelector("div span")!.textContent = row.active
+              ? `${row.active.courier} → ${row.active.joint ? "A1 + L1" : row.active.worker} · ${row.placed}/${row.total}`
+              : `${row.placed} / ${row.total} components`;
+            item.querySelector(".task-state")!.textContent =
+              row.placed === row.total
+                ? "DONE"
+                : row.held
+                  ? "HELD"
+                  : row.active
+                    ? "ACTIVE"
+                    : "QUEUED";
+            return item;
+          }),
+        );
+      }
+      element("plan-count").textContent = `${assemblies.length} ASSEMBLIES`;
+    } else element("plan-count").textContent = "6 CHAPTERS";
     element("phase-number").textContent = String(
       status.phaseIndex + 1,
     ).padStart(2, "0");
@@ -335,6 +529,7 @@ async function start(): Promise<void> {
   }
 
   function seek(seconds: number): void {
+    if (mode !== "presentation") return;
     time = Math.max(0, Math.min(DURATION, seconds));
     if (time >= DURATION) playing = false;
     previousFrame = performance.now();
@@ -343,13 +538,18 @@ async function start(): Promise<void> {
   }
 
   function togglePlayback(): void {
-    if (time >= DURATION) seek(0);
+    if (mode === "sandbox" && frame.complete) resetSandbox();
+    else if (mode === "presentation" && time >= DURATION) seek(0);
     playing = !playing;
     previousFrame = performance.now();
     updatePlayButton();
   }
 
   function replay(): void {
+    if (mode === "sandbox") {
+      resetSandbox();
+      return;
+    }
     seek(0);
     playing = true;
     updatePlayButton();
@@ -505,8 +705,9 @@ async function start(): Promise<void> {
     const elapsed = Math.min((now - previousFrame) / 1000, 0.1);
     previousFrame = now;
     if (playing) {
-      time = Math.min(DURATION, time + elapsed * speed);
-      if (time >= DURATION) {
+      if (mode === "sandbox") frame = sandbox.advance(elapsed * speed);
+      else time = Math.min(DURATION, time + elapsed * speed);
+      if (mode === "sandbox" ? frame.complete : time >= DURATION) {
         playing = false;
         updatePlayButton();
       }
