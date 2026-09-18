@@ -18829,3 +18829,12 @@ remain unsupported; fixed reviews and combined root gates pending. See
   stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
   floor support59.33088N; no canonical/final-goal credit. Immutable boundary
   archived before same-World remaining-parent continuation. Both source axes closed.
+
+### 2026-09-18 — SW-15 complete actual canonical carrier component
+
+Fresh clean414 source passes all eight authenticated native/owned-DB carrier
+operations in521.493 seconds, retaining1,107 original Events and796 unchanged
+source pins. Original keys/Outcomes retry exactly; three unavailable reads
+recover within existing bounds. Parent remains RUNNING and floor READY, with
+zero goal credit and no LIVE/provider/full-goal claim. See
+[carrier proof](task-reports/SW-15-carrier-canonical-complete-20260918.md).
