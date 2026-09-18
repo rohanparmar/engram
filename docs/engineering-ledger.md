@@ -18791,3 +18791,8 @@ remain unsupported; fixed reviews and combined root gates pending. See
   263 before/after source pins equal. Both independent source reviews closed.
   Two local lint ancestry refusals retained; final combined lint/test pending,
   no coordinated DB/service/new-boot restore acceptance.
+
+- 2026-09-18 SW-30: Add explicit private mobile-service continuation v2 with
+  original command/FSM/journals/isolation/accounting and exact service references.
+  Actual phase differential, cancellation and malformed-state negatives retained;
+  clean15-case and combined root gates pending. No DB/new-boot/full restore claim.

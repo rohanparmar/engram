@@ -2,7 +2,8 @@
 
 Only new cuts produced here are accepted. The caller supplies the trusted content
 hash and constructor; neither model configuration nor executable Python is read
-from a checkpoint. Service, docking and unfinished manipulation refuse for now.
+from a checkpoint. V2 opts into mobile battery service; v1, docking and unrelated
+unfinished manipulation still refuse servicing state.
 """
 
 from dataclasses import fields, is_dataclass, replace
@@ -24,9 +25,18 @@ from .energy import PackState, RobotPower
 from .gateway_checkpoint import MAX_CUT_BYTES, canonical_json, implementation_identity
 from .profiles import PhysicsError
 from .wear import WearObservation
+from .checkpoint_service import (
+    MobileServiceState,
+    capture as capture_service,
+    rebind as rebind_service,
+    validate as validate_service,
+)
+from engram_swarm.controllers.battery_service import ExchangeCommand, MobileBatteryService
 
 VERSION = "engram.swarm-demo/native-continuation.v1"
 MAGIC = b"EGSWCON1"
+SERVICE_VERSION = "engram.swarm-demo/native-continuation.v2"
+SERVICE_MAGIC = b"EGSWCON2"
 _TYPES = {
     cls.__module__ + "." + cls.__name__: cls
     for cls in (
@@ -43,6 +53,8 @@ _TYPES = {
         manipulation._Execution,
         transport.LoadedTransportCommand,
         transport._Execution,
+        ExchangeCommand,
+        MobileServiceState,
     )
 }
 _ENERGY = (
@@ -166,6 +178,8 @@ def _source():
         for p in (
             Path(__file__),
             Path(__file__).with_name("wear.py"),
+            Path(__file__).with_name("checkpoint_service.py"),
+            Path(__file__).with_name("service_observation.py"),
             Path(__file__).parents[1] / "controllers/assembly.py",
         )
     }
@@ -206,17 +220,33 @@ def _configuration(w):
     }
 
 
-def _supported(w):
+def _supported(w, mobile_service=False):
     w._require_healthy()
-    _require(w._battery_service is None and w._module_layout is None, "SERVICE_STATE_UNSUPPORTED")
+    _require(w._module_layout is None, "SERVICE_STATE_UNSUPPORTED")
+    _require(
+        w._battery_service is None
+        or mobile_service
+        and type(w._battery_service) is MobileBatteryService,
+        "SERVICE_STATE_UNSUPPORTED",
+    )
     _require(
         w._charging is None
         or not (w._charging.commands or w._charging.active or w._charging.connections),
         "DOCKING_STATE_UNSUPPORTED",
     )
-    _require(w._energy is None or not w._energy._service, "SERVICE_STATE_UNSUPPORTED")
     _require(
-        w._manipulation is None or not w._manipulation.active, "MANIPULATION_IN_FLIGHT_UNSUPPORTED"
+        w._energy is None
+        or not w._energy._service
+        or mobile_service
+        and w._battery_service is not None,
+        "SERVICE_STATE_UNSUPPORTED",
+    )
+    _require(
+        w._manipulation is None
+        or not w._manipulation.active
+        or mobile_service
+        and w._battery_service is not None,
+        "MANIPULATION_IN_FLIGHT_UNSUPPORTED",
     )
     _require(
         not any(
@@ -240,9 +270,9 @@ def _fields(obj, names):
     return {name: getattr(obj, name) for name in names}
 
 
-def _runtime(w):
+def _runtime(w, mobile_service=False):
     m = w._manipulation
-    return {
+    result = {
         "tick": w.tick,
         "commands": w._commands,
         "active": {n: c.command.execution_id for n, c in w._active.items()},
@@ -260,23 +290,40 @@ def _runtime(w):
         if w._transport is None
         else _fields(w._transport, ("commands", "active")),
     }
+    if mobile_service:
+        result["mobile_service"] = (
+            None if w._battery_service is None else capture_service(w._battery_service)
+        )
+        result["energy_isolation"] = {} if w._energy is None else w._energy._service
+    return result
 
 
 def export_world(world):
     """Capture a new complete supported native state, on its sole owner thread."""
-    _supported(world)
+    return _export(world, False)
+
+
+def export_service_world(world):
+    """Opt in to v2 mobile-service continuation; v1 still refuses servicing."""
+    _require(type(world._battery_service) is MobileBatteryService, "SERVICE_STATE_REQUIRED")
+    validate_service(world, capture_service(world._battery_service))
+    return _export(world, True)
+
+
+def _export(world, mobile_service):
+    _supported(world, mobile_service)
     native = world.checkpoint_state()
     metadata = canonical_json(
         {
-            "version": VERSION,
+            "version": SERVICE_VERSION if mobile_service else VERSION,
             "configuration": _configuration(world),
             "source": _source(),
-            "runtime": _pack(_runtime(world)),
+            "runtime": _pack(_runtime(world, mobile_service)),
             "state_spec": native.state_spec,
             "state_count": native.state_count,
         }
     )
-    raw = MAGIC + struct.pack(
+    raw = (SERVICE_MAGIC if mobile_service else MAGIC) + struct.pack(
         "!QQQ", len(metadata), len(native.model_mjb), len(native.integration_state_le_f64)
     )
     raw += metadata + native.model_mjb + native.integration_state_le_f64
@@ -298,7 +345,7 @@ def _put(obj, values, names):
         setattr(obj, key, values[key])
 
 
-def _history(entries, cls, tick):
+def _history(entries, cls, tick, mobile_service=False):
     _require(type(entries) is dict, "COMMAND_STATE")
     for key, execution in entries.items():
         _require(type(execution) is cls and key == execution.command.execution_id, "COMMAND_STATE")
@@ -322,6 +369,24 @@ def _history(entries, cls, tick):
                 "UNKNOWN",
                 "HELD",
                 "PLACED",
+            }
+            or mobile_service
+            and cls is manipulation._Execution
+            and execution.phase
+            in {
+                "APPROACH",
+                "CONTACT",
+                "LIFT",
+                "LOWER",
+                "PLACE_APPROACH",
+                "RELEASE_VERIFY",
+                "RELEASE_STOW",
+                "PLACE_CLEARANCE",
+                "PLACE_ROTATE",
+                "PLACE_TRANSLATE",
+                "STOP_CLEARANCE",
+                "STOP_ROTATE",
+                "STOP_TRANSLATE",
             },
             "COMMAND_PHASE",
         )
@@ -361,10 +426,10 @@ def _validate_accounting(w):
                 robot.robot_name == name
                 and robot == replace(original_robots[name], pack_id=robot.pack_id)
                 and robot.pack_id in e._packs
-                and e._packs[robot.pack_id].custody == name,
+                and (e._packs[robot.pack_id].custody == name or name in e._service),
                 "INSTALLED_PACK_STATE",
             )
-            if w._battery_layout is not None:
+            if w._battery_layout is not None and name not in e._service:
                 _require(bool(w.mounted_pack_bodies(name)), "INSTALLED_PACK_STATE")
     if w._wear is not None:
         wear = w._wear
@@ -408,8 +473,8 @@ def _model_compatible(w, model, state):
         model.actuator_forcerange[:] = ranges
 
 
-def _bind(w, state, model, data):
-    _require(set(state) == set(_runtime(w)), "STATE_FIELDS")
+def _bind(w, state, model, data, mobile_service=False):
+    _require(set(state) == set(_runtime(w, mobile_service)), "STATE_FIELDS")
     _require(type(state["tick"]) is int and 0 <= state["tick"] < 2**64, "STATE_TICK")
     w._model, w._data, w.tick = model, data, state["tick"]
     _history(state["commands"], DriveController, w.tick)
@@ -437,12 +502,19 @@ def _bind(w, state, model, data):
             set(ms) == set(_MECHANISMS) | {"attachments", "assembly", "claimed"}, "MECHANISM_FIELDS"
         )
         m.model, m.data = model, data
-        _history(ms["executions"], manipulation._Execution, w.tick)
+        _history(ms["executions"], manipulation._Execution, w.tick, mobile_service)
         _put(m, {k: ms[k] for k in _MECHANISMS}, _MECHANISMS)
         m.attachments = {n: m.executions[key] for n, key in ms["attachments"].items()}
         _require(
             all(
-                n in m.robots and e.phase == "HELD" and e.command.part_name in m.parts
+                n in m.robots
+                and (
+                    e.phase == "HELD"
+                    or mobile_service
+                    and n == "S1"
+                    and e.command.part_name in {"pack-C1", "pack-spare-1"}
+                )
+                and e.command.part_name in m.parts
                 for n, e in m.attachments.items()
             ),
             "ATTACHMENT_STATE",
@@ -478,6 +550,14 @@ def _bind(w, state, model, data):
             "ACTIVE_BINDING",
         )
     w._forward_controls = w._forward_state = None
+    if mobile_service:
+        _require(
+            w._energy is not None and w._manipulation is not None and w._battery_layout is not None,
+            "SERVICE_CONFIGURATION",
+        )
+        _require(type(state["energy_isolation"]) is dict, "SERVICE_ISOLATION")
+        w._energy._service = state["energy_isolation"]
+        rebind_service(w, state["mobile_service"])
 
 
 def restore_world(raw, expected_sha256, factory):
@@ -493,7 +573,8 @@ def restore_world(raw, expected_sha256, factory):
         and hashlib.sha256(raw).digest() == expected_sha256,
         "CUT_HASH",
     )
-    _require(raw[:8] == MAGIC, "CUT_VERSION")
+    _require(raw[:8] in {MAGIC, SERVICE_MAGIC}, "CUT_VERSION")
+    mobile_service = raw[:8] == SERVICE_MAGIC
     sizes = struct.unpack("!QQQ", raw[8:32])
     _require(all(s > 0 for s in sizes) and 32 + sum(sizes) == len(raw), "CUT_LENGTHS")
     try:
@@ -506,12 +587,13 @@ def restore_world(raw, expected_sha256, factory):
             "MANIFEST_FIELDS",
         )
         _require(
-            manifest["version"] == VERSION and manifest["source"] == _source(),
+            manifest["version"] == (SERVICE_VERSION if mobile_service else VERSION)
+            and manifest["source"] == _source(),
             "INCOMPATIBLE_SOURCE",
         )
         w = factory()
         _require(w.tick == 0 and not w._commands, "FRESH_CONSTRUCTOR_REQUIRED")
-        _supported(w)
+        _supported(w, mobile_service)
         _require(
             canonical_json(manifest["configuration"]) == canonical_json(_configuration(w)),
             "INCOMPATIBLE_CONFIGURATION",
@@ -545,12 +627,12 @@ def restore_world(raw, expected_sha256, factory):
         mujoco.mj_setState(model, data, vector, specification)
         state = _unpack(manifest["runtime"])
         _model_compatible(w, model, state)
-        _bind(w, state, model, data)
+        _bind(w, state, model, data, mobile_service)
         _require(abs(data.time - w.tick * w.profile.dt) < 1e-7, "NATIVE_CLOCK")
         mujoco.mj_forward(model, data)
         w._check_native_state()
         _validate_accounting(w)
-        _supported(w)
+        _supported(w, mobile_service)
         return w
     except PhysicsError:
         raise
