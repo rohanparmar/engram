@@ -62,10 +62,27 @@ export async function checkWorldGeometry(
         return new OBB().fromBox3(bounds).applyMatrix4(shell.matrixWorld);
       };
       const collisions = new Map<string, number>();
+      const siteProps: Array<{ bounds: OBB; center: number[] }> = [];
+      world.floor.updateMatrixWorld(true);
+      world.floor.traverse((mesh) => {
+        if (!(mesh instanceof THREE.Mesh)) return;
+        mesh.geometry.computeBoundingBox();
+        const worldBounds = mesh.geometry
+          .boundingBox!.clone()
+          .applyMatrix4(mesh.matrixWorld);
+        if (worldBounds.max.y <= 0.05) return; // Floor and painted markings.
+        siteProps.push({
+          bounds: new OBB()
+            .fromBox3(mesh.geometry.boundingBox!)
+            .applyMatrix4(mesh.matrixWorld),
+          center: worldBounds.getCenter(new THREE.Vector3()).toArray(),
+        });
+      });
       let samples = 0;
       for (const [start, end] of [
         [75.65, 82.5],
         [105, 119],
+        [114.184, 114.184],
       ]) {
         for (let tick = 0; start + tick * 0.05 <= end + 0.00001; tick++) {
           const time = start + tick * 0.05;
@@ -73,6 +90,12 @@ export async function checkWorldGeometry(
           samples++;
           for (const id of ["C1", "C2"]) {
             const vehicle = footprint(id);
+            for (const prop of siteProps) {
+              if (vehicle.intersectsOBB(prop.bounds)) {
+                const key = `${id} crosses site prop at ${prop.center.map((n) => n.toFixed(2)).join(",")}`;
+                if (!collisions.has(key)) collisions.set(key, time);
+              }
+            }
             for (const worker of ["A1", "L1"]) {
               if (vehicle.intersectsOBB(footprint(worker))) {
                 const key = `${id} chassis overlaps ${worker}`;
@@ -123,6 +146,8 @@ export async function checkWorldGeometry(
           [105, 119],
         ],
         step: 0.05,
+        additionalExactTimes: [114.184],
+        sitePropMeshes: siteProps.length,
       };
     }
     if (phase === "contact") {

@@ -41,7 +41,8 @@ function seek(t: number): void {
     eye = new THREE.Vector3();
     look = new THREE.Vector3();
   } else if (t < 28) {
-    time = 105 + ((t - 23) / 5) * 14;
+    // Establish the blockage, then cut to the loaded carrier on its new route.
+    time = t < 24.2 ? 105 + (t - 23) * 2.5 : 113 + ((t - 24.2) / 3.8) * 2.5;
     eye = new THREE.Vector3(-13, 7, 10);
     look = new THREE.Vector3(-5, 0.6, 1.5);
   } else if (t < 32) {
@@ -74,6 +75,10 @@ function seek(t: number): void {
       .root.position.clone()
       .add(new THREE.Vector3(0, 0.3, 0));
     eye.copy(look).add(new THREE.Vector3(2.8, 1.5, 3.6));
+  }
+  if (t >= 24.2 && t < 28) {
+    look = world.robots.get("C1")!.tool.getWorldPosition(new THREE.Vector3());
+    eye.copy(look).add(new THREE.Vector3(-5.5, 5.5, 8.5));
   }
   world.setCameraPose(
     eye.toArray(),
