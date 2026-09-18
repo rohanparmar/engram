@@ -18888,3 +18888,9 @@ Full SW-32 and combined root gates remain open.
   15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
   All 36 lossless public evidence pairs retain earlier failed and superseded
   attempts. Combined root gates and gateway/DB/new-boot restoration remain open.
+
+### 2026-09-18 — SW-30 canonical watermark component
+
+- Added operator-only read/recheck of complete admitted original mission history in one consistent transaction, with exact state/source identity and database-ahead refusal.
+- Actual owned database RED→GREEN, scope/generation/history-gap coverage and a native VERIFIED Outcome invalidating the earlier cut pass; twenty public evidence pairs retained.
+- Report: `docs/task-reports/SW-30-canonical-watermark-20260918.md`. Native/coordinator sealing, new-boot authority, fixed qualification/review and combined root gates remain open; no full restore or LIVE claim.

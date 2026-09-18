@@ -3,7 +3,9 @@
 //! The caller authenticates the process/session before constructing an actor.
 //! Assignment is task responsibility and reservation, never an actuator grant.
 
+mod checkpoint;
 mod context;
+pub use checkpoint::MissionCheckpointWatermark;
 mod context_history;
 mod custody;
 mod driver_work;
