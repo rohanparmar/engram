@@ -18917,3 +18917,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Eight lossless artifacts and629 equal/Git source pins preserve the negative.
   Read-only single-wheel support/moment diagnosis motivates separate balance
   qualification; no reset, restore, guard or bound change.
+
+### 2026-09-18 — SW-35 exact checkpoint root failures
+
+- Recorded clean PR #283 root fmt/lint PASS and full test FAILED3466.330s at property JSON counterexample byte order; fixture remains unchanged.
+- Recorded clean PR #284 root fmt/lint PASS and full test FAILED474.392s after shared origin/main advanced beyond tested HEAD; independent migration call reproduces the ancestry refusal.
+- Clean composed profile/native-admission checks PASS6/34.710s on75601af7. Sixteen complete public gate artifacts retained; no full-suite acceptance. Report: `docs/task-reports/SW-35-checkpoints-283-284-20260918.md`.
