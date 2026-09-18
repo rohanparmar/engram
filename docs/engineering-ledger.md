@@ -19000,3 +19000,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   owner watermark. Actual native/DB RED and development GREEN retained; original
   host recheck only, no restore authority. Clean qualification/reviews/root gates
   pending; see SW-30-canonical-native-seal-20260918.md.
+
+- 2026-09-18 SW-30: Clean b6c1b554 private canonical/native seal qualification
+  passes actual native plus owned DB (5.77s), legacy generation (6.75s), and
+  isolated pinned-baseline root lint (231.10s). All 250 runtime source pins match
+  Git; 10 original Events and prior failures retained. Both source review axes
+  closed. Original-host recheck resyncs files without bytes/history rewrite;
+  replacement boot, resumed authority and combined root test remain pending.

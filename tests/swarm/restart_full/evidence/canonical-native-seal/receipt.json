@@ -1,0 +1,268 @@
+{
+  "source_head": "b6c1b55497cf08c4c66da39e13f18485114af18a",
+  "source_base": "1aa89bbe971beddf3cb9c30acad23472d120f06b",
+  "classification": "ACTUAL_ORIGINAL_HOST_NATIVE_AND_OWNED_DATABASE_SEAL_COMPONENT_NOT_NEW_BOOT_AUTHORITY",
+  "source_pins": {
+    "services/inspector-api/src/swarm/driver.rs": "95800ea3dab46d94aa6ec629bdaa287ff47d8cd2634167a55fc647219b563db7",
+    "services/inspector-api/src/swarm/driver_checkpoint.rs": "4bb70fd1fea2049e9e3493758026429cb4552052f40ef517540b564a9bd018bc",
+    "services/inspector-api/src/swarm/driver_generation.rs": "3205632638a92116357494e5ff3b3590fac5afa62667a0f68e6f0809c2e0d7d6",
+    "services/inspector-api/src/swarm/driver_journal.rs": "70cd44ccf30238196a8f4dd3f22b19b09619ac590285448466f90bad3fb12bd1",
+    "services/inspector-api/tests/swarm_checkpoint.rs": "4e2d8a86fd229f9a786f44f45b31021f633482d015d7e1ba43dd7bb266434bf9",
+    "tests/swarm/restart_full/consumer.rs": "ab4b482b911b08bb5ef26f2ff9d4f25bee53cae84f7ac7de099769fb843da1b4",
+    "tests/swarm/restart_full/frozen_frame.py": "2796ffe8a3b3c079d1e9399676181a306fb8d0cc8d63238c1b137e2f597e8efb",
+    "tests/swarm/restart_full/seal_native.rs": "a6c46c78d5e433f3bfc2fcf0ddde0c385691474d78ee47bacef11778eb293cb2",
+    "tests/swarm/restart_full/seal_run.py": "5bbebf6253a6c5f5609ab621666e0677b3ddd4410a3167931a61e057aaed974c"
+  },
+  "clean_qualification": {
+    "before_after_git_equal": true,
+    "pin_count": 250,
+    "event_count": 10,
+    "native_and_database": "1 PASS / 5.77s",
+    "legacy_generation": "1 PASS / 6.75s"
+  },
+  "archive": {
+    "parts": [
+      {
+        "path": "qualification.tar.gz.part00",
+        "bytes": 3239694,
+        "sha256": "9a23e728072f0903c26885bccab408e34024e198e2bd12f21e14633832f28169"
+      }
+    ],
+    "stored_bytes": 3239694,
+    "stored_sha256": "9a23e728072f0903c26885bccab408e34024e198e2bd12f21e14633832f28169",
+    "raw_bytes": 17561600,
+    "raw_sha256": "776886e0d2bc30af286f896100149d0a39354c4b26149d284acf0769a3ac2314",
+    "payload_count": 1906
+  },
+  "artifacts": [
+    {
+      "path": "seal-clean-b6-wrapper.log.gz",
+      "raw_bytes": 217,
+      "raw_sha256": "7b0637cc57b49855d8d1b2f6e0e262fe288aa3efba147377df7b33f86c3a9e2c",
+      "stored_bytes": 131,
+      "stored_sha256": "1f0fd48390d2b39a2c3da0a2d235d64ccc1c9864ac6ed3e71bb5565b4f310653"
+    },
+    {
+      "path": "seal-clippy-final.log.gz",
+      "raw_bytes": 497,
+      "raw_sha256": "756409adf58c2784d8f23f7486095c45ccaaa18eebef24e775c184e261e33b68",
+      "stored_bytes": 215,
+      "stored_sha256": "de5b5999b7517582de6d15c621857aba5bbcd0f3091fd552de52ebdbbb93985d"
+    },
+    {
+      "path": "seal-clippy.log.gz",
+      "raw_bytes": 2891,
+      "raw_sha256": "b0e5f81a50ab22cc77f799c9058a79ecd4a0288b8de5d2f030d38eda99e698f8",
+      "stored_bytes": 678,
+      "stored_sha256": "1c72538fca01610c5f24a13a0b462c20958f3ac8ebb1ffd3bd0b79ba341d345d"
+    },
+    {
+      "path": "seal-consumer-final-green.log.gz",
+      "raw_bytes": 1273,
+      "raw_sha256": "3a6c86d5bd096a996e5e6f25d15dbd7c5284eae4f100aa6890f091b963f6b209",
+      "stored_bytes": 588,
+      "stored_sha256": "dbd9d3f6eccbee025d1f949a6af07fa74a2784457bca439f6dad790be816f80f"
+    },
+    {
+      "path": "seal-consumer-negative-green.log.gz",
+      "raw_bytes": 1203,
+      "raw_sha256": "f6d02f819b1fb133ee90adab7e7b0b4ef9a473918085e767d06a2e4bca5cd451",
+      "stored_bytes": 563,
+      "stored_sha256": "a5ce42448dd8b0d95af716978507167ef19fa291b3124e7a6bff62fc027165fb"
+    },
+    {
+      "path": "seal-dispatch-frozen-red.log.gz",
+      "raw_bytes": 1301,
+      "raw_sha256": "53c105ebb213848d15f19260455bfd8dd749702c4a2879293dbece3596b996cb",
+      "stored_bytes": 594,
+      "stored_sha256": "87cf1172a4cc2984da58d890d0065ab8a415f167d497db928b2a2f3ca135ca08"
+    },
+    {
+      "path": "seal-duplicate-cursor-red.log.gz",
+      "raw_bytes": 1825,
+      "raw_sha256": "27d987d79e19fd5dec0a61afd18e5bdcebad99c9dcc80a272f1bc1e513a88143",
+      "stored_bytes": 783,
+      "stored_sha256": "204b54600f6d901a80e1c84f5a0183c26056d4adb0cde7ff729000c6810eb6ff"
+    },
+    {
+      "path": "seal-evidence-format.log.gz",
+      "raw_bytes": 75,
+      "raw_sha256": "bec5b700e581f54511dc8dfb001fb3bc4673686bc5979f5d02747718be5c1988",
+      "stored_bytes": 93,
+      "stored_sha256": "70d99da9e7e5d29a3145be478883423e40d1716e0fa051f6d290e8d9e34663da"
+    },
+    {
+      "path": "seal-legacy-generation-b6-wrapper.log.gz",
+      "raw_bytes": 199,
+      "raw_sha256": "bcabd2f5ef3432c3b601f6f1b398fdf8c2cf803d616e6966bfd9c6a658fd6813",
+      "stored_bytes": 119,
+      "stored_sha256": "c78556199f40bc708ab7685e7cca135d1dc3b000338c94bfd08f156af6a6bb81"
+    },
+    {
+      "path": "seal-node-setup.log.gz",
+      "raw_bytes": 630,
+      "raw_sha256": "b45f96f00e9f4e04f685f78e9fec296158f19f2592da70328fe34de51603be5d",
+      "stored_bytes": 369,
+      "stored_sha256": "5c5710b3c7c2ff320ee380cf78ba34d169b27c351eba46440a17e391b82f1157"
+    },
+    {
+      "path": "seal-owner-green-wrapper.log.gz",
+      "raw_bytes": 217,
+      "raw_sha256": "7b0637cc57b49855d8d1b2f6e0e262fe288aa3efba147377df7b33f86c3a9e2c",
+      "stored_bytes": 131,
+      "stored_sha256": "1f0fd48390d2b39a2c3da0a2d235d64ccc1c9864ac6ed3e71bb5565b4f310653"
+    },
+    {
+      "path": "seal-owner-negatives-qualified-wrapper.log.gz",
+      "raw_bytes": 217,
+      "raw_sha256": "7b0637cc57b49855d8d1b2f6e0e262fe288aa3efba147377df7b33f86c3a9e2c",
+      "stored_bytes": 131,
+      "stored_sha256": "1f0fd48390d2b39a2c3da0a2d235d64ccc1c9864ac6ed3e71bb5565b4f310653"
+    },
+    {
+      "path": "seal-owner-negatives-wrapper.log.gz",
+      "raw_bytes": 651,
+      "raw_sha256": "10f69406c6146f7308a38ee0e222bf11b03fb34d4d541c945b0c27543391b759",
+      "stored_bytes": 335,
+      "stored_sha256": "9ecf62335e50df35b0ae77ec41dd40bd0266902a76a924d6eb0ac23eadbfdc9d"
+    },
+    {
+      "path": "seal-owner-red-qualified-wrapper.log.gz",
+      "raw_bytes": 655,
+      "raw_sha256": "8cc8eebcafc72ba9b3c7d39b7934d99896ea1cd51e8f3e64d7acc4a5801fe62c",
+      "stored_bytes": 336,
+      "stored_sha256": "edf87392ec4157f3b692e3e64ca40b711c7749237c1de9003586250b002fbb10"
+    },
+    {
+      "path": "seal-owner-red-wrapper.log.gz",
+      "raw_bytes": 643,
+      "raw_sha256": "427485ce6d5e8a886ea8617748dff046bb428fb8ed362d1fb60b40575cad37ed",
+      "stored_bytes": 327,
+      "stored_sha256": "374a26bf639a85d276bc3b10dde5115cd2a4f286b9e9931b5337b891737c0eb1"
+    },
+    {
+      "path": "seal-reply-green.log.gz",
+      "raw_bytes": 807,
+      "raw_sha256": "98677c1668cf5c93522a0a865a859b42bf604128b80aa51698303835fda7579f",
+      "stored_bytes": 384,
+      "stored_sha256": "2005ee2da983a909603b73352eae48aad687bfe5ceb71e292e97c77f441f3bdd"
+    },
+    {
+      "path": "seal-reply-red-qualified.log.gz",
+      "raw_bytes": 3163,
+      "raw_sha256": "e03f9d3d5121de7f37397621052fa3dc09d9e6cd11923b7087939fbe376c40fb",
+      "stored_bytes": 798,
+      "stored_sha256": "c1b9de9560b92c0c35009f21a60f33f8d0eb94f5a77a4b64efc4325505152d0d"
+    },
+    {
+      "path": "seal-reply-red.log.gz",
+      "raw_bytes": 33,
+      "raw_sha256": "aab3d10e3c515e3188445e1445c2cc3f9c73c30367aee62088a4451cc802a083",
+      "stored_bytes": 52,
+      "stored_sha256": "2b4782b190dbc54a992a4bb7dbb59877db78511fb2750a4888391376a490b85f"
+    },
+    {
+      "path": "seal-root-fmt-owned.log.gz",
+      "raw_bytes": 5865,
+      "raw_sha256": "34163509de4d3cd236257b21ff416fdee428f8fa40648ab4f270e8ccd270e91b",
+      "stored_bytes": 1056,
+      "stored_sha256": "e93d2a1e11c372e70896ab209a4c4f007603b3edcfef71ee59e0af0163c3be2a"
+    },
+    {
+      "path": "seal-root-fmt-qualified.log.gz",
+      "raw_bytes": 4763,
+      "raw_sha256": "6414398e569d8aa7fd68e8d9b88cc552319cddd91402f8ef742c130ae54c8dd4",
+      "stored_bytes": 1093,
+      "stored_sha256": "22ffece484ebd1556a6f14e9fe2bfba6f54835a08f9a14b4b95d2254736979a6"
+    },
+    {
+      "path": "seal-root-fmt.log.gz",
+      "raw_bytes": 2201,
+      "raw_sha256": "426312fafd8ac4a485f890a51b69c71a35959179d6eec58c079a0bfe1922e4a4",
+      "stored_bytes": 605,
+      "stored_sha256": "dc692fa62bee36c4fc8400770b77fe7579bad5dbf355b2f15bb358ea1cc42aa1"
+    },
+    {
+      "path": "seal-root-lint-b6.log.gz",
+      "raw_bytes": 44506,
+      "raw_sha256": "e38e3467e33dc91194cc2ea864b0f1b70a126b6b49c86b27cbcc757f5977b744",
+      "stored_bytes": 8216,
+      "stored_sha256": "c162c8385da8c567a0d1f06d1d3bd0e21280dad84d084a23cb9998f864f243bd"
+    },
+    {
+      "path": "seal-rust-fmt-final.log.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "path": "seal-rust-fmt.log.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "path": "qa-seal-qa-mise-trust.log.gz",
+      "raw_bytes": 55,
+      "raw_sha256": "cad1e2bca53ada54bc46c26f729fa1d53019003ef7c485a678292cb9ac50c0f8",
+      "stored_bytes": 75,
+      "stored_sha256": "3b5dd665f5f460840e7180767ecc4118987cbe3387a6b440ae286683d0e4dcb0"
+    },
+    {
+      "path": "qa-seal-qa-node-setup.log.gz",
+      "raw_bytes": 630,
+      "raw_sha256": "c50e93a52a7157926a4088ba26700c7286f3a2d5b79cc2b86455ab5987a08a11",
+      "stored_bytes": 368,
+      "stored_sha256": "47474fb92b9b53b8965e0a2247547fb9363f3ae5fd4e6d683396b6a6d446031b"
+    },
+    {
+      "path": "qa-seal-root-lint-isolated-b6.log.gz",
+      "raw_bytes": 496,
+      "raw_sha256": "b7a5f9095e5188d4b16ece1e49e5db6f0b05e91253b0b197a929a3fd0a882366",
+      "stored_bytes": 317,
+      "stored_sha256": "08585521fcc7248e406f8cc375324729f925efcbe3aedde2f80e0c603a03e494"
+    },
+    {
+      "path": "qa-seal-root-lint-isolated-qualified-b6.log.gz",
+      "raw_bytes": 51299,
+      "raw_sha256": "9cec7ab3cf8f38f5d17726649b14507da24d1988cd424a9fdd457d2e0a91eb48",
+      "stored_bytes": 8930,
+      "stored_sha256": "d8ef9aef3067915ce2db2b9b20a24e871a92b8a76f0e44327b67b2a2f68cdbdd"
+    },
+    {
+      "path": "qa-seal-root-lint-isolated-trusted-b6.log.gz",
+      "raw_bytes": 496,
+      "raw_sha256": "426e96158a155d658bed12ac997b45b216578b1c38c28c1e5dbc7f8d1ca0482c",
+      "stored_bytes": 315,
+      "stored_sha256": "b7d1b9dd9237ba78ac4a6b8cc2b1f5e17eca12d83d6a0b4747a84879b2b30e0f"
+    }
+  ],
+  "scan": {
+    "complete_utf8_payloads": 1870,
+    "binary_payloads_hashed": 36,
+    "gate_texts": 29,
+    "findings": 0
+  },
+  "gates": {
+    "root_fmt": "PASS",
+    "root_lint": "PASS_IN_INDEPENDENT_CLONE_WITH_PINNED_ORIGIN_MAIN",
+    "baseline": "1aa89bbe971beddf3cb9c30acad23472d120f06b",
+    "root_test": "PENDING_COORDINATOR_COMBINED_GATE"
+  },
+  "scope": {
+    "original_host": true,
+    "replacement_host": false,
+    "new_authority": false,
+    "restored_world_activation": false,
+    "live": false,
+    "full_goal": false
+  },
+  "limitations": [
+    "Post-rename directory fsync failure is source-reviewed, not fault-injected; retained reads sync file and directory before Ok.",
+    "Read-only recheck does not rewrite bytes or append canonical history; it does resynchronize retained file and directory.",
+    "Partial and complete staging cases are actual owned filesystem fixtures, not process-crash injection.",
+    "Initial setup, wrong test expectation, dirty development and moving-baseline lint failures are retained without qualification transfer."
+  ]
+}
