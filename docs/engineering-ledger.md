@@ -19256,3 +19256,18 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   and concurrent finite S1/C1 service.13 lossless pairs/3278 exact source pins.
   Remaining parents/canonical/full goal still pending; same World continues.
   See SW-15-full-carrier-north-join-v3-20260918.md.
+
+### 2026-09-18 — Resting activation and occupied construction checkpoint
+
+- Composed independently reviewed native source 9b0830f6/9484ae3b and final
+  19-case proof 04ab78b6 with v20 source bc3ad394 and original occupied six-base
+  carrier evidence fc35883d. Only append-only ledger conflicts were resolved.
+- Final native proof preserves the superseded rows-only/schema-trigger negative;
+  synthetic operator COMMIT is not canonical activation or LIVE acceptance.
+- Updated resume state: PR #288 merged; full f857 root test failed after
+  9289.958 seconds. Its duplicate carrier discovery errors are fixed in main;
+  immutable v2 installed-energy handoff failure is being reproduced separately.
+- Combined production-delta root fmt passes in 6.009582 seconds against the exact
+  PR base f2ad8942. The initial old-baseline fmt also passed, but its unrelated
+  historical receipt whitespace edit was restored before this bounded check.
+  Root lint and final combined full test remain pending at this capture.
