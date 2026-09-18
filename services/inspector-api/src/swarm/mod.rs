@@ -9,8 +9,9 @@ pub mod launch;
 pub mod launch_viewer;
 pub mod mission;
 mod stream;
+mod presentation_workers;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -36,6 +37,8 @@ pub struct PresentationConfig {
     pub scene_sha256: [u8; 32],
     pub configuration_sha256: [u8; 32],
     pub body_names: BTreeSet<String>,
+    /// Exact initialized robot IDs and names; an empty map supports legacy frames.
+    pub robots: BTreeMap<Vec<u8>, String>,
     pub session_token: String,
     pub session_expires_at: Instant,
 }
@@ -107,6 +110,7 @@ struct Binding {
     configuration_sha256: [u8; 32],
     source_kind: i32,
     body_names: BTreeSet<String>,
+    robots: BTreeMap<Vec<u8>, String>,
     session_hash: blake3::Hash,
     expires_at: Instant,
 }
@@ -176,6 +180,13 @@ impl PresentationState {
             || config.body_names.is_empty()
             || config.body_names.len() > 512
             || config.body_names.iter().any(|name| !valid_name(name))
+            || config.robots.len() > 7
+            || config.robots.iter().any(|(id, name)| {
+                !presentation_workers::valid_id(id)
+                    || !valid_name(name)
+                    || !config.body_names.contains(&format!("{name}.base"))
+            })
+            || config.robots.values().collect::<BTreeSet<_>>().len() != config.robots.len()
         {
             return Err(PresentationError::InvalidArgument);
         }
@@ -191,6 +202,7 @@ impl PresentationState {
             scene_sha256: config.scene_sha256,
             configuration_sha256: config.configuration_sha256,
             body_names: config.body_names,
+            robots: config.robots,
             source_kind: assets.source_kind,
             session_hash: token_hash(&config.session_token),
             expires_at: config.session_expires_at,

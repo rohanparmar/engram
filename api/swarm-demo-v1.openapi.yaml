@@ -8,7 +8,7 @@
     },
   "x-generated-from": "proto/engram/demo/v1/swarm.proto",
   "x-generator": "tools/swarm/generate_http.py",
-  "x-descriptor-sha256": "8defe015a6671d60e38d94d0b5f58f510d98b207c8526575cb68b05fde80ef62",
+  "x-descriptor-sha256": "1a29c50b468435328b84a545aaa8900a8f843f337031417684a22efe710b14b3",
   "security": [{ "SwarmCapability": [] }],
   "paths":
     {
@@ -740,6 +740,97 @@
               "additionalProperties": false,
               "properties": { "targetName": { "type": "string" } },
             },
+          "Pickup":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                },
+            },
+          "Place":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "destinationName": { "type": "string" },
+                },
+            },
+          "CooperativePickup":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerGraspName": { "type": "string" },
+                },
+            },
+          "CooperativePlace":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerGraspName": { "type": "string" },
+                  "destinationName": { "type": "string" },
+                },
+            },
+          "LoadedTransport":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerGraspName": { "type": "string" },
+                  "destinationZone": { "type": "string" },
+                  "reverse": { "type": "boolean" },
+                },
+            },
+          "BatteryExchange":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "recipientRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "replacementPackName": { "type": "string" },
+                  "depletedCradleName": { "type": "string" },
+                },
+            },
           "SkillRequest":
             {
               "type": "object",
@@ -750,6 +841,12 @@
                   "park": { "$ref": "#/components/schemas/Park" },
                 },
               "oneOf": [{ "required": ["navigate"] }, { "required": ["park"] }],
+            },
+          "Inspect":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "assemblyName": { "type": "string" } },
             },
           "AssignmentIntent":
             {
@@ -781,8 +878,31 @@
                       "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
                     },
                   "request": { "$ref": "#/components/schemas/SkillRequest" },
+                  "stageName": { "type": "string" },
                 },
               "required": ["taskName", "robotId", "request"],
+            },
+          "CooperativeConsentIntent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "stageName": { "type": "string" },
+                  "primaryRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
             },
           "CancelIntent":
             {
@@ -826,6 +946,8 @@
                     { "$ref": "#/components/schemas/AssignmentIntent" },
                   "skill": { "$ref": "#/components/schemas/SkillIntent" },
                   "cancel": { "$ref": "#/components/schemas/CancelIntent" },
+                  "cooperativeConsent":
+                    { "$ref": "#/components/schemas/CooperativeConsentIntent" },
                 },
               "required":
                 [
@@ -839,6 +961,7 @@
                   { "required": ["assignment"] },
                   { "required": ["skill"] },
                   { "required": ["cancel"] },
+                  { "required": ["cooperativeConsent"] },
                 ],
             },
           "Scope":
@@ -960,6 +1083,15 @@
                     { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
                   "maxSpeedMS": { "type": "number" },
                   "evidenceClass": { "type": "string" },
+                  "participants":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/SimulationParticipantAuthority",
+                        },
+                    },
+                  "stageName": { "type": "string" },
                 },
             },
           "Odometry":
@@ -998,6 +1130,64 @@
                   "velocities":
                     { "type": "array", "items": { "type": "number" } },
                   "efforts": { "type": "array", "items": { "type": "number" } },
+                },
+            },
+          "ManipulationReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "destinationName": { "type": "string" },
+                  "toolPose": { "$ref": "#/components/schemas/Pose" },
+                  "partPose": { "$ref": "#/components/schemas/Pose" },
+                  "positionErrorM": { "type": "number" },
+                  "orientationErrorRad": { "type": "number" },
+                  "relativeSpeedMS": { "type": "number" },
+                  "partSpeedMS": { "type": "number" },
+                  "toolContactForceN": { "type": "number" },
+                  "supportForceN": { "type": "number" },
+                  "supportName": { "type": "string" },
+                  "graspConnectorActive": { "type": "boolean" },
+                  "graspConnectorBindingValid": { "type": "boolean" },
+                  "graspConnectorForceN": { "type": "number" },
+                  "supportConnectorActive": { "type": "boolean" },
+                  "supportConnectorBindingValid": { "type": "boolean" },
+                  "supportPositionErrorM": { "type": "number" },
+                  "supportOrientationErrorRad": { "type": "number" },
+                  "supportContactForceN": { "type": "number" },
+                  "supportRelativeSpeedMS": { "type": "number" },
+                  "supportRelativeAngularSpeedRadS": { "type": "number" },
+                  "supportObserved": { "type": "boolean" },
+                  "supportLatchFault": { "type": "boolean" },
+                  "relativeAngularSpeedRadS": { "type": "number" },
+                  "partAngularSpeedRadS": { "type": "number" },
+                  "additionalMates":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/AssemblyMateReadings" },
+                    },
+                },
+            },
+          "AssemblyMateReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "mateName": { "type": "string" },
+                  "connectorActive": { "type": "boolean" },
+                  "connectorBindingValid": { "type": "boolean" },
+                  "positionErrorM": { "type": "number" },
+                  "orientationErrorRad": { "type": "number" },
+                  "contactForceN": { "type": "number" },
+                  "relativeSpeedMS": { "type": "number" },
+                  "relativeAngularSpeedRadS": { "type": "number" },
+                  "observed": { "type": "boolean" },
+                  "latchFault": { "type": "boolean" },
                 },
             },
           "RobotObservation":
@@ -1049,6 +1239,15 @@
                   "odometry": { "$ref": "#/components/schemas/Odometry" },
                   "proximity": { "$ref": "#/components/schemas/Proximity" },
                   "joints": { "$ref": "#/components/schemas/JointReadings" },
+                  "manipulation":
+                    { "$ref": "#/components/schemas/ManipulationReadings" },
+                  "batteryService":
+                    { "$ref": "#/components/schemas/BatteryServiceReadings" },
+                  "constructionInspection":
+                    {
+                      "$ref": "#/components/schemas/ConstructionInspectionReadings",
+                    },
+                  "carrier": { "$ref": "#/components/schemas/CarrierReadings" },
                 },
               "if":
                 {
@@ -1062,6 +1261,10 @@
                       { "required": ["odometry"] },
                       { "required": ["proximity"] },
                       { "required": ["joints"] },
+                      { "required": ["manipulation"] },
+                      { "required": ["batteryService"] },
+                      { "required": ["constructionInspection"] },
+                      { "required": ["carrier"] },
                     ],
                 },
               "else":
@@ -1073,8 +1276,31 @@
                           { "required": ["odometry"] },
                           { "required": ["proximity"] },
                           { "required": ["joints"] },
+                          { "required": ["manipulation"] },
+                          { "required": ["batteryService"] },
+                          { "required": ["constructionInspection"] },
+                          { "required": ["carrier"] },
                         ],
                     },
+                },
+            },
+          "CarrierReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "supportTargetName": { "type": "string" },
+                  "partPose": { "$ref": "#/components/schemas/Pose" },
+                  "supportPose": { "$ref": "#/components/schemas/Pose" },
+                  "forkContactForceN":
+                    { "type": "array", "items": { "type": "number" } },
+                  "liftLoadN": { "type": "number" },
+                  "relativeSpeedMS": { "type": "number" },
+                  "relativeAngularSpeedRadS": { "type": "number" },
+                  "carrierSpeedMS": { "type": "number" },
+                  "carrierYawRateRadS": { "type": "number" },
                 },
             },
           "AdapterReport":
@@ -1516,6 +1742,12 @@
                     },
                   "presentationSequence":
                     { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
+                  "workers":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/PresentationWorker" },
+                    },
                 },
               "required":
                 [
@@ -1531,6 +1763,661 @@
                   "configurationSha256",
                   "presentationSequence",
                 ],
+            },
+          "PresentationEnergy":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "packName": { "type": "string" },
+                  "socFraction": { "type": "number" },
+                  "socErrorFraction": { "type": "number" },
+                  "voltageV": { "type": "number" },
+                  "voltageErrorV": { "type": "number" },
+                  "currentA": { "type": "number" },
+                  "currentErrorA": { "type": "number" },
+                },
+            },
+          "PresentationCustody":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "attachedPartName": { "type": "string" },
+                  "supportedPartName": { "type": "string" },
+                },
+            },
+          "PresentationService":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "executionId": { "type": "string" },
+                  "phase": { "type": "string" },
+                  "reason": { "type": "string" },
+                },
+            },
+          "PresentationWorkerTelemetry":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "robotName": { "type": "string" },
+                  "role": { "type": "string" },
+                  "parkedReplacement": { "type": "boolean" },
+                  "energy":
+                    { "$ref": "#/components/schemas/PresentationEnergy" },
+                  "custody":
+                    { "$ref": "#/components/schemas/PresentationCustody" },
+                  "service":
+                    { "$ref": "#/components/schemas/PresentationService" },
+                },
+            },
+          "PresentationWorker":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "telemetry":
+                    {
+                      "$ref": "#/components/schemas/PresentationWorkerTelemetry",
+                    },
+                  "workerActorId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "taskName": { "type": "string" },
+                  "taskStatus": { "type": "string" },
+                  "taskOwnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "assignmentFence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "MissionRestoreEvent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "type": "string" },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "actorId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "coordinatorGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "idempotencyKey": { "type": "string" },
+                  "requestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "missionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "begun":
+                    { "$ref": "#/components/schemas/SimulationRestoreBinding" },
+                  "committed":
+                    {
+                      "$ref": "#/components/schemas/SimulationRestoreCommitted",
+                    },
+                  "activated":
+                    {
+                      "$ref": "#/components/schemas/SimulationRestoreActivated",
+                    },
+                },
+              "oneOf":
+                [
+                  { "required": ["begun"] },
+                  { "required": ["committed"] },
+                  { "required": ["activated"] },
+                ],
+            },
+          "SimulationRestoreBinding":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "schemaVersion": { "type": "string" },
+                  "transitionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "scope": { "$ref": "#/components/schemas/Scope" },
+                  "frozenCut":
+                    { "$ref": "#/components/schemas/GatewayFrozenCut" },
+                  "sealSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "canonicalMissionSequence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "canonicalWatermarkSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "expectedGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "nextGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "replacementBootId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "executionProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "expectedPolicyEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "nextPolicyEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "replacementPolicySha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "sourcePolicySha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "authorityEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "SimulationRestoreCommitted":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "binding":
+                    { "$ref": "#/components/schemas/SimulationRestoreBinding" },
+                  "replacementPolicy":
+                    { "$ref": "#/components/schemas/SimulationCedarPolicy" },
+                  "prepared":
+                    { "$ref": "#/components/schemas/GatewayRestoreState" },
+                },
+            },
+          "SimulationRestoreActivated":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "transitionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "activated":
+                    { "$ref": "#/components/schemas/GatewayRestoreState" },
+                },
+            },
+          "SimulationLiftQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "jointName": { "type": "string" },
+                  "targetPositionM": { "type": "number" },
+                  "positionToleranceM": { "type": "number" },
+                  "stoppedVelocityMS": { "type": "number" },
+                  "maxEffortN": { "type": "number" },
+                  "sensorName": { "type": "string" },
+                  "sensorProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
+            },
+          "SimulationManipulationQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "robotName": { "type": "string" },
+                  "partName": { "type": "string" },
+                  "graspName": { "type": "string" },
+                  "graspIndex":
+                    { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+                  "destinationName": { "type": "string" },
+                  "sensorName": { "type": "string" },
+                  "sensorProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partMassKg": { "type": "number" },
+                  "positionToleranceM": { "type": "number" },
+                  "orientationToleranceRad": { "type": "number" },
+                  "stoppedVelocityMS": { "type": "number" },
+                  "maxToolForceN": { "type": "number" },
+                  "minSupportForceN": { "type": "number" },
+                  "stableDurationTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "stoppedAngularVelocityRadS": { "type": "number" },
+                  "additionalMateNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "supportTargetName": { "type": "string" },
+                  "supportTargetPose": { "$ref": "#/components/schemas/Pose" },
+                  "maxWallDurationNs":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "SimulationTaskStage":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "stageName": { "type": "string" },
+                  "requiredPredecessors":
+                    { "type": "array", "items": { "type": "string" } },
+                  "expectedPredicate": { "type": "string" },
+                  "completesTask": { "type": "boolean" },
+                },
+            },
+          "SimulationCooperativeQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "primary":
+                    {
+                      "$ref": "#/components/schemas/SimulationManipulationQualification",
+                    },
+                  "partner":
+                    {
+                      "$ref": "#/components/schemas/SimulationManipulationQualification",
+                    },
+                  "partnerManifestVersion": { "type": "string" },
+                  "partnerManifestActivationGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "partnerManifestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
+            },
+          "SimulationParticipantAuthority":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "robotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "actorId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "robotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "resourceFence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "manifestActivationGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "manifestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "consentEventId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                },
+            },
+          "SimulationCooperativeConsent":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "intent": { "$ref": "#/components/schemas/WorkerIntent" },
+                  "bindingSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "assignmentFence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "policyEpoch":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "partnerRobotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "partnerResourceFence":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "SimulationCarrierQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "carrierRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "carrierName": { "type": "string" },
+                  "carrierManifestVersion": { "type": "string" },
+                  "carrierManifestActivationGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "carrierManifestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "supportTargetName": { "type": "string" },
+                  "supportPoseRelative":
+                    { "$ref": "#/components/schemas/Pose" },
+                  "forkSensorName": { "type": "string" },
+                  "forkBindingSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partMassKg": { "type": "number" },
+                  "maxPositionErrorM": { "type": "number" },
+                  "maxAngleErrorRad": { "type": "number" },
+                  "maxRelativeSpeedMS": { "type": "number" },
+                  "maxRelativeAngularSpeedRadS": { "type": "number" },
+                  "stableDurationTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "SimulationInspectionQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "assemblyName": { "type": "string" },
+                  "robotName": { "type": "string" },
+                  "sensorName": { "type": "string" },
+                  "sensorProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "goalSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "designSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "parts":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/InspectionPartTarget" },
+                    },
+                  "mateNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "positionToleranceM": { "type": "number" },
+                  "orientationToleranceRad": { "type": "number" },
+                  "stoppedVelocityMS": { "type": "number" },
+                  "stoppedAngularVelocityRadS": { "type": "number" },
+                  "maximumViewRangeM": { "type": "number" },
+                  "stableDurationTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "requirementNames":
+                    { "type": "array", "items": { "type": "string" } },
+                },
+            },
+          "InspectionPartTarget":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "targetPose": { "$ref": "#/components/schemas/Pose" },
+                  "minimumFloorSupportForceN": { "type": "number" },
+                },
+            },
+          "ConstructionInspectionReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "assemblyName": { "type": "string" },
+                  "sensorPose": { "$ref": "#/components/schemas/Pose" },
+                  "parts":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/InspectionPartReadings",
+                        },
+                    },
+                  "mates":
+                    {
+                      "type": "array",
+                      "items":
+                        { "$ref": "#/components/schemas/AssemblyMateReadings" },
+                    },
+                },
+            },
+          "InspectionPartReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "partName": { "type": "string" },
+                  "pose": { "$ref": "#/components/schemas/Pose" },
+                  "speedMS": { "type": "number" },
+                  "angularSpeedRadS": { "type": "number" },
+                  "floorSupportForceN": { "type": "number" },
+                  "graspReleased": { "type": "boolean" },
+                  "visible": { "type": "boolean" },
+                  "viewRangeM": { "type": "number" },
+                },
+            },
+          "SimulationBatteryServiceQualification":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "recipientRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "recipientRobotName": { "type": "string" },
+                  "serviceWorkerName": { "type": "string" },
+                  "oldPackName": { "type": "string" },
+                  "replacementPackName": { "type": "string" },
+                  "depletedCradleName": { "type": "string" },
+                  "serviceBayName": { "type": "string" },
+                  "layoutSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "sensorName": { "type": "string" },
+                  "sensorProfileSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "positionToleranceM": { "type": "number" },
+                  "orientationToleranceRad": { "type": "number" },
+                  "stoppedVelocityMS": { "type": "number" },
+                  "stoppedAngularVelocityRadS": { "type": "number" },
+                  "minOldPackSupportForceN": { "type": "number" },
+                  "minConnectorContactForceN": { "type": "number" },
+                  "postcheckJointName": { "type": "string" },
+                  "postcheckMinPeakPositionM": { "type": "number" },
+                  "postcheckReturnPositionM": { "type": "number" },
+                  "postcheckPositionToleranceM": { "type": "number" },
+                  "minDepartureDistanceM": { "type": "number" },
+                  "stableDurationTicks":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "recipientManifestVersion": { "type": "string" },
+                  "recipientManifestActivationGeneration":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "recipientManifestSha256":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "maxWallDurationNs":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                },
+            },
+          "ServicePackAccounting":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "packName": { "type": "string" },
+                  "energyWh": { "type": "number" },
+                  "drawWh": { "type": "number" },
+                  "chargeInputWh": { "type": "number" },
+                  "chargeLossWh": { "type": "number" },
+                  "spillWh": { "type": "number" },
+                  "unservedWh": { "type": "number" },
+                },
+            },
+          "BatteryServiceReadings":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "recipientRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "oldPackName": { "type": "string" },
+                  "replacementPackName": { "type": "string" },
+                  "depletedCradleName": { "type": "string" },
+                  "serviceBayName": { "type": "string" },
+                  "oldPackCradleBindingValid": { "type": "boolean" },
+                  "oldPackSupportForceN": { "type": "number" },
+                  "oldPackPositionErrorM": { "type": "number" },
+                  "oldPackOrientationErrorRad": { "type": "number" },
+                  "oldPackSpeedMS": { "type": "number" },
+                  "oldPackAngularSpeedRadS": { "type": "number" },
+                  "oldPackGraspConnectorActive": { "type": "boolean" },
+                  "oldPackBayConnectorActive": { "type": "boolean" },
+                  "replacementBayBindingValid": { "type": "boolean" },
+                  "replacementBayLatchActive": { "type": "boolean" },
+                  "replacementContactForceN": { "type": "number" },
+                  "replacementPositionErrorM": { "type": "number" },
+                  "replacementOrientationErrorRad": { "type": "number" },
+                  "replacementRelativeSpeedMS": { "type": "number" },
+                  "replacementRelativeAngularSpeedRadS": { "type": "number" },
+                  "replacementGraspConnectorActive": { "type": "boolean" },
+                  "standLatchActive": { "type": "boolean" },
+                  "recipientDepartureDistanceM": { "type": "number" },
+                  "recipientSpeedMS": { "type": "number" },
+                  "recipientAngularSpeedRadS": { "type": "number" },
+                  "postcheckJointName": { "type": "string" },
+                  "postcheckStartTick":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "postcheckPeakTick":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "postcheckReturnTick":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "postcheckPeakPositionM": { "type": "number" },
+                  "postcheckReturnPositionM": { "type": "number" },
+                  "postcheckJointSpeedMS": { "type": "number" },
+                  "oldPackAtIsolation":
+                    { "$ref": "#/components/schemas/ServicePackAccounting" },
+                  "oldPackCurrent":
+                    { "$ref": "#/components/schemas/ServicePackAccounting" },
+                  "replacementBefore":
+                    { "$ref": "#/components/schemas/ServicePackAccounting" },
+                  "replacementCurrent":
+                    { "$ref": "#/components/schemas/ServicePackAccounting" },
+                  "installedPackName": { "type": "string" },
+                  "recipientIsolated": { "type": "boolean" },
+                },
             },
           "MissionContextRequest":
             {
@@ -1665,6 +2552,50 @@
                     },
                   "latestExecution":
                     { "$ref": "#/components/schemas/MissionExecutionSummary" },
+                  "stages":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/MissionTaskStageContext",
+                        },
+                    },
+                },
+            },
+          "MissionTaskStageContext":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "definition":
+                    { "$ref": "#/components/schemas/SimulationTaskStage" },
+                  "status": { "type": "string" },
+                  "executionId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "revision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "primaryRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerConsentCurrent": { "type": "boolean" },
+                  "primaryRobotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "partnerRobotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
                 },
             },
           "MissionTaskSkill":
@@ -1683,6 +2614,16 @@
                     { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
                   "request": { "$ref": "#/components/schemas/SkillRequest" },
                   "robotAvailable": { "type": "boolean" },
+                  "stageName": { "type": "string" },
+                  "partnerRobotId":
+                    {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    },
+                  "partnerRobotRevision":
+                    { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                  "partnerConsentCurrent": { "type": "boolean" },
                 },
             },
           "MissionTaskResource":
@@ -1983,6 +2924,27 @@
                           "$ref": "#/components/schemas/ConstructionPlanTaskDefinition",
                         },
                     },
+                  "ancillaryTaskNames":
+                    { "type": "array", "items": { "type": "string" } },
+                  "ancillaryTasks":
+                    {
+                      "type": "array",
+                      "items":
+                        {
+                          "$ref": "#/components/schemas/ConstructionPlanAncillaryTaskDefinition",
+                        },
+                    },
+                },
+            },
+          "ConstructionPlanAncillaryTaskDefinition":
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties":
+                {
+                  "taskName": { "type": "string" },
+                  "requiredPredecessors":
+                    { "type": "array", "items": { "type": "string" } },
                 },
             },
           "ConstructionPlanTaskDefinition":

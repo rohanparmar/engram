@@ -575,6 +575,49 @@ message PresentationSnapshot {
   // Positive publisher-owned order within the authenticated presentation
   // session; may advance while mission cursor and physics time are unchanged.
   uint64 presentation_sequence = 19;
+  // Empty means the producer has no worker telemetry; never infer idle workers.
+  repeated PresentationWorker workers = 20;
+}
+
+// Public sensor estimates at the enclosing native frame time. No private pack
+// accounting or wear state, and no canonical success or eligibility authority.
+message PresentationEnergy {
+  string pack_name = 1;
+  double soc_fraction = 2;
+  double soc_error_fraction = 3;
+  double voltage_v = 4;
+  double voltage_error_v = 5;
+  double current_a = 6;
+  double current_error_a = 7;
+}
+// Present with empty names means observed empty; absent means unavailable.
+message PresentationCustody {
+  string attached_part_name = 1;
+  string supported_part_name = 2;
+}
+message PresentationService {
+  string execution_id = 1;
+  string phase = 2;
+  string reason = 3;
+}
+message PresentationWorkerTelemetry {
+  bytes robot_id = 1;
+  string robot_name = 2;
+  string role = 3;
+  bool parked_replacement = 4;
+  PresentationEnergy energy = 5;
+  PresentationCustody custody = 6;
+  PresentationService service = 7;
+}
+// Canonical responsibility joins the current robot reservation, including peers.
+// Empty task fields mean no reservation, not successful or completed work.
+message PresentationWorker {
+  PresentationWorkerTelemetry telemetry = 1;
+  bytes worker_actor_id = 2;
+  string task_name = 3;
+  string task_status = 4;
+  bytes task_owner_robot_id = 5;
+  uint64 assignment_fence = 6;
 }
 
 // Server-owned SIMULATED execution facts. These do not extend WorkerIntent.
@@ -1241,6 +1284,7 @@ message GatewayPresentationFrame {
   SimulationTime time = 1;
   bytes scene_sha256 = 2;
   repeated PresentationBody bodies = 3;
+  repeated PresentationWorkerTelemetry workers = 4;
 }
 message GatewayAck {}
 

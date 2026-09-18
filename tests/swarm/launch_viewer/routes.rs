@@ -103,6 +103,7 @@ impl Fixture {
             scene_sha256: self.scene_sha256,
             configuration_sha256: [0xcd; 32],
             body_names: BTreeSet::from(["C1.base".into()]),
+            robots: std::collections::BTreeMap::new(),
             session_token: TOKEN.into(),
             session_expires_at: Instant::now() + Duration::from_mins(1),
         }

@@ -878,7 +878,7 @@ class PresentationEvent(_message.Message):
     def __init__(self, cursor: _Optional[int] = ..., kind: _Optional[str] = ..., summary: _Optional[str] = ..., subject_name: _Optional[str] = ...) -> None: ...
 
 class PresentationSnapshot(_message.Message):
-    __slots__ = ("schema_version", "scope", "time", "mode", "scene_sha256", "cursor", "bodies", "mission_phase", "simulated_body_count", "active_robot_count", "parked_robot_count", "logical_agent_count", "active_model_calls", "source_kind", "energy_multiplier", "wear_multiplier", "events", "configuration_sha256", "presentation_sequence")
+    __slots__ = ("schema_version", "scope", "time", "mode", "scene_sha256", "cursor", "bodies", "mission_phase", "simulated_body_count", "active_robot_count", "parked_robot_count", "logical_agent_count", "active_model_calls", "source_kind", "energy_multiplier", "wear_multiplier", "events", "configuration_sha256", "presentation_sequence", "workers")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     TIME_FIELD_NUMBER: _ClassVar[int]
@@ -898,6 +898,7 @@ class PresentationSnapshot(_message.Message):
     EVENTS_FIELD_NUMBER: _ClassVar[int]
     CONFIGURATION_SHA256_FIELD_NUMBER: _ClassVar[int]
     PRESENTATION_SEQUENCE_FIELD_NUMBER: _ClassVar[int]
+    WORKERS_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     scope: Scope
     time: SimulationTime
@@ -917,7 +918,78 @@ class PresentationSnapshot(_message.Message):
     events: _containers.RepeatedCompositeFieldContainer[PresentationEvent]
     configuration_sha256: bytes
     presentation_sequence: int
-    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., mode: _Optional[_Union[RunMode, str]] = ..., scene_sha256: _Optional[bytes] = ..., cursor: _Optional[int] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ..., mission_phase: _Optional[_Union[MissionPhase, str]] = ..., simulated_body_count: _Optional[int] = ..., active_robot_count: _Optional[int] = ..., parked_robot_count: _Optional[int] = ..., logical_agent_count: _Optional[int] = ..., active_model_calls: _Optional[int] = ..., source_kind: _Optional[_Union[SourceKind, str]] = ..., energy_multiplier: _Optional[float] = ..., wear_multiplier: _Optional[float] = ..., events: _Optional[_Iterable[_Union[PresentationEvent, _Mapping]]] = ..., configuration_sha256: _Optional[bytes] = ..., presentation_sequence: _Optional[int] = ...) -> None: ...
+    workers: _containers.RepeatedCompositeFieldContainer[PresentationWorker]
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., time: _Optional[_Union[SimulationTime, _Mapping]] = ..., mode: _Optional[_Union[RunMode, str]] = ..., scene_sha256: _Optional[bytes] = ..., cursor: _Optional[int] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ..., mission_phase: _Optional[_Union[MissionPhase, str]] = ..., simulated_body_count: _Optional[int] = ..., active_robot_count: _Optional[int] = ..., parked_robot_count: _Optional[int] = ..., logical_agent_count: _Optional[int] = ..., active_model_calls: _Optional[int] = ..., source_kind: _Optional[_Union[SourceKind, str]] = ..., energy_multiplier: _Optional[float] = ..., wear_multiplier: _Optional[float] = ..., events: _Optional[_Iterable[_Union[PresentationEvent, _Mapping]]] = ..., configuration_sha256: _Optional[bytes] = ..., presentation_sequence: _Optional[int] = ..., workers: _Optional[_Iterable[_Union[PresentationWorker, _Mapping]]] = ...) -> None: ...
+
+class PresentationEnergy(_message.Message):
+    __slots__ = ("pack_name", "soc_fraction", "soc_error_fraction", "voltage_v", "voltage_error_v", "current_a", "current_error_a")
+    PACK_NAME_FIELD_NUMBER: _ClassVar[int]
+    SOC_FRACTION_FIELD_NUMBER: _ClassVar[int]
+    SOC_ERROR_FRACTION_FIELD_NUMBER: _ClassVar[int]
+    VOLTAGE_V_FIELD_NUMBER: _ClassVar[int]
+    VOLTAGE_ERROR_V_FIELD_NUMBER: _ClassVar[int]
+    CURRENT_A_FIELD_NUMBER: _ClassVar[int]
+    CURRENT_ERROR_A_FIELD_NUMBER: _ClassVar[int]
+    pack_name: str
+    soc_fraction: float
+    soc_error_fraction: float
+    voltage_v: float
+    voltage_error_v: float
+    current_a: float
+    current_error_a: float
+    def __init__(self, pack_name: _Optional[str] = ..., soc_fraction: _Optional[float] = ..., soc_error_fraction: _Optional[float] = ..., voltage_v: _Optional[float] = ..., voltage_error_v: _Optional[float] = ..., current_a: _Optional[float] = ..., current_error_a: _Optional[float] = ...) -> None: ...
+
+class PresentationCustody(_message.Message):
+    __slots__ = ("attached_part_name", "supported_part_name")
+    ATTACHED_PART_NAME_FIELD_NUMBER: _ClassVar[int]
+    SUPPORTED_PART_NAME_FIELD_NUMBER: _ClassVar[int]
+    attached_part_name: str
+    supported_part_name: str
+    def __init__(self, attached_part_name: _Optional[str] = ..., supported_part_name: _Optional[str] = ...) -> None: ...
+
+class PresentationService(_message.Message):
+    __slots__ = ("execution_id", "phase", "reason")
+    EXECUTION_ID_FIELD_NUMBER: _ClassVar[int]
+    PHASE_FIELD_NUMBER: _ClassVar[int]
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    execution_id: str
+    phase: str
+    reason: str
+    def __init__(self, execution_id: _Optional[str] = ..., phase: _Optional[str] = ..., reason: _Optional[str] = ...) -> None: ...
+
+class PresentationWorkerTelemetry(_message.Message):
+    __slots__ = ("robot_id", "robot_name", "role", "parked_replacement", "energy", "custody", "service")
+    ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    ROBOT_NAME_FIELD_NUMBER: _ClassVar[int]
+    ROLE_FIELD_NUMBER: _ClassVar[int]
+    PARKED_REPLACEMENT_FIELD_NUMBER: _ClassVar[int]
+    ENERGY_FIELD_NUMBER: _ClassVar[int]
+    CUSTODY_FIELD_NUMBER: _ClassVar[int]
+    SERVICE_FIELD_NUMBER: _ClassVar[int]
+    robot_id: bytes
+    robot_name: str
+    role: str
+    parked_replacement: bool
+    energy: PresentationEnergy
+    custody: PresentationCustody
+    service: PresentationService
+    def __init__(self, robot_id: _Optional[bytes] = ..., robot_name: _Optional[str] = ..., role: _Optional[str] = ..., parked_replacement: _Optional[bool] = ..., energy: _Optional[_Union[PresentationEnergy, _Mapping]] = ..., custody: _Optional[_Union[PresentationCustody, _Mapping]] = ..., service: _Optional[_Union[PresentationService, _Mapping]] = ...) -> None: ...
+
+class PresentationWorker(_message.Message):
+    __slots__ = ("telemetry", "worker_actor_id", "task_name", "task_status", "task_owner_robot_id", "assignment_fence")
+    TELEMETRY_FIELD_NUMBER: _ClassVar[int]
+    WORKER_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
+    TASK_NAME_FIELD_NUMBER: _ClassVar[int]
+    TASK_STATUS_FIELD_NUMBER: _ClassVar[int]
+    TASK_OWNER_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNMENT_FENCE_FIELD_NUMBER: _ClassVar[int]
+    telemetry: PresentationWorkerTelemetry
+    worker_actor_id: bytes
+    task_name: str
+    task_status: str
+    task_owner_robot_id: bytes
+    assignment_fence: int
+    def __init__(self, telemetry: _Optional[_Union[PresentationWorkerTelemetry, _Mapping]] = ..., worker_actor_id: _Optional[bytes] = ..., task_name: _Optional[str] = ..., task_status: _Optional[str] = ..., task_owner_robot_id: _Optional[bytes] = ..., assignment_fence: _Optional[int] = ...) -> None: ...
 
 class MissionExecutionEvent(_message.Message):
     __slots__ = ("schema_version", "scope", "actor_id", "coordinator_generation", "idempotency_key", "request_sha256", "mission_sequence", "configured", "requested", "reported", "verified", "policy_configured", "cooperative_consent")
@@ -1952,14 +2024,16 @@ class GatewayObservations(_message.Message):
     def __init__(self, observations: _Optional[_Iterable[_Union[RobotObservation, _Mapping]]] = ...) -> None: ...
 
 class GatewayPresentationFrame(_message.Message):
-    __slots__ = ("time", "scene_sha256", "bodies")
+    __slots__ = ("time", "scene_sha256", "bodies", "workers")
     TIME_FIELD_NUMBER: _ClassVar[int]
     SCENE_SHA256_FIELD_NUMBER: _ClassVar[int]
     BODIES_FIELD_NUMBER: _ClassVar[int]
+    WORKERS_FIELD_NUMBER: _ClassVar[int]
     time: SimulationTime
     scene_sha256: bytes
     bodies: _containers.RepeatedCompositeFieldContainer[PresentationBody]
-    def __init__(self, time: _Optional[_Union[SimulationTime, _Mapping]] = ..., scene_sha256: _Optional[bytes] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ...) -> None: ...
+    workers: _containers.RepeatedCompositeFieldContainer[PresentationWorkerTelemetry]
+    def __init__(self, time: _Optional[_Union[SimulationTime, _Mapping]] = ..., scene_sha256: _Optional[bytes] = ..., bodies: _Optional[_Iterable[_Union[PresentationBody, _Mapping]]] = ..., workers: _Optional[_Iterable[_Union[PresentationWorkerTelemetry, _Mapping]]] = ...) -> None: ...
 
 class GatewayAck(_message.Message):
     __slots__ = ()

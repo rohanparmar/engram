@@ -33,6 +33,10 @@ impl PresentationPublisher {
         snapshot
             .bodies
             .sort_unstable_by(|left, right| left.body_name.cmp(&right.body_name));
+        snapshot.workers.sort_unstable_by(|left, right| {
+            left.telemetry.as_ref().map(|t| &t.robot_id)
+                .cmp(&right.telemetry.as_ref().map(|t| &t.robot_id))
+        });
         let frames = self.frames.lock().map_err(|_| Error::DependencyFailed)?;
         let previous = frames.borrow().clone();
         snapshot.presentation_sequence = if let Some(previous) = previous {
@@ -55,6 +59,7 @@ impl PresentationPublisher {
 }
 
 fn validate_order(next: &PresentationSnapshot, prior: &PresentationSnapshot) -> Result<(), Error> {
+    super::presentation_workers::order(next, prior)?;
     let time = next.time.as_ref().ok_or(Error::InvalidArgument)?;
     let previous = prior.time.as_ref().ok_or(Error::InvalidArgument)?;
     if next.mode != prior.mode
@@ -78,6 +83,7 @@ fn validate_order(next: &PresentationSnapshot, prior: &PresentationSnapshot) -> 
 }
 
 fn validate(frame: &PresentationSnapshot, binding: &Binding) -> Result<(), Error> {
+    super::presentation_workers::validate(&frame.workers, binding)?;
     let time = frame.time.as_ref().ok_or(Error::InvalidArgument)?;
     if frame.schema_version != "engram.swarm-demo/presentation.v1"
         || frame.scope.as_ref() != Some(&binding.scope)
@@ -236,6 +242,8 @@ fn serialize(frame: &PresentationSnapshot) -> Result<String, Error> {
         "parkedRobotCount": frame.parked_robot_count, "logicalAgentCount": frame.logical_agent_count,
         "activeModelCalls": frame.active_model_calls, "sourceKind": source.as_str_name(),
         "energyMultiplier": frame.energy_multiplier, "wearMultiplier": frame.wear_multiplier,
+        "workers": frame.workers.iter().map(super::presentation_workers::serialize)
+            .collect::<Result<Vec<_>, Error>>()?,
         "events": frame.events.iter().map(|event| json!({"cursor": event.cursor.to_string(), "kind": event.kind,
             "summary": event.summary, "subjectName": event.subject_name})).collect::<Vec<_>>()
     }).to_string())

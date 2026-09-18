@@ -396,6 +396,9 @@ class NativeOwner:
         )
         for body in self.world.presentation_poses():
             result.bodies.add(body_name=body.body_name, pose=self.pose(body.pose))
+        from .gateway_presentation import workers
+
+        result.workers.extend(workers(self, require))
         return wire.GatewayReply(presentation=result)
 
     def initialize(self, config):

@@ -741,6 +741,79 @@ pub struct PresentationSnapshot {
     /// session; may advance while mission cursor and physics time are unchanged.
     #[prost(uint64, tag="19")]
     pub presentation_sequence: u64,
+    /// Empty means the producer has no worker telemetry; never infer idle workers.
+    #[prost(message, repeated, tag="20")]
+    pub workers: ::prost::alloc::vec::Vec<PresentationWorker>,
+}
+/// Public sensor estimates at the enclosing native frame time. No private pack
+/// accounting or wear state, and no canonical success or eligibility authority.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PresentationEnergy {
+    #[prost(string, tag="1")]
+    pub pack_name: ::prost::alloc::string::String,
+    #[prost(double, tag="2")]
+    pub soc_fraction: f64,
+    #[prost(double, tag="3")]
+    pub soc_error_fraction: f64,
+    #[prost(double, tag="4")]
+    pub voltage_v: f64,
+    #[prost(double, tag="5")]
+    pub voltage_error_v: f64,
+    #[prost(double, tag="6")]
+    pub current_a: f64,
+    #[prost(double, tag="7")]
+    pub current_error_a: f64,
+}
+/// Present with empty names means observed empty; absent means unavailable.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PresentationCustody {
+    #[prost(string, tag="1")]
+    pub attached_part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub supported_part_name: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PresentationService {
+    #[prost(string, tag="1")]
+    pub execution_id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub phase: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PresentationWorkerTelemetry {
+    #[prost(bytes="vec", tag="1")]
+    pub robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub robot_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub role: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub parked_replacement: bool,
+    #[prost(message, optional, tag="5")]
+    pub energy: ::core::option::Option<PresentationEnergy>,
+    #[prost(message, optional, tag="6")]
+    pub custody: ::core::option::Option<PresentationCustody>,
+    #[prost(message, optional, tag="7")]
+    pub service: ::core::option::Option<PresentationService>,
+}
+/// Canonical responsibility joins the current robot reservation, including peers.
+/// Empty task fields mean no reservation, not successful or completed work.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PresentationWorker {
+    #[prost(message, optional, tag="1")]
+    pub telemetry: ::core::option::Option<PresentationWorkerTelemetry>,
+    #[prost(bytes="vec", tag="2")]
+    pub worker_actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub task_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub task_status: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="5")]
+    pub task_owner_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub assignment_fence: u64,
 }
 /// Server-owned SIMULATED execution facts. These do not extend WorkerIntent.
 /// All IDs use raw UUIDv7; digests exactly 32 bytes; collection bounds in validator.
@@ -1907,6 +1980,8 @@ pub struct GatewayPresentationFrame {
     pub scene_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(message, repeated, tag="3")]
     pub bodies: ::prost::alloc::vec::Vec<PresentationBody>,
+    #[prost(message, repeated, tag="4")]
+    pub workers: ::prost::alloc::vec::Vec<PresentationWorkerTelemetry>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GatewayAck {

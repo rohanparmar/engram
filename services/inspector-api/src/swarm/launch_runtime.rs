@@ -121,6 +121,7 @@ fn publish(
     let active = u32::try_from(active_robot_ids(prepared).len())
         .map_err(|_| invalid("active worker count"))?;
     let total = u32::try_from(prepared.native.robots.len()).map_err(|_| invalid("robot count"))?;
+    let workers = presentation_workers(prepared, frame.workers, state)?;
     publisher
         .publish(demo::PresentationSnapshot {
             schema_version: "engram.swarm-demo/presentation.v1".into(),
@@ -149,6 +150,7 @@ fn publish(
             events: presentation.events,
             configuration_sha256: configuration_sha256.to_vec(),
             presentation_sequence: 0,
+            workers,
         })
         .map_err(|_| invalid("presentation publish"))
 }
@@ -181,6 +183,45 @@ fn active_robot_ids(prepared: &PreparedRun) -> BTreeSet<&[u8]> {
                 )
         })
         .collect()
+}
+
+fn presentation_workers(
+    prepared: &PreparedRun,
+    workers: Vec<demo::PresentationWorkerTelemetry>,
+    state: &engram_hub::mission::MissionSnapshot,
+) -> Result<Vec<demo::PresentationWorker>, BootstrapError> {
+    if workers.is_empty() {
+        return Ok(vec![]);
+    }
+    if workers.len() != prepared.native.robots.len() {
+        return Err(invalid("presentation worker roster"));
+    }
+    let mut seen = BTreeSet::new();
+    workers.into_iter().map(|telemetry| {
+        let id = Uuid::from_slice(&telemetry.robot_id)
+            .map_err(|_| invalid("presentation worker identity"))?;
+        let binding = prepared.identity.robots.iter()
+            .find(|robot| robot.robot_id == id && robot.name == telemetry.robot_name)
+            .ok_or(invalid("presentation worker binding"))?;
+        if !seen.insert(id) || !state.robots.contains_key(&id) {
+            return Err(invalid("presentation canonical robot"));
+        }
+        let mut worker = demo::PresentationWorker {
+            telemetry: Some(telemetry),
+            worker_actor_id: binding.worker_actor_id.as_bytes().to_vec(),
+            ..Default::default()
+        };
+        if let Some(task_name) = state.resources.get(&format!("robot.{id}"))
+            .and_then(|resource| resource.owner.as_ref()) {
+            let task = state.tasks.get(task_name).ok_or(invalid("presentation task"))?;
+            worker.task_name.clone_from(task_name);
+            worker.task_status = task.status.as_str().into();
+            worker.task_owner_robot_id = task.robot_id.ok_or(invalid("presentation task owner"))?
+                .as_bytes().to_vec();
+            worker.assignment_fence = task.assignment_fence;
+        }
+        Ok(worker)
+    }).collect()
 }
 
 fn database_config(url: &str) -> Result<tokio_postgres::Config, BootstrapError> {
@@ -543,6 +584,8 @@ pub async fn serve_json(
                     .iter()
                     .map(|body| body.body_name.clone())
                     .collect(),
+                robots: prepared.native.robots.iter()
+                    .map(|robot| (robot.robot_id.clone(), robot.robot_name.clone())).collect(),
                 session_token: config.token.clone(),
                 session_expires_at: expires,
             },
