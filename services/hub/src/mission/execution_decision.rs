@@ -274,7 +274,11 @@ pub(super) fn prepare(
                 policy_epoch: profile.authority_epoch,
                 expires_monotonic_ns: trace.expires_monotonic_ns(),
                 duration_ns: duration,
-                resources: resources.clone(),
+                resources: super::execution_construction::lease_resources(
+                    &profile.schema_version,
+                    &resources,
+                    &snapshot.participants,
+                )?,
             }),
             request: binding.request.clone(),
             max_duration_ticks: binding.max_duration_ticks,

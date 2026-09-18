@@ -18794,3 +18794,11 @@ or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-can
   authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
   3 GREEN (22.893s), including native admission and compiled preparation;
   no runtime/tuple change. See SW-16-profile-fixture-counts-20260918.md.
+
+### 2026-09-18 — SW-15 scope native commands to current carrier participants
+
+Explicit v7 projects only current participant robot resources into new native
+commands, retaining full owner reservations/fences and exact old history. Actual
+original-history regression RED→GREEN; nine focused and158 Hub tests pass.
+Fresh canonical carrier and combined root gates remain pending. See
+[resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
