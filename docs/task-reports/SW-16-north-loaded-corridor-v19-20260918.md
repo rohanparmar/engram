@@ -110,3 +110,24 @@ The running World continues into solar04 unchanged. Native final observations
 retain `physical_effect_verified=false`; remaining parents, independent final
 evaluator, canonical/full-goal/LIVE acceptance and combined root gates remain
 open. This five-parent boundary is neither a complete mission nor a restore cut.
+
+## Same original World completes all six bases
+
+The unchanged original-start v19/service run then completes solar04 at tick806500:
+all six base parents and 129 original construction stages are now physically
+executed in this same World. Solar04's north-post leg s14 completes at763880;
+its final floor observation measures 64.478 N contact, 7.56 micrometres position
+residual and released grasp. This parent costs 440.849 wall seconds and
+267.2 simulation seconds. The original battery service remains COMPLETED.
+
+Fourteen scanned lossless pairs at
+`tests/swarm/full_material/evidence/north-loaded-v19-prefix06/receipt.json`
+retain all six boundary records, the extended unmodified public log/event/
+presentation prefixes and 724 equal before/capture/Git845 source hashes. The
+previous five-parent packet is untouched. The same three whole private-accounting
+event records remain excluded and disclosed; no private World arrays or restore
+cut is published. The World continues into the original first mast, with no
+source or state reset. All remaining assembly/inspection parents, canonical
+verification, the independent final evaluator, full-goal/LIVE and combined root
+gates remain open; native observations still report
+`physical_effect_verified=false`.
