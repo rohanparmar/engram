@@ -10,8 +10,8 @@ from engram_swarm.sim.composition import CARRIER_PROFILE_SHA256, construction_se
 from engram_swarm.sim.gateway_wire import canonical
 
 
-def configuration(host):
-    components = construction_service_components(bytes.fromhex(CARRIER_PROFILE_SHA256))
+def configuration(host, *, profile_sha256=CARRIER_PROFILE_SHA256):
+    components = construction_service_components(bytes.fromhex(profile_sha256))
     world = World("carrier-binding-material", **components)
     config = host.configuration()
     template = wire.SimulationSkillBinding()

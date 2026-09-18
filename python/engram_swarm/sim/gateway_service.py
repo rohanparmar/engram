@@ -14,7 +14,7 @@ OBSERVATION = "engram.swarm-demo/observation.v6"
 
 
 def qualify(config, binding, robots, require):
-    from .composition import CARRIER_PROFILE_SHA256
+    from .composition import CARRIER_PROFILES
     from .composition import construction_service_components
 
     require(
@@ -22,7 +22,7 @@ def qualify(config, binding, robots, require):
             config.execution_profile_version == PROFILE
             or (
                 config.execution_profile_version == "engram.swarm-demo/execution-profile.v7"
-                and config.source_profile_sha256.hex() == CARRIER_PROFILE_SHA256
+                and config.source_profile_sha256.hex() in CARRIER_PROFILES
             )
         )
         and binding.HasField("service"),

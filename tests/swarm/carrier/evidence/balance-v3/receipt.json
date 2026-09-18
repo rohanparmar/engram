@@ -1,0 +1,90 @@
+{
+  "scope": "Finite original solar04-base lateral pickup, explicit carrier-v3; actual experimental complete handoff passed, registered rerun pending",
+  "experimental_result": "PASS1/250.745s; prior v2 failure remains retained separately",
+  "experimental_provenance": "Source captured during run, not prelaunch; original test hash recorded but its former source bytes were not separately retained. Production diff retained. No clean-source claim.",
+  "registered_result": "RUNNING; same physical source, explicit v3 tuple, navigation bound reduced to canonical5000ticks, installedSOC assertions added",
+  "artifacts": [
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/01-interface-red.log.gz",
+      "bytes": 474,
+      "sha256": "81e112635a8c1e104acbc31fcb17ab1f5cced663551c6eea2d98425351e71cdc",
+      "raw_bytes": 1791,
+      "raw_sha256": "de373679c9f665e59cd6c83e3132891575645288892ce5a7f12b30e1634f6e4a"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/02-balance-native.log.gz",
+      "bytes": 1073,
+      "sha256": "96085e4756a456e1a33a3ab2edebba33ad4137ae72ea2d0e3184a99b7508e44c",
+      "raw_bytes": 2723,
+      "raw_sha256": "15f801bcad5e18ec7cf448eb0fc6ea592cba3cc775fc57a524e6cbfe5be0c3bc"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/02-source.json.gz",
+      "bytes": 437,
+      "sha256": "6d85b111dfa37ecb4632ae2f47646e00ab85073e62059d2dc1b2be94b1831ee6",
+      "raw_bytes": 711,
+      "raw_sha256": "1d0b4906457f179e8da56cb2a0d876475658182e06d6cc52494d7c0982b00ffc"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/02-source.diff.gz",
+      "bytes": 1793,
+      "sha256": "02a40d0bc85faed74fef879f5425abb468ec7926669d2474f5ef437ef19b37ac",
+      "raw_bytes": 6035,
+      "raw_sha256": "07699f5316b9182c6ee986591c64bde45bcb217a0d6b6549295e1927d19a3249"
+    }
+  ],
+  "source_pins": [
+    {
+      "path": "python/engram_swarm/controllers/manipulation.py",
+      "sha256": "d88f3e0c58a960f4e04593f0eb15b82204351beca12dfba6baa2d0adb415e4bc"
+    },
+    {
+      "path": "python/engram_swarm/sim/composition.py",
+      "sha256": "f9f14401831abd50bbbf95ac7686ce1634cc095c030e73cb65733a6bc4751345"
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_carrier.py",
+      "sha256": "6756b1ec76b1ec0b45c9dc51d3208cb925ff96cd4195b72849a9bb30a0efd3d9"
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_inspection.py",
+      "sha256": "d1b2cd3adc99c58470e0200c2cea164be08aaf6fe3e26ee3d37a778c430c629f"
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_manipulation.py",
+      "sha256": "f66ce5ad01b012473d6214ec2f1c0f4bd2b23d6a6c56b5a032c4d17b68047123"
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_service.py",
+      "sha256": "8236d2b9b2a957164601295b0839a74915f0bf41ef5f05976dc29b69c5115289"
+    },
+    {
+      "path": "python/engram_swarm/sim/gateway_state.py",
+      "sha256": "654869fb6695a63442bcf4bd158c7b8ad92ef5bb33b309f4640245efe05a3ea8"
+    },
+    {
+      "path": "python/engram_swarm/sim/world.py",
+      "sha256": "21208cc91cb87547c3bab1bc9990b06674319e6f004f51d8b309e0dbf9175751"
+    },
+    {
+      "path": "scripts/ci_format.py",
+      "sha256": "41809caea88f027172d6a65f7aa5779a35bd00eef94b932b8b7a30d976f0f5ff"
+    },
+    {
+      "path": "tests/swarm/carrier/fixture.py",
+      "sha256": "9d6954e182f8b6f9b356c7a8c8beb1ea864a7ecf3c05347c02b2aee78e066b97"
+    },
+    {
+      "path": "tests/swarm/carrier/test_handoff.py",
+      "sha256": "95e1c32d9d627abc4f63ae12ae3807f749c528e071e22b426d37071e0d0ffe0a"
+    },
+    {
+      "path": "tools/swarm/prepare_carrier.py",
+      "sha256": "3675e0dac38857c1a4950758601880c93278ecffbc0735a98f07a64d921b03ca"
+    },
+    {
+      "path": "tests/swarm/carrier/test_balance.py",
+      "sha256": "7e07eefe6947c936e1646a3e3a2b5851fd688eaa0ff1124f5b3c5e86d1f7e4e7"
+    }
+  ]
+}

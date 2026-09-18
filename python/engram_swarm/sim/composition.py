@@ -31,6 +31,8 @@ FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v12"
 CARRIER_PROFILE_SHA256 = "f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488"
 CARRIER_BASE_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
 CARRIER_MANIFEST_SHA256 = "7adec51d279348d53393b81f06a72d491351cce253e3884b6d9c5b129d2d2ded"
+CARRIER_BALANCED_PROFILE_SHA256 = "a8a3ff9641fc7648cfd4e9d7f5c573e70927c37509e2a1b08837ebfe6c37adb8"
+CARRIER_PROFILES = {CARRIER_PROFILE_SHA256, CARRIER_BALANCED_PROFILE_SHA256}
 FULL_PROFILES = {
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -46,6 +48,10 @@ FULL_PROFILES = {
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
+    CARRIER_BALANCED_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-carrier-v3",
+        "e5bc8caab3fd0ebe9fc4c540e21995bdb79191a3b4d7c3abaa7abcfd58a40974",
+    ),
     CARRIER_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-carrier-v2",
         CARRIER_MANIFEST_SHA256,
@@ -133,7 +139,7 @@ def construction_service_components(profile_digest: bytes):
     mechanism = _read(
         ROOT / "demo/swarm/robots",
         "mechanisms-v4.json"
-        if profile.sha256 in FULL_PROFILES | {CARRIER_PROFILE_SHA256}
+        if profile.sha256 in FULL_PROFILES | CARRIER_PROFILES
         else "mechanisms-v3.json",
         manifest["mechanisms_sha256"],
     )
@@ -158,7 +164,7 @@ def construction_service_components(profile_digest: bytes):
         charging_layout=load_charging_layout(raw["charging.json"]),
     )
 
-    if profile.sha256 == CARRIER_PROFILE_SHA256:
+    if profile.sha256 in CARRIER_PROFILES:
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.carrier import CarrierSupportTarget
 
@@ -190,6 +196,13 @@ def construction_service_components(profile_digest: bytes):
         components["loaded_single_yaw_rate_rad_s"] = 0.08
         components["stow_after_release"] = True
         components["release_stow_part_names"] = (target["part_name"],)
+        if profile.sha256 == CARRIER_BALANCED_PROFILE_SHA256:
+            lateral = assets.strict_json(
+                _read(
+                    directory, "pickup-trajectory.json", manifest["files"]["pickup-trajectory.json"]
+                )
+            )
+            components["pickup_lateral_targets"] = tuple(sorted(lateral.items()))
     if profile.sha256 in FULL_PROFILES:
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import SupportTarget

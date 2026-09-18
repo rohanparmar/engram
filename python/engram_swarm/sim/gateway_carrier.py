@@ -13,12 +13,12 @@ OPERATIONS = {"place", "loaded_transport", "pickup"}
 
 
 def qualify(config, construction, binding, robots, require):
-    from .composition import CARRIER_PROFILE_SHA256, construction_service_components
+    from .composition import CARRIER_PROFILES, construction_service_components
 
     q = binding.carrier
     require(
         config.execution_profile_version == PROFILE
-        and config.source_profile_sha256.hex() == CARRIER_PROFILE_SHA256,
+        and config.source_profile_sha256.hex() in CARRIER_PROFILES,
         "CARRIER_PROFILE_REQUIRED",
     )
     kind = binding.request.WhichOneof("operation")

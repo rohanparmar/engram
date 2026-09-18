@@ -18659,3 +18659,8 @@ No physical bounds or prior profile behavior changed; installed handoff remains 
 mate initialization REDs retained, then all three paired old-version-refusal and
 v7-admission cases PASS21.109s. Original inspection targets remain pinned to
 full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
+
+2026-09-18 — SW15 carrier-v3 finite lateral pickup: experimental installed-energy
+full native handoff PASS250.745s; explicit immutablev3 registered rerun pending.
+Originalgeometry, energy, limits andv2 bytes retained. Canonical/root/fullmission
+acceptance remains open; no operative activation.

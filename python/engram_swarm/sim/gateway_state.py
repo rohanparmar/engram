@@ -661,13 +661,13 @@ class NativeOwner:
         from .composition import (
             INSTALLED_TUPLES,
             FULL_PROFILE_SHA256,
-            CARRIER_PROFILE_SHA256,
+            CARRIER_PROFILES,
             construction_service_components,
         )
 
         if profile.sha256 in INSTALLED_TUPLES:
             require(
-                profile.sha256 != CARRIER_PROFILE_SHA256
+                profile.sha256 not in CARRIER_PROFILES
                 or config.execution_profile_version == gateway_carrier.PROFILE,
                 "CARRIER_PROFILE_REQUIRED",
             )
