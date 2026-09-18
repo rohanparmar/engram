@@ -18896,3 +18896,7 @@ Full SW-32 and combined root gates remain open.
   preserved. Material17PASS, native admission1PASS, compiled preparation1PASS.
   Registered physical/canonical/full-goal/root acceptance pending. See
   SW-16-two-rack-balance-v17-20260918.md.
+
+## 2026-09-18 — SW-15 original-start carrier candidate
+
+Added explicit full-v16-derived carrier material with original starts/stock/goals,32-stage solar04 chain and nine separate C2 approach tasks (98 total/64 ancillary). Actual9-leg native approach +3 material/admission checks PASS140.931s; authenticated owned-DB full-plan freeze PASS25.730s with zero dispatch. Retained staged/ancillary-bound startup refusals and registered-v3 join/deadline/obstacle negatives. New complete physical route, canonical original-start operation and root gates remain pending. Report: `docs/task-reports/SW-15-original-start-carrier-20260918.md`.

@@ -44,9 +44,11 @@ def packed(value):
     ).encode()
 
 
-def build(output, node, *, full=False, navigation_v14=False):
-    if navigation_v14 and not full:
-        raise ValueError("navigation-v14 requires the full installed tuple")
+def build(output, node, *, full=False, navigation_v14=False, profile_sha256=None):
+    if (navigation_v14 or profile_sha256) and not full:
+        raise ValueError("profile selection requires the full installed tuple")
+    if navigation_v14 and profile_sha256:
+        raise ValueError("select exactly one explicit profile")
     original = ROOT / "demo/swarm/assets/authored-worksite-v1"
     manifest = read_json(original / "scene-package.json")
     copied = {}
@@ -69,13 +71,17 @@ def build(output, node, *, full=False, navigation_v14=False):
         from engram_swarm.sim.composition import (
             FULL_PROFILE_SHA256,
             NAVIGATION_PROFILE_SHA256,
+            INSTALLED_TUPLES,
             construction_service_components,
         )
 
         world = World(
             "offline-full-visual-export",
             **construction_service_components(
-                bytes.fromhex(NAVIGATION_PROFILE_SHA256 if navigation_v14 else FULL_PROFILE_SHA256)
+                bytes.fromhex(
+                    profile_sha256
+                    or (NAVIGATION_PROFILE_SHA256 if navigation_v14 else FULL_PROFILE_SHA256)
+                )
             ),
         )
         stock = world._construction
@@ -178,7 +184,11 @@ def build(output, node, *, full=False, navigation_v14=False):
             }
         )
     manifest["scene_id"] = (
-        "construction-full-worksite-v14"
+        INSTALLED_TUPLES[profile_sha256][0].name.replace(
+            "construction-full-", "construction-full-worksite-"
+        )
+        if profile_sha256
+        else "construction-full-worksite-v14"
         if navigation_v14
         else "construction-full-worksite-v17"
         if full
