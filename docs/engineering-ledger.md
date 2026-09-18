@@ -18672,3 +18672,8 @@ task added. Offline material and compiled launcher checks PASS2; original
 floor finish alone completes the parent. Commissioned v3 starts and all
 failed attempts retained. No canonical/LIVE claim; combined root gates pending.
 See SW-18-carrier-full-material-20260918 report and full-material receipt.
+
+SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
+v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
+initial fixture errors retained. No native/canonical carrier acceptance or
+combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.

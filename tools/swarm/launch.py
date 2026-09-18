@@ -507,8 +507,13 @@ class BackendRun:
         staged = initialize.execution_profile_version in {
             "engram.swarm-demo/execution-profile.v5",
             "engram.swarm-demo/execution-profile.v6",
+            "engram.swarm-demo/execution-profile.v7",
         }
-        full = initialize.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        carrier = initialize.execution_profile_version == "engram.swarm-demo/execution-profile.v7"
+        full = (
+            carrier
+            or initialize.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        )
         service_primaries = sorted(
             {
                 bytes(rule.binding.robot_id)
@@ -521,8 +526,15 @@ class BackendRun:
             {
                 bytes(rule.binding.robot_id)
                 for rule in initialize.skills
-                if rule.binding.HasField("cooperative")
-                and rule.binding.cooperative.partner_robot_id == robot_id
+                if (
+                    rule.binding.HasField("cooperative")
+                    and rule.binding.cooperative.partner_robot_id == robot_id
+                )
+                or (
+                    carrier
+                    and rule.binding.HasField("carrier")
+                    and rule.binding.carrier.carrier_robot_id == robot_id
+                )
             }
         )
         operations = sorted(
@@ -539,6 +551,11 @@ class BackendRun:
                     full
                     and skill.binding.HasField("service")
                     and skill.binding.service.recipient_robot_id == robot_id
+                )
+                or (
+                    carrier
+                    and skill.binding.HasField("carrier")
+                    and skill.binding.carrier.carrier_robot_id == robot_id
                 )
             }
         )
