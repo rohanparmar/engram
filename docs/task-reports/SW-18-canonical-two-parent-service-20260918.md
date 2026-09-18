@@ -29,3 +29,12 @@ public tool replies and original canonical Events using the existing isolated
 owned database harness. Preliminary Ruff and test discovery pass. Isolated
 build setup failures (untrusted local mise and an incomplete Cargo registry)
 are retained separately; an actual run and root gates remain pending.
+
+The first clean actual attempt on `3dbbc4ac` admitted the original first stage
+and observed its STARTED report, then failed after 27.201 seconds because the
+new fixture read a raw-AdapterReport field from the public summary projection.
+The public summary intentionally uses decision.executionId and report.sampleTime.
+The helper now reads those existing fields. Six scanned lossless artifacts retain
+the failed transcript, output, binary hash and equal source inventories. The
+owned database was exported and cleaned. No physics or admission failure is
+inferred, and a fresh unchanged-limit qualification is required.

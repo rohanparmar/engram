@@ -21,7 +21,7 @@ class ConcurrentService:
     def record(self, summary):
         report = summary.get("latestReport")
         if report:
-            key = report["executionId"]
+            key = summary["decision"]["executionId"]
             self.reports.setdefault(key, {})[report["reportCursor"]] = report
 
     async def replace_backend(self, backend, backends, old_admitted, old_outcome):
@@ -214,14 +214,18 @@ class ConcurrentService:
         def interval(execution):
             reports = list(self.reports.get(execution, {}).values())
             starts = [
-                int(r["time"]["tick"]) for r in reports if r["phase"] == "ADAPTER_PHASE_STARTED"
+                int(r["sampleTime"]["tick"])
+                for r in reports
+                if r["phase"] == "ADAPTER_PHASE_STARTED"
             ]
             ends = [
-                int(r["time"]["tick"]) for r in reports if r["phase"] == "ADAPTER_PHASE_COMPLETED"
+                int(r["sampleTime"]["tick"])
+                for r in reports
+                if r["phase"] == "ADAPTER_PHASE_COMPLETED"
             ]
             if not starts or not ends:
                 return None
-            times = {(r["time"]["runId"], r["time"]["epoch"]) for r in reports}
+            times = {(r["sampleTime"]["runId"], r["sampleTime"]["epoch"]) for r in reports}
             self.case.assertEqual(len(times), 1)
             return min(starts), max(ends), next(iter(times))
 
