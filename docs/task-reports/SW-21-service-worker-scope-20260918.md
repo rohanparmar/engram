@@ -217,3 +217,25 @@ The full exact source-verified negative and progress prefix is retained in
 `tests/swarm/full_material/evidence/v11-five-parent-contact-negative/receipt.json`.
 The earlier four-parent prefix remains immutable. Canonical and full-goal
 acceptance remain unqualified.
+
+## Corrected root environment attempts
+
+The fixed `1998829e` full gate passed the previously failing Homewalk source
+closure, then failed after 216.24 seconds because the offline package test
+could not resolve locked `blake3==1.0.9` from its cache. The existing locked
+native-import wheelhouse supplies that dependency. An initial manual check
+omitted the package integration enable flag and reported three tests with one
+skip; it is retained as a skipped check, not qualification. With the enable
+flag and wheelhouse explicitly set, all three package tests passed in 6.699
+seconds (6.81 wrapper seconds).
+
+The next unchanged-source full gate progressed for 359.36 seconds, then refused
+a generated `authorization_pb2.cpython-312.pyc` under `gen/python`. The generated
+cache was moved intact outside the checkout, and its byte hashes are retained.
+A further full gate runs with `PYTHONDONTWRITEBYTECODE=1` and the same existing
+wheelhouse. No source, lockfile, assertion or generated contract changed. Its
+result is still pending here. Complete original logs, the explicit skipped
+manual attempt and both environment failures are under
+`worker-scope-root-environment/receipt.json`; all text was secret-scanned before
+lossless compression. The native component results remain attributed to their
+original fixed sources.
