@@ -596,6 +596,64 @@ message MissionExecutionEvent {
     SimulationCooperativeConsent cooperative_consent = 13;
   }
 }
+// Separately registered, unreleased resting-restore history. Existing mission,
+// execution, policy and Outcome bytes remain immutable. Only the trusted owner
+// writes this Event; it is never a model/HTTP intent. BEGIN closes new dispatch
+// and advances the coordinator fence. COMMIT follows an exact native PREPARE.
+message MissionRestoreEvent {
+  string schema_version = 1; // swarm-mission-restore-v1
+  Scope scope = 2;
+  bytes actor_id = 3;
+  uint64 coordinator_generation = 4;
+  string idempotency_key = 5;
+  bytes request_sha256 = 6;
+  uint64 mission_sequence = 7;
+  oneof operation {
+    SimulationRestoreBinding begun = 8;
+    SimulationRestoreCommitted committed = 9;
+    SimulationRestoreActivated activated = 10;
+  }
+}
+
+// Immutable agreement for one resting cut, not permission by itself. UUIDs are
+// raw UUIDv7; digests exactly 32 bytes. Frozen cut/report identities retain their
+// original boot. Scope/run/epoch/configuration/profile/source remain unchanged.
+// Both owners reject unresolved effects, held/supported cargo and active
+// service/controllers; this version does not adopt an in-flight execution.
+message SimulationRestoreBinding {
+  string schema_version = 1; // engram.swarm-demo/resting-restore.v1
+  bytes transition_id = 2;
+  Scope scope = 3;
+  GatewayFrozenCut frozen_cut = 4;
+  bytes seal_sha256 = 5;
+  uint64 canonical_mission_sequence = 6;
+  bytes canonical_watermark_sha256 = 7;
+  uint64 expected_generation = 8;
+  uint64 next_generation = 9; // Exactly expected_generation + 1.
+  bytes replacement_boot_id = 10; // Distinct fresh authenticated transport boot.
+  bytes execution_profile_sha256 = 11; // Original append-once Configured bytes.
+  uint64 expected_policy_epoch = 12; // Cedar bundle epoch, not native authority.
+  uint64 next_policy_epoch = 13; // Cedar only; exactly expected_policy_epoch + 1.
+  bytes replacement_policy_sha256 = 14; // Separately validated new bundle bytes.
+  bytes source_policy_sha256 = 15; // Existing admitted source policy, unchanged.
+  // Original profile.authority_epoch / native configuration.policy_epoch.
+  // Preserved across restore; new boot and coordinator generation fence grants.
+  uint64 authority_epoch = 16;
+}
+
+message SimulationRestoreCommitted {
+  SimulationRestoreBinding binding = 1; // Byte-exact retained BEGIN binding.
+  SimulationCedarPolicy replacement_policy = 2;
+  GatewayRestoreState prepared = 3; // Exact authenticated native PREPARE receipt.
+}
+
+// Canonical fresh requests/dispatch remain blocked after COMMIT until this
+// exact authenticated ACTIVATE receipt is durably admitted. No second epoch or
+// generation is created. Native activation alone cannot fabricate a new lease.
+message SimulationRestoreActivated {
+  bytes transition_id = 1;
+  GatewayRestoreState activated = 2;
+}
 message SimulationWorkerBinding {
   bytes actor_id = 1;
   bytes robot_id = 2;
@@ -1008,6 +1066,7 @@ message GatewayFrame {
     GatewayRevoke revoke = 20;
     GatewayGenerationTransition generation_transition = 21;
     GatewayFreeze freeze = 22;
+    GatewayRestoreTransition restore_transition = 23;
   }
 }
 message GatewayHello { bytes client_nonce = 1; }
@@ -1110,6 +1169,38 @@ message GatewayFrozenCut {
   repeated GatewayExecutionReconciliation reports = 6;
   uint64 report_cursor = 7; // Global retained report cursor; zero only before reports.
 }
+// Operator-only resting restore on a separately authenticated replacement host.
+// PREPARE durably retains the exact binding and remains frozen. ACTIVATE is
+// sent only after the trusted owner has admitted the corresponding canonical
+// COMMIT Event; its identity/digest are retained, not independently interpreted
+// as a signature or arbitrary caller-supplied authority. No lease is renewed.
+// Lost replies/API restart may retry on the same replacement process. Another
+// native restart has a different boot and refuses this pending transition;
+// dead-process boot reuse or automatic successor adoption is not supported.
+// Exact PREPARE after ACTIVATE returns the retained ACTIVATE state, never a
+// false frozen assertion. Changed ACTIVATE commit identity always conflicts.
+enum GatewayRestorePhase {
+  GATEWAY_RESTORE_PHASE_UNSPECIFIED = 0;
+  GATEWAY_RESTORE_PHASE_PREPARE = 1;
+  GATEWAY_RESTORE_PHASE_ACTIVATE = 2;
+}
+message GatewayRestoreTransition {
+  SimulationRestoreBinding binding = 1;
+  GatewayRestorePhase phase = 2;
+  // Empty for PREPARE. ACTIVATE binds the exact admitted signed Event bytes.
+  bytes canonical_commit_event_id = 3;
+  bytes canonical_commit_event_sha256 = 4;
+}
+message GatewayRestoreState {
+  bytes transition_id = 1;
+  // SHA-256 of deterministic canonical SimulationRestoreBinding bytes.
+  bytes binding_sha256 = 2;
+  GatewayRestorePhase phase = 3;
+  bool dispatch_blocked = 4; // True for PREPARE; false only after durable ACTIVATE.
+  // Empty for PREPARE; exact accepted ACTIVATE identity thereafter.
+  bytes canonical_commit_event_id = 5;
+  bytes canonical_commit_event_sha256 = 6;
+}
 message GatewayReply {
   uint64 gateway_monotonic_ns = 1;
   oneof result {
@@ -1123,6 +1214,7 @@ message GatewayReply {
     GatewayAck ack = 9;
     GatewayGenerationState generation = 11;
     GatewayFrozenCut frozen_cut = 12;
+    GatewayRestoreState restored = 13;
   }
   // Present only after an initialized owner-thread operation. Hello and
   // unavailable/pre-restore state omit it. Absence never means safe to dispatch.
