@@ -18802,3 +18802,10 @@ commands, retaining full owner reservations/fences and exact old history. Actual
 original-history regression RED→GREEN; nine focused and158 Hub tests pass.
 Fresh canonical carrier and combined root gates remain pending. See
 [resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
+
+- 2026-09-18 SW-16: New immutable full-v16 scopes existing finite pickup balance
+  to rack-01.base (+0.25 m), composes explicit navigation acquisition with v15
+  mast controls and preserves old tuples/limits. Fresh original-start experiment
+  passed24 native stages/442.436s; registered-source and canonical proof pending.
+  Material15PASS, native admissionPASS, compiled preparationPASS; exact negatives
+  retained. See SW-16-rack-balance-v16-20260918.md.

@@ -12,6 +12,7 @@ from engram_swarm.sim.bootstrap import validate_scene
 from engram_swarm.sim.composition import (
     FULL_PROFILE_SHA256,
     FULL_V12_PROFILE_SHA256,
+    FULL_V15_PROFILE_SHA256,
     INSTALLED_TUPLES,
     NAVIGATION_PROFILE_SHA256,
 )
@@ -22,7 +23,12 @@ from tools.swarm.prepare_construction import ROOT, prepare_material
 
 class RequestedProfileSceneTests(unittest.TestCase):
     def test_actual_imports_match_each_requested_registered_full_profile(self):
-        for digest in (FULL_V12_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256, FULL_PROFILE_SHA256):
+        for digest in (
+            FULL_V12_PROFILE_SHA256,
+            NAVIGATION_PROFILE_SHA256,
+            FULL_V15_PROFILE_SHA256,
+            FULL_PROFILE_SHA256,
+        ):
             with self.subTest(profile=digest), tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary).resolve()
                 scene_name = INSTALLED_TUPLES[digest][0].name.replace(
