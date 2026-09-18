@@ -19064,3 +19064,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   two CAD2.296s, two frozen retry/durability3.663s and root lint79.812s;2986
   equal before/after/Git pins and10 lossless pairs retained. Production-delta
   fmt7.047s passed; f857 earlier full-root test still running, no full pass.
+
+- 2026-09-18 SW-15: Second clean carrier-v2 native component repeated s14
+  obstacle249250 and retains pausedWorld249300. Read-only later-cut geometry
+  measured84.742224mm to north-post--3. Seven pairs/3098 exact source pins
+  retained; no canonical, floor-placement or full-goal credit.

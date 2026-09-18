@@ -85,3 +85,16 @@ paths whose before/after hashes all equal exact1e Git. Its archive/decoded/paylo
 hashes are in `tests/swarm/carrier/evidence/original-clearance-v2-negative/receipt.json`.
 No production source changes or new physics results occur in this evidence commit.
 Root gates remain the coordinator's separately pinned combined qualification.
+
+## Retained repeat and post geometry
+
+A second clean1eeb89f3 run used a persistent terminal and repeated the same
+27/32 stages plus nine C2 commands before the same s14 obstacle at249250. It
+remains paused at249300; elapsed wall time932.946780s. Read-only mj_geomDistance
+at that later paused cut measured84.742224mm between solar04 base collision92
+and north-post--3. The query neither advances World nor calls mj_forward; it is
+not a reconstruction of the50-tick-earlier fault. The complete public samples,
+original runner, geometry query and receipt retain seven artifact pairs and
+3,098 exact before/after/Git source pins in original-clearance-v2-post-diagnostic.
+Prior missing-terminal evidence remains unchanged. No canonical, final placement
+or full-goal credit is added.
