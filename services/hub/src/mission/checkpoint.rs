@@ -23,6 +23,23 @@ pub struct MissionCheckpointWatermark {
 }
 
 impl MissionStore<'_> {
+    /// Compare a trusted frozen native report set with admitted canonical history.
+    /// This read grants no authority and does not authenticate or restore a World.
+    ///
+    /// # Errors
+    /// Stale authority, boot or reports refuse a coordinated checkpoint.
+    pub async fn checkpoint_watermark_for_native(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+        native_boot: Uuid,
+        reports: &[demo::GatewayExecutionReconciliation],
+        expected: Option<&MissionCheckpointWatermark>,
+    ) -> Result<MissionCheckpointWatermark, MissionError> {
+        self.read_checkpoint(actor, mission_id, expected, Some((native_boot, reports)))
+            .await
+    }
+
     /// Read a canonical watermark; an expected cut must still be exact.
     ///
     /// # Errors
@@ -32,6 +49,17 @@ impl MissionStore<'_> {
         actor: &AuthenticatedActor,
         mission_id: Uuid,
         expected: Option<&MissionCheckpointWatermark>,
+    ) -> Result<MissionCheckpointWatermark, MissionError> {
+        self.read_checkpoint(actor, mission_id, expected, None)
+            .await
+    }
+
+    async fn read_checkpoint(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+        expected: Option<&MissionCheckpointWatermark>,
+        native: Option<(Uuid, &[demo::GatewayExecutionReconciliation])>,
     ) -> Result<MissionCheckpointWatermark, MissionError> {
         self.scope(actor)?;
         let tx = self
@@ -52,7 +80,7 @@ impl MissionStore<'_> {
             .await?
             .ok_or(MissionError::ScopeDenied)?;
         authorize(actor, &state, demo::ProcessRole::Operator)?;
-        let (replayed, _, _) = postgres::history_with_execution(
+        let (replayed, _, execution) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
@@ -62,6 +90,9 @@ impl MissionStore<'_> {
         .await?;
         if replayed != state {
             return Err(MissionError::InvalidStoredState);
+        }
+        if native.is_some_and(|(boot, reports)| !execution.matches_checkpoint(boot, reports)) {
+            return Err(MissionError::StaleRevision);
         }
         let sha256 = history_digest(
             &tx,

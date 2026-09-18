@@ -18948,3 +18948,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   no original-prefix/canonical credit. All29 artifacts retain five failures and
  652 equal/Git pins. Four-shape CAD equality motivates explicit immutablev18,
   whose registered full-prefix and other affected routes remain pending.
+
+- 2026-09-18 SW-30: Match original native latest-report references with admitted
+  canonical history in one repeatable-read cut. Actual native/owned-DB RED and
+  GREEN retained; boot/set/cursor/hash/role and stale-outcome refusals pass.
+  No authority or Events added. Combined sealing, clean qualification and root
+  gates pending; see SW-30-native-report-match-20260918.md.
