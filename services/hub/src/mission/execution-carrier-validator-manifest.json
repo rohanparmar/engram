@@ -1,0 +1,11 @@
+{
+  "descriptor": "0046-swarm-carrier-qualification",
+  "execution": "swarm-mission-execution-v7",
+  "profile": "engram.swarm-demo/execution-profile.v7",
+  "observation": "swarm-robot-observation-v8",
+  "custody": "exact A1 held -> C2 friction supported -> A1 retrieved; UNKNOWN excludes both",
+  "maximum_bytes": 1048576,
+  "maximum_bindings": 1024,
+  "verification_observation_limit": 512,
+  "status": "draft-local-simulated-only"
+}

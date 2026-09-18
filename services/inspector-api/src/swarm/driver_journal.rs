@@ -350,6 +350,15 @@ pub(super) fn sign_service(
     }
     sign_registered(envelope, source, 6)
 }
+pub(super) fn sign_carrier(
+    envelope: EventEnvelope,
+    source: &DriverReportSource,
+) -> Result<Vec<u8>, MissionError> {
+    if envelope.schema_version != "swarm-robot-observation-v8" {
+        return Err(MissionError::InvalidArgument);
+    }
+    sign_registered(envelope, source, 8)
+}
 pub(super) fn sign_inspection(
     envelope: EventEnvelope,
     source: &DriverReportSource,
@@ -374,7 +383,9 @@ fn sign_registered(
     version: u8,
 ) -> Result<Vec<u8>, MissionError> {
     let mut registry = execution_schema_registrations().to_vec();
-    if version == 7 {
+    if version == 8 {
+        registry.extend(engram_hub::mission::carrier_execution_schema_registrations());
+    } else if version == 7 {
         registry.extend(engram_hub::mission::inspection_execution_schema_registrations());
     } else if version == 6 || version == 5 {
         registry.extend(engram_hub::mission::service_execution_schema_registrations());

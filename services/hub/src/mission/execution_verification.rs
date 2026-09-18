@@ -418,9 +418,9 @@ impl MissionStore<'_> {
             key,
             hash,
             Operation::Verified(demo::SimulationExecutionVerified {
-                execution_profile_version: if profile.schema_version
-                    == super::execution_service::PROFILE
-                {
+                execution_profile_version: if super::execution_carrier::full_profile(
+                    &profile.schema_version,
+                ) {
                     profile.schema_version.clone()
                 } else {
                     String::new()
@@ -580,6 +580,16 @@ fn effect_interval(
     let Some(request) = &binding.request else {
         return false;
     };
+    if binding.carrier.is_some() {
+        return super::execution_carrier::interval(
+            &observations.iter().map(|o| &o.sample).collect::<Vec<_>>(),
+            binding,
+            rule,
+            now,
+            started,
+            terminal,
+        );
+    }
     if binding.cooperative.is_none() && !super::execution_manipulation::is_transport(request) {
         return stopped_interval(observations, binding, rule, now, started, terminal);
     }
@@ -963,7 +973,7 @@ async fn insert_verification_index(
     report: &execution_postgres::AdmittedReport,
     root: &Path,
 ) -> Result<(proto::EvidenceReference, Uuid), MissionError> {
-    if profile.schema_version != super::execution_service::PROFILE {
+    if !super::execution_carrier::full_profile(&profile.schema_version) {
         return Err(MissionError::InvalidStoredState);
     }
     let (digest, size) = execution_artifacts::verification_index(root, result)?;

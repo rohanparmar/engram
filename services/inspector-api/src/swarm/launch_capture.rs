@@ -181,7 +181,7 @@ impl Collectors {
         let mut ids = Vec::new();
         for robot in &work.participant_robot_ids {
             for (mode, collector) in &self.robots[robot] {
-                if required(*mode, operation) {
+                if required(*mode, operation, binding, *robot) {
                     ids.extend(collector.admitted_window(*robot, work.execution_id)?);
                 }
             }

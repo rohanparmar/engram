@@ -14,7 +14,7 @@ pub(super) fn selection(
     task: &str,
     profile: &demo::SimulationExecutionProfile,
 ) -> Result<Option<Selection>, MissionError> {
-    if profile.schema_version != super::super::execution_service::PROFILE {
+    if !super::super::execution_carrier::full_profile(&profile.schema_version) {
         return Ok(None);
     }
     let mut selected = Selection {

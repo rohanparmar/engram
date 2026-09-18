@@ -51,6 +51,7 @@ pub enum ObservationModality {
     Manipulation,
     Service,
     Inspection,
+    Carrier,
 }
 
 #[derive(Clone, Copy)]
@@ -63,6 +64,7 @@ enum SensorKind {
     ConstructionManipulation,
     Service,
     Inspection,
+    Carrier,
 }
 
 impl SensorKind {
@@ -71,7 +73,7 @@ impl SensorKind {
             Self::ConstructionOdometry => 0,
             Self::ConstructionJoints => 1,
             Self::ConstructionManipulation => 2,
-            Self::Service | Self::Inspection => 3,
+            Self::Service | Self::Inspection | Self::Carrier => 3,
             _ => return Ok(tick),
         };
         tick.checked_mul(4)
@@ -82,6 +84,7 @@ impl SensorKind {
         match self {
             Self::Service => b"engram.swarm-demo/service-delivery.v6\0",
             Self::Inspection => b"engram.swarm-demo/inspection-delivery.v7\0",
+            Self::Carrier => b"engram.swarm-demo/carrier-delivery.v8\0",
             Self::Odometry => b"engram.swarm-demo/odometry-delivery.v1\0",
             Self::Joints => b"engram.swarm-demo/joint-delivery.v2\0",
             Self::Manipulation => b"engram.swarm-demo/manipulation-delivery.v3\0",
@@ -279,8 +282,33 @@ impl NativeOdometryCollector {
             ObservationModality::Manipulation => SensorKind::ConstructionManipulation,
             ObservationModality::Service => SensorKind::Service,
             ObservationModality::Inspection => SensorKind::Inspection,
+            ObservationModality::Carrier => return Err(MissionError::InvalidArgument),
         };
         Self::open_kind_bounded(binding, driver, sources, directory, kind, true)
+    }
+
+    /// Open the explicit v7 carrier sensor, preserving old constructors and journals.
+    /// # Errors
+    /// Refuses undeclared sources, incompatible journals and invalid native bindings.
+    pub fn open_full_v7(
+        binding: GatewayBinding,
+        driver: GatewayCredentials,
+        sources: Vec<OdometrySource>,
+        directory: &Path,
+        modality: ObservationModality,
+    ) -> Result<Self, MissionError> {
+        if matches!(modality, ObservationModality::Carrier) {
+            Self::open_kind_bounded(
+                binding,
+                driver,
+                sources,
+                directory,
+                SensorKind::Carrier,
+                true,
+            )
+        } else {
+            Self::open_full_v6(binding, driver, sources, directory, modality)
+        }
     }
 
     fn open_kind(
@@ -317,7 +345,9 @@ impl NativeOdometryCollector {
         for source in sources {
             if !valid_id(source.robot_id)
                 || !valid_id(source.source.actor_id)
-                || !(if matches!(kind, SensorKind::Inspection) {
+                || !(if matches!(kind, SensorKind::Carrier) {
+                    &["C2.carrier"][..]
+                } else if matches!(kind, SensorKind::Inspection) {
                     &["I1.construction.inspection"][..]
                 } else if matches!(kind, SensorKind::Service) {
                     &["S1.battery-service"][..]
@@ -767,8 +797,10 @@ impl NativeOdometryCollector {
             .ok_or(MissionError::InvalidArgument)?;
         // No service/inspection sample exists before its first named command. Keep the
         // window empty; never fabricate an unavailable/correlated observation.
-        if matches!(self.kind, SensorKind::Service | SensorKind::Inspection)
-            && !samples.iter().any(|s| s.sensor_name == source.sensor_name)
+        if matches!(
+            self.kind,
+            SensorKind::Service | SensorKind::Inspection | SensorKind::Carrier
+        ) && !samples.iter().any(|s| s.sensor_name == source.sensor_name)
         {
             return Ok(());
         }
@@ -793,6 +825,7 @@ impl NativeOdometryCollector {
                     | SensorKind::ConstructionManipulation
                     | SensorKind::Service
                     | SensorKind::Inspection
+                    | SensorKind::Carrier
             ) || collector.full_v6 != first.full_v6
                 || !ordinals.insert(collector.kind.sequence(0)?)
                 || !collector.sources.contains_key(&robot)
@@ -840,6 +873,7 @@ impl NativeOdometryCollector {
         sample: &demo::RobotObservation,
     ) -> Result<Vec<u8>, MissionError> {
         match self.schema_version(sample) {
+            "swarm-robot-observation-v8" => journal::sign_carrier(envelope, source),
             "swarm-robot-observation-v7" => journal::sign_inspection(envelope, source),
             "swarm-robot-observation-v6" => journal::sign_service(envelope, source),
             "swarm-robot-observation-v5" => journal::sign_floor_manipulation(envelope, source),
@@ -853,7 +887,9 @@ impl NativeOdometryCollector {
     }
 
     fn schema_version(&self, sample: &demo::RobotObservation) -> &'static str {
-        if matches!(self.kind, SensorKind::Inspection) {
+        if matches!(self.kind, SensorKind::Carrier) {
+            "swarm-robot-observation-v8"
+        } else if matches!(self.kind, SensorKind::Inspection) {
             "swarm-robot-observation-v7"
         } else if matches!(self.kind, SensorKind::Service) {
             "swarm-robot-observation-v6"
@@ -880,7 +916,13 @@ impl NativeOdometryCollector {
         }
     }
     fn accepts(&self, sample: &demo::RobotObservation) -> bool {
-        if matches!(self.kind, SensorKind::Inspection) {
+        if matches!(self.kind, SensorKind::Carrier) {
+            sample.schema_version == "engram.swarm-demo/observation.v8"
+                && (matches!(
+                    sample.reading,
+                    Some(demo::robot_observation::Reading::Carrier(_))
+                ) || (!sample.available && sample.reading.is_none()))
+        } else if matches!(self.kind, SensorKind::Inspection) {
             sample.schema_version == "engram.swarm-demo/observation.v7"
                 && (matches!(
                     sample.reading,
@@ -929,7 +971,9 @@ impl NativeOdometryCollector {
         wire: &[u8],
     ) -> Result<((Uuid, u64), demo::RobotObservation), MissionError> {
         let mut registry = execution_schema_registrations().to_vec();
-        if matches!(self.kind, SensorKind::Inspection) {
+        if matches!(self.kind, SensorKind::Carrier) {
+            registry.extend(engram_hub::mission::carrier_execution_schema_registrations());
+        } else if matches!(self.kind, SensorKind::Inspection) {
             registry.extend(engram_hub::mission::inspection_execution_schema_registrations());
         } else if matches!(self.kind, SensorKind::Service) {
             registry.extend(engram_hub::mission::service_execution_schema_registrations());
@@ -1053,6 +1097,12 @@ mod tests {
         signed_journal_roundtrip(SensorKind::Service, false);
     }
     #[test]
+    fn carrier_signed_original_journal_requires_explicit_schema_and_source() {
+        signed_journal_roundtrip_bounded(SensorKind::Carrier, false, true);
+        assert_eq!(SensorKind::Carrier.sequence(23).unwrap(), 95);
+        assert_ne!(SensorKind::Carrier.domain(), SensorKind::Service.domain());
+    }
+    #[test]
     fn inspection_signed_journal_roundtrip_preserves_explicit_version_and_sequence() {
         signed_journal_roundtrip(SensorKind::Inspection, false);
         assert_eq!(SensorKind::Inspection.sequence(23).unwrap(), 95);
@@ -1085,6 +1135,12 @@ mod tests {
                 "A1.arm.manipulation",
                 "engram.swarm-demo/observation.v5",
                 "swarm-robot-observation-v5",
+            )
+        } else if matches!(kind, SensorKind::Carrier) {
+            (
+                "C2.carrier",
+                "engram.swarm-demo/observation.v8",
+                "swarm-robot-observation-v8",
             )
         } else if matches!(kind, SensorKind::Inspection) {
             (
@@ -1172,7 +1228,10 @@ mod tests {
         let execution = Uuid::now_v7();
         assert_eq!(
             collector.retain_batch_samples(robot, Vec::new()).is_ok(),
-            matches!(kind, SensorKind::Service | SensorKind::Inspection)
+            matches!(
+                kind,
+                SensorKind::Service | SensorKind::Inspection | SensorKind::Carrier
+            )
         );
         assert!(collector.originals.is_empty());
 

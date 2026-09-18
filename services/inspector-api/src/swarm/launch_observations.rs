@@ -21,9 +21,36 @@ enum Mode {
     Manipulation,
     Service,
     Inspection,
+    Carrier,
 }
 
 impl Mode {
+    fn source(self, construction: bool) -> (&'static str, Open) {
+        match self {
+            Mode::Odometry if !construction => ("odometry", NativeOdometryCollector::open as Open),
+            Mode::Odometry => (
+                "odometry",
+                NativeOdometryCollector::open_construction_odometry as Open,
+            ),
+            Mode::Joints => (
+                "lift.joints",
+                NativeOdometryCollector::open_construction_joints as Open,
+            ),
+            Mode::Manipulation => (
+                "arm.manipulation",
+                NativeOdometryCollector::open_construction_manipulation as Open,
+            ),
+            Mode::Service => (
+                "battery-service",
+                NativeOdometryCollector::open_service as Open,
+            ),
+            Mode::Carrier => ("carrier", NativeOdometryCollector::open as Open),
+            Mode::Inspection => (
+                "construction.inspection",
+                NativeOdometryCollector::open_inspection as Open,
+            ),
+        }
+    }
     const fn observation_modality(self) -> ObservationModality {
         match self {
             Self::Odometry => ObservationModality::Odometry,
@@ -31,6 +58,7 @@ impl Mode {
             Self::Manipulation => ObservationModality::Manipulation,
             Self::Service => ObservationModality::Service,
             Self::Inspection => ObservationModality::Inspection,
+            Self::Carrier => ObservationModality::Carrier,
         }
     }
 }
@@ -50,7 +78,9 @@ impl Collectors {
     ) -> Result<Self, BootstrapError> {
         let construction = matches!(
             prepared.native.execution_profile_version.as_str(),
-            "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+            "engram.swarm-demo/execution-profile.v5"
+                | "engram.swarm-demo/execution-profile.v6"
+                | "engram.swarm-demo/execution-profile.v7"
         );
         let mut robots = BTreeMap::new();
         for robot in &prepared.identity.robots {
@@ -63,31 +93,7 @@ impl Collectors {
                 .map_err(|_| invalid("observation directory"))?;
             let mut collectors = Vec::new();
             for mode in modes {
-                let (suffix, open) = match mode {
-                    Mode::Odometry if !construction => {
-                        ("odometry", NativeOdometryCollector::open as Open)
-                    }
-                    Mode::Odometry => (
-                        "odometry",
-                        NativeOdometryCollector::open_construction_odometry as Open,
-                    ),
-                    Mode::Joints => (
-                        "lift.joints",
-                        NativeOdometryCollector::open_construction_joints as Open,
-                    ),
-                    Mode::Manipulation => (
-                        "arm.manipulation",
-                        NativeOdometryCollector::open_construction_manipulation as Open,
-                    ),
-                    Mode::Service => (
-                        "battery-service",
-                        NativeOdometryCollector::open_service as Open,
-                    ),
-                    Mode::Inspection => (
-                        "construction.inspection",
-                        NativeOdometryCollector::open_inspection as Open,
-                    ),
-                };
+                let (suffix, open) = mode.source(construction);
                 let source = OdometrySource {
                     robot_id: robot.robot_id,
                     sensor_name: format!("{}.{suffix}", robot.name),
@@ -111,6 +117,16 @@ impl Collectors {
                     Err(_) => return Err(invalid("observation stream directory")),
                 }
                 let collector = if prepared.native.execution_profile_version
+                    == "engram.swarm-demo/execution-profile.v7"
+                {
+                    NativeOdometryCollector::open_full_v7(
+                        prepared.binding(candidate)?,
+                        driver.credentials(),
+                        vec![source],
+                        &journal,
+                        mode.observation_modality(),
+                    )?
+                } else if prepared.native.execution_profile_version
                     == "engram.swarm-demo/execution-profile.v6"
                 {
                     NativeOdometryCollector::open_full_v6(
@@ -132,9 +148,10 @@ impl Collectors {
             }
             robots.insert(robot.robot_id, collectors);
         }
-        let evidence_limit = if prepared.native.execution_profile_version
-            == "engram.swarm-demo/execution-profile.v6"
-        {
+        let evidence_limit = if matches!(
+            prepared.native.execution_profile_version.as_str(),
+            "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+        ) {
             512
         } else {
             128
@@ -189,7 +206,7 @@ impl Collectors {
             };
             for (mode, window) in modes.into_iter().zip(windows) {
                 session = Some(window.session);
-                if required(mode, operation) {
+                if required(mode, operation, binding, *robot) {
                     observation_ids.extend(window.observation_ids);
                 }
             }
@@ -230,8 +247,22 @@ type Open = fn(
     &Path,
 ) -> Result<NativeOdometryCollector, MissionError>;
 
-fn required(mode: Mode, operation: &demo::skill_request::Operation) -> bool {
+fn required(
+    mode: Mode,
+    operation: &demo::skill_request::Operation,
+    binding: &demo::SimulationSkillBinding,
+    robot: Uuid,
+) -> bool {
     use demo::skill_request::Operation;
+    if let Some(q) = &binding.carrier {
+        return (robot.as_bytes() == binding.robot_id.as_slice() && mode == Mode::Manipulation)
+            || (robot.as_bytes() == q.carrier_robot_id.as_slice()
+                && (mode == Mode::Carrier
+                    || (matches!(
+                        operation,
+                        demo::skill_request::Operation::LoadedTransport(_)
+                    ) && mode == Mode::Odometry)));
+    }
     match operation {
         Operation::Navigate(_) | Operation::Park(_) => mode == Mode::Odometry,
         Operation::Lift(_) => mode == Mode::Joints,
@@ -266,6 +297,12 @@ fn modes(prepared: &PreparedRun, robot_name: &str, construction: bool) -> Vec<Mo
             })
         {
             modes.push(Mode::Manipulation);
+        }
+        if robot_name == "C2"
+            && prepared.native.execution_profile_version == "engram.swarm-demo/execution-profile.v7"
+            && prepared.skills.iter().any(|b| b.carrier.is_some())
+        {
+            modes.push(Mode::Carrier);
         }
         if robot_name == "S1" && prepared.skills.iter().any(|b| b.service.is_some()) {
             modes.push(Mode::Service);

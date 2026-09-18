@@ -152,8 +152,15 @@ pub(super) fn source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
+    if sample.schema_version == super::execution_carrier::OBSERVATION {
+        return profile.schema_version == super::execution_carrier::PROFILE
+            && profile
+                .skills
+                .iter()
+                .any(|b| super::execution_carrier::source_matches(b, sample));
+    }
     if sample.schema_version == super::execution_inspection::OBSERVATION {
-        return profile.schema_version == super::execution_inspection::PROFILE
+        return super::execution_carrier::full_profile(&profile.schema_version)
             && profile.skills.iter().any(|b| {
                 b.robot_id == sample.robot_id
                     && b.inspection.as_ref().is_some_and(|q| {
@@ -163,7 +170,7 @@ pub(super) fn source_matches(
             });
     }
     if sample.schema_version == super::execution_service::OBSERVATION {
-        return profile.schema_version == super::execution_service::PROFILE
+        return super::execution_carrier::full_profile(&profile.schema_version)
             && profile.skills.iter().any(|b| {
                 b.robot_id == sample.robot_id
                     && b.service.as_ref().is_some_and(|q| {
@@ -173,7 +180,7 @@ pub(super) fn source_matches(
             });
     }
     if sample.schema_version == super::execution_manipulation::FLOOR_OBSERVATION
-        && profile.schema_version != super::execution_service::PROFILE
+        && !super::execution_carrier::full_profile(&profile.schema_version)
     {
         return false;
     }
@@ -188,6 +195,7 @@ pub(super) fn source_matches(
             && ![
                 super::execution_construction::PROFILE,
                 super::execution_service::PROFILE,
+                super::execution_carrier::PROFILE,
             ]
             .contains(&profile.schema_version.as_str())
         {
@@ -198,6 +206,7 @@ pub(super) fn source_matches(
             super::execution_wire::MIXED_PROFILE,
             super::execution_construction::PROFILE,
             super::execution_service::PROFILE,
+            super::execution_carrier::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {
@@ -228,7 +237,19 @@ fn joint_source_matches(
     profile: &demo::SimulationExecutionProfile,
     sample: &demo::RobotObservation,
 ) -> bool {
-    let ambient_recipient = profile.schema_version == super::execution_service::PROFILE
+    if profile.schema_version == super::execution_carrier::PROFILE
+        && sample.execution_id.is_empty()
+        && profile.skills.iter().any(|b| {
+            b.carrier.as_ref().is_some_and(|q| {
+                q.carrier_robot_id == sample.robot_id
+                    && sample.sensor_name == "C2.lift.joints"
+                    && sample.source_profile_sha256 == q.fork_binding_sha256
+            })
+        })
+    {
+        return true;
+    }
+    let ambient_recipient = super::execution_carrier::full_profile(&profile.schema_version)
         && sample.execution_id.is_empty()
         && profile.skills.iter().any(|b| {
             b.service.as_ref().is_some_and(|q| {
@@ -243,6 +264,7 @@ fn joint_source_matches(
             super::execution_wire::MIXED_PROFILE,
             super::execution_construction::PROFILE,
             super::execution_service::PROFILE,
+            super::execution_carrier::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
             && profile.skills.iter().any(|b| {

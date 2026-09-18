@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
+pub(super) const CARRIER_MAPPING: &str = "engram-simulation-cedar-context-v7";
 pub(super) const SERVICE_MAPPING: &str = "engram-simulation-cedar-context-v6";
 pub(super) const SERVICE_SCHEMA: &str = include_str!("execution_policy_service_schema.json");
 pub(super) const CONSTRUCTION_MAPPING: &str = "engram-simulation-cedar-context-v5";
@@ -86,6 +87,7 @@ fn compile_uncached(
             MIXED_MAPPING,
             CONSTRUCTION_MAPPING,
             SERVICE_MAPPING,
+            CARRIER_MAPPING,
         ]
         .contains(&bundle.context_mapping_version.as_str())
         || bundle.policy_epoch == 0
@@ -93,7 +95,9 @@ fn compile_uncached(
         || !engram_mission::valid_name(&bundle.policy_name)
         || !engram_mission::valid_name(&bundle.policy_version)
         || bundle.cedar_schema_json.len()
-            > if bundle.context_mapping_version == SERVICE_MAPPING {
+            > if [SERVICE_MAPPING, CARRIER_MAPPING]
+                .contains(&bundle.context_mapping_version.as_str())
+            {
                 32768
             } else {
                 16384
@@ -103,8 +107,8 @@ fn compile_uncached(
         return Err(MissionError::InvalidArgument);
     }
     let schema_json: Value = serde_json::from_slice(&bundle.cedar_schema_json).map_err(invalid)?;
-    let expected: Value =
-        serde_json::from_str(if bundle.context_mapping_version == SERVICE_MAPPING {
+    let expected: Value = serde_json::from_str(
+        if [SERVICE_MAPPING, CARRIER_MAPPING].contains(&bundle.context_mapping_version.as_str()) {
             SERVICE_SCHEMA
         } else if bundle.context_mapping_version == CONSTRUCTION_MAPPING {
             CONSTRUCTION_SCHEMA
@@ -116,8 +120,9 @@ fn compile_uncached(
             LIFT_SCHEMA
         } else {
             SCHEMA
-        })
-        .map_err(invalid)?;
+        },
+    )
+    .map_err(invalid)?;
     if schema_json != expected || canonical_json(&schema_json)? != bundle.cedar_schema_json {
         return Err(MissionError::InvalidArgument);
     }
@@ -227,7 +232,7 @@ fn request_with_digest(
     });
     if let Some(stage) = &binding.stage {
         request["context"]["stage_name"] = json!(stage.stage_name);
-    } else if profile.schema_version == super::execution_service::PROFILE
+    } else if super::execution_carrier::full_profile(&profile.schema_version)
         && binding.service.is_none()
     {
         request["context"]["stage_name"] = json!("");
@@ -566,7 +571,12 @@ fn receipt_schema(history_version: &str, action: &str) -> Result<&'static Schema
     static MANIPULATION: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
     static CONSTRUCTION: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
     static SERVICE: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
-    let (source, parsed) = if history_version == super::execution_service::VERSION {
+    let (source, parsed) = if [
+        super::execution_service::VERSION,
+        super::execution_carrier::VERSION,
+    ]
+    .contains(&history_version)
+    {
         (SERVICE_SCHEMA, &SERVICE)
     } else if history_version == super::execution_construction::VERSION {
         (CONSTRUCTION_SCHEMA, &CONSTRUCTION)

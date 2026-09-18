@@ -482,7 +482,7 @@ fn attach_execution_summary(
     summary: demo::MissionExecutionSummary,
 ) {
     let full_staged = view.profile.as_ref().is_some_and(|profile| {
-        profile.schema_version == super::execution_service::PROFILE
+        super::execution_carrier::full_profile(&profile.schema_version)
             && profile
                 .skills
                 .iter()

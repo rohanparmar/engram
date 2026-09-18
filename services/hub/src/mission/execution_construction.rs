@@ -14,12 +14,19 @@ pub(super) const INTENT: &str = "engram.swarm-demo/intent.v2";
 pub(super) fn stages(
     profile: &demo::SimulationExecutionProfile,
 ) -> Result<Option<StageState>, MissionError> {
-    if ![PROFILE, super::execution_service::PROFILE].contains(&profile.schema_version.as_str()) {
+    if ![
+        PROFILE,
+        super::execution_service::PROFILE,
+        super::execution_carrier::PROFILE,
+    ]
+    .contains(&profile.schema_version.as_str())
+    {
         if profile.skills.iter().any(|b| {
             b.stage.is_some()
                 || b.cooperative.is_some()
                 || b.service.is_some()
                 || b.inspection.is_some()
+                || b.carrier.is_some()
         }) {
             return Err(MissionError::InvalidArgument);
         }
@@ -35,7 +42,7 @@ pub(super) fn stages(
                     Some(demo::skill_request::Operation::Navigate(_))
                 ))
         {
-            if profile.schema_version != super::execution_service::PROFILE
+            if !super::execution_carrier::full_profile(&profile.schema_version)
                 || binding.stage.is_some()
             {
                 return Err(MissionError::InvalidArgument);
@@ -75,8 +82,12 @@ pub(super) fn binding<'a>(
     skill: &demo::SkillIntent,
 ) -> Result<&'a demo::SimulationSkillBinding, MissionError> {
     if (profile.schema_version == PROFILE && skill.stage_name.is_empty())
-        || (![PROFILE, super::execution_service::PROFILE]
-            .contains(&profile.schema_version.as_str())
+        || (![
+            PROFILE,
+            super::execution_service::PROFILE,
+            super::execution_carrier::PROFILE,
+        ]
+        .contains(&profile.schema_version.as_str())
             && !skill.stage_name.is_empty())
     {
         return Err(MissionError::ScopeDenied);
@@ -152,7 +163,7 @@ pub(super) fn participants(
     consents: &super::execution_cooperative::Consents,
     policy_epoch: u64,
 ) -> Result<Vec<demo::SimulationParticipantAuthority>, MissionError> {
-    if binding.stage.is_none() && profile.schema_version != super::execution_service::PROFILE {
+    if binding.stage.is_none() && !super::execution_carrier::full_profile(&profile.schema_version) {
         return Ok(vec![]);
     }
     let one = |robot_bytes: &[u8],
@@ -248,16 +259,32 @@ pub(super) fn valid_participants(
             Err(MissionError::InvalidArgument)
         };
     }
-    let expected_partner = skill.request.as_ref().and_then(|request| {
-        super::execution_manipulation::partner(request)
-            .map(|(robot, _)| robot)
-            .or(match request.operation.as_ref() {
-                Some(demo::skill_request::Operation::BatteryExchange(b)) => {
-                    Some(b.recipient_robot_id.as_slice())
-                }
-                _ => None,
-            })
-    });
+    let expected_partner = skill
+        .request
+        .as_ref()
+        .and_then(|request| {
+            super::execution_manipulation::partner(request)
+                .map(|(robot, _)| robot)
+                .or(match request.operation.as_ref() {
+                    Some(demo::skill_request::Operation::BatteryExchange(b)) => {
+                        Some(b.recipient_robot_id.as_slice())
+                    }
+                    _ => None,
+                })
+        })
+        .or_else(|| {
+            (input.execution_profile_version == super::execution_carrier::PROFILE
+                && input.participants.len() == 2
+                && matches!(
+                    skill.request.as_ref().and_then(|r| r.operation.as_ref()),
+                    Some(
+                        demo::skill_request::Operation::Place(_)
+                            | demo::skill_request::Operation::Pickup(_)
+                            | demo::skill_request::Operation::LoadedTransport(_)
+                    )
+                ))
+            .then(|| input.participants[1].robot_id.as_slice())
+        });
     if input.participants.len() != if expected_partner.is_some() { 2 } else { 1 } {
         return Err(MissionError::InvalidArgument);
     }

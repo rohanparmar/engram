@@ -491,7 +491,7 @@ fn validate_ancillary_bindings(
     catalogue: &demo::ConstructionPlanCatalogue,
     profile: &demo::SimulationExecutionProfile,
 ) -> Result<(), MissionError> {
-    if profile.schema_version != super::execution_service::PROFILE {
+    if !super::execution_carrier::full_profile(&profile.schema_version) {
         return Err(MissionError::ScopeDenied);
     }
     for task in &catalogue.ancillary_task_names {

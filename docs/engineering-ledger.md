@@ -18619,3 +18619,12 @@ recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
 `31ad` fmt/lint
 passed; new final integrated root gates remain pending. See the
 [fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
+
+### 2026-09-18 — SW-15 explicit carrier canonical component
+
+V7 adds exact C2 fork evidence and canonical CarrierSupported custody without
+changing older profiles or final-goal credit. Hub156/inspector20 library tests
+and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
+Signed journal evidence is component-only. Actual native/owned-DB carrier,
+reviews and combined root gates remain pending. See
+[carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
