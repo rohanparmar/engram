@@ -19219,3 +19219,11 @@ Clean `2270` root fmt in 5.820s and lint in 147.182s pass; the earlier full root
 known discovery ERROR and final combined test remains pending. The handoff
 preserves the seven-parent/second-mast failure and 4/96 canonical requirement
 boundary. See `docs/task-reports/SW-18-qualified-progress-20260918.md`.
+
+## 2026-09-18 — SW-30 native resting transition
+
+Added the private operator PREPARE/ACTIVATE native seam with durable exact-cut
+and prepared-database checks, preserved authority epoch/history, fresh boot and
+generation fences, and explicit nonresting/crash refusal. Seven real-process
+development tests pass; clean qualification/review and canonical activation
+remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
