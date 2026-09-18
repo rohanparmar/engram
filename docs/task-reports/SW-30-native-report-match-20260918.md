@@ -28,3 +28,8 @@ WIP checks, not a claimed clean source run. Fixed qualification follows.
 Root fmt/lint/test at the eventual combined revision remain pending. No policy
 activation, provider call, dispatch authorization or full-demo acceptance is
 claimed. The ongoing frozen root suite at f857f296 predates this implementation.
+
+Clean fixed `9ad615f2` qualification now passes in18.144 seconds wrapper, with
+41 equal before/after/Git source pins. Both source reviews are closed. The
+retained development evidence remains unchanged; whole-stack and root gates
+retain their pending status.
