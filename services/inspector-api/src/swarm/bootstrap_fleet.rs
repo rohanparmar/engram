@@ -542,7 +542,15 @@ fn single_requirements(
         format!("asset.{}", q.part_name),
         format!("mechanism.{robot}.arm"),
     ];
-    if !q.support_target_name.is_empty() {
+    if let Some(carrier) = &binding.carrier {
+        if !q.support_target_name.is_empty()
+            || (operation == "place" && q.destination_name != carrier.support_target_name)
+            || (operation == "pickup" && !q.destination_name.is_empty())
+        {
+            return Err(invalid("installed carrier support destination"));
+        }
+        resources.push(format!("support.{}", carrier.support_target_name));
+    } else if !q.support_target_name.is_empty() {
         resources.push(format!("support.{}", q.support_target_name));
     } else if !q.destination_name.is_empty() {
         resources.push(format!("mate.{}", q.destination_name));
