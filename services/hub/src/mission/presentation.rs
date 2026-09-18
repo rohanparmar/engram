@@ -119,6 +119,28 @@ fn project(
                 execution_entry(event.operation.ok_or(MissionError::InvalidStoredState)?)?;
             (event.scope, event.mission_sequence, kind, summary, subject)
         }
+        super::restore_wire::EVENT_TYPE => {
+            let event = demo::MissionRestoreEvent::decode(payload)
+                .map_err(|_| MissionError::InvalidStoredState)?;
+            let summary = match event.operation.ok_or(MissionError::InvalidStoredState)? {
+                demo::mission_restore_event::Operation::Begun(_) => {
+                    "Resting restore begun; dispatch blocked"
+                }
+                demo::mission_restore_event::Operation::Committed(_) => {
+                    "Resting restore committed; activation pending"
+                }
+                demo::mission_restore_event::Operation::Activated(_) => {
+                    "Resting restore activation acknowledged"
+                }
+            };
+            (
+                event.scope,
+                event.mission_sequence,
+                "restore",
+                summary.into(),
+                String::new(),
+            )
+        }
         _ => return Err(MissionError::InvalidStoredState),
     };
     if record_scope.as_ref() != Some(scope) || record_sequence != sequence || sequence == 0 {

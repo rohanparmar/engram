@@ -19332,3 +19332,12 @@ remain pending. See `docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
   paused 1129600, source ec78 unchanged. Eighteen pairs/3,278 exact pins retain
   the failure and read-only drift diagnosis. No state correction or canonical
   credit; new route qualification required. See SW-15-full-carrier-north-join-v3-20260918.md.
+
+
+## 2026-09-18 — Public restore journal projection
+
+Actual owned-DB read_presentation after admitted BEGIN reproduced InvalidStoredState.
+The projector now emits bounded phase-only BEGIN/COMMIT/Activated summaries;
+existing admission, scope, cursor, UNKNOWN and authority checks remain. Both
+actual owner cases pass after the fix; clean proof and combined gates pending.
+See `docs/task-reports/SW-32-restore-journal-20260918.md`.
