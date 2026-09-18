@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { Box3, MeshBasicMaterial, Vector3 } from "three";
+import { Box3, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { OBB } from "three/addons/math/OBB.js";
 import {
   createCorridorBuild,
   createCorridorJunction,
@@ -9,6 +10,8 @@ import {
 } from "../src/factory/corridor-build.ts";
 import { loadRobotRig } from "../src/concept/model-rigs.ts";
 import { Group, Matrix4 } from "three";
+import { MechanicalLift } from "../src/concept/mechanical-lift.ts";
+import { corridorConstructionState } from "../src/factory/state.ts";
 
 const plan = JSON.parse(
   readFileSync(
@@ -27,6 +30,53 @@ const input = {
 };
 const near = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+
+test("the actual mechanical lift clears the active and completed CAD slabs at every construction frame", () => {
+  const build = createCorridorBuild(input, { bedHeight: 0.78 });
+  const lift = new MechanicalLift();
+  const meshes: Mesh[] = [];
+  lift.root.traverse((part) => {
+    if (part instanceof Mesh) meshes.push(part);
+  });
+  const intersections: { frame: number; part: string; slab: string }[] = [];
+  for (let frame = 1710; frame < 1830; frame++) {
+    build.update(
+      corridorConstructionState(frame / 30, build.segments.length).progress,
+    );
+    if (!build.activePose) continue;
+    const handling = corridorHandlingPose(build.activePose);
+    lift.root.position.set(...handling.lift.center);
+    lift.root.rotation.y = handling.lift.yaw;
+    lift.setHeight(Math.max(0.66, handling.lift.localGrip[1] - 0.38));
+    lift.root.updateMatrixWorld(true);
+    build.root.updateMatrixWorld(true);
+    for (const part of meshes) {
+      part.geometry.computeBoundingBox();
+      const a = new OBB()
+        .fromBox3(part.geometry.boundingBox!)
+        .applyMatrix4(part.matrixWorld);
+      for (const { mesh: slab } of build.segments) {
+        if (!slab.visible) continue;
+        slab.geometry.computeBoundingBox();
+        const b = new OBB()
+          .fromBox3(slab.geometry.boundingBox!)
+          .applyMatrix4(slab.matrixWorld);
+        if (a.intersectsOBB(b, 1e-10))
+          intersections.push({
+            frame,
+            part: part.name || part.geometry.type,
+            slab: slab.name,
+          });
+      }
+    }
+  }
+  assert.equal(
+    intersections.length,
+    0,
+    JSON.stringify(intersections.slice(0, 4)),
+  );
+  build.dispose();
+});
 
 test("the physical junction uses the accepted CAD extent and rests at ground level", () => {
   const junction = createCorridorJunction(
@@ -89,7 +139,11 @@ test("carrier unloads outward and the receiving lift stays on the opposite side 
       );
       const edgeOffset = grip.clone().sub(new Vector3(...piece.center));
       edgeOffset.y = 0;
-      near(edgeOffset.length(), 1.02);
+      near(edgeOffset.dot(carrierDirection), 1.02);
+      near(
+        edgeOffset.dot(new Vector3(-carrierDirection.z, 0, carrierDirection.x)),
+        0.96,
+      );
       // The existing gripper fingers extend .085 m below their attachment and .04 m toward the edge.
       near(grip.y - 0.085, 2 * piece.center[1] - piece.supportContactY - 0.02);
     }

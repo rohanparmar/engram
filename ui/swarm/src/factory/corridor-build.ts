@@ -74,13 +74,15 @@ export function corridorHandlingPose(piece: CorridorPlacement) {
   const dx = Math.sin(yaw),
     dz = Math.cos(yaw);
   const gripPoint: Point3 = [
-    piece.center[0] + dx * 1.02,
+    piece.center[0] + dx * 1.02 - dz * 0.96,
     2 * piece.center[1] - piece.supportContactY + 0.065,
-    piece.center[2] + dz * 1.02,
+    piece.center[2] + dz * 1.02 + dx * 0.96,
   ];
-  // A side approach avoids the pinned rig's straight-ahead singular posture
-  // throughout lowering, while its .675 m reach leaves the wheeled base clear.
-  const approach = Math.PI / 3,
+  // Approach the leading outer corner: the wider lift straddles that corner
+  // instead of overlapping the slab. Its short chassis axis faces the load,
+  // retaining the pinned arm's .675 m reach even at ground-level placement.
+  const outward = yaw - Math.PI / 4;
+  const approach = Math.PI / 2,
     reach = 0.675;
   return {
     carrier: {
@@ -93,11 +95,11 @@ export function corridorHandlingPose(piece: CorridorPlacement) {
     },
     lift: {
       center: [
-        gripPoint[0] + dx * reach,
+        gripPoint[0] + Math.sin(outward) * reach,
         0,
-        gripPoint[2] + dz * reach,
+        gripPoint[2] + Math.cos(outward) * reach,
       ] as Point3,
-      yaw: yaw + Math.PI - approach,
+      yaw: outward + Math.PI - approach,
       localGrip: [
         Math.sin(approach) * reach,
         gripPoint[1],
