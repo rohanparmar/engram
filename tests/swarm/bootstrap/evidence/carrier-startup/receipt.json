@@ -144,8 +144,33 @@
       "gzip_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
       "gzip_bytes": 20,
       "metadata_sha256": "4ae3e73077d504cba34552f02d7624ce003537ac7ba21d9a07c4cb465e6ca827"
+    },
+    {
+      "label": "carrier-bootstrap-final-tests",
+      "exit_code": 0,
+      "elapsed_seconds": 10.048257125003147,
+      "source_head": "14d1d1dfe8160c4d0014719cf07bf496baaadc10",
+      "working_tree": false,
+      "raw_sha256": "030fd297a960ad42e04404a42a3cb7a3ba81f8de4338871350e3dbc15c98dd11",
+      "raw_bytes": 4385,
+      "gzip_sha256": "c8f076145315d4037df85a94897d5d0aa0037e261bd6529ecf6a2d736abe907b",
+      "gzip_bytes": 1440,
+      "metadata_sha256": "e73a6c6d2c5abf88fe5b9d74bc81f13707f19f711eb207cfcdebbf1f1bbce5ea"
+    },
+    {
+      "label": "carrier-bootstrap-final-clippy",
+      "exit_code": 0,
+      "elapsed_seconds": 6.705950957999448,
+      "source_head": "14d1d1dfe8160c4d0014719cf07bf496baaadc10",
+      "working_tree": false,
+      "raw_sha256": "83f441e9558acef6bd8d00db008087f9cb7aab81c2571e2a35938b9403e3e0a0",
+      "raw_bytes": 533,
+      "gzip_sha256": "6b73bb11e3d69b99c72fd993484e225656ea79b2e2766bde3fecfe5fca2d6868",
+      "gzip_bytes": 218,
+      "metadata_sha256": "ad57dacd196ad1ec80a2943449ff2e94acc39ecd4567b4c1984a83b32b77f2f6"
     }
   ],
   "scope": "Bootstrap source and legacy checks only; no physical/canonical carrier or LIVE claim. The initial proto-only build failure, actual unsupported-profile RED, later fixture compile correction and Clippy correction remain distinct.",
-  "source_followup": "c1fad25e"
+  "source_followup": "c1fad25e",
+  "final_qualified_source": "14d1d1dfe8160c4d0014719cf07bf496baaadc10"
 }
