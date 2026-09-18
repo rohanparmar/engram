@@ -19155,3 +19155,11 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   material6cases/replacement native+DB with3,039 exact source pins. Rootlint
   82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
   Fullroot remains running on earlierf857, with fullconstruction/LIVE open.
+
+### 2026-09-18 — SW-18 carrier discovery boundary
+
+Moved the unchanged owned-DB canonical carrier fixture outside native test glob;
+explicit launcher and original-plan helper import follow its new module name.
+Actual missing-environment RED and real selection239→238 GREEN retained; only
+the dedicated canonical case is removed, still explicitly loadable. No physical
+assertion or production delta. Combined gates pending; see SW-18-carrier-discovery-20260918.md.

@@ -13,7 +13,7 @@ from tools.swarm.import_assets import import_assets
 from tools.swarm.launch import BackendRun, NativeRun, new_identity
 from tools.swarm.prepare_full_carrier import SCENE_DIRECTORY, PROFILE_SHA256, V2_PROFILE_SHA256
 from tools.swarm.prepare_full_carrier_material import prepare_material
-from tests.swarm.carrier import test_canonical
+from tests.swarm.carrier import canonical as test_canonical
 
 
 @unittest.skipUnless(os.environ.get("ENGRAM_SWARM_TEST_URL"), "owned database required")
