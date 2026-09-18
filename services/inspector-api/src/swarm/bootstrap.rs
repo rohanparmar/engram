@@ -542,7 +542,9 @@ fn source_policy(
             &input.source.signing_key,
             if matches!(
                 input.native.execution_profile_version.as_str(),
-                "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+                "engram.swarm-demo/execution-profile.v5"
+                    | "engram.swarm-demo/execution-profile.v6"
+                    | "engram.swarm-demo/execution-profile.v7"
             ) {
                 vec![
                     "engram.action.outcome.recorded",
