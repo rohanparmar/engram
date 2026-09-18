@@ -710,6 +710,7 @@ class NativeOwner:
             FULL_V15_PROFILE_SHA256,
             FULL_V16_PROFILE_SHA256,
             FULL_V17_PROFILE_SHA256,
+            FULL_V19_PROFILE_SHA256,
             construction_service_components,
         )
 
@@ -729,6 +730,7 @@ class NativeOwner:
                         FULL_V15_PROFILE_SHA256,
                         FULL_V16_PROFILE_SHA256,
                         FULL_V17_PROFILE_SHA256,
+                        FULL_V19_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }
