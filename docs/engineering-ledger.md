@@ -19090,3 +19090,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Existing session/skill/read bounds retained; actual result and root gates pending.
 
 - 2026-09-18 SW-18/SW-29: Retained clean fe2 original24-stage canonical parent and same-World generation2 replacement, followed by new service PolicyDenied. Exact captured policy requires generation1; no second-parent or service effect claim. Public packet16663 payloads/1072 Events/2986 source pins; separate new-candidate correction pending.
+
+- 2026-09-18 SW-15: Add explicit full-carrier-v3 from v19 and existing v2
+  handoff/bypass; only the carrier join lowers to Y9.2. All original limits,
+  32 stages/98 tasks/766 bindings and earlier tuples remain. Seven checks pass
+  in41.132s; CI13PASS0.886s. Physical/canonical/combined gates remain pending.
