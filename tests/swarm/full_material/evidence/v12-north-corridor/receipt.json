@@ -1,0 +1,120 @@
+{
+  "schema": "engram.swarm-demo/v12-north-corridor-evidence.v1",
+  "base_commit": "1998829e4ca33b55472ae4c9266eeb5976f9ee35",
+  "status": "NATIVE_COMPONENT_QUALIFIED_FULL_ROUTE_PENDING",
+  "source_files": {
+    "tools/swarm/construction_routes.py": "6d5a5cc923028d793235e0b1af3755b35b576c691a82cc0b71f7a8bf16d69f53",
+    "tools/swarm/prepare_construction.py": "715d47e85990096a67e61a4fc184d5c4cf4bf52b33ead6c9dc4c9f93864cfdaf",
+    "python/engram_swarm/sim/composition.py": "2776341bec2f64fc011a41e6501327eb6f0930686709000e585770da3792b459",
+    "tests/swarm/full_material/test_north_corridor.py": "a159d8006fb528e1e9e9a321bb34256fabc279e8050fa677f63e9e0fec7ec916"
+  },
+  "first_five_parent_stage_count": 110,
+  "binding_count": 743,
+  "task_count": 89,
+  "original_parent_count": 34,
+  "original_requirement_count": 96,
+  "stock_unchanged": true,
+  "non_navigation_target_and_bounds_unchanged": true,
+  "zone_names": "Later names renumber with newly distinct corridor coordinates; exact bindings are regenerated.",
+  "binary_geometry_sha256": {
+    "robot-visuals.glb": "688097274291ece2df0c69b5a72fa5d9605bf11b4e38ea329ca0fb064178984b",
+    "fixed-visuals.glb": "04c3d5a92ef7d7968d0e7d8c5483bdad045aa783f89159af63e21836d80efccb",
+    "collider.glb": "0ada7d702a381763001d89d10aa7edf64644edb31afc5c88f2af65fe06d05956"
+  },
+  "artifacts": {
+    "engram-v11-contact-readonly.py": {
+      "path": "engram-v11-contact-readonly.py.gz",
+      "raw_sha256": "732af2d4132c0acfec8e05c9a9cd2e82501987288c9add29abab7bdc690a3dcf",
+      "raw_bytes": 1419,
+      "sha256": "709fdd443bda19313c6ad295a069d8925aabc209ef930ac63264a995a96a3027",
+      "bytes": 711
+    },
+    "engram-v11-contact-readonly.json": {
+      "path": "engram-v11-contact-readonly.json.gz",
+      "raw_sha256": "4e8d5e6680b9cc36fc01ecb4e11840fe6207fe9581e40aaa50b2aff62e258e41",
+      "raw_bytes": 7455,
+      "sha256": "6e35e3dd98d5ab059e207471b34adbf839cbea28207fc7c967b61b833e149a11",
+      "bytes": 2109
+    },
+    "engram-v11-north-contact-probe.py": {
+      "path": "engram-v11-north-contact-probe.py.gz",
+      "raw_sha256": "9dd621057c8f062c7d7c0fcad9aa6f97ff2bd1510ea6556255036b78137f8b69",
+      "raw_bytes": 2546,
+      "sha256": "628476c777a82ed5e419adbed3d566f7342f9e74c65d729558cb4a5507725d69",
+      "bytes": 1358
+    },
+    "engram-v11-north-contact-probe.json": {
+      "path": "engram-v11-north-contact-probe.json.gz",
+      "raw_sha256": "c2e171fde1fcd9a28dd2fa65010858ade3be798b5e152146af649813b750f2f2",
+      "raw_bytes": 62583,
+      "sha256": "196098f82f4323576c62cc36b94ae53585a22de824ce9c0b7f92afa79ca97bb3",
+      "bytes": 7798
+    },
+    "engram-v11-north-contact-probe.log": {
+      "path": "engram-v11-north-contact-probe.log.gz",
+      "raw_sha256": "84047cb15adcf254b49797a96f973eccb6003ef2d5fbd1dc05d8d9f12d282ea3",
+      "raw_bytes": 4372,
+      "sha256": "bb398e2047734f4d7eca22797acc69205733c038ba5434bf047b3f67ca665068",
+      "bytes": 1231
+    },
+    "engram-north-corridor-red.log": {
+      "path": "engram-north-corridor-red.log.gz",
+      "raw_sha256": "0a37fbea5a69b9b6693c8f07a249456870d95ea284da9a882ce1176e0c91f99a",
+      "raw_bytes": 2824,
+      "sha256": "dcca12ebef90fb7ca1c375266f89a926105d656b792b9efc50d0174a7a6ec68f",
+      "bytes": 988
+    },
+    "engram-north-corridor-green.log": {
+      "path": "engram-north-corridor-green.log.gz",
+      "raw_sha256": "54e0ee7258e9edceb03436f5c81e81a41534fbf0e9502ebab3dc46b6331ebecd",
+      "raw_bytes": 3651,
+      "sha256": "c1ed6280d71f4de5fc250d38401c38761c532e99ca2647e466b139d6b55c8844",
+      "bytes": 1207
+    },
+    "engram-north-corridor-assets.log": {
+      "path": "engram-north-corridor-assets.log.gz",
+      "raw_sha256": "c707fb316f0d3582afafbd3848258d7dcf117f7fc59e7b44b6ea8d96d835f6c1",
+      "raw_bytes": 2056,
+      "sha256": "59dc90913d87b009e59681582069dcec8ea956fcfec683ee37182cac22bd65df",
+      "bytes": 769
+    },
+    "engram-north-corridor-assets-green.log": {
+      "path": "engram-north-corridor-assets-green.log.gz",
+      "raw_sha256": "d327e2cd555f43956fcf1772b2cec9d3cd1ec36899b10306e75e8b6074e1c6cd",
+      "raw_bytes": 1560,
+      "sha256": "f0009893f713abe86e645ee94d24b285d7a516ed70cb28fe409d5b1d727395c4",
+      "bytes": 782
+    },
+    "engram-north-corridor-installed-green.log": {
+      "path": "engram-north-corridor-installed-green.log.gz",
+      "raw_sha256": "0ac4b231b974b422870f54c7bf60dc245a473c6a9b41e041f906f216b9706478",
+      "raw_bytes": 6553,
+      "sha256": "421050d65dc3dd05b75e2e177d48e93dc87c1997502e442fcde585171264ec0d",
+      "bytes": 1925
+    },
+    "engram-north-corridor-import-diagnostic.log": {
+      "path": "engram-north-corridor-import-diagnostic.log.gz",
+      "raw_sha256": "86b644d201fb1f34a8cde6d8bd296a63f03c185375d24b72cbbf7ca6fc4240ec",
+      "raw_bytes": 1135,
+      "sha256": "c3f000b49d42cb297be6425aa2fcbb22c2a40efd0eac670b7824cffd85cae7d5",
+      "bytes": 375
+    },
+    "engram-north-corridor-import-green.log": {
+      "path": "engram-north-corridor-import-green.log.gz",
+      "raw_sha256": "557da5fff6d96bd457ecf623891be75c140fe28b064bf1442a0b45aa47d420b8",
+      "raw_bytes": 2185,
+      "sha256": "cdcf0507623adddab3b795e59391623aa1c105104f9f13d38c01d140dae11253",
+      "bytes": 566
+    },
+    "engram-freeze-v12.py": {
+      "path": "engram-freeze-v12.py.gz",
+      "raw_sha256": "10dd4878ad2160df198c4302aaef22aa381327499e686766ce254d20b2eb21fb",
+      "raw_bytes": 3248,
+      "sha256": "946b4e9b661f95d1c0a5bfb20c314771a3e609d0d9262f1b907386a0dedd6d9c",
+      "bytes": 1153
+    }
+  },
+  "full_original_start": "NOT_RUN",
+  "canonical": "NOT_RUN",
+  "live": false
+}
