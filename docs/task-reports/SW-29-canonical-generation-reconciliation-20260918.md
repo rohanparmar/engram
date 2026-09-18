@@ -97,3 +97,22 @@ compression, then all 39 stored/raw hash and length pairs were checked. The
 previous failures and working-tree snapshots remain intact. Runtime restart
 orchestration, new provider conversations, native World restoration and full
 SW-29/demo acceptance remain open; no LIVE call or operative activation occurred.
+
+## Completed original full-root result
+
+The isolated clean `cb3b3b0e` root `just test` finished with exit 101 after
+3,661.365 seconds. Its final `homewalk_bounded_manifest` suite reported six
+passed, one failed and one explicitly ignored test. The failure was
+`actual_bounded_artifact_endpoint_and_receipt_count_keep_legacy_ceiling`, returning
+`ReceiptMismatch`; this is the same fixture ordering failure retained in the
+other original-source gates. The entire original log and run metadata are
+losslessly retained in
+`tests/swarm/g1/evidence/generation-reconciliation-root-failure/receipt.json`,
+with stored/raw SHA-256 and byte lengths, after secret scanning.
+
+This supersedes the pending status above for that exact run. Its component and
+fmt/lint passes remain valid for their recorded scope, but the original full
+gate failed. The reviewed fixture correction and owning source-manifest refresh
+are integrated into the later combined runtime branch; their combined full gate
+is separate and remains pending here. No source, assertion, authority or
+acceptance state changed in this evidence-only update.
