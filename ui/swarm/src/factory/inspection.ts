@@ -1,4 +1,6 @@
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import type { Object3D, PerspectiveCamera } from "three";
+import type { FactoryPlan } from "./geometry.ts";
 import { captureObservation } from "./sensing.ts";
 import type { CaptureConfig, Observation, Point3 } from "./sensing.ts";
 
@@ -138,3 +140,136 @@ export function measureInspection(
     summary,
   };
 }
+
+/** Compare registered first-return rays with independent V2 CAD solids. This is
+ * a visible-surface geometric residual, not all-site or physical acceptance.
+ * Missing reference rays are retained as unmatched, never counted as zero error.
+ */
+export function measureCorridorInspection(
+  scene: Object3D,
+  camera: PerspectiveCamera,
+  plan: Pick<FactoryPlan, "revision_id" | "corridor" | "junction">,
+  sourceSha256: string,
+  targetObjectIds: string[],
+  timestamp: number,
+  config?: CaptureConfig,
+) {
+  const path = plan.corridor.path_xz_m;
+  const width = plan.corridor.width_m,
+    height = plan.corridor.height_m;
+  if (
+    !plan.revision_id ||
+    !/^[0-9a-f]{64}$/.test(sourceSha256) ||
+    !targetObjectIds.length ||
+    targetObjectIds.some((id) => !id) ||
+    path.length < 2 ||
+    path.some((p) => p.length !== 2 || !p.every(Number.isFinite)) ||
+    ![width, height, ...plan.junction.size_m].every(
+      (v) => Number.isFinite(v) && v > 0,
+    ) ||
+    plan.junction.position_xz_m.length !== 2 ||
+    !plan.junction.position_xz_m.every(Number.isFinite)
+  )
+    throw new Error("INVALID_CORRIDOR_INSPECTION_TARGET");
+  const reference = new Group();
+  const material = new MeshBasicMaterial();
+  const add = (center: Point3, size: Point3, id: string) => {
+    const mesh = new Mesh(new BoxGeometry(...size), material);
+    mesh.position.set(...center);
+    mesh.name = id;
+    reference.add(mesh);
+  };
+  let expected: Observation;
+  try {
+    path.slice(1).forEach((b, i) => {
+      const a = path[i];
+      if ((a[0] === b[0]) === (a[1] === b[1]))
+        throw new Error("INVALID_CORRIDOR_INSPECTION_TARGET");
+      add(
+        [(a[0] + b[0]) / 2, height / 2, (a[1] + b[1]) / 2],
+        [Math.abs(b[0] - a[0]) + width, height, Math.abs(b[1] - a[1]) + width],
+        `CAD-span-${i}`,
+      );
+    });
+    add(
+      [
+        plan.junction.position_xz_m[0],
+        plan.junction.size_m[1] / 2,
+        plan.junction.position_xz_m[1],
+      ],
+      plan.junction.size_m,
+      plan.junction.id,
+    );
+    expected = captureObservation(reference, camera, timestamp, config);
+  } finally {
+    reference.children.forEach((object) => (object as Mesh).geometry.dispose());
+    material.dispose();
+  }
+  const observation = captureObservation(scene, camera, timestamp, config);
+  const ids = new Set(targetObjectIds);
+  const samples: {
+    pixelIndex: number;
+    objectId: string;
+    point: Point3;
+    intendedPoint: Point3 | null;
+    distance: number | null;
+  }[] = [];
+  observation.worldPoints.forEach((point, i) => {
+    const objectId = observation.objectIds[i];
+    if (!point || !objectId || !ids.has(objectId)) return;
+    const intendedPoint = expected.worldPoints[i];
+    const distance = intendedPoint
+      ? Math.hypot(...point.map((v, axis) => v - intendedPoint[axis]))
+      : null;
+    if (distance !== null && !Number.isFinite(distance))
+      throw new Error("INVALID_INSPECTION_SAMPLE");
+    samples.push({
+      pixelIndex: i,
+      objectId,
+      point: [...point],
+      intendedPoint: intendedPoint ? [...intendedPoint] : null,
+      distance,
+    });
+  });
+  if (!samples.length) throw new Error("UNOBSERVED_INSPECTION_TARGET");
+  const distances = samples.flatMap((sample) =>
+    sample.distance === null ? [] : [sample.distance],
+  );
+  return {
+    schema: "engram.synthetic-corridor-inspection.v1" as const,
+    source: "synthetic-geometry-raycast" as const,
+    coverage: "visible-first-surfaces-only" as const,
+    comparison: "registered-camera-ray-residual" as const,
+    units: "metres" as const,
+    intended: {
+      revisionId: plan.revision_id,
+      sourceSha256,
+      corridor: structuredClone(plan.corridor),
+      junction: structuredClone(plan.junction),
+    },
+    targetObjectIds: [...targetObjectIds],
+    observedObjectIds: [...new Set(samples.map((sample) => sample.objectId))],
+    observation,
+    samples,
+    summary: {
+      observedCount: samples.length,
+      sampleCount: distances.length,
+      unmatchedObservedCount: samples.length - distances.length,
+      min: distances.length
+        ? distances.reduce((a, b) => Math.min(a, b), Infinity)
+        : null,
+      max: distances.length
+        ? distances.reduce((a, b) => Math.max(a, b), 0)
+        : null,
+      mean: distances.length
+        ? distances.reduce((a, b) => a + b, 0) / distances.length
+        : null,
+      rms: distances.length
+        ? Math.sqrt(distances.reduce((a, b) => a + b * b, 0) / distances.length)
+        : null,
+    },
+  };
+}
+export type CorridorInspectionMeasurement = ReturnType<
+  typeof measureCorridorInspection
+>;

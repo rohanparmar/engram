@@ -68,7 +68,7 @@ function engramEdit.queue(format,codec,audioCodec)
       assert(project:SetRenderSettings({SelectAllFrames=true,TargetDir=config.export_dir,CustomName=entry.name,
         FormatWidth=1920,FormatHeight=1080,FrameRate=30,ExportVideo=true,ExportAudio=true,
         AudioCodec=audioCodec,AudioBitDepth=24,AudioSampleRate=48000,DataBurnIn="None",
-        UseUniqueFilenames=true,UniqueFilenameStyle=1}))
+        UseUniqueFilenames=true}))
       local id = assert(project:AddRenderJob())
       table.insert(jobs,id)
       print(entry.name .. " render job: " .. id)

@@ -59,8 +59,11 @@ bind the final formatted source, or retain the original exact bytes separately.
 ## Native GUI replay
 
 Open `ReplayFactory.FCMacro` in native FreeCAD and execute it through the Macro
-menu. Its source constants point at the retained `cad/rendered-study-04` export;
-change `ARTIFACTS` if a newer capture supersedes that study. The macro verifies
+menu. Its source constants point at the retained `cad/rendered-final-08` export
+under `/Users/rohanparmar/Desktop/videos/engram-dimensional`. This consumes
+`capture/acceptance-source-08`; `cad/rendered-study-04` is a preserved historical
+input, not the current default. Change `ARTIFACTS` only when a newly bound capture
+supersedes this packet. The macro verifies
 the export manifest, opens V1, and performs an actual transactional spreadsheet
 and corridor-solid revision. It recomputes native geometry and compares OCC
 clearances to the retained acceptance. Capture and edit run synchronously in the
@@ -86,13 +89,13 @@ The installed `Contents/Resources/bin/freecadcmd --help` validates `-E`/`--macro
 adds a search directory; it is not proof of macro execution. The reliable native
 GUI steps for this prepared file are File → Open → `ReplayFactory.FCMacro`, then
 Macro → Execute macro while its editor tab is active. A recent-file card alone
-does not execute it. The native Python console can also execute the staged file:
+does not execute it. The native Python console can also execute the current repository macro:
 
 ```python
-exec(compile(open('/tmp/engram-freecad-native-stage-02/ReplayFactory.FCMacro').read(), '/tmp/engram-freecad-native-stage-02/ReplayFactory.FCMacro', 'exec'))
+exec(compile(open('/Users/rohanparmar/Desktop/eg-dimensional-film/tools/swarm/visual/factory-cad/ReplayFactory.FCMacro').read(), '/Users/rohanparmar/Desktop/eg-dimensional-film/tools/swarm/visual/factory-cad/ReplayFactory.FCMacro', 'exec'))
 ```
 
-The bounded stage02 copy avoids the previously stalled Desktop import path; it
+The historical bounded stage02 copy avoided the stalled Desktop import path; it
 does not change file permissions or TCC. Its first native V1 image succeeded at
 `cad/gui-replay-20260919-011705/01-original-v1.png` under that staging directory.
 The timed replay then crashed in Qt's macOS accessibility cleanup. The current
@@ -105,6 +108,21 @@ Independent reopening/recomputation matched accepted V2 solids and eight unchang
 halls; both images match the retained footing projection within 2.48 pixels
 including native outlines. This verifies that bounded study replay, not final film
 acceptance or a general fix for Qt accessibility crashes.
+
+The current bound replay is `cad/native-replay-08`, using
+`cad/rendered-final-08`. It retains actual V1 and edited V2 1920×1080 images and
+the editable saved document. The packet's saved-document check reports all 103
+native shapes equal to accepted V2 and its projection check passes. A subsequent
+accessibility capture crashed FreeCAD after export; the completed files were
+independently verified. The source observation SHA-256 is
+`008c12534ad30ead71711d80a2ab39c3562b0c95da85c4d96a9dc53acb1fbf79`, with acceptance
+`concept-revision-accepted-231122ec2885f959fda55c80`. The repository's formatted
+V2 SHA-256 is `8fddfffe89d349c7eec011bfb98570850f15ee047377ec5cdac56479e140dcfc`;
+the native export's differently formatted JSON hashes to
+`9cbddb3c35ad27273e6b02ad09b15f08bedfb25f7f610fbfab7884012b408290` and has identical
+parsed content. Study04/replay07 remain historical. Neither the packet name nor
+this native CAD proof establishes final film, audio, editorial or root-gate
+acceptance.
 
 Do not use the macOS bundle
 launcher as a CLI-help probe: this installation starts GUI initialization and

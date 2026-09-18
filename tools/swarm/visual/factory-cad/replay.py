@@ -226,6 +226,4 @@ def run(artifacts, output):
     }
     (output / "replay-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     record("complete")
-    App.Console.PrintMessage(
-        f"Staged local Codex native CAD edit and capture complete: {output}\n"
-    )
+    App.Console.PrintMessage(f"Staged local Codex native CAD edit and capture complete: {output}\n")

@@ -219,6 +219,9 @@ async function boot() {
       eye = blend([-35, 19, 114], [-33, 22, 111], progress(t, 79.5, 83));
       look = [-12, 0, 82];
       fov = 47;
+      world.data.visible = t >= 81 && t < 82;
+      world.points.visible = world.voxels.visible = world.poses.visible = false;
+      world.corridorInspectionPoints.visible = world.data.visible;
     } else {
       eye = blend([-204, 94, 244], [-225, 105, 264], progress(t, 83, 88));
       look = [15, 0, 26];
@@ -251,6 +254,7 @@ async function boot() {
         inspection: {
           before: world.inspectionBefore,
           after: world.inspectionAfter,
+          corridor: world.corridorInspection,
         },
         feedback,
         sourceWorld: v1Bytes,

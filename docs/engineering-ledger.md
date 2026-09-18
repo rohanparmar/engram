@@ -19411,3 +19411,27 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   pnpm's refusal to purge shared linked modules without a TTY. No shared modules,
   archive or scanner policy were altered; fmt is not claimed passed. Source/plan
   hashes and exact logs are retained under the new film's `validation/root-gates`.
+
+### 2026-09-19 — Dimensional factory final-10 implementation checkpoint
+
+- Required gates ran sequentially on `c9d8ac75` plus the frozen 14-file delta,
+  with identical before/after tracked bytes and preserved shared dependency
+  symlinks. `validation/root-gates-final-10/` retains exact hashes and commands.
+- Root fmt exits 1 in 5.922724 s at pnpm's non-TTY shared-module refusal. Lint
+  exits 1 in 28.714793 s and test exits 1 in 74.022094 s at the unchanged
+  10,544,071-byte ZIP scanner blocker. Later root checks are NOT_RUN; no scanner,
+  archive, dependency or acceptance rule was weakened.
+- The retained root run passes 42 factory TypeScript tests. Six editorial tests
+  and Ruff checks pass after removing native-rejected `UniqueFilenameStyle=1`;
+  native probes accept 24-bit audio and unique filenames individually.
+- Three Spec findings are closed within their recorded scope: service custody,
+  exchange clearance and an actual 81-second synthetic corridor observation
+  compared with CAD V2. Evidence includes 2,201 sampled exchange poses, 11 stills
+  and 27 combined sensing/inspection/corridor tests. The Standards provenance
+  finding is closed by 27 artifact checks. Reviewers' later implementation work
+  is not an independent review of the entire final delta.
+- Native CAD replay08 retains V1/V2 images and an actually edited, recomputed
+  FCStd; its post-completion GUI crash remains disclosed. Final native 90-second
+  and 30-second exports, encoded acceptance and listening remain pending.
+  Deferred World Labs/approved-mark inputs and all LIVE/physical limits remain
+  unchanged. This ledger/report append follows the gate snapshot.

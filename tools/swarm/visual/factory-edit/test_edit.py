@@ -51,9 +51,10 @@ local project={
  SetCurrentRenderMode=function(_,mode) return mode==1 end,
  SetCurrentTimeline=function(_,value) return value==timeline end,
  SetRenderSettings=function(_,settings)
-  -- The installed native build returns false even when this optional value is false.
-  if settings.ReplaceExistingFilesInPlace~=nil then return false end
+  -- Reproduce unsupported keys observed in the installed native build.
+  if settings.ReplaceExistingFilesInPlace~=nil or settings.UniqueFilenameStyle~=nil then return false end
   return settings.UseUniqueFilenames==true and settings.ExportAudio==true
+   and settings.AudioBitDepth==24
    and settings.AudioCodec=="lpcm" and settings.TargetDir=="unique-render-dir"
  end,
  AddRenderJob=function() queued=queued+1; return "owned-job-"..queued end,

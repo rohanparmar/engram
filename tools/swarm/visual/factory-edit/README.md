@@ -106,14 +106,19 @@ This authoring agent did not operate or audition the native project; the isolate
 Lua test uses stub APIs and proves only control flow.
 
 The installed native build rejected the optional
-`ReplaceExistingFilesInPlace=false` render setting; the helper omits it and
-requests unique filenames. It also rejected the separate probe value
+`ReplaceExistingFilesInPlace=false` and `UniqueFilenameStyle=1` render settings;
+the helper omits both and requests `UseUniqueFilenames=true`. Root's actual native
+Console probe on 2026-09-19 returned `true` separately for
+`UseUniqueFilenames=true` and `AudioBitDepth=24`, and `false` for
+`UniqueFilenameStyle=1`. The isolated Lua regression stub rejects both unsupported
+keys and exercises import → queue → start with the accepted settings. The native
+build also rejected the separate probe value
 `VideoQuality="Best"`, which this helper does not send. Codec discovery reported
 MOV/ProRes 422 HQ + LPCM and MP4/H.264 + AAC as available; pass the exact returned
 IDs for the active installation. The combined settings dictionary remains checked
-for failure. Not every documented or optional render setting has been verified;
-in particular the helper's `AudioBitDepth=24` was not covered by that native
-property probe. A successful mock queue is not proof of native codec support.
+for failure. The individual property probes do not establish that the complete
+settings dictionary will be accepted for every codec or timeline. A successful
+mock queue is not proof of native codec support or a completed native render.
 
 API authority: the installed official
 `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/README.md`

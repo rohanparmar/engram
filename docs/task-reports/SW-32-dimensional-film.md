@@ -183,3 +183,111 @@ Movies media mirror and regenerated absolute media URLs without changing API or
 application security settings. Local receipts are under
 `validation/resolve-compatibility-07/`. No audition or final master/cut export is
 claimed by this update.
+
+## Standards review: current CAD provenance correction
+
+The fixed `5ade4bdd...c9d8ac75` Standards review found that TASK-NOTE and the
+default native macro still identified historical study04 while the committed
+renderer used final08. The note, CAD README and macro now identify
+`cad/rendered-final-08`, `capture/acceptance-source-08` and actual
+`cad/native-replay-08`. Study04/replay07 remain explicitly historical, with
+their earlier identities and failures preserved. No CAD geometry changed.
+
+The read-only verification in `/tmp/engram-factory-provenance-current-08.json`
+passes all 14 source-packet and 13 native-replay artifact hashes/lengths, exact
+V1 source bytes, observation/acceptance binding, macro syntax/default routing,
+and native-export versus formatted-renderer V2 parsed equality. The current
+formatted V2 digest is
+`8fddfffe89d349c7eec011bfb98570850f15ee047377ec5cdac56479e140dcfc`; its differing
+native JSON digest is documented rather than treated as a byte match. This
+resolves the provenance correction only. No new GUI replay, root gate, final
+editorial export, listening review or final film acceptance is claimed.
+
+## Final-10 implementation checks and review closures
+
+The required gates ran sequentially on `c9d8ac75` plus the frozen 14-file
+working-tree delta. Every tracked file remained byte-identical throughout all
+three commands, with aggregate SHA-256
+`dc3c5536ac2cd2bb492b87fcb19a31c8c9a124f094adc4aa4c126d7210c94acb`.
+Both shared dependency symlinks and both CAD plan hashes were preserved. Exact
+commands, pinned environment, before/after file hashes and logs are retained in
+local `validation/root-gates-final-10/` beneath the dimensional film project.
+
+| Required command | Exit |     Elapsed | Observed result                                                                                  |
+| ---------------- | ---: | ----------: | ------------------------------------------------------------------------------------------------ |
+| `just fmt`       |    1 |  5.922724 s | pnpm `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`                                                |
+| `just lint`      |    1 | 28.714793 s | Existing source ZIP exceeds the scanner's 5,242,880-byte cap                                     |
+| `just test`      |    1 | 74.022094 s | The same ZIP rejection intercepts the disallowed-license fixture before its expected policy gate |
+
+The 10,544,071-byte ZIP retains Git blob
+`3433409e919c445825da65a9673393ec7416dacd` at both `5ade4bdd` and `c9d8ac75`.
+No archive, scanner policy or shared dependencies were changed; no `CI=true`
+override was used. Root gates are not green, and commands after the recorded
+failures are NOT_RUN. This append and the ledger update follow the gates and
+receive separate scoped formatting and whitespace checks.
+
+The retained root run in `validation/factory-tests-final-10.log` passes all 42
+factory TypeScript tests. The actual Resolve probe additionally accepted
+`AudioBitDepth=24` and `UseUniqueFilenames=true`, but rejected
+`UniqueFilenameStyle=1`; this supersedes the earlier unprobed-bit-depth note.
+The helper omits the rejected property. Its restricted-API regression failed
+before removal and all six editorial tests passed afterward; Ruff lint and
+format checks pass. Receipts are in `validation/resolve-unique-filename-style/`.
+These property and stub results do not establish a completed final render.
+
+The fixed `5ade4bdd...c9d8ac75` Spec review found unsupported service-load
+custody on approach, carrier overlap during exchange, and missing corridor
+as-built measurement against V2. The service transfer now preserves support
+and withdraws a further 0.4 metres before turning. Eight state tests pass;
+2,201 sampled part/jig poses and 11 fresh stills cover that bounded exchange
+(`validation/service-review-02/`). The corridor now retains an actual 81-second
+synthetic first-surface observation against CAD-only V2 geometry, with measured
+residuals, coverage, frame/hash provenance and a sparse 81–82-second overlay.
+Seven inspection tests and 27 combined sensing/inspection/corridor tests pass,
+including offset, unmatched-return and fully occluded cases
+(`validation/corridor-inspection-02/`). These close the three recorded Spec
+findings within their stated scope; they do not qualify unseen surfaces,
+continuous physics or a physical site.
+
+The Standards finding about stale current CAD provenance is closed by the
+27-artifact verification above. The Spec reviewer contributed subsequent fixes
+and tests, and neither reviewer claims an independent review of every final
+14-file delta. Their bounded closure evidence is retained rather than presented
+as a new independent whole-tree approval.
+
+Native CAD replay08 retained both 1920×1080 V1/V2 images, the actually edited
+FCStd and completed receipt; the application then crashed during the subsequent
+accessibility query. The saved model recomputes against accepted final08
+geometry. This establishes the retained artifacts, not stable GUI operation.
+The final native 90-second master, 30-second cut, encoded-film acceptance and
+listening review remain pending at this checkpoint. The world remains authored
+temporary geometry; the user-supplied World Labs world and approved mark remain
+deferred. No LIVE or physical campaign acceptance advances.
+
+## Native final timeline and export checkpoint
+
+The native Resolve project `Engram Dimensional Final 10` now contains the
+360-frame study, 2,700-frame master and 900-frame cut. Each has one picture track
+and two audio tracks. All three ProRes 422 HQ / 24-bit stereo PCM exports
+completed through the actual local application. The 90-second master probes at
+1920×1080, 30 fps, exactly 2,700 frames and 90 seconds of 48 kHz stereo audio.
+The source ProRes encoder emitted packet-allocation warnings; independent full
+source decoding with `-xerror` passes. The warning log is retained.
+
+The three native H.264/AAC jobs also report Complete/100 percent: study
+`2cef7adc-6918-436c-872c-238c5c9c648d` (1,817 ms), master
+`d9dc3ef4-b0b5-409b-a297-661eac4fe052` (7,010 ms), cut
+`e5a09506-16aa-4446-8868-2802acd3c576` (2,864 ms). The actual project was saved
+and exported to
+`/Users/rohanparmar/Movies/EngramDimensionalFinal10/resolve/Engram-Dimensional-Final10-with-exports.drp`.
+Media and interchange are retained in the same Movies project; a local delivery
+copy is under `Desktop/videos/engram-dimensional/delivery-10`. Earlier native
+trial project 07 and source studies remain preserved.
+
+The revised study passes full AV decoding and a sampled visual review including
+its 480-pixel muted preview. Full master/cut encoded review is in progress at
+this source checkpoint. Native CAD inserts are held real viewport captures, not
+a recording of interactive typing. No uninterrupted human-equivalent playback
+or subjective soundtrack audition is claimed. The World Labs environment and
+approved mark remain user-deferred. These exports do not close canonical SW-32,
+LIVE execution, or the root-gate limitations above.

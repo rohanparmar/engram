@@ -26,6 +26,7 @@ import {
 } from "./geometry.ts";
 import {
   batteryState,
+  serviceTransferState,
   componentState,
   corridorConstructionState,
   factoryState,
@@ -34,7 +35,12 @@ import {
   progress,
   smooth,
 } from "./state.ts";
-import { measureInspection, type InspectionMeasurement } from "./inspection.ts";
+import {
+  measureInspection,
+  measureCorridorInspection,
+  type InspectionMeasurement,
+  type CorridorInspectionMeasurement,
+} from "./inspection.ts";
 import { captureObservation, SharedMap, type Observation } from "./sensing.ts";
 
 export const SENSOR_EYE: Vec3 = [-28, 1.6, 94];
@@ -78,6 +84,8 @@ export class FactoryWorld {
   readonly heroes: Record<string, Robot> = {};
   inspectionBefore!: InspectionMeasurement;
   inspectionAfter!: InspectionMeasurement;
+  corridorInspection!: CorridorInspectionMeasurement;
+  readonly corridorInspectionPoints = new THREE.Group();
   readonly inspectionClouds: THREE.Points[] = [];
   observation!: Observation;
   earlyObservation!: Observation;
@@ -507,6 +515,91 @@ export class FactoryWorld {
         this.inspectionClouds.push(cloud);
         this.inspectionPoints.add(cloud);
       }
+      // Reobserve the completed V2 corridor from the existing survey mast at 81s.
+      this.update(81);
+      const survey = this.heroes["hero-surveyor"].root;
+      survey.updateMatrixWorld(true);
+      const corridorCamera = new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 60);
+      corridorCamera.position.copy(
+        survey.localToWorld(new THREE.Vector3(0, 1.6, 0)),
+      );
+      const forward = new THREE.Vector3(0, 0, 1).transformDirection(
+        survey.matrixWorld,
+      );
+      corridorCamera.lookAt(
+        corridorCamera.position.x + forward.x * 24,
+        0.08,
+        corridorCamera.position.z + forward.z * 24,
+      );
+      this.corridorInspection = measureCorridorInspection(
+        this.scene,
+        corridorCamera,
+        this.v2,
+        this.v2Hash,
+        [
+          ...this.build.segments.map((piece) => piece.id),
+          "corridor-completed-unchanged",
+          this.v2.junction.id,
+        ],
+        81,
+        { width: 320, height: 180, near: 0.2, far: 60 },
+      );
+      const positions: number[] = [],
+        corridorColors: number[] = [];
+      const changed = this.v2.corridor.path_xz_m.slice(1, -1);
+      const minX =
+        Math.min(...changed.map((p) => p[0])) - this.v2.corridor.width_m / 2;
+      const maxX =
+        Math.max(...changed.map((p) => p[0])) + this.v2.corridor.width_m / 2;
+      const minZ =
+        Math.min(...changed.map((p) => p[1])) - this.v2.corridor.width_m / 2;
+      const maxZ =
+        Math.max(...changed.map((p) => p[1])) + this.v2.corridor.width_m / 2;
+      this.corridorInspection.samples.forEach((sample, i) => {
+        if (
+          i % 3 ||
+          sample.point[0] < minX ||
+          sample.point[0] > maxX ||
+          sample.point[2] < minZ ||
+          sample.point[2] > maxZ
+        )
+          return;
+        positions.push(...sample.point);
+        corridorColors.push(
+          ...new THREE.Color(0x24585b)
+            .lerp(
+              new THREE.Color(0xb9582e),
+              sample.distance === null
+                ? 1
+                : Math.min(1, sample.distance / 0.16),
+            )
+            .toArray(),
+        );
+      });
+      const corridorGeometry = new THREE.BufferGeometry();
+      corridorGeometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(positions, 3),
+      );
+      corridorGeometry.setAttribute(
+        "color",
+        new THREE.Float32BufferAttribute(corridorColors, 3),
+      );
+      this.corridorInspectionPoints.add(
+        new THREE.Points(
+          corridorGeometry,
+          new THREE.PointsMaterial({
+            size: 3.2,
+            sizeAttenuation: false,
+            vertexColors: true,
+            toneMapped: false,
+            depthTest: true,
+            depthWrite: false,
+          }),
+        ),
+      );
+      this.corridorInspectionPoints.visible = false;
+      this.data.add(this.corridorInspectionPoints);
       this.update(43);
       this.makeDepthImage(this.observation);
       this.depthOverlay.style.cssText =
@@ -709,15 +802,15 @@ export class FactoryWorld {
     for (const x of [-108.65, -107.35]) {
       box(
         this.physical,
-        [0.15, 0.64, 0.9],
-        [x, 0.32, 122],
+        [0.15, 0.7, 0.9],
+        [x, 0.35, 122],
         m.graphite,
         "transfer-jig",
       );
       box(
         this.physical,
         [0.3, 0.08, 1],
-        [x, 0.68, 122],
+        [x, 0.74, 122],
         m.steel,
         "transfer-jig",
       );
@@ -1059,51 +1152,18 @@ export class FactoryWorld {
         t,
       );
       if (t >= 61) {
-        const a = progress(t, 61, 63);
+        const transfer = serviceTransferState(t);
         carrier.move(
-          new THREE.Vector3(-108, 0, mix(116, 120.78, smooth(a))),
-          0,
+          new THREE.Vector3(...transfer.original.position),
+          transfer.original.yaw,
           t,
         );
-        if (t >= 63.6)
-          carrier.move(
-            new THREE.Vector3(
-              mix(-108, -110, smooth(progress(t, 63.6, 65))),
-              0,
-              mix(120.78, 128, smooth(progress(t, 63.6, 65))),
-            ),
-            Math.PI * smooth(progress(t, 63.6, 65)),
-            t,
-          );
-        if (t >= 70.8)
-          carrier.move(
-            new THREE.Vector3(
-              -110,
-              0,
-              128 - mix(0, 6, smooth(progress(t, 70.8, 72))),
-            ),
-            Math.PI,
-            t,
-          );
-        const replacement = this.heroes["hero-carrier-b"];
-        replacement.move(
-          new THREE.Vector3(
-            -108,
-            0,
-            t < 63.5
-              ? mix(126, 123.22, smooth(progress(t, 61.8, 63.5)))
-              : mix(123.22, 116, smooth(progress(t, 64, 65.5))),
-          ),
-          Math.PI,
+        this.heroes["hero-carrier-b"].move(
+          new THREE.Vector3(...transfer.replacement.position),
+          transfer.replacement.yaw,
           t,
         );
-        this.serviceLoad.position.set(
-          -108,
-          t < 63.5
-            ? mix(0.87, 0.8, smooth(progress(t, 62.8, 63.2)))
-            : mix(0.8, 0.87, smooth(progress(t, 63.5, 63.8))),
-          t < 64 ? 122 : mix(122, 114.78, smooth(progress(t, 64, 65.5))),
-        );
+        this.serviceLoad.position.set(...transfer.load.position);
       }
     }
     this.serviceLoad.visible = t >= 61;
@@ -1221,6 +1281,7 @@ export class FactoryWorld {
     this.poses.visible = data;
     this.inspectReference.visible = false;
     this.inspectionPoints.visible = false;
+    this.corridorInspectionPoints.visible = false;
     this.depthOverlay.style.display = kind === "depth" ? "block" : "none";
     this.depthOverlay.style.opacity = String(blend);
     this.scene.background = this.physical.visible ? this.sky : this.dark;

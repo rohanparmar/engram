@@ -100,6 +100,61 @@ export function batteryState(t: number) {
   return { used, spare };
 }
 
+/** Supported transfer, then a clear withdrawal before the original turns to service. */
+export function serviceTransferState(t: number) {
+  const turn = smooth(progress(t, 63.7, 64.15));
+  const original = {
+    position: [
+      mix(-108, -110, turn),
+      0,
+      t < 63.25
+        ? mix(116, 120.78, smooth(progress(t, 61, 63)))
+        : t < 64.15
+          ? mix(120.78, 118.9, smooth(progress(t, 63.25, 63.7)))
+          : t < 70.8
+            ? mix(118.9, 128, smooth(progress(t, 64.15, 65)))
+            : mix(128, 122, smooth(progress(t, 70.8, 72))),
+    ] as Position,
+    yaw: Math.PI * turn,
+  };
+  const replacement = {
+    position: [
+      -107.9,
+      0,
+      t < 63.5
+        ? mix(126, 123.22, smooth(progress(t, 61.8, 63.5)))
+        : mix(123.22, 116, smooth(progress(t, 64, 65.5))),
+    ] as Position,
+    yaw: Math.PI,
+  };
+  return {
+    original,
+    replacement,
+    load: {
+      id: "service-component-02",
+      position: [
+        -108,
+        0.86,
+        t < 63
+          ? original.position[2] + 1.22
+          : t < 64
+            ? 122
+            : replacement.position[2] - 1.22,
+      ] as Position,
+      supports:
+        t < 63
+          ? ["hero-carrier-a"]
+          : t < 63.25
+            ? ["hero-carrier-a", "transfer-jig"]
+            : t < 63.5
+              ? ["transfer-jig"]
+              : t < 64
+                ? ["transfer-jig", "hero-carrier-b"]
+                : ["hero-carrier-b"],
+    },
+  };
+}
+
 export function factoryState(time: number) {
   if (!Number.isFinite(time)) throw new RangeError("Film time must be finite");
   const t = Math.max(0, Math.min(90, time));
