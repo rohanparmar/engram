@@ -113,11 +113,15 @@ def expand_routes():
                 robot = approach["robot_name"]
                 x, y, yaw = approach["x_m"], approach["y_m"], approach["yaw_rad"]
                 previous = positions[robot]
+                # Westbound empty motion puts the installed battery bracket
+                # toward the north posts. Keep the existing lower corridor
+                # while crossing their X=-3 position from an eastern worksite.
+                north_y = 9.5 if previous[1] > 7.5 and previous[0] > -4.5 else 9.8
                 if "pickup_waypoints" in parent:
                     points = [tuple(point) for point in parent["pickup_waypoints"][robot]]
                 elif name.endswith(".base") or ".tray-" in name:
                     points = (
-                        [(previous[0], 9.8, 0), (x, 9.8, -math.pi / 2), (x, y, yaw)]
+                        [(previous[0], north_y, 0), (x, north_y, -math.pi / 2), (x, y, yaw)]
                         if previous[1] > 7.5
                         else [
                             (previous[0], 5.4, 0),
@@ -130,8 +134,8 @@ def expand_routes():
                 elif name.endswith((".mast", ".rail", ".top-rail")):
                     points = (
                         [
-                            (previous[0], 9.8, math.pi),
-                            (-6.5, 9.8, -math.pi / 2),
+                            (previous[0], north_y, math.pi),
+                            (-6.5, north_y, -math.pi / 2),
                             (-6.5, 5.4, math.pi),
                             (-7.3, 5.4, -math.pi / 2),
                             (-7.3, y, math.pi),
