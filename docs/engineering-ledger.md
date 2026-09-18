@@ -18600,3 +18600,12 @@ bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
 legacy cases passed; strict focused Clippy and Rust formatting passed.
 Original 24-stage construction, combined root gates and full demo remain pending.
 See `SW-18-bounded-driver-sweep-20260918.md`.
+
+### 2026-09-18 — Frozen combined demo checkpoint
+
+- Integration `31ad92cb` combines reviewed native/canonical recovery, service,
+  carrier, floor, v12 route, source identity, fixture and owner-page changes.
+- Clean predecessor `a8215b53`: 23 actual native checks PASS in 1193.884 test
+  seconds; exact logs/metadata retained. Final root and first-parent runs pending.
+- Full goal and LIVE acceptance remain incomplete; six-base native prefix ended
+  at the first mast contact. See SW-35-demo-release-integration-20260918 report.
