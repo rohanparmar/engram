@@ -1,0 +1,170 @@
+{
+  "base": "c3d84a5c76030fc797cbf82eec5c5490eccaec8f",
+  "scope": "Private standalone native freeze/capture and frozen new-boot attachment only",
+  "provenance": "Development WIP; source-after pins only. Controlled old-owner operation RED restores file bytes; no full-source before inventory is claimed. Fixed clean qualification pending.",
+  "source_after": {
+    "python/engram_swarm/sim/gateway_continuation.py": "0050e7d3138b012d9d714dd9e1b2e1a57ac09a0cad24047421ecb4f0f8d07e2b",
+    "python/engram_swarm/sim/gateway_state.py": "40c5388885e1fda3beb39a02dcebcdc5ec030de09c12a5d8ca378d899af6a016",
+    "tests/swarm/restart_full/test_gateway_freeze.py": "2c783d7ed0a76be6ce5c2502d9f38bded2abd5ac69f20d8d556eb04bd37a00b1"
+  },
+  "artifacts": [
+    {
+      "path": "engram-gateway-freeze-active-green.log.gz",
+      "raw_bytes": 288,
+      "raw_sha256": "7ceb178fe483c41edf07b7eda2290825b7b39ed3d7d60b302ac1db0b39724356",
+      "stored_bytes": 154,
+      "stored_sha256": "0b223ea7058205693d7528a049d43a733e5f80d7fc97984f681eeeeab138849a"
+    },
+    {
+      "path": "engram-gateway-freeze-boot-green.log.gz",
+      "raw_bytes": 321,
+      "raw_sha256": "295ef2df7342b39ad7555c2e5728e6dd8b97e8f0dd4a8612e72537272998a1a9",
+      "stored_bytes": 162,
+      "stored_sha256": "89c321db9cd5f37512654b99f42ef5c5fb1309f99c288584c8539332ea403d43"
+    },
+    {
+      "path": "engram-gateway-freeze-boot-red.log.gz",
+      "raw_bytes": 1357,
+      "raw_sha256": "2d1e60e4bcab1a654e580cdb5be5b059155ff32a412c6df10f222cd4fef80fe7",
+      "stored_bytes": 360,
+      "stored_sha256": "ed18270ee9329ad6db4eaad0f6d543e3014464cda42cf0b5f2ff2fdefc36c42f"
+    },
+    {
+      "path": "engram-gateway-freeze-boundaries-green.log.gz",
+      "raw_bytes": 879,
+      "raw_sha256": "c0869b84ef4ac879a4e2ba4b19a936ccbf7cb47fbc482a34beca693436f0ddd8",
+      "stored_bytes": 267,
+      "stored_sha256": "80a21de84c8b530f30f8924a748ec105b4da786edf58b63880800890bfc11e0f"
+    },
+    {
+      "path": "engram-gateway-freeze-first-green.log.gz",
+      "raw_bytes": 288,
+      "raw_sha256": "ad25960df45d5791c1647f57b05e6e5419af4ac293deb8ad5e7c535510aebedd",
+      "stored_bytes": 154,
+      "stored_sha256": "75001d220f07cc58c7f47839eb9798ea193b623d84259a39afae8dc0d4371e43"
+    },
+    {
+      "path": "engram-gateway-freeze-nine-green.log.gz",
+      "raw_bytes": 2567,
+      "raw_sha256": "e41e40fbba7840aaa94bdd6fca94682464f076d470179712a2a13441712833fd",
+      "stored_bytes": 659,
+      "stored_sha256": "c5eb8dc381a6965d61dcba094f58cd38787479af5c4eea0c6c60e9548dfeb6e4"
+    },
+    {
+      "path": "engram-gateway-freeze-operation-red.json.gz",
+      "raw_bytes": 404,
+      "raw_sha256": "880d6a8a7450088684bd3ca3939cf428e0f48c0cd5064dce77b02475343a6aaa",
+      "stored_bytes": 290,
+      "stored_sha256": "167aa27ccaba3036ad1cadfa6387b58536311d40bfa9e7232a551f15e1c2571c"
+    },
+    {
+      "path": "engram-gateway-freeze-operation-red.log.gz",
+      "raw_bytes": 1458,
+      "raw_sha256": "706731e97274e2637c9d68bc34fc491f8063dcbb3be92fc8569dc08d3edc59f1",
+      "stored_bytes": 646,
+      "stored_sha256": "18c9802cb236cf662d4a078f21b685f0814a53c64947b267edf5963880310516"
+    },
+    {
+      "path": "engram-gateway-freeze-owner-timing.log.gz",
+      "raw_bytes": 1404,
+      "raw_sha256": "005379dcee00b87dd071ec3d2bf672b49c1b29b891c5072e28ebfc07fbb6a676",
+      "stored_bytes": 351,
+      "stored_sha256": "20e30ad7917842c1cc48653581b6ef7dc9e6908d5d2fc5edd2728f180a46222f"
+    },
+    {
+      "path": "engram-gateway-freeze-packer-initial.log.gz",
+      "raw_bytes": 1615,
+      "raw_sha256": "9d1a66a2d441c1da62a604f2b7df25ce3840ce341264b0b427478c12a19997ae",
+      "stored_bytes": 627,
+      "stored_sha256": "c16cb4512aa07a05a43c347163902ebe95fc3e4fee5149600506a032f93661a2"
+    },
+    {
+      "path": "engram-gateway-freeze-physical.log.gz",
+      "raw_bytes": 2492,
+      "raw_sha256": "58ffbae748f36e62ec4439c83f2d6e27977e8ae1a1ae1713f4e008a2fb462849",
+      "stored_bytes": 613,
+      "stored_sha256": "fe704ec113741ed93ec059fca9abf6198a9e71232a2e79bbab0e1818b368b66e"
+    },
+    {
+      "path": "engram-gateway-freeze-resting-green.log.gz",
+      "raw_bytes": 486,
+      "raw_sha256": "6af3f1802ae434d3e43e4dd19c71432dbf468d42c1f5811df2d9b424de5b8e2d",
+      "stored_bytes": 198,
+      "stored_sha256": "5f4b953fb56ddd1e1816246bbf45a61523ca68907212e2f8a294323c424491ff"
+    },
+    {
+      "path": "engram-gateway-freeze-service-diagnosis.log.gz",
+      "raw_bytes": 57,
+      "raw_sha256": "8a29dc68f4d2973042c037c58c9bfa017bfcf4fec7ffe10895b920e097bab88c",
+      "stored_bytes": 77,
+      "stored_sha256": "597188545370c3e6f9a247c5dc578cba2a1d72116ec449d75ce4a6888113d72d"
+    },
+    {
+      "path": "engram-gateway-freeze-service-repeat.log.gz",
+      "raw_bytes": 1292,
+      "raw_sha256": "d773d393e6db02157123a288f34f9b5e38bbdc8051d03bdffa4ef0fe9ea0b275",
+      "stored_bytes": 407,
+      "stored_sha256": "c5fe50b746590cfc9ddac6f535f2f8c41b4f772f088a25894ecc203a5f8b8fea"
+    },
+    {
+      "path": "engram-gateway-freeze-shutdown-green.log.gz",
+      "raw_bytes": 262,
+      "raw_sha256": "6deb53a8a5117a1015f94e9ad835efa412e80eca052fc930433039ae4241a9fc",
+      "stored_bytes": 146,
+      "stored_sha256": "58e28b4fde0899dcc66a9c504ab4250adb6644bf4d7cc4c3a6e0c201182825db"
+    },
+    {
+      "path": "engram-gateway-freeze-shutdown-red.log.gz",
+      "raw_bytes": 924,
+      "raw_sha256": "675fd5a3e8c932c6c22f50fd02245ecbf257af4bb317c2117a6d7a58f5b6bb27",
+      "stored_bytes": 343,
+      "stored_sha256": "698c2e162bb982a271488d94abf4a9cdf54d09accaf8157a2ced3635ce5aede9"
+    },
+    {
+      "path": "engram-gateway-freeze-transport-cold.log.gz",
+      "raw_bytes": 341,
+      "raw_sha256": "ce175e082afc213bb78dd933da3b0b3931798d11dd8c312a9f9f79b8ffffd8fb",
+      "stored_bytes": 255,
+      "stored_sha256": "8f571dca58b8e98e798626dcbd6eb373b50e17432e5e55d168b6f70348773c3b"
+    },
+    {
+      "path": "engram-gateway-freeze-transport-diagnosis.log.gz",
+      "raw_bytes": 377,
+      "raw_sha256": "01a82d4e7f1ac60127bcc9ac98788a2556e22b7d6410303e2a8ad9f79f1cf2f4",
+      "stored_bytes": 272,
+      "stored_sha256": "5302637bab4e32a5f1c624acf397e2def53acade06ec950bb90c3720bca038df"
+    },
+    {
+      "path": "engram-gateway-freeze-wire-red.log.gz",
+      "raw_bytes": 1030,
+      "raw_sha256": "a319b9731b04a1818bd65672627161b2713599d4500fe4947cbfee2ffa22b410",
+      "stored_bytes": 358,
+      "stored_sha256": "2217b4bce5b4c5b11f449e7a16ed34699f50a2ddcfe58d795649e17ef2957abf"
+    },
+    {
+      "path": "gateway-standalone-freeze-fmt.json.gz",
+      "raw_bytes": 509,
+      "raw_sha256": "1891915509d5ee63703e99159c0ddf0c1366c09f7a064c66b76f519d7a9cd5d8",
+      "stored_bytes": 341,
+      "stored_sha256": "65defcd660339c32fd0debf6797b791ab497afbfb94e271e8f80a2f42b981c46"
+    },
+    {
+      "path": "gateway-standalone-freeze-fmt.log.gz",
+      "raw_bytes": 6147,
+      "raw_sha256": "926d7609745ee54f8ea9dd1a46b290891f30ab6f127501a6610fbb268172baa4",
+      "stored_bytes": 1179,
+      "stored_sha256": "744e95462ff093c8cef26b1c93683404cbd49e75064ee1e2fdafa32c6bed07dd"
+    }
+  ],
+  "results": {
+    "first_wire_setup": "ERROR missing draft47 GatewayFreeze on prior source; retained",
+    "operation_red": "Actual authenticated ROLE_METHOD_DENIED on exact prior owner source, 4.889s",
+    "boot_red_green": "Rehashed original-boot mismatch accepted RED12.446s; exact retained configuration.boot binding GREEN13.099s",
+    "shutdown_red_green": "Actual World/owner queue shutdown then freeze RED0.144s; guard GREEN0.150s. Only real-step scheduling paused, no state setters.",
+    "service_failures": "Initial7-case suite FAIL129.006s; repeated service FAIL81.398s. Retained capsule decode passes3.345s; timed cold owner failures5.0147/5.0197/5.0119s, trusted codec import1.459s. Optional restore preload retains5s owner/15s CLI caps.",
+    "final_development": "Eight of9 cases PASS133.175s including active service PLACE_OLD20000; active motion fixture initially assumed Execute=STARTED but actual ACCEPTED. Corrected polling actual PASS5.540s on unchanged production source.",
+    "fmt": "PASS10.394s",
+    "combined_root_lint_test": "PENDING coordinator combined source",
+    "canonical_seal_new_authority_whole_stack": "NOT_ACCEPTED"
+  }
+}

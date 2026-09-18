@@ -45,3 +45,9 @@ qualification and both final review axes follow; combined root lint/test remain
 coordinator-owned. Private capsules, database bytes and credentials are not
 published. No canonical coherent-restore, new-boot authority, LIVE or full-demo
 acceptance is claimed.
+
+The evidence follow-up retains 21 scanned raw/stored pairs. Initial archive
+packaging failed because the temporary scanner loader had not registered its
+module for dataclasses; the corrected packaging completed before publication.
+This did not alter native source. Fixed qualification uses the final committed
+source and records complete before/after inventories separately.
