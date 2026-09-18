@@ -112,6 +112,7 @@ def qualify_reading(
             FULL_V16_PROFILE_SHA256,
             FULL_V17_PROFILE_SHA256,
             FULL_V19_PROFILE_SHA256,
+            FULL_V20_PROFILE_SHA256,
             NAVIGATION_PROFILE_SHA256,
         )
 
@@ -127,6 +128,7 @@ def qualify_reading(
                         FULL_V16_PROFILE_SHA256,
                         FULL_V17_PROFILE_SHA256,
                         FULL_V19_PROFILE_SHA256,
+                        FULL_V20_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }

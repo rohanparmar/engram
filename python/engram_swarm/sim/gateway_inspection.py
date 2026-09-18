@@ -16,6 +16,7 @@ def qualify(config, construction, binding, robots, require):
         FULL_V16_PROFILE_SHA256,
         FULL_V17_PROFILE_SHA256,
         FULL_V19_PROFILE_SHA256,
+        FULL_V20_PROFILE_SHA256,
         NAVIGATION_PROFILE_SHA256,
         CARRIER_PROFILES,
         CARRIER_BASE_PROFILE_SHA256,
@@ -36,6 +37,7 @@ def qualify(config, construction, binding, robots, require):
                     FULL_V16_PROFILE_SHA256,
                     FULL_V17_PROFILE_SHA256,
                     FULL_V19_PROFILE_SHA256,
+                    FULL_V20_PROFILE_SHA256,
                     FULL_PROFILE_SHA256,
                     NAVIGATION_PROFILE_SHA256,
                 }

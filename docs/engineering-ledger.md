@@ -19244,3 +19244,8 @@ gap. Forty-five lossless artifact pairs preserve all failures, clean runs and
 original gate metadata. Clean lint 77.528235 seconds and production-delta fmt
 5.978741 seconds pass; canonical activation and final combined root tests remain
 pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+- 2026-09-18 — SW-16 additive mast approach v20: only three final mast caps
+  .12→.05, original bounds/targets/old tuples/default retained. Actual v19
+  commissioned s16 obstacle reproduced; v20 material/native4PASS and CI13PASS.
+  Physical v20 and combined gates pending. See SW-16-mast-final-approach-v20-20260918.md.
