@@ -19007,3 +19007,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Git; 10 original Events and prior failures retained. Both source review axes
   closed. Original-host recheck resyncs files without bytes/history rewrite;
   replacement boot, resumed authority and combined root test remain pending.
+
+- 2026-09-18 SW-30: Trusted frozen replacement-host seal recheck separates new
+  transport boot from immutable original cut identity, retaining exact canonical
+  watermark and Freeze-only reads. Actual kill/reopen RED and development GREEN
+  plus identity/history negatives retained. No activation or resumed authority;
+  clean qualification/reviews/gates pending. See SW-30-replacement-seal-recheck-20260918.md.

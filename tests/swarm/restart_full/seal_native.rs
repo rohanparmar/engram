@@ -13,7 +13,7 @@ use engram_core::demo::{
 };
 use engram_hub::mission::{execution_schema_registrations, mission_schema_registration};
 use engram_inspector_api::swarm::{
-    driver::{DriverReportSource, NativeMissionDriver},
+    driver::{DriverReportSource, FrozenCheckpointHost, NativeMissionDriver},
     gateway::{GatewayBinding, GatewayClient, GatewayCredentials, NativeGatewayClockSource},
     mission::GatewayClockSource,
 };
@@ -21,11 +21,19 @@ use engram_mission::MissionError;
 use prost::Message;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
+fn hex(value: &[u8]) -> String {
+    let mut result = String::with_capacity(value.len() * 2);
+    for byte in value {
+        write!(result, "{byte:02x}").unwrap();
+    }
+    result
+}
 fn unhex(value: &str) -> Vec<u8> {
     (0..value.len())
         .step_by(2)
@@ -39,6 +47,20 @@ fn unhex(value: &str) -> Vec<u8> {
     reason = "one real native and canonical recovery boundary with exact failure and retry evidence"
 )]
 async fn frozen_original_reports_seal_and_recheck_the_same_canonical_cut() {
+    Box::pin(qualify(false)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned PostgreSQL and actual native kill/reopen through seal_run.py"]
+async fn replacement_frozen_host_rechecks_original_seal_without_new_authority() {
+    Box::pin(qualify(true)).await;
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "one actual owned native and canonical fixture with original and replacement-host checks"
+)]
+async fn qualify(replace_host: bool) {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -54,11 +76,15 @@ async fn frozen_original_reports_seal_and_recheck_the_same_canonical_cut() {
         directory.to_str().unwrap(),
     )
     .unwrap();
-    let native = gateway::Capture::start_script(
+    let mut native = gateway::Capture::start_script(
         &workspace,
         &directory,
         &json!({"operator":f.definition.operator_actor_id.to_string(),"driver":f.driver.to_string(),"export_client_credentials":true}),
-        "tests/swarm/g1/gateway_bridge.py",
+        if replace_host {
+            "tests/swarm/restart_full/reopen_bridge.py"
+        } else {
+            "tests/swarm/g1/gateway_bridge.py"
+        },
     );
     let metadata = &native.hello["metadata"];
     f.boot = Uuid::from_slice(&unhex(native.hello["boot_id"].as_str().unwrap())).unwrap();
@@ -305,6 +331,251 @@ async fn frozen_original_reports_seal_and_recheck_the_same_canonical_cut() {
     assert_eq!(seal.sha256(), retried.sha256());
     let file = seals.join(format!("{}.seal", checkpoint.simple()));
     let sealed_bytes = std::fs::read(&file).unwrap();
+    if replace_host {
+        let restart = directory.join("restart.json");
+        std::fs::write(
+            &restart,
+            serde_json::to_vec(&json!({
+                "configuration":Path::new(&evidence).join("native-configuration.pb"),
+                "configuration_sha256": hex(&Sha256::digest(config.encode_to_vec())),
+                "cut_sha256": hex(&seal.native().cut_sha256),
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let replacement = native.request("reopen", Some(&restart));
+        let transport_boot_id =
+            Uuid::from_slice(&unhex(replacement["boot_id"].as_str().unwrap())).unwrap();
+        assert_ne!(transport_boot_id, f.boot);
+        let fresh: Value = serde_json::from_slice(
+            &std::fs::read(directory.join("native-client.private.json")).unwrap(),
+        )
+        .unwrap();
+        let replacement_credentials = GatewayCredentials {
+            socket_path: directory.join("gateway.sock"),
+            credential_name: "operator".into(),
+            secret: unhex(fresh["keys"]["operator"].as_str().unwrap())
+                .try_into()
+                .unwrap(),
+            peer_uid: fresh["peer_uid"].as_u64().unwrap().try_into().unwrap(),
+        };
+        let checked = delivery
+            .recheck_checkpoint_on_frozen_host(
+                &mut *owner.lock().await,
+                &actor,
+                checkpoint,
+                &seals,
+                FrozenCheckpointHost {
+                    credentials: &replacement_credentials,
+                    transport_boot_id,
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(checked.sha256(), seal.sha256());
+        assert_eq!(checked.native(), seal.native());
+        assert_eq!(checked.watermark(), seal.watermark());
+        assert_eq!(std::fs::read(&file).unwrap(), sealed_bytes);
+        let retained_watermark = owner
+            .lock()
+            .await
+            .checkpoint_watermark(&actor, mission, None)
+            .await
+            .unwrap();
+        assert_eq!(
+            &retained_watermark,
+            seal.watermark(),
+            "read-only replacement check cannot admit Events"
+        );
+        for expected_boot in [Uuid::nil(), f.boot, Uuid::now_v7()] {
+            let refused = delivery
+                .recheck_checkpoint_on_frozen_host(
+                    &mut *owner.lock().await,
+                    &actor,
+                    checkpoint,
+                    &seals,
+                    FrozenCheckpointHost {
+                        credentials: &replacement_credentials,
+                        transport_boot_id: expected_boot,
+                    },
+                )
+                .await
+                .unwrap_err();
+            assert_eq!(
+                refused,
+                if expected_boot.is_nil() || expected_boot == f.boot {
+                    MissionError::InvalidArgument
+                } else {
+                    MissionError::InvalidStoredState
+                }
+            );
+        }
+        assert_eq!(
+            delivery
+                .recheck_checkpoint_on_frozen_host(
+                    &mut *owner.lock().await,
+                    &f.actor(ProcessRole::Worker),
+                    checkpoint,
+                    &seals,
+                    FrozenCheckpointHost {
+                        credentials: &replacement_credentials,
+                        transport_boot_id
+                    },
+                )
+                .await
+                .unwrap_err(),
+            MissionError::ScopeDenied
+        );
+        assert!(
+            delivery
+                .recheck_checkpoint(&mut *owner.lock().await, &actor, checkpoint, &seals)
+                .await
+                .is_err(),
+            "strict original-host wrapper must not attach replacement transport"
+        );
+        // Validly framed retained-file corruption still cannot relabel the original cut.
+        for original in [
+            &seal.native().cut_sha256[..],
+            &seal.native().original_boot_id[..],
+        ] {
+            let position = sealed_bytes
+                .windows(original.len())
+                .position(|v| v == original)
+                .unwrap();
+            let mut changed = sealed_bytes.clone();
+            changed[position] ^= 1;
+            std::fs::write(&file, changed).unwrap();
+            assert_eq!(
+                delivery
+                    .recheck_checkpoint_on_frozen_host(
+                        &mut *owner.lock().await,
+                        &actor,
+                        checkpoint,
+                        &seals,
+                        FrozenCheckpointHost {
+                            credentials: &replacement_credentials,
+                            transport_boot_id
+                        },
+                    )
+                    .await
+                    .unwrap_err(),
+                MissionError::StaleRevision
+            );
+        }
+        let configuration_hash = Sha256::digest(config.encode_to_vec());
+        let position = sealed_bytes
+            .windows(32)
+            .position(|v| v == configuration_hash.as_slice())
+            .unwrap();
+        let mut changed = sealed_bytes.clone();
+        changed[position] ^= 1;
+        std::fs::write(&file, changed).unwrap();
+        assert_eq!(
+            delivery
+                .recheck_checkpoint_on_frozen_host(
+                    &mut *owner.lock().await,
+                    &actor,
+                    checkpoint,
+                    &seals,
+                    FrozenCheckpointHost {
+                        credentials: &replacement_credentials,
+                        transport_boot_id
+                    },
+                )
+                .await
+                .unwrap_err(),
+            MissionError::InvalidStoredState
+        );
+        std::fs::write(&file, &sealed_bytes).unwrap();
+        let retried = delivery
+            .recheck_checkpoint_on_frozen_host(
+                &mut *owner.lock().await,
+                &actor,
+                checkpoint,
+                &seals,
+                FrozenCheckpointHost {
+                    credentials: &replacement_credentials,
+                    transport_boot_id,
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(retried.sha256(), seal.sha256());
+        owner
+            .lock()
+            .await
+            .replace_supervisor(
+                &actor,
+                mission,
+                f.definition.supervisor_actor_id,
+                "replacement-history-ahead",
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            delivery
+                .recheck_checkpoint_on_frozen_host(
+                    &mut *owner.lock().await,
+                    &actor,
+                    checkpoint,
+                    &seals,
+                    FrozenCheckpointHost {
+                        credentials: &replacement_credentials,
+                        transport_boot_id
+                    },
+                )
+                .await
+                .unwrap_err(),
+            MissionError::StaleGeneration
+        );
+        let current_operator = engram_hub::mission::AuthenticatedActor::from_authenticated_session(
+            s.tenant_id,
+            s.site_id,
+            s.purpose.clone(),
+            f.definition.operator_actor_id,
+            ProcessRole::Operator,
+            2,
+        )
+        .unwrap();
+        assert_eq!(
+            delivery
+                .recheck_checkpoint_on_frozen_host(
+                    &mut *owner.lock().await,
+                    &current_operator,
+                    checkpoint,
+                    &seals,
+                    FrozenCheckpointHost {
+                        credentials: &replacement_credentials,
+                        transport_boot_id
+                    },
+                )
+                .await
+                .unwrap_err(),
+            MissionError::StaleRevision
+        );
+        assert_eq!(std::fs::read(&file).unwrap(), sealed_bytes);
+        let unchanged_native = native.request("unchanged", None);
+        assert_eq!(
+            unchanged_native["database_sha256"],
+            replacement["retained_database_sha256"]
+        );
+        std::fs::write(
+            Path::new(&evidence).join("replacement-host.json"),
+            serde_json::to_vec_pretty(&replacement).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            Path::new(&evidence).join("sealed-native.pb"),
+            seal.native().encode_to_vec(),
+        )
+        .unwrap();
+        std::fs::write(
+            Path::new(&evidence).join("seal-original-receipt.pb"),
+            receipt.encode_to_vec(),
+        )
+        .unwrap();
+        return;
+    }
     assert_eq!(
         std::fs::read_dir(&seals).unwrap().count(),
         2,
