@@ -1,0 +1,87 @@
+{
+  "source_head": "b71d4f8d0b6a19f0ac16600a99a6914bace0f719",
+  "classification": "SAME_WORLD_REGISTERED_V17_ORIGINAL_REMAINING_PARENTS_NATIVE_ONLY",
+  "start_tick": 315700,
+  "completed_before": ["rack-01.base", "rack-02.base"],
+  "script_sha256": "783e2b1d69ed8f59043a0b3e8e9612d7569fd52516e6dfd456adaee2bee07b47",
+  "boundary_record": "/tmp/engram-v17-two-rack-frozen/receipt.json",
+  "experimental_overrides": {},
+  "parent_costs": [],
+  "result": "FAILED_OR_INTERRUPTED",
+  "error_type": "AssertionError",
+  "error": "LoadedTransportStatus(execution_id='solar-01.base-s20-A1-carry', robot_names=('A1',), part_name='solar-01.base', phase='FAILED', reason='DEADLINE_EXCEEDED', accepted_tick=374800, updated_tick=404930)",
+  "wall_seconds": 334.92333370899723,
+  "final_tick": 405000,
+  "completed_after": ["rack-01.base", "rack-02.base"],
+  "source_before_after_equal": true,
+  "source_pin_count": 629,
+  "source_matches_git": true,
+  "original_source_clean": true,
+  "native_completed_stages_in_continuation": 20,
+  "physics_ticks": 89300,
+  "simulation_seconds": 178.6,
+  "paused_world": "Retained at tick405000; no subsequent advance or restore",
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "root_gates": "PENDING_COORDINATOR_COMBINED",
+  "read_only_moment_kg_m": -2.3780457402281603,
+  "artifacts": [
+    {
+      "path": "diagnostics.jsonl.gz",
+      "stored_bytes": 23903,
+      "stored_sha256": "05f04f1b4ad9d05fa9dfc36998ce57f8e3e0b1547279f7165b4b0f8d8c5150e6",
+      "raw_bytes": 124050,
+      "raw_sha256": "064aa12451d984f17d4c114ae2bbf0b09fde04e09c1523915ad9ceef30884108"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "stored_bytes": 9097,
+      "stored_sha256": "62a2bf1e988c6c3ca2a815bf12d93a865e4335903a72db1a2776b8246dd3b6e1",
+      "raw_bytes": 38087,
+      "raw_sha256": "090f6a75f636bbcf235743033ae618c5c233f131bd95a4a0cfe79c5883e7018e"
+    },
+    {
+      "path": "receipt.json.gz",
+      "stored_bytes": 41738,
+      "stored_sha256": "6f92444d5b834964066756d282eb2c9962f4ccfa4e45dcee3da1a6697113c6a9",
+      "raw_bytes": 167354,
+      "raw_sha256": "66394b53b70f2bce7f9ba92f4906f8abe3981c3b4eece6747ad3b20f2d322726"
+    },
+    {
+      "path": "run.log.gz",
+      "stored_bytes": 5883,
+      "stored_sha256": "95bf29f695c7002d21f3a129776ba4e57a1c6a4c53552cc3797bebf76a973722",
+      "raw_bytes": 29066,
+      "raw_sha256": "d61c000ce2a292fd6ea0d6e62c45f49d53de6e3a6ed9877376d27f35bc0dc006"
+    },
+    {
+      "path": "source.json.gz",
+      "stored_bytes": 20938,
+      "stored_sha256": "735f5ea5e3311f7c5f94991a5bc283b5dc5cc0ed16729661046c22d9275646a4",
+      "raw_bytes": 83679,
+      "raw_sha256": "fff1e4bc923b46b303904db92aeac7329217964b3810090e02412476de1afd65"
+    },
+    {
+      "path": "run.py.gz",
+      "stored_bytes": 1259,
+      "stored_sha256": "435eb38da1a7d9884ade0493206aa83a73d0b4ba0545036a82c632fa1c9c7c47",
+      "raw_bytes": 2908,
+      "raw_sha256": "783e2b1d69ed8f59043a0b3e8e9612d7569fd52516e6dfd456adaee2bee07b47"
+    },
+    {
+      "path": "read-only.py.gz",
+      "stored_bytes": 931,
+      "stored_sha256": "eca725372caaa5e6220f1f92b373fd7f0d1bc8019b97ad48ebd90f272f45215c",
+      "raw_bytes": 1729,
+      "raw_sha256": "fb3fb3144d470b9544f37dbfbeb078576ecd194429cf3c0cafb3b32b051bf46e"
+    },
+    {
+      "path": "read-only.json.gz",
+      "stored_bytes": 2213,
+      "stored_sha256": "7cbd1e9e7635c7e8fe332b62dadb409535f3fdebbe7fe41553b36d0835d40873",
+      "raw_bytes": 6531,
+      "raw_sha256": "aac6dc83e55bde72a01fbf91aec0a0def2aefbc38c5e63a669f0e07b19e12918"
+    }
+  ],
+  "native_stage_terminal_records_in_continuation": 21
+}

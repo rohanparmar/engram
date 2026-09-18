@@ -18910,3 +18910,10 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
 ## 2026-09-18 — SW-15 original-start carrier frozen negative
 
 Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approach moves; actual handoff/carry/retrieval and6 bypass moves passed before north-leg obstacle fault212550/paused212600. All2801 before/after/Git pins match. Later paused read-only native distance identifies north-wall39.813mm; no advance/restore. Rootlint exit0 in isolated clone, initial mise-trust refusal retained; combined root test, final route/canonical/fullgoal remain pending. Exact packet/report preserve scope.
+
+- 2026-09-18 SW-16: Same untouched registered-v17 World completed20 additional
+  solar01 stages after the49-stage two-rack proof, then s20 hit its original
+  loaded-turn deadline. Paused405000; no third-parent or canonical credit.
+  Eight lossless artifacts and629 equal/Git source pins preserve the negative.
+  Read-only single-wheel support/moment diagnosis motivates separate balance
+  qualification; no reset, restore, guard or bound change.

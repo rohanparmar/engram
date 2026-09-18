@@ -70,3 +70,30 @@ private MJB, integration arrays and metadata stay local. No restore or
 post-boundary advancement was used to produce this result. Both earlier
 negatives remain unchanged. Remaining original construction, canonical second
 parent/full-goal acceptance and combined root gates remain open.
+
+## Same-World remaining-route negative
+
+After the frozen two-rack boundary, the same unchanged registered World
+continued with the original solar-01.base stages, without overrides, reset or
+restore. Twenty more native stages completed, including pickup and the first
+loaded retreat. The following s20 turn, accepted at374800, stopped at its
+original deadline and reached FAILED/DEADLINE_EXCEEDED404930. The World is
+paused at405000 with solar-01.base still held. No third parent completed.
+
+This continuation consumed89300 actual physics ticks (178.6 simulated seconds)
+and334.923334 wall seconds from boundary315700. The original source remained
+clean, with all629 before/after hashes matching exact b71d4f8d. Eight scanned
+lossless artifacts preserve the script, complete logs, source inventory, final
+result, public presentation and read-only diagnosis. The earlier49-stage
+two-parent proof remains byte-identical and separately scoped.
+
+At the later paused cut, A1 is near(-12.395399,9.701658), with approximately
+98.45mm position error from the declared(-12.4,9.8,0) target. The controller
+remains aligning, not settling, despite near-zero speed and heading error.
+Measured left-wheel support is zero; right-wheel contacts sum74.079110N.
+The total lateral moment is -2.378046kg m, including the unchanged installed
+pack's approximately -2kg m. These current-state readings motivate a separate
+finite pickup-balance experiment; they do not establish a correction or an
+exact fault-tick contact reconstruction. Inspection performed no forward,
+step, control mutation or restore. Full construction, canonical second-parent
+and later-parent verification, full-goal and combined root gates remain open.
