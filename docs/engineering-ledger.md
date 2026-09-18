@@ -18579,3 +18579,13 @@ acceptance remain separate. See the
 - Delayed original-reply deadline regression `5639ddca` has both reviews closed;
   same-volume database archive independently verified.
 - Full combined root gates and full mission/LIVE acceptance remain open.
+
+### 2026-09-18 — SW-35 native fixture canonical preimages
+
+Four independent Homewalk test helpers now explicitly sort object keys under
+workspace JSON feature unification. Production and independent expected hashes
+remain unchanged. Full engram-core: 408 passed, zero failed, ten pre-existing
+private-input cases ignored, 107.369 seconds; 16 doc tests included. The owning
+manifest refreshes exactly three of 740 source pins. Original root and focused
+failures remain archived; final integrated root gates and review are pending.
+See [the report](task-reports/SW-35-homewalk-native-fixture-order-20260918.md).

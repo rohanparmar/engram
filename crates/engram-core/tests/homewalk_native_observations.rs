@@ -55,6 +55,7 @@ fn collection_endpoint(vector: &serde_json::Value) {
         .collect::<Vec<_>>()
         .into();
     document["artifact_sha256"] = vector["artifact_sha256"].clone();
+    document.sort_all_objects();
     let wire = serde_json::to_vec(&document).unwrap();
     assert_eq!(
         wire.len(),

@@ -1,0 +1,212 @@
+{
+  "schema": "engram.homewalk/native-fixture-order-evidence.v1",
+  "base_commit": "d377d8c7ede9036ce0250d526f4fe3f9c7a9db13",
+  "scope": "Four independent test preimage helpers only; unchanged production/assertions/oracles. Owning generator refreshes exactly three of 740 source pins.",
+  "source_sha256": {
+    "crates/engram-core/tests/homewalk_native_consent.rs": "50fdc84792d3f86bd5c674a1519d8a3cea2606eccedfc7777054d5040bfaa414",
+    "crates/engram-core/tests/homewalk_native_index.rs": "8cd9d49cdf60635e8628fdab2d8143ed49be85255671277e09c2f85f90390dd8",
+    "crates/engram-core/tests/homewalk_native_manifest.rs": "2827339da1740f5f00bc9d212d7f60c47711b09321285dd4ac164171e82c0b40",
+    "crates/engram-core/tests/homewalk_native_observations.rs": "292108073924ef6b8795938389225392b5e373c49286122eb268f2b01c0d6fb4",
+    "specs/homewalk-demo/v1/manifest.json": "86a545ba8ed489543245265607c9ee08ba641faeb6d2bdf725afb473242a8d31",
+    "tests/homewalk_demo/generate_manifest.py": "f811595dd073c3e2cd67027b1316f7c69d2bf7f40d59126825a21be92d40f692"
+  },
+  "full_core_final": {
+    "exit_code": 0,
+    "wrapper_seconds": 107.36920074999944,
+    "passed": 408,
+    "failed": 0,
+    "ignored": 10,
+    "includes_doc_tests_passed": 16,
+    "ignored_cases": [
+      "test original_bounded_manifest_and_receipt_verify_all_21805_artifact_references ... ignored, requires explicit original 22ba bounded export and ba715806 validator receipt",
+      "test bounded_archive_keeps_complete_producer_members_under_separate_limits ... ignored, requires ENGRAM_PERSONAL_BOUNDED_EXPORT with the exact 22ba9d8 export",
+      "test pinned_original_example_allows_same_byte_input_path_collision ... ignored, explicit read-only pinned source bytes; unlicensed upstream example is never vendored",
+      "test bounded_producer_archive_full_tree_and_receipts_compose_without_import_authority ... ignored, requires ENGRAM_PERSONAL_BOUNDED_EXPORT with the exact 22ba9d8 export",
+      "test original_3def_personal_documents_match_published_source_preimages ... ignored, requires explicit private original Homewalk 3def personal export directory",
+      "test original_bounded_package_selects_all_native_owners_and_keeps_old_profile_closed ... ignored, requires explicit original 22ba bounded export/MCAP and ba715806 validator receipt",
+      "test original_29ff_personal_receipt_matches_original_3def_manifest ... ignored, requires explicit private original producer3def export and validator29ff receipt",
+      "test original_personal_material_keeps_all_document_member_and_full_tree_bindings ... ignored, explicit private producer3def original export/MCAP and validator29ff receipt",
+      "test original_personal_package_composes_without_participant_corpus ... ignored, explicit private producer3def original export/MCAP and validator29ff receipt",
+      "test personal_material_preserves_aggregate_budget_and_refuses_hmac_or_participant_mode ... ignored, explicit private producer3def original export/MCAP and validator29ff receipt"
+    ]
+  },
+  "source_boundary": "RED02 compiled clean d377. Subsequent checks use recorded dirty d377 plus four helper changes; per-command runner records consent hash only. Exact final four-file diff and all final source pins are retained here; no complete before/after source inventory claimed. Original root metadata explicitly working_tree=true.",
+  "root_gates": "Final integrated just fmt/lint/test pending; scoped rustfmt and strict Clippy passed. Full core is not full root.",
+  "artifacts": {
+    "01-original-red.json": {
+      "path": "01-original-red.json.gz",
+      "raw_sha256": "36f471e97b7f1f04a50fbfae4eb4d88144e9e765a1553891c0e5d3573829a074",
+      "raw_bytes": 499,
+      "sha256": "27eb772d5a0129a0f5bd0778764b0923c788daa883ac79b0be9059a55aea2cee",
+      "bytes": 371
+    },
+    "01-original-red.log": {
+      "path": "01-original-red.log.gz",
+      "raw_sha256": "d6be73b21fc74175e3185419baafd71f654839d92c220fef272dfb5b92267c51",
+      "raw_bytes": 2089,
+      "sha256": "792406225a9b52e0dc23d2ad846153d352c448b60d2f406ad4a47bd774887ce0",
+      "bytes": 975
+    },
+    "02-source-red.json": {
+      "path": "02-source-red.json.gz",
+      "raw_sha256": "a8e6cc031676288fc676c3898a3a8235fddfbf87274012d970813f7b37b26a55",
+      "raw_bytes": 898,
+      "sha256": "d6c637fd03fe25ff9227a16ac725c3943a8e8562aa95643efc97e84d25752b73",
+      "bytes": 515
+    },
+    "02-source-red.log": {
+      "path": "02-source-red.log.gz",
+      "raw_sha256": "8d9cd6218b63adcfc9059c005d258133fef39efd92eff9c5332ecadb2c19c162",
+      "raw_bytes": 3678,
+      "sha256": "91b58539d40a7b3d86e050fef2140408243102e50ef1f09a586b6cb9fec7ec89",
+      "bytes": 1522
+    },
+    "03-consent-green.json": {
+      "path": "03-consent-green.json.gz",
+      "raw_sha256": "672d83acc85c332fa7e81f60eca432143d31b1c1aad59e76d0b333cb13ec5940",
+      "raw_bytes": 894,
+      "sha256": "7bbdf9d5a29c5d3f49a5929cb52074c9de1511a1af6d3c5084fc47cc2d6b4db0",
+      "bytes": 511
+    },
+    "03-consent-green.log": {
+      "path": "03-consent-green.log.gz",
+      "raw_sha256": "aa5cf4fb99856c16bb2753001ca0e2c9deb2b386bc2c875df5a709a3a50030df",
+      "raw_bytes": 1397,
+      "sha256": "8ae56af5aad1697d47567a19c21db5bb161cc465c2e2aec69da0720c531a470e",
+      "bytes": 711
+    },
+    "04-full-core.json": {
+      "path": "04-full-core.json.gz",
+      "raw_sha256": "c155200326fc2fc4c6ee780c96ad4bb7f36a7e4d0b0882690d47eb055eae6eee",
+      "raw_bytes": 884,
+      "sha256": "ed5b4d691f1d23de24c4bec2034e6e09cc572770660f407dbba96a04c4012937",
+      "bytes": 515
+    },
+    "04-full-core.log": {
+      "path": "04-full-core.log.gz",
+      "raw_sha256": "b71266d3dac85a4a37dbe7acc7771ecf14a5d00e92b2faa1d13bc259ae93128d",
+      "raw_bytes": 53050,
+      "sha256": "1c1575d5cd08fe5e6fd5a9977241d28491bd2daab9b0b50c16d326fbf3102e5b",
+      "bytes": 12493
+    },
+    "05-three-fixtures-green.json": {
+      "path": "05-three-fixtures-green.json.gz",
+      "raw_sha256": "b2fe7aa0a6a9f28a5c39487de3351718ff1d22e54cb968567505b05b7f1f7997",
+      "raw_bytes": 1021,
+      "sha256": "d4353ff045dcb65c2bcc34500390eddebaa709e368ed32133273b7a8e4673d60",
+      "bytes": 545
+    },
+    "05-three-fixtures-green.log": {
+      "path": "05-three-fixtures-green.log.gz",
+      "raw_sha256": "ebced0ba433e30ac41224cb9270ac9deab152bb95e15883c1b0db679c3e6f587",
+      "raw_bytes": 3043,
+      "sha256": "e843573815149e7a2edc68d1c97725a40a301ae7246aeb28390d2524cec76007",
+      "bytes": 1164
+    },
+    "06-full-core-final.json": {
+      "path": "06-full-core-final.json.gz",
+      "raw_sha256": "0e4d8c1c02fab98dee8428efbcd270672634faa44bdf2594ff4bf599d9a31448",
+      "raw_bytes": 882,
+      "sha256": "a3423a8b9f84c7bebbf5a7931d303eef3ac122c08b18ea425a7deb5e9f8a7eef",
+      "bytes": 512
+    },
+    "06-full-core-final.log": {
+      "path": "06-full-core-final.log.gz",
+      "raw_sha256": "387040287d0dfda95bc45656a410b154db0626ebfed2b499a96af07c649d109a",
+      "raw_bytes": 48525,
+      "sha256": "ec68d0dd922e76d670f44ef537cc157ce2c6e59827df6af7a540b7b97784b956",
+      "bytes": 11457
+    },
+    "07-owning-manifest.json": {
+      "path": "07-owning-manifest.json.gz",
+      "raw_sha256": "1dafe129bbe3076227bd8ca8b6f6d0057b8a20421159e138df01d812ba876e57",
+      "raw_bytes": 716,
+      "sha256": "0ddbe49e9af8477322af91274f35339ba35fe3cec52daff2cea535eba773e34b",
+      "bytes": 451
+    },
+    "07-owning-manifest.log": {
+      "path": "07-owning-manifest.log.gz",
+      "raw_sha256": "522930f44c1f1542a9cec084077ca7100f2724e0b8633c5e95a13aeac94d65ef",
+      "raw_bytes": 43,
+      "sha256": "fdf304efacf020982fd0707a8b48dffccf49bea30899d916c49ad56cc87ae843",
+      "bytes": 63
+    },
+    "08-manifest-check.json": {
+      "path": "08-manifest-check.json.gz",
+      "raw_sha256": "b95d0f18506e6ee94d96b75841463f8cc25e9e5f20d3bc5aacabbfa5df97a601",
+      "raw_bytes": 700,
+      "sha256": "d751eaa92ac068fa573927e61e2d5dd216fa636dcb2c455853a0b139a70288d1",
+      "bytes": 443
+    },
+    "08-manifest-check.log": {
+      "path": "08-manifest-check.log.gz",
+      "raw_sha256": "522930f44c1f1542a9cec084077ca7100f2724e0b8633c5e95a13aeac94d65ef",
+      "raw_bytes": 43,
+      "sha256": "fdf304efacf020982fd0707a8b48dffccf49bea30899d916c49ad56cc87ae843",
+      "bytes": 63
+    },
+    "09-fixture-format.json": {
+      "path": "09-fixture-format.json.gz",
+      "raw_sha256": "2c27cb6612ac759cf84147120c09610909238e7dbbcb3c6501935c786c695b4c",
+      "raw_bytes": 984,
+      "sha256": "96b53c0ad90985cd39482633c2dcde6fa339d74e8c9389f5f606f8e9e69d443f",
+      "bytes": 510
+    },
+    "09-fixture-format.log": {
+      "path": "09-fixture-format.log.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0,
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "bytes": 20
+    },
+    "10-fixture-clippy.json": {
+      "path": "10-fixture-clippy.json.gz",
+      "raw_sha256": "0c0384ee15787b4659d392f7b0826d4998c0b30546a0c9ff3c666ebd4cf9a748",
+      "raw_bytes": 1081,
+      "sha256": "ef39c02cdaef91dbb6dffd21475a00de76112c46a7e4726a7978bcf80e6468a7",
+      "bytes": 556
+    },
+    "10-fixture-clippy.log": {
+      "path": "10-fixture-clippy.log.gz",
+      "raw_sha256": "65655bc420013a6dce821fcc7ecabe18e388cf9cd226ff65f8b6b37bfede9039",
+      "raw_bytes": 1052,
+      "sha256": "7b2d8a5d23db731d49a86b85c153d803ecf2c0b8b341eba43828086c69ee17f3",
+      "bytes": 440
+    },
+    "manifest-delta.json": {
+      "path": "manifest-delta.json.gz",
+      "raw_sha256": "608ad3406bebf1371465c6501a66bf5af451d78fd1d791ab141e3e3bcc60a10f",
+      "raw_bytes": 751,
+      "sha256": "e2c62b260a754d8b4d676e34dea457238713c42c47073c82cecdaa85cf84ee4f",
+      "bytes": 400
+    },
+    "run.py": {
+      "path": "run.py.gz",
+      "raw_sha256": "726c91858f10cfa93931cb6666e329bdc58bc8923df2e453fc59b3e3615345ba",
+      "raw_bytes": 1407,
+      "sha256": "137eae4a08943defff4982b560f184717fa4d099c17e6ec75d4dfab3aa3d5834",
+      "bytes": 788
+    },
+    "native-generation-final-fixture-test.json": {
+      "path": "native-generation-final-fixture-test.json.gz",
+      "raw_sha256": "9e13e9a235c66b9da1b3898e084f175c2f9eb58a5135c97c9c734c187d63215a",
+      "raw_bytes": 585,
+      "sha256": "f2bf238e4787a4418a280f005b03a522c4cf98645c4db80556db10c35062b477",
+      "bytes": 393
+    },
+    "native-generation-final-fixture-test.log": {
+      "path": "native-generation-final-fixture-test.log.gz",
+      "raw_sha256": "cdda01b25b30c3a8f89c9cfccb3285538ba66cc503cd842860acba06f7f177a0",
+      "raw_bytes": 2132788,
+      "sha256": "44d946e75c87036c89d561f7394f30eacda1846bf0a21519f7d83db6f7613a1d",
+      "bytes": 187728
+    },
+    "fixture-diff.patch": {
+      "path": "fixture-diff.patch.gz",
+      "raw_sha256": "cc153e2a3760b1c8e2a6fb9fcf75557d1726b18d156a7e1b1e990f1916c5d90a",
+      "raw_bytes": 2854,
+      "sha256": "2f8bca836a9800772416f06d9028e023662038001e45d619ce00d0be58a100ce",
+      "bytes": 943
+    }
+  }
+}
