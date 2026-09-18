@@ -16,7 +16,7 @@ negative, retained World boundary and 106 source hashes are archived in
 
 SW-21 requires reserving "S1, bay, recipient, compatible charged pack and empty
 cradle". Both native service admission and departure instead tested whether
-*any* robot had an attachment. The ranked hypotheses were an overbroad attachment
+_any_ robot had an attachment. The ranked hypotheses were an overbroad attachment
 scope, stale S1 custody, or physical interference. Actual public S1 readings and
 the retained attachment map ruled out stale S1 custody; the error branch itself
 identified the global condition. The fix changes exactly two conditions to
@@ -153,7 +153,6 @@ active checkout or bypasses checkpoint validation. Previous-source cut
 compatibility is explicitly not claimed. Newer proximity, generation, storage
 and carrier entries must all be preserved during integration.
 
-
 ## Combined integration and original-start prefix
 
 The isolated integration at `252987b883431b36cf4123e3dd5bf9f15bd3f3fb`, based on
@@ -189,7 +188,6 @@ canonical Outcomes and the independent final-goal evaluator were not run in this
 qualification harness. Raw native accounting is private diagnostic evidence,
 never an agent input. No prior-source checkpoint compatibility is claimed.
 
-
 ## Full-root failure and continued native route
 
 The published integration `eeb90e63` passed final formatting (5.88 seconds) and
@@ -208,8 +206,7 @@ full-root gates remain pending; native production hashes are unchanged.
 
 The unchanged original-start `6e6835f2` run continued to five native construction
 parents and 114 completed stages. It then stopped at tick 683700 on
-`solar-04.base-s04-A1-navigate`, with `CONTACT_DETECTED` retained from tick
-683660. Native wall time was 2475.626 seconds. The fifth completed parent was
+`solar-04.base-s04-A1-navigate`, with `CONTACT_DETECTED` retained from tick 683660. Native wall time was 2475.626 seconds. The fifth completed parent was
 `solar-03.base`; battery service remained completed. The World is paused, with
 no post-failure movement or reset. The responsible contact pair is not claimed
 from the later terminal sample, which no longer contains non-support contacts.
