@@ -103,6 +103,7 @@ class _Execution:
     reorientation_index: int = 0
     reorientation_pose: Pose | None = None
     released_stow_goal: Pose | None = None
+    held_goal: Pose | None = None
 
     def transition(self, phase, tick, reason=None):
         self.phase, self.updated_tick, self.reason = phase, tick, reason
@@ -131,6 +132,7 @@ class ManipulationController:
         world_profile=None,
         stow_after_release=False,
         release_stow_part_names=None,
+        pickup_lateral_targets=(),
     ):
         self.model, self.data, self.bindings = model, data, bindings
         if type(stow_after_release) is not bool:
@@ -150,6 +152,23 @@ class ManipulationController:
             or not set(release_stow_part_names).issubset(self.parts)
         ):
             raise PhysicsError("INVALID_MECHANISM", "RELEASE_SCOPE")
+        if (
+            not isinstance(pickup_lateral_targets, tuple)
+            or any(
+                not isinstance(row, tuple)
+                or len(row) != 2
+                or not isinstance(row[0], str)
+                or row[0] not in self.parts
+                or type(row[1]) not in (int, float)
+                or not math.isfinite(row[1])
+                or abs(row[1]) > 0.65
+                for row in pickup_lateral_targets
+            )
+            or tuple(sorted(set(name for name, _ in pickup_lateral_targets)))
+            != tuple(name for name, _ in pickup_lateral_targets)
+        ):
+            raise PhysicsError("INVALID_MECHANISM", "PICKUP_LATERAL_TARGETS")
+        self.pickup_lateral_targets = dict(pickup_lateral_targets)
         self.release_stow_part_names = release_stow_part_names
         self.destinations = {target.name: target for target in destinations}
         if len(self.destinations) != len(destinations) or len(destinations) > 64:
@@ -634,7 +653,11 @@ class ManipulationController:
             if execution.reorientation_index == len(execution.reorientation_waypoints):
                 execution.reorientation_waypoints = ()
                 execution.transition(
-                    "STOP_REQUESTED" if execution.cancel_requested else "PLACE_APPROACH",
+                    "STOP_REQUESTED"
+                    if execution.cancel_requested
+                    else "LIFT"
+                    if execution.phase == "PICKUP_BALANCE"
+                    else "PLACE_APPROACH",
                     tick,
                     execution.reason,
                 )
@@ -688,6 +711,7 @@ class ManipulationController:
                 if self.release_stow_part_names is not None
                 else {}
             ),
+            "pickup_lateral_targets": list(self.pickup_lateral_targets.items()),
             "trajectory_profile": {
                 "schema_version": self.TRAJECTORY_VERSION,
                 "clearance_margin_m": self.CLEARANCE_MARGIN_M,
@@ -1021,6 +1045,7 @@ class ManipulationController:
                 tick,
             )
         if e.reorientation_waypoints and e.phase in {
+            "PICKUP_BALANCE",
             "PLACE_CLEARANCE",
             "PLACE_ROTATE",
             "PLACE_TRANSLATE",
@@ -1090,7 +1115,7 @@ class ManipulationController:
         if e.phase == "PLACE_READY":
             return self._cooperative_goal(e)
         if e.phase == "LIFT":
-            final_goal = offset_pose(
+            final_goal = e.held_goal or offset_pose(
                 e.goal,
                 self.bindings.cooperative_lift_clearance_m
                 if e.cooperative_id
@@ -1110,7 +1135,22 @@ class ManipulationController:
                 and self._support(e.command.part_name) is None,
                 100,
             ):
-                e.transition("HELD", tick)
+                if e.command.part_name in self.pickup_lateral_targets and e.held_goal is None:
+                    current = self.observe(robot.name).tool_pose
+                    base = self.data.body(f"{robot.name}.base")
+                    rotation = base.xmat.reshape(3, 3)
+                    local = rotation.T @ (np.asarray(current.xyz_m) - base.xpos)
+                    local[1] = self.pickup_lateral_targets[e.command.part_name]
+                    e.held_goal = Pose(
+                        tuple(map(float, base.xpos + rotation @ local)), current.quaternion_xyzw
+                    )
+                    self._workspace(robot, e.held_goal)
+                    e.reorientation_waypoints = (e.held_goal,)
+                    e.reorientation_index = 0
+                    e.reorientation_pose = current
+                    e.transition("PICKUP_BALANCE", tick)
+                else:
+                    e.transition("HELD", tick)
             return goal
         if e.phase in {"LOWER", "STOP_REQUESTED"}:
             goal = self._cooperative_goal(e) if e.cooperative_id else offset_pose(e.goal, -0.001)

@@ -105,14 +105,17 @@ def qualify_reading(
         from .composition import (
             construction_service_components,
             FULL_PROFILE_SHA256,
-            CARRIER_PROFILE_SHA256,
+            CARRIER_PROFILES,
         )
 
         require(
             (config.execution_profile_version, config.source_profile_sha256.hex())
             in {
                 ("engram.swarm-demo/execution-profile.v6", FULL_PROFILE_SHA256),
-                ("engram.swarm-demo/execution-profile.v7", CARRIER_PROFILE_SHA256),
+                *(
+                    ("engram.swarm-demo/execution-profile.v7", digest)
+                    for digest in CARRIER_PROFILES
+                ),
             }
             and q.support_target_name == destination == part_name + ".floor-goal"
             and part_name.endswith(".base")
