@@ -7,6 +7,7 @@ commissioned starts do not qualify the original-start construction campaign.
 
 import base64
 import hashlib
+import json
 import math
 from uuid import UUID
 
@@ -195,9 +196,9 @@ def prepare_material(identity):
     config.execution_profile_version = "engram.swarm-demo/execution-profile.v7"
     config.source_profile_sha256 = bytes.fromhex(world.profile.sha256)
     config.model_sha256 = bytes.fromhex(world.model_sha256)
-    config.scene_sha256 = hashlib.sha256(
-        (SCENE_DIRECTORY / "scene-package.json").read_bytes()
-    ).digest()
+    # Bind the exact canonical bytes retained by import_assets, including newline.
+    scene = json.loads((SCENE_DIRECTORY / "scene-package.json").read_bytes())
+    config.scene_sha256 = hashlib.sha256(full._json(scene) + b"\n").digest()
     config.static_scene_sha256 = bytes.fromhex(components["static_scene_sha256"])
     config.static_scene_mjcf = components["static_scene_mjcf"].encode()
     material["native_initialize"] = full._b64(config)
