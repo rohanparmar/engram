@@ -18524,3 +18524,12 @@ checks remain separate running qualifications. See the
 The v10 fourth-parent self-ray stop and same-World battery completion remain
 retained evidence, with no full-goal or six-worker acceptance claim. No new
 LIVE call, policy activation, physical limit or cumulative budget change.
+
+### 2026-09-18 — SW-29 root fixture compatibility correction
+
+Integrated independently reviewed `60f2726e` as `90c460da`; the bounded
+Homewalk test now sorts the synthetic JSON identity consistently under the
+workspace serde_json feature set. Refreshed its one owning manifest hash with
+`tests/homewalk_demo/generate_manifest.py --write`. No production behavior,
+physical limit or acceptance assertion changed. Original failures and direct
+7-pass/1-ignored proof remain in the SW-35 report; final root run is pending.
