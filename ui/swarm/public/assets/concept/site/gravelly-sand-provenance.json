@@ -1,0 +1,32 @@
+{
+  "asset": "Gravelly Sand",
+  "author": "Dario Barresi",
+  "source": "https://polyhaven.com/a/gravelly_sand",
+  "license": "CC0-1.0",
+  "license_source": "https://polyhaven.com/license",
+  "downloaded_utc": "2026-09-19",
+  "modifications": "None; local renderer repeats source textures at authored 2.48m physical tile scale. Appearance only, no displacement changes to contact geometry.",
+  "files": [
+    {
+      "path": "gravelly_sand_diff_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_diff_1k.jpg",
+      "bytes": 1062525,
+      "sha256": "bc1624594ce807f04eaa023f6f9df93ffefd20904570cd46ca302b954ef80eec",
+      "provider_md5": "16b7593a26ce1bd43f1d95e61dc25f05"
+    },
+    {
+      "path": "gravelly_sand_nor_gl_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_nor_gl_1k.jpg",
+      "bytes": 1387739,
+      "sha256": "7ccb08525d46520a6d00262f4f73483b3569cc6cbc2908da069f033290d1c2f8",
+      "provider_md5": "92053a3e135c938def2dc974c76e3763"
+    },
+    {
+      "path": "gravelly_sand_arm_1k.jpg",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_arm_1k.jpg",
+      "bytes": 826170,
+      "sha256": "24ae423af3a5ca6ba78fc02fc5257d0270888fb1e60996c761ee110994c6ed6b",
+      "provider_md5": "03d07b3466ad0219fb06dc6b8abf0e54"
+    }
+  ]
+}

@@ -280,3 +280,21 @@ test("background work continues through revision and seeking reproduces the visi
   );
   fleet.dispose();
 });
+
+test("background fabrication stays at low workbench height without adding per-robot draws", () => {
+  const scene = new THREE.Scene();
+  const fleet = createFleet(scene);
+  for (let time = 0; time <= 90; time += 0.5) {
+    fleet.update(time);
+    for (const part of fleet.workpieces) {
+      assert.ok(
+        part.position.y >= 1 && part.position.y <= 2.1,
+        `${part.id} rises above the low fabrication zone at ${time}: ${part.position.y}`,
+      );
+    }
+  }
+  const meshes = scene.getObjectByName("authored-background-fleet")!.children;
+  assert.ok(meshes.length <= 20, "background detail must remain GPU instanced");
+  assert.ok(meshes.every((mesh) => mesh instanceof THREE.InstancedMesh));
+  fleet.dispose();
+});

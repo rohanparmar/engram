@@ -1,3 +1,5 @@
+import { INDUSTRIAL_CARRIER_SUPPORT_Z } from "../concept/industrial-carrier.ts";
+
 /** Authored film time; these events do not authorize physical execution. */
 export const progress = (time: number, start: number, end: number): number =>
   Math.max(0, Math.min(1, (time - start) / (end - start)));
@@ -6,6 +8,8 @@ export const mix = (a: number, b: number, p: number): number => a + (b - a) * p;
 export type Position = [number, number, number];
 
 export const CORRIDOR_BUILD_CUTS = [59.3, 60.4] as const;
+/** The edit omits travel from the transfer jig to the service parking bay. */
+export const SERVICE_PARKING_CUT = 65;
 
 export const BATTERY_SERVICE = {
   unlatch: [65, 65.3],
@@ -68,7 +72,7 @@ export function componentState(t: number) {
         : mix(2.85, 2.49, smooth(progress(t, 35, 35.8)));
   const z =
     t < 31
-      ? mix(78.78, 68.5, approach)
+      ? mix(74.78, 68.5, approach)
       : mix(68.5, 66.5, smooth(progress(t, 33, 35)));
   const supports =
     t < 30.8
@@ -90,12 +94,12 @@ export function componentState(t: number) {
 export function batteryState(t: number) {
   const used: { id: string; position: Position; support: string } = {
     id: "battery-used-01",
-    position: [-110, 0.43, 128.85],
+    position: [-110, 0.43, 129.25],
     support: "hero-carrier-a",
   };
   const spare: typeof used = {
     id: "battery-spare-02",
-    position: [-108.8, 0.43, 129.2],
+    position: [-108.8, 0.43, 129.6],
     support: "charging-slot-02",
   };
   if (t >= BATTERY_SERVICE.extract[0]) {
@@ -107,7 +111,7 @@ export function batteryState(t: number) {
         0.29 *
           (smooth(progress(t, ...BATTERY_SERVICE.turnOut)) -
             smooth(progress(t, 66.8, BATTERY_SERVICE.store[1]))),
-      mix(128.85, 129.2, smooth(progress(t, ...BATTERY_SERVICE.extract))),
+      mix(129.25, 129.6, smooth(progress(t, ...BATTERY_SERVICE.extract))),
     ];
   }
   if (t >= BATTERY_SERVICE.retrieve[0]) {
@@ -119,7 +123,7 @@ export function batteryState(t: number) {
         0.29 *
           (smooth(progress(t, BATTERY_SERVICE.retrieve[0], 69.15)) -
             smooth(progress(t, ...BATTERY_SERVICE.turnIn))),
-      mix(129.2, 128.85, smooth(progress(t, ...BATTERY_SERVICE.insert))),
+      mix(129.6, 129.25, smooth(progress(t, ...BATTERY_SERVICE.insert))),
     ];
   }
   return { used, spare };
@@ -142,7 +146,7 @@ export function batteryServiceState(t: number) {
               0.29 *
                 (smooth(progress(t, ...BATTERY_SERVICE.raiseEmpty)) -
                   smooth(progress(t, ...BATTERY_SERVICE.lowerEmpty))),
-            129.2 +
+            129.6 +
               0.26 *
                 (smooth(progress(t, ...BATTERY_SERVICE.withdraw)) -
                   smooth(progress(t, ...BATTERY_SERVICE.approach))),
@@ -155,7 +159,7 @@ export function batteryServiceState(t: number) {
       target[0],
       0,
       (t >= BATTERY_SERVICE.store[1] && t < BATTERY_SERVICE.retrieve[0]
-        ? 129.2
+        ? 129.6
         : target[2]) + 0.82,
     ] as Position,
     // Fixed wheels: finish extraction, pivot while stopped, then drive along X.
@@ -175,30 +179,38 @@ export function batteryServiceState(t: number) {
 
 /** Supported transfer, then a clear withdrawal before the original turns to service. */
 export function serviceTransferState(t: number) {
-  const turn = smooth(progress(t, 63.7, 64.15));
+  const nativeSupport = INDUSTRIAL_CARRIER_SUPPORT_Z;
+  const arrival = 122 - nativeSupport;
+  const departure = mix(
+    128,
+    126.5,
+    smooth(progress(t, ...BATTERY_SERVICE.depart)),
+  );
+  const transferZ =
+    t < 63.25
+      ? mix(117.22 - nativeSupport, arrival, smooth(progress(t, 61, 63)))
+      : mix(arrival, 118.9, smooth(progress(t, 63.25, 63.7)));
   const original = {
     position: [
-      mix(-108, -110, turn),
+      t < SERVICE_PARKING_CUT ? -108 : -110,
       0,
-      t < 63.25
-        ? mix(116, 120.78, smooth(progress(t, 61, 63)))
-        : t < 64.15
-          ? mix(120.78, 118.9, smooth(progress(t, 63.25, 63.7)))
-          : t < BATTERY_SERVICE.depart[0]
-            ? mix(118.9, 128, smooth(progress(t, 64.15, 65)))
-            : mix(128, 126.5, smooth(progress(t, ...BATTERY_SERVICE.depart))),
+      t < SERVICE_PARKING_CUT ? transferZ : departure,
     ] as Position,
-    yaw: Math.PI * turn,
+    yaw: t < SERVICE_PARKING_CUT ? 0 : Math.PI,
+    travel:
+      t < SERVICE_PARKING_CUT
+        ? transferZ - (117.22 - nativeSupport)
+        : 128 - departure,
+    steering: 0,
   };
+  const replacementZ =
+    t < 63.7
+      ? mix(126, 123.22, smooth(progress(t, 61.8, 63.7)))
+      : mix(123.22, 126, smooth(progress(t, 64, 65.5)));
   const replacement = {
-    position: [
-      -107.9,
-      0,
-      t < 63.5
-        ? mix(126, 123.22, smooth(progress(t, 61.8, 63.5)))
-        : mix(123.22, 116, smooth(progress(t, 64, 65.5))),
-    ] as Position,
+    position: [-107.86, 0, replacementZ] as Position,
     yaw: Math.PI,
+    travel: 126 - replacementZ,
   };
   return {
     original,
@@ -206,10 +218,10 @@ export function serviceTransferState(t: number) {
     load: {
       id: "service-component-02",
       position: [
-        -108,
+        mix(-108, replacement.position[0], smooth(progress(t, 64, 64.5))),
         0.86,
         t < 63
-          ? original.position[2] + 1.22
+          ? original.position[2] + nativeSupport
           : t < 64
             ? 122
             : replacement.position[2] - 1.22,
@@ -219,7 +231,7 @@ export function serviceTransferState(t: number) {
           ? ["hero-carrier-a"]
           : t < 63.25
             ? ["hero-carrier-a", "transfer-jig"]
-            : t < 63.5
+            : t < 63.7
               ? ["transfer-jig"]
               : t < 64
                 ? ["transfer-jig", "hero-carrier-b"]

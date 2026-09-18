@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 /** Authored concept instances, not independently executing agents. */
 export type RobotRole =
@@ -22,9 +23,18 @@ export interface WorkpieceRecord {
 }
 
 type Color = "ivory" | "graphite" | "metal" | "orange" | "blue";
-type Shape = "box" | "wheel" | "disc";
+type Shape = "box" | "rounded" | "wheel" | "disc";
 type Motion =
-  "fixed" | "wheel" | "mast" | "tool" | "fasten" | "scanner" | "deck";
+  | "fixed"
+  | "wheel"
+  | "mast"
+  | "tool"
+  | "fasten"
+  | "scanner"
+  | "deck"
+  | "arm-lower"
+  | "arm-upper"
+  | "elbow";
 type Part = {
   shape: Shape;
   color: Color;
@@ -52,10 +62,10 @@ type Crew = {
   task: CrewTask;
 };
 const tasks = {
-  "frame-assembly": { height: 2.365, stroke: 0.68, period: 24 },
-  "duct-fabrication": { height: 2.05, stroke: 0.4, period: 30 },
-  "solar-assembly": { height: 1.75, stroke: 0.28, period: 18 },
-  "service-overhaul": { height: 1.85, stroke: 0.22, period: 36 },
+  "frame-assembly": { height: 1.45, stroke: 0.38, period: 24 },
+  "duct-fabrication": { height: 1.28, stroke: 0.28, period: 30 },
+  "solar-assembly": { height: 1.1, stroke: 0.22, period: 18 },
+  "service-overhaul": { height: 1.08, stroke: 0.16, period: 36 },
 } satisfies Record<
   CrewTask,
   { height: number; stroke: number; period: number }
@@ -105,11 +115,17 @@ function partsFor(role: RobotRole | CrewTask): Part[] {
     parts.push({ color, at, size, shape, motion, matrix });
   };
   if (role in tasks) {
+    const benchHeight = tasks[role as CrewTask].height;
     for (const x of [-0.95, 0.95]) {
       add("graphite", [x, 0.075, 0], [0.8, 0.15, 0.9]);
-      add("graphite", [x, 0.9, 0], [0.28, 1.5, 0.28]);
-      add("metal", [x, 1.415, 0], [0.17, 1.6, 0.17], "box", "mast");
-      add("orange", [x, 2.215, 0], [0.58, 0.12, 1.12], "box", "mast");
+      add(
+        "graphite",
+        [x, (benchHeight - 0.05) / 2, 0],
+        [0.18, benchHeight - 0.35, 0.18],
+      );
+      add("metal", [x, 1.93, 0], [0.12, 0.45, 0.12], "disc", "mast");
+      add("graphite", [x, 2.215, 0], [0.58, 0.12, 1.12], "box", "mast");
+      add("orange", [x, 2.225, 0.55], [0.28, 0.055, 0.025], "box", "mast");
     }
     // One shared structural cassette, continuously supported by the two jigs
     // and the opposing lift forks. The crew's tools follow this same stroke.
@@ -125,9 +141,12 @@ function partsFor(role: RobotRole | CrewTask): Part[] {
       for (const x of [-1.04, -0.52, 0, 0.52, 1.04])
         add("metal", [x, 2.478, 0], [0.015, 0.006, 1.06], "box", "mast");
     } else if (role === "duct-fabrication") {
+      // Open folded duct, with ribs and a visible cavity rather than a flat panel.
       add("metal", [0, 2.365, 0], [3.3, 0.18, 1.2], "box", "mast");
+      for (const z of [-0.56, 0.56])
+        add("metal", [0, 2.63, z], [3.3, 0.36, 0.07], "box", "mast");
       for (const x of [-1.4, -0.7, 0, 0.7, 1.4])
-        add("ivory", [x, 2.44, 0], [0.055, 0.03, 1.17], "box", "mast");
+        add("graphite", [x, 2.465, 0], [0.045, 0.035, 1.17], "box", "mast");
     } else {
       add("graphite", [0, 2.365, 0], [3.3, 0.18, 1.2], "box", "mast");
       for (const x of [-1.2, -0.6, 0, 0.6, 1.2]) {
@@ -137,22 +156,33 @@ function partsFor(role: RobotRole | CrewTask): Part[] {
     }
     return parts;
   }
-  add("graphite", [0, 0.43, 0], [1.04, 0.24, 1.48]);
-  add("ivory", [0, 0.64, 0], [1.02, 0.24, 1.3]);
-  add("metal", [0, 0.79, 0], [1.12, 0.08, 1.44]);
+  // Low fabricated chassis with small replaceable panels, not a white cart.
+  add("graphite", [0, 0.43, 0], [1.04, 0.24, 1.48], "rounded");
+  add("graphite", [0, 0.61, -0.12], [0.98, 0.2, 1.18], "rounded");
+  for (const x of [-0.49, 0.49])
+    add("ivory", [x, 0.61, -0.2], [0.045, 0.19, 0.84], "rounded");
+  add("metal", [0, 0.735, 0], [1.02, 0.05, 1.3]);
   for (const x of [-0.59, 0.59]) {
     for (const z of [-0.47, 0.47]) {
       add("graphite", [x, 0.255, z], [0.18, 0.51, 0.51], "wheel", "wheel");
-      add("metal", [x * 1.06, 0.255, z], [0.195, 0.27, 0.27], "wheel", "wheel");
+      add("metal", [x * 1.06, 0.255, z], [0.195, 0.31, 0.31], "wheel", "wheel");
+      add(
+        "graphite",
+        [x * 1.08, 0.255, z],
+        [0.2, 0.14, 0.14],
+        "wheel",
+        "wheel",
+      );
       // A shallow tread bar makes actual wheel rotation visible at crew scale.
       add("graphite", [x, 0.255, z], [0.2, 0.48, 0.08], "box", "wheel");
     }
   }
   for (const z of [-0.78, 0.78]) {
     add("graphite", [0, 0.43, z], [1.12, 0.13, 0.12]);
-    add("orange", [0, 0.65, z * 0.86], [0.84, 0.055, 0.035]);
+    for (const x of [-0.37, 0.37])
+      add("orange", [x, 0.58, z * 0.86], [0.13, 0.035, 0.035]);
   }
-  add("blue", [0, 0.71, 0.668], [0.28, 0.07, 0.045]);
+  add("blue", [0, 0.59, 0.668], [0.22, 0.055, 0.045]);
 
   if (role === "carrier") {
     // The panel stays supported by the lift deck throughout its bay cycle.
@@ -160,35 +190,37 @@ function partsFor(role: RobotRole | CrewTask): Part[] {
     for (const x of [-0.39, 0.39])
       add("orange", [x, 0.98, 0], [0.09, 0.14, 1.25], "box", "deck");
     add("metal", [0, 1.1, 0], [0.99, 0.1, 1.27], "box", "deck");
-    add("blue", [0, 1.16, 0], [0.89, 0.035, 1.16], "box", "deck");
-    add("ivory", [0, 0.91, -0.58], [0.65, 0.18, 0.15]);
+    for (const x of [-0.28, 0, 0.28])
+      add("graphite", [x, 1.16, 0], [0.06, 0.035, 1.16], "box", "deck");
+    add("ivory", [0, 0.86, -0.58], [0.65, 0.14, 0.15], "rounded");
   } else if (role === "lift") {
     for (const x of [-0.33, 0.33]) {
-      add("graphite", [x, 1.35, -0.4], [0.16, 1.05, 0.18]);
-      add("metal", [x, 1.6, -0.4], [0.08, 1.4, 0.1], "box", "mast");
-      add("orange", [x, 2.13, 0.13], [0.11, 0.12, 1.14], "box", "mast");
+      add("graphite", [x, 0.98, -0.4], [0.14, 0.58, 0.16]);
+      add("metal", [x, 1.87, -0.4], [0.07, 0.65, 0.09], "box", "mast");
+      add("metal", [x, 2.13, 0.13], [0.1, 0.12, 1.14], "box", "mast");
     }
-    add("ivory", [0, 1.02, -0.5], [0.74, 0.39, 0.26]);
+    add("ivory", [0, 0.82, -0.49], [0.78, 0.24, 0.34], "rounded");
     add("metal", [0, 2.22, 0.25], [1.02, 0.11, 1.0], "box", "mast");
   } else if (role === "fastener") {
-    add("graphite", [0, 0.91, -0.25], [0.44, 0.17, 0.52]);
-    add("ivory", [0, 1.35, -0.24], [0.29, 1.0, 0.29]);
-    add("metal", [0, 1.85, -0.24], [0.14, 1.94, 0.14], "box", "mast");
-    add("metal", [0, 2.82, 0.47], [0.19, 0.13, 1.6], "box", "mast");
-    add("ivory", [0, 2.84, 1.25], [0.27, 0.24, 0.24], "box", "fasten");
-    add("orange", [0, 2.65, 1.25], [0.1, 0.3, 0.1], "box", "fasten");
+    add("graphite", [0, 0.79, -0.22], [0.42, 0.12, 0.42], "disc");
+    add("metal", [0, 0.82, -0.22], [0.3, 0.2, 0.3], "wheel");
+    add("ivory", [0, 0, 0], [0.14, 1.25, 0.14], "disc", "arm-lower");
+    add("graphite", [0, 0, 0], [0.12, 1.25, 0.12], "disc", "arm-upper");
+    add("metal", [0, 0, 0], [0.21, 0.25, 0.25], "wheel", "elbow");
+    add("graphite", [0, 2.84, 1.25], [0.22, 0.2, 0.2], "rounded", "fasten");
+    add("metal", [0, 2.65, 1.25], [0.075, 0.3, 0.075], "disc", "fasten");
   } else if (role === "surveyor") {
-    add("graphite", [0, 1.36, 0], [0.12, 1.1, 0.12]);
-    add("ivory", [0, 1.89, 0], [0.45, 0.18, 0.32]);
-    add("blue", [0, 1.87, 0.18], [0.32, 0.09, 0.065]);
-    add("graphite", [0, 2.05, 0], [0.26, 0.17, 0.26], "disc", "scanner");
-    add("orange", [0.1, 2.05, 0], [0.08, 0.05, 0.12], "box", "scanner");
+    add("metal", [0, 1.02, 0], [0.075, 0.56, 0.075], "disc");
+    add("ivory", [0, 1.32, 0], [0.35, 0.15, 0.27], "rounded");
+    add("blue", [0, 1.32, 0.15], [0.26, 0.07, 0.045]);
+    add("graphite", [0, 1.46, 0], [0.23, 0.13, 0.23], "disc", "scanner");
+    add("orange", [0.08, 1.46, 0], [0.055, 0.025, 0.1], "box", "scanner");
   } else {
-    add("ivory", [0, 1.14, -0.28], [0.92, 0.65, 0.56]);
-    add("blue", [0, 1.35, 0.02], [0.71, 0.19, 0.045]);
+    add("ivory", [0, 0.9, -0.28], [0.86, 0.28, 0.54], "rounded");
+    add("blue", [0, 0.92, 0.02], [0.55, 0.12, 0.03]);
     for (const x of [-0.31, 0, 0.31]) {
       add("graphite", [x, 1.03, 0.45], [0.25, 0.36, 0.39]);
-      add("orange", [x, 1.2, 0.45], [0.1, 0.06, 0.19]);
+      add("orange", [x, 1.2, 0.45], [0.1, 0.025, 0.1]);
     }
     add("metal", [0, 1.35, 0.45], [0.84, 0.08, 0.44], "box", "tool");
   }
@@ -343,7 +375,8 @@ export function createFleet(scene: THREE.Scene) {
 
   const geometries: Record<Shape, THREE.BufferGeometry> = {
     box: new THREE.BoxGeometry(1, 1, 1),
-    wheel: new THREE.CylinderGeometry(0.5, 0.5, 1, 12).rotateZ(Math.PI / 2),
+    rounded: new RoundedBoxGeometry(1, 1, 1, 1, 0.1),
+    wheel: new THREE.CylinderGeometry(0.5, 0.5, 1, 16).rotateZ(Math.PI / 2),
     disc: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
   };
   const materials: Record<Color, THREE.MeshStandardMaterial> = {
@@ -428,6 +461,11 @@ export function createFleet(scene: THREE.Scene) {
   const workingHeight = new Float64Array(instanceRoles.length);
   const scratch = new THREE.Object3D();
   const matrix = new THREE.Matrix4();
+  const armStart = new THREE.Vector3(0, 0.82, -0.22);
+  const armElbow = new THREE.Vector3();
+  const armEnd = new THREE.Vector3();
+  const armDirection = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
   let disposed = false;
   const smooth = (v: number) => v * v * (3 - 2 * v);
   const liftStroke = (cycle: number) =>
@@ -541,6 +579,38 @@ export function createFleet(scene: THREE.Scene) {
               (fastening ? Math.sin(cycle * Math.PI * 64) ** 2 * 0.045 : 0);
           }
           if (part.motion === "deck") scratch.position.y += stroke * 0.14;
+          if (
+            part.motion === "arm-lower" ||
+            part.motion === "arm-upper" ||
+            part.motion === "elbow"
+          ) {
+            const fastening = (cycle >= 0.25 && cycle < 0.5) || cycle >= 0.75;
+            armEnd.set(
+              0,
+              2.84 +
+                workingHeight[robot] -
+                (fastening ? Math.sin(cycle * Math.PI * 64) ** 2 * 0.045 : 0),
+              1.25,
+            );
+            armDirection.subVectors(armEnd, armStart);
+            const reach = armDirection.length();
+            // Two fixed 1.25m links meet the same moving tool target. These
+            // authored poses are visual kinematics, not execution evidence.
+            const bend = Math.sqrt(Math.max(0, 1.25 ** 2 - (reach / 2) ** 2));
+            armElbow.copy(armStart).addScaledVector(armDirection, 0.5);
+            armElbow.y += (armDirection.z / reach) * bend;
+            armElbow.z -= (armDirection.y / reach) * bend;
+            if (part.motion === "elbow") scratch.position.copy(armElbow);
+            else {
+              const a = part.motion === "arm-lower" ? armStart : armElbow;
+              const b = part.motion === "arm-lower" ? armElbow : armEnd;
+              scratch.position.copy(a).add(b).multiplyScalar(0.5);
+              scratch.quaternion.setFromUnitVectors(
+                up,
+                armDirection.subVectors(b, a).normalize(),
+              );
+            }
+          }
           if (part.motion === "scanner")
             scratch.rotation.y = time * 0.8 + bays[robot].phase * Math.PI * 2;
           scratch.updateMatrix();

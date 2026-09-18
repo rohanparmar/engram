@@ -45,6 +45,54 @@ export function cylinder(
   parent.add(mesh);
   return mesh;
 }
+
+/** Authored rolled-steel profile, retaining the former column's outer envelope. */
+export function column(
+  parent: THREE.Object3D,
+  size: Vec3,
+  position: Vec3,
+  material: THREE.Material,
+  id?: string,
+) {
+  const [w, h, d] = size;
+  const flange = Math.min(w, d) * 0.075;
+  const web = flange * 0.8;
+  const profile = new THREE.Shape();
+  const outline = [
+    [-w / 2, -d / 2],
+    [w / 2, -d / 2],
+    [w / 2, -d / 2 + flange],
+    [web / 2, -d / 2 + flange],
+    [web / 2, d / 2 - flange],
+    [w / 2, d / 2 - flange],
+    [w / 2, d / 2],
+    [-w / 2, d / 2],
+    [-w / 2, d / 2 - flange],
+    [-web / 2, d / 2 - flange],
+    [-web / 2, -d / 2 + flange],
+    [-w / 2, -d / 2 + flange],
+  ];
+  outline.forEach(([x, y], i) =>
+    i ? profile.lineTo(x, y) : profile.moveTo(x, y),
+  );
+  profile.closePath();
+  const geometry = new THREE.ExtrudeGeometry(profile, {
+    depth: h,
+    bevelEnabled: false,
+    steps: 1,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0, -h / 2, 0);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.castShadow = mesh.receiveShadow = true;
+  if (id) {
+    mesh.name = id;
+    mesh.userData.sensorObjectId = id;
+  }
+  parent.add(mesh);
+  return mesh;
+}
 export function beam(
   parent: THREE.Object3D,
   a: Vec3,
@@ -144,7 +192,7 @@ export function hall(
     const zz = z - d / 2 + (row * d) / 6;
     for (const s of [-1, 1]) {
       add(
-        box(
+        column(
           root,
           [0.5, h, 0.5],
           [x + s * (w / 2 - 0.3), h / 2, zz],

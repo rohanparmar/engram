@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { MeshAmbientOcclusion } from "./mesh-ao.ts";
+import { MeshDepthOfField } from "./mesh-depth-of-field.ts";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { Robot } from "../concept/robots.ts";
+import { INDUSTRIAL_CARRIER_SUPPORT_Z } from "../concept/industrial-carrier.ts";
 import { loadFactoryWorldAsset } from "./world-asset.ts";
 import {
   createCorridorBuild,
@@ -16,6 +18,7 @@ import {
   box,
   beam,
   cylinder,
+  column,
   corridor,
   edge,
   hall,
@@ -83,7 +86,8 @@ export class FactoryWorld {
     preserveDrawingBuffer: true,
   });
   readonly composer: EffectComposer;
-  readonly ssao: SSAOPass;
+  readonly ssao: MeshAmbientOcclusion;
+  readonly depthOfField: MeshDepthOfField;
   readonly fleet: ReturnType<typeof createFleet>;
   readonly heroes: Record<string, Robot> = {};
   inspectionBefore!: InspectionMeasurement;
@@ -157,7 +161,7 @@ export class FactoryWorld {
     );
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.ssao = new SSAOPass(
+    this.ssao = new MeshAmbientOcclusion(
       this.scene,
       this.camera,
       window.innerWidth,
@@ -168,6 +172,12 @@ export class FactoryWorld {
     this.ssao.minDistance = 0.0001;
     this.ssao.maxDistance = 0.012;
     this.composer.addPass(this.ssao);
+    this.depthOfField = new MeshDepthOfField(this.scene, this.camera, {
+      focus: 8,
+      aperture: 0.00065,
+      maxblur: 0.004,
+    });
+    this.composer.addPass(this.depthOfField);
     this.composer.addPass(new OutputPass());
     const hemi = new THREE.HemisphereLight(0xb9d1dd, 0x74664c, 0.7);
     this.scene.add(hemi, this.sun, this.sun.target);
@@ -340,7 +350,19 @@ export class FactoryWorld {
       "hero-service": "S1",
       "hero-fastener": "A2",
     })) {
-      const robot = new Robot(type, id === "hero-service");
+      const variant =
+        id === "hero-carrier-a"
+          ? "industrial-carrier"
+          : id === "hero-lift-a" ||
+              id === "hero-lift-b" ||
+              id === "hero-fastener"
+            ? "mechanical-lift"
+            : id === "hero-service" ||
+                id === "hero-carrier-b" ||
+                id === "hero-marker"
+              ? "industrial-base"
+              : "default";
+      const robot = new Robot(type, variant);
       robot.root.name = id;
       robot.text.visible = robot.ring.visible = false;
       robot.root.userData.sensorObjectId = id;
@@ -631,8 +653,13 @@ export class FactoryWorld {
     );
     this.physical.add(this.worldAsset.frame);
     this.scene.add(this.worldAsset.spark);
-    // The existing compositor remains; SSAO normal overrides cannot describe splats.
-    this.ssao.enabled = false;
+    // Keep contact shading on the robots and constructed pad. The appearance
+    // and sensor-only collider are excluded only from the AO normals pass.
+    this.ssao.exclude.push(this.worldAsset.frame, this.worldAsset.spark);
+    this.depthOfField.exclude.push(
+      this.worldAsset.frame,
+      this.worldAsset.spark,
+    );
   }
 
   private makeLandscape() {
@@ -787,19 +814,45 @@ export class FactoryWorld {
   private makeHeroAssembly() {
     this.physical.add(this.component);
     this.component.name = "structural-module-hero-01";
-    box(this.component, [3.8, 0.18, 0.8], [0, 0, 0], m.ivory);
-    for (const z of [-0.32, 0.32])
-      box(this.component, [3.78, 0.035, 0.055], [0, -0.11, z], m.graphite);
+    box(this.component, [3.8, 0.18, 0.8], [0, 0, 0], m.steel);
+    box(this.component, [3.76, 0.018, 0.76], [0, 0.089, 0], m.ivory);
+    for (const x of [-1.86, -0.64, 0.64, 1.86])
+      for (const z of [-0.406, 0.406]) {
+        const bolt = cylinder(
+          this.component,
+          0.022,
+          0.015,
+          [x, 0, z],
+          m.graphite,
+        );
+        bolt.rotation.x = Math.PI / 2;
+      }
     for (const x of [-1.7, 1.7])
       box(this.component, [0.16, 0.025, 0.83], [x, 0.107, 0], m.orange);
-    for (const x of [-49.5, -46.5]) {
-      box(
+    for (const x of [-48.6, -47.4]) {
+      column(
         this.physical,
-        [0.45, 2.3, 0.65],
+        [0.15, 2.3, 0.22],
         [x, 1.15, 66.5],
         m.graphite,
         "assembly-jig",
       );
+      for (const side of [-1, 1])
+        beam(
+          this.physical,
+          [x + side * 0.25, 0.12, 66.05],
+          [x, 2.25, 66.5],
+          0.045,
+          m.steel,
+        );
+      for (const side of [-1, 1])
+        beam(
+          this.physical,
+          [x + side * 0.25, 0.12, 66.95],
+          [x, 2.25, 66.5],
+          0.045,
+          m.steel,
+        );
       box(
         this.physical,
         [0.8, 0.1, 1.1],
@@ -809,7 +862,7 @@ export class FactoryWorld {
       );
       box(
         this.physical,
-        [1, 0.1, 1.5],
+        [0.65, 0.1, 1.5],
         [x, 0.05, 66.5],
         m.concrete,
         "assembly-jig-base",
@@ -826,7 +879,7 @@ export class FactoryWorld {
     );
     box(this.serviceLoad, [1.8, 0.16, 0.8], [0, 0, 0], m.ivory);
     this.serviceLoad.name = "service-component-02";
-    for (const x of [-108.65, -107.35]) {
+    for (const x of [-108.8, -107.2]) {
       box(
         this.physical,
         [0.15, 0.7, 0.9],
@@ -843,10 +896,18 @@ export class FactoryWorld {
       );
     }
     const tray = this.heroes["hero-carrier-a"].root;
+    for (const x of [-0.15, 0.15])
+      box(
+        tray,
+        [0.05, 0.045, 0.54],
+        [x, 0.24, -0.99],
+        m.steel,
+        "battery-tray-mount",
+      );
     box(
       tray,
       [0.48, 0.035, 0.45],
-      [0, 0.2675, -0.81],
+      [0, 0.2675, -1.21],
       m.steel,
       "external-battery-tray",
     );
@@ -858,7 +919,7 @@ export class FactoryWorld {
       box(
         tray,
         [width, 0.035, 0.45],
-        [offset, 0.3025, -0.81],
+        [offset, 0.3025, -1.21],
         m.steel,
         "external-battery-tray",
       );
@@ -866,7 +927,7 @@ export class FactoryWorld {
       box(
         tray,
         [0.03, 0.24, 0.45],
-        [x, 0.405, -0.81],
+        [x, 0.405, -1.21],
         m.graphite,
         "external-battery-guide",
       );
@@ -884,7 +945,7 @@ export class FactoryWorld {
       box(
         this.physical,
         [0.65, 0.2745, 0.6],
-        [x, 0.14275, 129.2],
+        [x, 0.14275, 129.6],
         m.ivory,
         "battery-charging-slot",
       );
@@ -897,7 +958,7 @@ export class FactoryWorld {
         box(
           this.physical,
           [width, 0.04, 0.6],
-          [x + offset, 0.3, 129.2],
+          [x + offset, 0.3, 129.6],
           m.ivory,
           "battery-charging-slot",
         );
@@ -905,7 +966,7 @@ export class FactoryWorld {
         box(
           this.physical,
           [0.05, 0.36, 0.6],
-          [x + side * 0.28, 0.36, 129.2],
+          [x + side * 0.28, 0.36, 129.6],
           m.graphite,
           "battery-slot-guide",
         );
@@ -1077,32 +1138,81 @@ export class FactoryWorld {
   }
   private async loadEnvironment() {
     const loader = new THREE.TextureLoader();
-    const [diffuse, normal, rough, hdr] = await Promise.all([
-      loader.loadAsync("/assets/concept/site/concrete_floor_diff_1k.jpg"),
+    const [
+      diffuse,
+      normal,
+      rough,
+      concreteNormal,
+      concreteDiffuse,
+      concreteRough,
+      hdr,
+    ] = await Promise.all([
+      loader.loadAsync("/assets/concept/site/gravelly_sand_diff_1k.jpg"),
+      loader.loadAsync("/assets/concept/site/gravelly_sand_nor_gl_1k.jpg"),
+      loader.loadAsync("/assets/concept/site/gravelly_sand_arm_1k.jpg"),
       loader.loadAsync("/assets/concept/site/concrete_floor_nor_gl_1k.jpg"),
+      loader.loadAsync("/assets/concept/site/concrete_floor_diff_1k.jpg"),
       loader.loadAsync("/assets/concept/site/concrete_floor_arm_1k.jpg"),
       new RGBELoader().loadAsync(
         "/assets/concept/site/overcast_industrial_courtyard_1k.hdr",
       ),
     ]);
-    diffuse.colorSpace = THREE.SRGBColorSpace;
-    for (const tex of [diffuse, normal, rough]) {
+    diffuse.colorSpace = concreteDiffuse.colorSpace = THREE.SRGBColorSpace;
+    for (const tex of [
+      diffuse,
+      normal,
+      rough,
+      concreteNormal,
+      concreteDiffuse,
+      concreteRough,
+    ]) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(90, 66);
       tex.anisotropy = 8;
     }
+    // Authored 2.48 m tile scale is shared by pad, backing and terrain; UVs
+    // derive from physical coordinates rather than stretching a map per box.
+    this.physical.updateMatrixWorld(true);
+    const surfacePoint = new THREE.Vector3();
+    const surfaceNormal = new THREE.Vector3();
+    this.physical.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const ground = object.material === this.soil;
+      if (!ground && object.material !== m.concrete && object !== this.footing)
+        return;
+      const positions = object.geometry.attributes.position;
+      const normals = object.geometry.attributes.normal;
+      const uv = object.geometry.attributes.uv;
+      const scale = ground ? 2.48 : 3;
+      for (let i = 0; i < positions.count; i++) {
+        surfacePoint
+          .fromBufferAttribute(positions, i)
+          .applyMatrix4(object.matrixWorld);
+        surfaceNormal
+          .fromBufferAttribute(normals, i)
+          .transformDirection(object.matrixWorld);
+        if (ground || Math.abs(surfaceNormal.y) > 0.5)
+          uv.setXY(i, surfacePoint.x / scale, surfacePoint.z / scale);
+        else if (Math.abs(surfaceNormal.x) > 0.5)
+          uv.setXY(i, surfacePoint.z / scale, surfacePoint.y / scale);
+        else uv.setXY(i, surfacePoint.x / scale, surfacePoint.y / scale);
+      }
+      uv.needsUpdate = true;
+    });
+    this.soil.color.setHex(0xd5cec2);
     this.soil.map = diffuse;
     this.soil.normalMap = normal;
-    this.soil.normalScale.set(0.55, 0.55);
+    this.soil.normalScale.set(0.45, 0.45);
     this.soil.roughnessMap = rough;
     this.soil.needsUpdate = true;
-    const concreteNormal = normal.clone();
-    concreteNormal.repeat.set(1.8, 1.8);
-    concreteNormal.needsUpdate = true;
     const material = this.footing.material as THREE.MeshStandardMaterial;
-    material.normalMap = concreteNormal;
-    material.normalScale.set(0.14, 0.14);
-    material.needsUpdate = true;
+    for (const concrete of [m.concrete, material]) {
+      concrete.map = concreteDiffuse;
+      concrete.normalMap = concreteNormal;
+      concrete.normalScale.set(0.18, 0.18);
+      concrete.roughnessMap = concreteRough;
+      concrete.needsUpdate = true;
+    }
+    m.concrete.color.setHex(0xd5d5ce);
     material.color.set(0xa5aaa5);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromEquirectangular(hdr).texture;
@@ -1127,9 +1237,12 @@ export class FactoryWorld {
     if (carrier) {
       const z =
         t < 31
-          ? mix(80, 69.72, smooth(progress(t, 23, 28)))
-          : mix(69.72, 81, smooth(progress(t, 31.2, 36)));
+          ? mix(74.78, 68.5, smooth(progress(t, 23, 28))) +
+            INDUSTRIAL_CARRIER_SUPPORT_Z
+          : mix(68.5, 74.78, smooth(progress(t, 31.2, 36))) +
+            INDUSTRIAL_CARRIER_SUPPORT_Z;
       carrier.move(new THREE.Vector3(-48, 0, z), Math.PI, t);
+      carrier.setCarrierMotion(74.78 + INDUSTRIAL_CARRIER_SUPPORT_Z - z);
       for (const [id, x] of [
         ["hero-lift-a", -49.7],
         ["hero-lift-b", -46.3],
@@ -1149,7 +1262,7 @@ export class FactoryWorld {
           new THREE.Vector3(
             0,
             t < 30.8 ? 0.9 : p[1] + 0.05,
-            t < 36.5 ? 0.4 : 0.1,
+            mix(0.4, 0.1, smooth(progress(t, 36.5, 37.2))),
           ),
         );
       }
@@ -1205,15 +1318,18 @@ export class FactoryWorld {
           transfer.original.yaw,
           t,
         );
-        if (t >= 65)
-          carrier.wheels.forEach((wheel) => {
-            wheel.rotation.x = (128 - transfer.original.position[2]) / 0.18;
-          });
+        carrier.setCarrierMotion(
+          transfer.original.travel,
+          transfer.original.steering,
+        );
         this.heroes["hero-carrier-b"].move(
           new THREE.Vector3(...transfer.replacement.position),
           transfer.replacement.yaw,
           t,
         );
+        this.heroes["hero-carrier-b"].wheels.forEach((wheel) => {
+          wheel.rotation.x = transfer.replacement.travel / 0.18;
+        });
         this.serviceLoad.position.set(...transfer.load.position);
       }
     }
@@ -1224,7 +1340,7 @@ export class FactoryWorld {
     if (t < BATTERY_SERVICE.extract[0]) {
       carrier.root.updateMatrixWorld(true);
       this.batteryUsed.position.copy(
-        carrier.root.localToWorld(new THREE.Vector3(0, 0.43, -0.85)),
+        carrier.root.localToWorld(new THREE.Vector3(0, 0.43, -1.25)),
       );
     }
     const batteryService = batteryServiceState(t);
@@ -1252,13 +1368,13 @@ export class FactoryWorld {
       service.tool.getWorldPosition(this.batteryFork.position);
     }
     this.batteryFork.visible = true;
-    this.batteryLatch.position.set(-110, 0.49, 129.02);
+    this.batteryLatch.position.set(-110, 0.49, 129.42);
     this.batteryLatch.rotation.y =
       (-smooth(progress(t, ...BATTERY_SERVICE.unlatch)) * Math.PI) / 2 +
       (smooth(progress(t, ...BATTERY_SERVICE.latch)) * Math.PI) / 2;
     if (t >= BATTERY_SERVICE.depart[0])
       this.batterySpare.position.z =
-        128.85 - mix(0, 1.5, smooth(progress(t, ...BATTERY_SERVICE.depart)));
+        129.25 - mix(0, 1.5, smooth(progress(t, ...BATTERY_SERVICE.depart)));
     this.inspectPart.position.set(
       this.v2.inspection.center_m[0] +
         mix(0.16, 0, smooth(progress(t, 76.5, 78))),
@@ -1359,6 +1475,10 @@ export class FactoryWorld {
     // Authored daylight changes at edit cuts make elapsed construction time visible.
     // These are lighting decisions, not a measured construction-duration claim.
     const t = this.currentTime;
+    this.depthOfField.enabled =
+      eye[1] < 15 && ((t >= 19 && t < 39) || (t >= 61 && t < 75.5));
+    this.depthOfField.materialBokeh.uniforms.focus.value =
+      this.camera.position.distanceTo(new THREE.Vector3(...look));
     const daylight =
       t >= 83
         ? { offset: [-72, 39, 51], color: 0xffd1a0, intensity: 3.15 }

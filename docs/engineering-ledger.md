@@ -19485,3 +19485,32 @@ Final native re-export and independent source review are still pending here.
   scoped formatting/lint. Root fmt/lint/test remain failed on preserved existing
   dependency/archive blockers, with exact results in the SW-33 task report. No
   policy, dispatch, purchase, publication or LIVE qualification change.
+
+### 2026-09-19 — SW-33 machinery and physical staging revision
+
+- User-directed realism revision replaces the hero carrier with a licensed native
+  forklift adaptation, adds fixed-link mobile lifts and preserves 2,048 authored
+  instances with clearer background fabrication. Asset hashes, modifications,
+  attribution and reproducible preparation remain with the source.
+- Geometry review prompted wider receiving jigs, a clear rear battery tray,
+  corrected load anchors, delayed replacement approach and an explicit transport
+  time elision at the existing 65-second cut. Director-camera shading is separate
+  from calibrated synthetic sensing. The current 62 narrow scene tests pass.
+- Six prior Seedance outputs are retained but unaccepted; the batch is paused
+  after 392 credits, with 1,324 verified remaining. New moving review, CAD binding,
+  root gates, two-axis review and final native delivery are pending at this
+  checkpoint. No photorealism, dynamics, LIVE or canonical acceptance claim.
+
+### 2026-09-19 — SW-33 machinery source validation checkpoint
+
+- Final machinery source: 63 focused tests and TypeScript pass; 11-second transfer
+  reviewed at 1080p and phone width, with continuous support and rigid actuator
+  members. Native geometry clearance checks retain the authored-concept boundary.
+- Current CAD V2 is rebound to the actual regenerated observation; the eight halls
+  and V1 bytes remain fixed. Native GUI reuse is disclosed separately from fresh
+  headless artifact generation. No new GUI replay is claimed after FreeCAD quit.
+- Required root fmt/lint/test ran on the frozen source and failed at unchanged
+  baseline dependency/archive blockers; exact results and skipped downstream
+  checks are in the SW-33 task report. No baseline safeguard was weakened.
+- One new 48-credit carrier pilot is pending review; the rejected full batch stays
+  paused. Source review, final native exports and film acceptance remain pending.
