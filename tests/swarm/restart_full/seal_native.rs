@@ -1,13 +1,5 @@
 //! Actual native reports cross a canonical coordinator generation barrier.
-#[path = "../execution_owner/fixture.rs"]
-#[allow(dead_code, reason = "shared owned database qualification fixture")]
-mod fixture;
-#[path = "../execution_owner/gateway.rs"]
-#[allow(
-    dead_code,
-    reason = "shared owned native process qualification fixture"
-)]
-mod gateway;
+use super::{fixture, gateway};
 use engram_core::demo::{
     self, gateway_frame::Payload, gateway_reply::Result as Reply, ProcessRole,
 };

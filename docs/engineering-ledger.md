@@ -19191,3 +19191,10 @@ The projector now emits bounded phase-only BEGIN/COMMIT/Activated summaries;
 existing admission, scope, cursor, UNKNOWN and authority checks remain. Both
 actual owner cases pass after the fix; clean proof and combined gates pending.
 See `docs/task-reports/SW-32-restore-journal-20260918.md`.
+
+- 2026-09-18 SW-30: Actual canonical resting tracer verifies old travel, kills
+  and reopens native, completes the owner/native authority transition, verifies
+  a new bounded stop, and reseals both original boot lineages. Exact report-set
+  validation fixes measured old-report journal refusal without bypassing native
+  terminal-CAS reconciliation. Development proof only; clean/full gates pending.
+  See `SW-30-resting-native-owner-20260918.md`.

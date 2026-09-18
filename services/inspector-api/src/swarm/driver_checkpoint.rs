@@ -161,12 +161,28 @@ impl NativeMissionDriver {
             expected_generation: before.coordinator_generation,
         };
         let frozen = self.freeze_original(&request).await?;
+        let already_admitted = match owner
+            .checkpoint_watermark_for_native(
+                operator,
+                mission,
+                self.binding.boot_id,
+                &frozen.native().reports,
+                None,
+            )
+            .await
+        {
+            Ok(_) => true,
+            Err(MissionError::StaleRevision) => false,
+            Err(error) => return Err(error),
+        };
         for required in &frozen.native().reports {
-            if self
-                .reconcile_original_execution(owner, mission, required.clone())
-                .await?
-                != *required
-            {
+            let reconciled = if already_admitted {
+                self.read_original_execution(required).await?.0
+            } else {
+                self.reconcile_original_execution(owner, mission, required.clone())
+                    .await?
+            };
+            if reconciled != *required {
                 return Err(MissionError::StaleRevision);
             }
         }

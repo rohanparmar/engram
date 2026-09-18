@@ -81,6 +81,22 @@ impl NativeMissionDriver {
         mission: Uuid,
         required: demo::GatewayExecutionReconciliation,
     ) -> Result<demo::GatewayExecutionReconciliation, MissionError> {
+        let (current, reports) = self.read_original_execution(&required).await?;
+        for report in reports.reports {
+            let signed = self.reports.retain(&report)?;
+            owner
+                .record_adapter_report(&self.actor, mission, &signed)
+                .await?;
+        }
+        Ok(current)
+    }
+
+    // The read still asks native Reconcile to validate each original terminal CAS.
+    // An exact canonical checkpoint needs no new signature under the active boot.
+    pub(super) async fn read_original_execution(
+        &self,
+        required: &demo::GatewayExecutionReconciliation,
+    ) -> Result<(demo::GatewayExecutionReconciliation, demo::GatewayReports), MissionError> {
         let execution = Uuid::from_slice(&required.execution_id)
             .map_err(|_| MissionError::InvalidStoredState)?;
         if !valid_id(execution) || required.report_cursor == 0 || required.report_sha256.len() != 32
@@ -109,16 +125,12 @@ impl NativeMissionDriver {
             return Err(MissionError::InvalidStoredState);
         }
         let mut current = demo::GatewayExecutionReconciliation::default();
-        for report in reports.reports {
+        for report in &reports.reports {
             if report.execution_id != required.execution_id
                 || report.report_cursor <= current.report_cursor
             {
                 return Err(MissionError::InvalidStoredState);
             }
-            let signed = self.reports.retain(&report)?;
-            owner
-                .record_adapter_report(&self.actor, mission, &signed)
-                .await?;
             current = demo::GatewayExecutionReconciliation {
                 execution_id: report.execution_id.clone(),
                 report_cursor: report.report_cursor,
@@ -126,11 +138,11 @@ impl NativeMissionDriver {
             };
         }
         if current.report_cursor < required.report_cursor
-            || (current.report_cursor == required.report_cursor && current != required)
+            || (current.report_cursor == required.report_cursor && current != *required)
         {
             return Err(MissionError::InvalidStoredState);
         }
-        Ok(current)
+        Ok((current, reports))
     }
 
     pub(crate) async fn generation_transition(
