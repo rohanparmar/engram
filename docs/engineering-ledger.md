@@ -19163,3 +19163,8 @@ and prepared-database checks, preserved authority epoch/history, fresh boot and
 generation fences, and explicit nonresting/crash refusal. Seven real-process
 development tests pass; clean qualification/review and canonical activation
 remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+- 2026-09-18 — SW-16 additive mast approach v20: only three final mast caps
+  .12→.05, original bounds/targets/old tuples/default retained. Actual v19
+  commissioned s16 obstacle reproduced; v20 material/native4PASS and CI13PASS.
+  Physical v20 and combined gates pending. See SW-16-mast-final-approach-v20-20260918.md.
