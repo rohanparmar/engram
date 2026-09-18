@@ -110,6 +110,9 @@ class NativeOwner:
         self.dispatch_fault = False
         self.fault_stops_requested = False
         self.implementation = implementation_identity()
+        # Load the qualified CAD/VTK toolchain on the calling thread before the
+        # bounded owner startup. CAD source bytes are part of the frozen goal.
+        importlib.import_module("engram_swarm.cad")
         if restore is not None:
             # Prepare trusted codec imports before the bounded owner startup.
             importlib.import_module(".gateway_continuation", __package__)
@@ -727,6 +730,7 @@ class NativeOwner:
             FULL_V15_PROFILE_SHA256,
             FULL_V16_PROFILE_SHA256,
             FULL_V17_PROFILE_SHA256,
+            FULL_V19_PROFILE_SHA256,
             construction_service_components,
         )
 
@@ -746,6 +750,7 @@ class NativeOwner:
                         FULL_V15_PROFILE_SHA256,
                         FULL_V16_PROFILE_SHA256,
                         FULL_V17_PROFILE_SHA256,
+                        FULL_V19_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }

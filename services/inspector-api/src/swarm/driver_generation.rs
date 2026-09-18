@@ -62,7 +62,7 @@ impl NativeMissionDriver {
         activation.phase = demo::GatewayGenerationPhase::Activate as i32;
         for required in state.required_reconciliation {
             activation.reconciled.push(
-                self.reconcile_generation_execution(owner, mission, required)
+                self.reconcile_original_execution(owner, mission, required)
                     .await?,
             );
         }
@@ -75,7 +75,7 @@ impl NativeMissionDriver {
         Ok(activated)
     }
 
-    async fn reconcile_generation_execution(
+    pub(super) async fn reconcile_original_execution(
         &mut self,
         owner: &mut MissionStore<'_>,
         mission: Uuid,

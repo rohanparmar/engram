@@ -17,7 +17,12 @@ from engram_swarm.controllers.manipulation import ManipulationCommand
 from engram_swarm.controllers.transport import LoadedTransportCommand
 from engram_swarm.sim import World
 from engram_swarm.sim.composition import construction_service_components, installed_full_routes
-from tools.swarm.prepare_full_carrier import PARENT, PROFILE_SHA256, V2_PROFILE_SHA256
+from tools.swarm.prepare_full_carrier import (
+    PARENT,
+    PROFILE_SHA256,
+    V2_PROFILE_SHA256,
+    V3_PROFILE_SHA256,
+)
 from tests.swarm.carrier.test_handoff import finish_mechanism, finish_transport
 from tests.swarm.full_material.qualify_route import NativeRouteQualification
 
@@ -117,9 +122,13 @@ class OriginalCarrierRoute(NativeRouteQualification):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--v2", action="store_true")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--v2", action="store_true")
+    versions.add_argument("--v3", action="store_true")
     args = parser.parse_args()
-    selected_profile = V2_PROFILE_SHA256 if args.v2 else PROFILE_SHA256
+    selected_profile = (
+        V3_PROFILE_SHA256 if args.v3 else V2_PROFILE_SHA256 if args.v2 else PROFILE_SHA256
+    )
     before = sources()
     started = time.monotonic()
     campaign = OriginalCarrierRoute(args.output.resolve(), selected_profile)

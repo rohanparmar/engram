@@ -17,3 +17,6 @@ mod provision;
 mod carrier_material;
 #[path = "../../../tests/swarm/bootstrap/carrier_owner.rs"]
 mod carrier_owner;
+
+#[path = "../../../tests/swarm/bootstrap/generation_policy.rs"]
+mod generation_policy;

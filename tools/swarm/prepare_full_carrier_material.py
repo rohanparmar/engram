@@ -15,6 +15,7 @@ from tools.swarm.prepare_full_carrier import (
     PARENT,
     PROFILE_SHA256,
     V2_PROFILE_SHA256,
+    V3_PROFILE_SHA256,
 )
 
 
@@ -65,7 +66,7 @@ def _approach(skills, routes, identity, procedure):
 
 
 def prepare_material(identity, *, profile_sha256=PROFILE_SHA256):
-    if profile_sha256 not in {PROFILE_SHA256, V2_PROFILE_SHA256}:
+    if profile_sha256 not in {PROFILE_SHA256, V2_PROFILE_SHA256, V3_PROFILE_SHA256}:
         raise ValueError("explicit full-carrier profile required")
     material = full.prepare_material(identity, profile_sha256=profile_sha256)
     components = construction_service_components(bytes.fromhex(profile_sha256))

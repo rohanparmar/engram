@@ -19069,3 +19069,89 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   obstacle249250 and retains pausedWorld249300. Read-only later-cut geometry
   measured84.742224mm to north-post--3. Seven pairs/3098 exact source pins
   retained; no canonical, floor-placement or full-goal credit.
+
+- 2026-09-18 SW-16: Add explicit v19 solar03/04 loaded north corridor, nine named targets, unchanged limits/old tuples/default v18. Native commissioned v18 RED reproduced at86680; material/native admission13PASS37.375s and CI13PASS1.890s. Clean v19 physical/original-start and combined root gates pending.
+
+- 2026-09-18 SW-30: Private native/canonical seal consumes exact authenticated
+  frozen references, admits original reports and atomically persists a bounded
+  owner watermark. Actual native/DB RED and development GREEN retained; original
+  host recheck only, no restore authority. Clean qualification/reviews/root gates
+  pending; see SW-30-canonical-native-seal-20260918.md.
+
+- 2026-09-18 SW-30: Clean b6c1b554 private canonical/native seal qualification
+  passes actual native plus owned DB (5.77s), legacy generation (6.75s), and
+  isolated pinned-baseline root lint (231.10s). All 250 runtime source pins match
+  Git; 10 original Events and prior failures retained. Both source review axes
+  closed. Original-host recheck resyncs files without bytes/history rewrite;
+  replacement boot, resumed authority and combined root test remain pending.
+
+- 2026-09-18 SW-18: Added bounded actual two-parent plus concurrent finite battery
+  service qualification, including new dispatch after fenced generation2.
+  Existing session/skill/read bounds retained; actual result and root gates pending.
+
+- 2026-09-18 SW-18/SW-29: Retained clean fe2 original24-stage canonical parent and same-World generation2 replacement, followed by new service PolicyDenied. Exact captured policy requires generation1; no second-parent or service effect claim. Public packet16663 payloads/1072 Events/2986 source pins; separate new-candidate correction pending.
+
+- 2026-09-18 SW-15: Add explicit full-carrier-v3 from v19 and existing v2
+  handoff/bypass; only the carrier join lowers to Y9.2. All original limits,
+  32 stages/98 tasks/766 bindings and earlier tuples remain. Seven checks pass
+  in41.132s; CI13PASS0.886s. Physical/canonical/combined gates remain pending.
+
+- 2026-09-18 SW-30: Clean composed30c original-host seal passes actual native/DB
+  in3.76s (wrapper15.946s), with251 equal before/after/Git pins and10 original
+  public Events. Relative evidence-path setup failure is retained. Replacement
+  authority, full recovery and combined final root gates remain pending.
+
+
+- 2026-09-18 — SW-16 frozen v19 north-corridor component proof: source
+  `8450c7bb`, solar03 and solar04 actual public pickup/carry/floor release,
+  2 PASS / 884.505 s; 724 before/after/Git source pins and five scanned lossless
+  artifact pairs. Prior floor placements are constructor prerequisites,
+  NOT_EXECUTED. Original-start service-inclusive run, canonical/full-goal and
+  combined root gates remain separate and pending. See
+  `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+### 2026-09-18 — SW-29 full-fleet generation policy candidate
+
+New offline v6/v7 candidate policy omits the fixed generation-one equality while
+trusted current generation/lease/fence checks remain. Actual owner RED→GREEN and
+stale/scope/lease negatives retained; legacy v4 refusal preserved. Original
+failed candidate is unchanged. Fresh physical two-parent/service and root gates
+remain pending. See SW-29-full-fleet-generation-policy-20260918.md.
+
+### 2026-09-18 — SW-29 clean generation-policy owner proof
+
+Clean 5bd4c701 owned-DB regression PASS2.12s,34 source pins equal before/after/Git,
+owned cleanup PASS. Separate immutable physical two-parent/service qualification
+is running; no physical/LIVE/full-goal acceptance is inferred.
+
+- 2026-09-18 SW-30: Trusted frozen replacement-host seal recheck separates new
+  transport boot from immutable original cut identity, retaining exact canonical
+  watermark and Freeze-only reads. Actual kill/reopen RED and development GREEN
+  plus identity/history negatives retained. No activation or resumed authority;
+  clean qualification/reviews/gates pending. See SW-30-replacement-seal-recheck-20260918.md.
+
+- 2026-09-18 SW-06: Combined material qualification exposed52 CAD-import goal
+  fingerprint regression. Restore exact original CAD package; preload toolchain
+  before native owner thread. Original-goal RED/GREEN, actual native/DB restart
+  and all5 compiled carrier material checks pass on development correction.
+  Bounds and accepted goal unchanged; fixed qualification/root gates follow.
+
+- 2026-09-18 SW-30: Clean54 replacement frozen-host recheck passes actual
+  native/owned-DB5.70s and separate original-host5.86s, with 251 exact Git pins
+  and 10 original Events each. Consumer5PASS, rootfmt6.87s and isolated rootlint
+  241.77s pass; both source reviews closed. No new-boot activation or physical
+  continuation; combined root test remains pending.
+
+
+- 2026-09-18 — SW-15 frozen full-carrier-v3 native component ec78:
+  32 original solar04 stages plus nine C2 approach commands and public A1 entry
+  complete at295100, 1073.683 s; 3,412 exact before/after/Git pins and six
+  lossless scanned pairs. Real handoff/carry/retrieval/floor support measured.
+  Prior parents NOT_EXECUTED, occupied full-prefix/canonical/full-goal and root
+  gates remain pending. See
+  `docs/task-reports/SW-15-full-carrier-north-join-v3-20260918.md`.
+
+- 2026-09-18 SW-06/SW-30: Clean31b restores original CAD goal and passes actual
+  material6cases/replacement native+DB with3,039 exact source pins. Rootlint
+  82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
+  Fullroot remains running on earlierf857, with fullconstruction/LIVE open.

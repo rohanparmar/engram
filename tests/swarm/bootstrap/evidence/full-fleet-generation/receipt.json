@@ -1,0 +1,120 @@
+{
+  "schema": "engram.swarm-demo/full-fleet-generation-policy.v1",
+  "base": "fe2e29c7",
+  "classification": "NEW_OFFLINE_CANDIDATE_OWNER_DISPATCH_COMPONENT_NOT_PHYSICAL_OR_LIVE",
+  "source_pins": {
+    "services/inspector-api/src/swarm/bootstrap_fleet.rs": "a43424000cf10d614e921b3d4b85c47bb8e91f59c935bf4b3038b53f49335db4",
+    "services/inspector-api/tests/swarm_bootstrap.rs": "73abc18d9eb1fd1a3234f026bed8923b308c8840e7752037a6ed4bded3243e9c",
+    "tests/swarm/bootstrap/fleet.rs": "84927cec4a1d2dd6f6250b590cb335796bcb1d69f95a39caadf4b806deaf2e4a",
+    "tests/swarm/bootstrap/generation_policy.rs": "6f56dcfb97955ae097c26bb4f2417a067a93443570b118a6968abfc40ee8ceb8",
+    "tests/swarm/bootstrap/run.py": "f48d4db161c902f00adadc6317f2bd0a927ced725816de20991fbe590ee9458a",
+    "tests/swarm/full_material/two_parent_service.py": "a9756f3a30419ef7ce5aa586a8f1bdb2fd59439edb9722f3417f23396b2d47ab",
+    "tests/swarm/gateway/test_transport.py": "cce0449aa44bacb01d88fedd449eea78fc2899f3b72b8a49cc21342b5d30a6d1"
+  },
+  "scan": {
+    "complete_texts": 721,
+    "findings": 0
+  },
+  "results": {
+    "owner_original": "RED: fresh gen2 execution absent, SIMULATION_DECISION_NOT_EXECUTABLE",
+    "initial_v6_v7": "PASS1.47s",
+    "expanded_v4_v6_v7": "PASS2.03s before final test-only Box::pin and exact string comparison formatting",
+    "native_scope_binding_fence_deadline": "PASS2.452s",
+    "strict_focused_clippy": "PASS5.06s",
+    "clean_fixed_qualification": "PASS2.12s /v4,v6,v7 /34 equal before-after-Git pins",
+    "root_fmt_lint_test": "PENDING_PARENT_COMBINED",
+    "bootstrap_unit": "16 PASS /15 ignored /0.12s"
+  },
+  "limitations": [
+    "Initial runner source lists did not include new generation_policy.rs; these are dirty development results, not clean qualification. Final runner captures this file before/after.",
+    "Retained expanded test failures include a compile-field mismatch and typed refusal receipt expectation. No production guard was changed to fix them.",
+    "No existing candidate or configured policy is rewritten. Original failed candidate remains in separately reviewed bc7fe15a packet.",
+    "Old v1 generator untouched; v4/v5 fixed-generation branch unchanged. Actual v4 replacement remains denied; no independent full legacy-policy byte snapshot is claimed.",
+    "Fresh physical two-parent/service continuation remains pending."
+  ],
+  "archive": {
+    "path": "development.tar.gz",
+    "stored_bytes": 74063,
+    "stored_sha256": "869230286c753a35bf6fca816eca9ec79d62afe5c6657a62649676424a9396c1",
+    "raw_bytes": 1013760,
+    "raw_sha256": "e1dc56f0968dbe19fd7badbd8927fe36a8186ef62983cbe6ff4004b87ffd3e64",
+    "payload_count": 721,
+    "all_payload_hashes_verified": true
+  },
+  "clean_qualification": {
+    "source": "5bd4c701",
+    "case": "full_fleet_new_dispatch_after_replacement_keeps_current_generation_guards",
+    "result": "PASS",
+    "test_seconds": 2.12,
+    "cargo_wrapper_seconds": 8.774,
+    "source_before_after_git_equal": true,
+    "pin_count": 34,
+    "head_and_status_clean": true,
+    "owned_cleanup": "PASS",
+    "artifacts": [
+      {
+        "path": "clean-5bd-bootstrap.stdout.gz",
+        "raw_bytes": 218,
+        "raw_sha256": "eeb6f2fcbc88f78c362f8a4254b31f25c5376ea1cf4ae2376d7fbdac92613c31",
+        "stored_bytes": 169,
+        "stored_sha256": "8d66a821edc46a551d3eb14a4b1a2e2ba13d0ea7489cf63a983c0781ef2e0cac"
+      },
+      {
+        "path": "clean-5bd-bootstrap.stderr.gz",
+        "raw_bytes": 640,
+        "raw_sha256": "ba9d0f1f3a23e9adebd1f53428fbe794620e185f6c4d5afb6ee42096a80dcfa7",
+        "stored_bytes": 275,
+        "stored_sha256": "eb173864ab3ad3791d78d5e2b71c65665e081eea69b80f79e74d9b098a734d33"
+      },
+      {
+        "path": "clean-5bd-commands.json.gz",
+        "raw_bytes": 41566,
+        "raw_sha256": "e87e26fe00f2fd21fd9679eb2937559980b5a3005b9e566211deb4fc6649e609",
+        "stored_bytes": 4841,
+        "stored_sha256": "c15c73071c37e10a5a63e4c3596dd6fcae8ae4bed26d92347b25fafeda33ed9e"
+      },
+      {
+        "path": "clean-5bd-sources.json.gz",
+        "raw_bytes": 4894,
+        "raw_sha256": "2e32354afa0917bd08a75604bb3e884eb53bf4618e7735843e13676e66b6ae4f",
+        "stored_bytes": 1889,
+        "stored_sha256": "03e9f6061c30fc0bc9ab337431ace1d26a2e4a8a15991f64b235aa37dee5ca0f"
+      },
+      {
+        "path": "clean-5bd-sources-after.json.gz",
+        "raw_bytes": 4894,
+        "raw_sha256": "2e32354afa0917bd08a75604bb3e884eb53bf4618e7735843e13676e66b6ae4f",
+        "stored_bytes": 1889,
+        "stored_sha256": "03e9f6061c30fc0bc9ab337431ace1d26a2e4a8a15991f64b235aa37dee5ca0f"
+      },
+      {
+        "path": "clean-5bd-source-head.stdout.gz",
+        "raw_bytes": 41,
+        "raw_sha256": "f21b532f9888132ea54cce4ea822baf18fece89b10d3eb645daf41a671c2af09",
+        "stored_bytes": 60,
+        "stored_sha256": "1a3c086f9977eccaf80f30c6bc30b2287d42c1bb610b8ced4a44f28e7803e4f6"
+      },
+      {
+        "path": "clean-5bd-source-status.stdout.gz",
+        "raw_bytes": 36,
+        "raw_sha256": "05db8dce045c3798ab1f1fc315db5ca5fb602a2df99c1f3ce168ad3031832e56",
+        "stored_bytes": 56,
+        "stored_sha256": "b8e0a29b031ffda709379ee68afad143aa3c6100229ffbc221117426474e9e46"
+      },
+      {
+        "path": "clean-5bd-cleanup.stdout.gz",
+        "raw_bytes": 65,
+        "raw_sha256": "cfac243fdb065953910b824a09473dd3428d2822985140cc20cf0613b9c0caa3",
+        "stored_bytes": 72,
+        "stored_sha256": "5ddd739eb0ede898b884955bb000bd7e40492726ba2eb987626bb37b3f5fc749"
+      },
+      {
+        "path": "clean-5bd-cleanup-owner-check.stdout.gz",
+        "raw_bytes": 102,
+        "raw_sha256": "538208e8c5512b774b28bce1618673307cacf2dcd1d9880071314f384133d482",
+        "stored_bytes": 96,
+        "stored_sha256": "3e2e07a2519eaf03587be05eff40e314bef9ed3f99c8f834ff31482e87427de1"
+      }
+    ]
+  }
+}

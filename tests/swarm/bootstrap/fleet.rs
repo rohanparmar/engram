@@ -5,7 +5,7 @@ use engram_mission::TaskDefinition;
 use prost::Message;
 use sha2::{Digest, Sha256};
 
-fn input() -> InstalledMissionInput {
+pub(super) fn input() -> InstalledMissionInput {
     let original = crate::candidate::input();
     let mut source = BootstrapSourceInput::from(&original);
     source.native.execution_profile_version = "engram.swarm-demo/execution-profile.v4".into();
