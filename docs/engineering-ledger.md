@@ -19095,3 +19095,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   handoff/bypass; only the carrier join lowers to Y9.2. All original limits,
   32 stages/98 tasks/766 bindings and earlier tuples remain. Seven checks pass
   in41.132s; CI13PASS0.886s. Physical/canonical/combined gates remain pending.
+
+- 2026-09-18 SW-30: Clean composed30c original-host seal passes actual native/DB
+  in3.76s (wrapper15.946s), with251 equal before/after/Git pins and10 original
+  public Events. Relative evidence-path setup failure is retained. Replacement
+  authority, full recovery and combined final root gates remain pending.
