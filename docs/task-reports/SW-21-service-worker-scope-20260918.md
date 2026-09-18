@@ -152,3 +152,39 @@ changes while every other source entry remains exact. It never mutates an
 active checkout or bypasses checkpoint validation. Previous-source cut
 compatibility is explicitly not claimed. Newer proximity, generation, storage
 and carrier entries must all be preserved during integration.
+
+
+## Combined integration and original-start prefix
+
+The isolated integration at `252987b883431b36cf4123e3dd5bf9f15bd3f3fb`, based on
+`38ef76c79564aa2d395652d3b06519eb20c03931`, preserves the generation and proximity
+checkpoint source entries and adds only the two reviewed battery sources. Its
+independent `origin/main` and all four gate base references are pinned to that
+base. Both independent review axes closed this composition without new findings.
+Thirteen actual worker-scope, source-identity, generation-transition and stored-cut
+checks passed in 205.677 seconds (207.69 seconds wrapper). `just fmt` passed in
+7.67 seconds with a clean tree; `just lint` passed in 169.42 seconds. Exact logs
+and source/environment pins are in `worker-scope-integration/receipt.json`.
+The final full-root test remains pending. The separately reviewed fixture-only
+Homewalk ordering repair `60f2726e` is included before that final gate; it changes
+no native service or physics source.
+
+A separate immutable original-start run on the earlier `6e6835f2` occupancy fix
+has now completed four construction parents and 91 stages through tick 549700:
+`rack-01.base`, `rack-02.base`, `solar-01.base`, and `solar-02.base`. The actual
+battery exchange was admitted at tick 443100 and first observed completed at
+491600 while construction continued with A1 holding its own part. C1 departed
+0.798603966 metres, the replacement had an active aligned latch and 71.088159 N
+contact, and the old pack retained its isolated accounting in the depleted
+cradle. Original stock poses, energy and custody were never reset. The original
+run continues unchanged after this exact append-only prefix; its later results
+are outside this snapshot.
+
+`tests/swarm/full_material/evidence/v11-four-parents-service/receipt.json` records
+the five lossless, raw-secret-scanned prefix artifacts and all 106 verified source
+pins. This run does **not** contain the later authored-target completion fix;
+that fix has the separate component and integration tests above. Four native
+parents and one native service exchange are not full construction acceptance:
+canonical Outcomes and the independent final-goal evaluator were not run in this
+qualification harness. Raw native accounting is private diagnostic evidence,
+never an agent input. No prior-source checkpoint compatibility is claimed.
