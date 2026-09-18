@@ -210,6 +210,36 @@
         "elapsed_seconds": 5.827102167000703,
         "finished_at": "2026-09-18T03:29:44.918829+00:00"
       }
+    },
+    {
+      "name": "inspector-key-order-lint",
+      "log_sha256": "825b75b66b82d9961075175fc69a91e43dda5e695116b6f825d7ceacf2651c3e",
+      "log_bytes": 42181,
+      "archive_sha256": "a49be336bd1aa4d8a0f266da7043fcb9b84867a7f63891def1ad0a59b0cbccc0",
+      "run": {
+        "command": [
+          "env",
+          "DCO_BASE_REF=4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+          "ENGRAM_PROTO_BASE_REF=4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+          "ENGRAM_CI_BASE_REF=4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+          "ENGRAM_MIGRATION_BASE_REF=4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+          "./scripts/mise.sh",
+          "exec",
+          "--",
+          "just",
+          "lint"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-inspector-key-order",
+        "source_head": "932d683aacfa224554d490077e1b8357f91501c0",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:30:47.792415+00:00",
+        "status": "FINISHED",
+        "pid": 96035,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/inspector-key-order-lint.log",
+        "exit_code": 1,
+        "elapsed_seconds": 47.830375375000585,
+        "finished_at": "2026-09-18T03:31:35.623450+00:00"
+      }
     }
   ]
 }

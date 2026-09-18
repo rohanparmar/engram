@@ -11,7 +11,8 @@ assertions remain unchanged; production response code is unchanged.
 
 ## Evidence
 
-The [public packet](../../tests/swarm/full_material/evidence/inspector-key-order/receipt.json)
+The public packet at
+`tests/swarm/full_material/evidence/inspector-key-order/receipt.json`
 retains exact commands, source identity, raw compressed logs and hashes:
 
 - Clean main `4ce3b3e7`, explicit `serde_json/preserve_order`: original assertion RED.
@@ -29,3 +30,11 @@ retains exact commands, source identity, raw compressed logs and hashes:
 
 No native, provider, operative policy, acceptance or full construction claim is
 made. Full LIVE remains 0/3 and held-out remains 0/5.
+
+## Fixed review
+
+Standards and Spec independently reviewed `4ce3b3e7...932d683a`. Both accepted
+the source correction; Standards independently checked all seven artifact
+hash/length pairs. Spec identified this report's out-of-doc-tree Markdown link;
+the first strict docs gate also caught it. The repository path is now plain
+code text and the original failure is retained. Root lint is rerunning.
