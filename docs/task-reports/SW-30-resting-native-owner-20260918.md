@@ -78,3 +78,22 @@ now checks public `read_presentation` at every restore phase, with only constant
 phase text and unchanged owner state. Final formatted scoped Clippy passed in
 5.67s; root fmt passed again. Those new presentation assertions await the clean
 combined tracer run and are not assigned the earlier 22.61s result.
+
+## Clean fixed-source native and canonical proof
+
+Exact clean `5a5996c816c473d0fe0eeb7f4e9d9a09edca3792` passed the actual
+tracer in 23.10s. All 265 selected before/after source pins match exact Git;
+HEAD and status remained unchanged. The clean packet at
+`tests/swarm/restart_full/evidence/resting-native-clean/receipt.json` retains
+4,656 public/source payloads and 30 lossless raw/stored pairs, including actual
+phase replies, both canonical verification receipts, original-key before/after
+views, original admitted Events, public native observations/CAS and cleanup.
+All three phase presentation checks pass on this exact source.
+
+The original travel, real kill/reopen, gen2 transition, newly verified bounded
+stop and mixed-boot reseal/recheck are now qualified at this fixture scope.
+This is not a moving continuation: the second displacement remains near zero.
+No held/service adoption, general runtime launcher reattachment, arbitrary DB
+backup restore, complete SW-30/full construction or LIVE acceptance is claimed.
+Combined root lint/test and a separately authored fresh moving tracer remain
+pending. Earlier development and setup failures remain intact.
