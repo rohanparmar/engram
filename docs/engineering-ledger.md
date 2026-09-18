@@ -18941,3 +18941,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   both feature contexts10PASS, strict Clippy and Rust fmtPASS. No simulation,
   policy or acceptance change; combined root gates pending. See
   SW-35-property-canonical-order-20260918.md.
+
+- 2026-09-18 SW-16: Separate solar01 +.35 finite-pickup component completed
+  all9 approach/pickup/carry/floor commands in291.936s on clean75601af7.
+  Both rack floor prerequisites and A1 approach were constructor commissioned;
+  no original-prefix/canonical credit. All29 artifacts retain five failures and
+ 652 equal/Git pins. Four-shape CAD equality motivates explicit immutablev18,
+  whose registered full-prefix and other affected routes remain pending.
