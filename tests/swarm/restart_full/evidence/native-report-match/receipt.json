@@ -182,6 +182,48 @@
       "raw_sha256": "059e72ba0773f5969cadb847c3515b274ddbe2cff14ca3e27a13ae8a45124fa2",
       "stored_bytes": 62890,
       "stored_sha256": "b64bfd10fa0088d28d426eec893385fb7d222865794c0af7a5f63c56a6bd7ce4"
+    },
+    {
+      "path": "fixed-source-before.json.gz",
+      "raw_bytes": 4590,
+      "raw_sha256": "c8b2fcb0d0f7baca4295559be56af6935c7b4e9d71b65330dcd27b41f2d45bd9",
+      "stored_bytes": 2089,
+      "stored_sha256": "36949c0b688d2a90d0670e2683b2931ea1c8b111870085d456a12c7d582b3557"
+    },
+    {
+      "path": "fixed-source-after.json.gz",
+      "raw_bytes": 4590,
+      "raw_sha256": "c8b2fcb0d0f7baca4295559be56af6935c7b4e9d71b65330dcd27b41f2d45bd9",
+      "stored_bytes": 2089,
+      "stored_sha256": "36949c0b688d2a90d0670e2683b2931ea1c8b111870085d456a12c7d582b3557"
+    },
+    {
+      "path": "native-match-fixed-9ad615f2.json.gz",
+      "raw_bytes": 634,
+      "raw_sha256": "aa9180b0287065a765eb8d64acaeae4149fa001585018938a5e0a59ddb7f7050",
+      "stored_bytes": 417,
+      "stored_sha256": "f114bf1e453c76a63c9af65a274ef2c8f471e7cfec0f038cd2b930f4a36c478b"
+    },
+    {
+      "path": "native-match-fixed-9ad615f2.log.gz",
+      "raw_bytes": 113,
+      "raw_sha256": "fa632a1eb46aa1eaea4aa2fd284541aac3667fb5037f9b684b5066b893e9a7a2",
+      "stored_bytes": 79,
+      "stored_sha256": "2caedc53586b7ec209c891222fb27efd60327aafcf94be773d707213ec4483a7"
+    },
+    {
+      "path": "fixed-owner.stdout.gz",
+      "raw_bytes": 201,
+      "raw_sha256": "fc2bcd981809c0f3f7ccbfc287c950b8d76dc213cc190c15751238d30ad2c07e",
+      "stored_bytes": 164,
+      "stored_sha256": "5e5e3d7e3b3d9017e89380df6a6a95b98729808db9465ec4e85648b5b55802c6"
+    },
+    {
+      "path": "fixed-owner.stderr.gz",
+      "raw_bytes": 599,
+      "raw_sha256": "0a0c2883b7820dee09ff9d537e3dd4153a53d5915c7097548d7315b5b33f0a6f",
+      "stored_bytes": 266,
+      "stored_sha256": "9f350c473ca37e15ad533a761cefbd0239bcfe6e6f59e92193a16459b936bc17"
     }
   ],
   "results": {
@@ -192,5 +234,14 @@
     "fmt": "cargo fmt PASS 1.906644s",
     "root_fmt_lint_test": "PENDING combined source",
     "full_demo": "NOT_COMPLETE"
+  },
+  "fixed_qualification": {
+    "source": "9ad615f221976da12373fa83c455483dadc96ce3",
+    "working_tree": false,
+    "exit_code": 0,
+    "elapsed_seconds": 18.14420770801371,
+    "source_pins": 41,
+    "before_after_git_equal": true,
+    "scope": "actual native+owned DB single positive/negative checkpoint case; no whole-stack resume"
   }
 }
