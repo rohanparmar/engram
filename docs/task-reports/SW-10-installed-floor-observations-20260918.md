@@ -49,5 +49,35 @@ v5 acceptance; that test failure is retained and corrected to assert refusal.
 The product decoder was not changed. Scoped Ruff and diff checks pass. Exact
 logs and source hashes are under
 `tests/swarm/full_material/evidence/installed-floor-observations/receipt.json`.
-Both fixed review axes, integration root gates and a fresh complete canonical
-first-parent run remain required; the previous failed run is never upgraded.
+Both fixed review axes for `c02e006e...68653bc2` closed with no blocker.
+The previous failed run is never upgraded.
+
+## Frozen integration qualification
+
+PR #274 composes the reviewed replay correction, original 23-stage negative
+and floor observer on the reviewed generation/storage base. Its isolated
+`just fmt` and `just lint` completed successfully. Formatting only compacted an
+evidence receipt array; production source remained byte-identical. Tool setup
+failures and final logs are retained under
+`tests/swarm/full_material/evidence/floor-integration-gates/receipt.json`.
+The combined full-repository `just test` is coordinated by the integration
+owner and is not claimed here.
+
+The clean exact `68653bc2` native/owned-PostgreSQL rerun used the normal release
+build, original 89-task plan, 24 stages and 1800-second session. It verified
+17 stages before the next carry exceeded the unchanged eight unavailable-read
+limit (nine unavailable reads for that execution). Test time was 496.606 seconds
+and wrapper time 501.070 seconds. Across 199 tool calls, 25 returned
+`HTTP_UNAVAILABLE`; successful reads interleaved with failures. The frozen
+fixture did not retain the underlying exception class, so CPU contention is
+not established as the cause. No timeout, retry or execution bound was widened.
+
+The backend remained active before fixture cleanup; its last public result for
+the interrupted execution was STARTED. This run never reached final floor
+placement and supplies no canonical floor acceptance or parent requirement
+credit. Admitted Events were exported and the owned database cleanup passed.
+The exact source/binary pins, original public Events, native originals and tool
+transcript are in
+`tests/swarm/full_material/evidence/v11-floor-first-parent/receipt.json`.
+Complete archive payload hashes and complete text secret checks passed; private
+credentials, configuration, database and checkpoint arrays are excluded.

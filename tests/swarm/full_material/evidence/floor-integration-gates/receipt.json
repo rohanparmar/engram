@@ -1,0 +1,63 @@
+{
+  "source_commit": "21ec6cdea082ed1bfbfa4bc18b0578d93b2a5527",
+  "source_change_during_checks": "just fmt compressed only one evidence receipt array from multiline to one line; semantic JSON and production bytes unchanged",
+  "fmt": "PASS with qualified root .venv/bin/clang-format PATH",
+  "lint": "PASS with own APFS-cloned Cargo target, jobs=1 and own UV/node dependencies",
+  "test": "NOT_RUN here; parent coordinates combined full-repository integration gate",
+  "setup_failures": [
+    "Initial node_modules symlink caused pnpm no-TTY module-install refusal. Replaced only that owned symlink with local cached dependency install.",
+    "Offline pnpm install needed existing --ignore-scripts policy; generated policy placeholder restored to exact committed source.",
+    "Two fmt passes stopped at pnpm placeholder/missing clang-format; final qualified PATH pass completed."
+  ],
+  "logs": [
+    {
+      "path": "swarm-floor-pr-fmt.log.gz",
+      "stored_sha256": "bd735849ab14da5ba608b901ef4fbcc75a5b3851d013b24fc86cc614fcf0ce56",
+      "stored_bytes": 684,
+      "raw_sha256": "c41eb5fcaf23593ffc468144cfead38c8d1dbfd23c6f941b992e52c6a5f6a5cf",
+      "raw_bytes": 2423
+    },
+    {
+      "path": "swarm-floor-pr-pnpm-install.log.gz",
+      "stored_sha256": "9895c5d2d739b13817e51234af27f62edcfb403f321b11da6d7d4d6a49e565e8",
+      "stored_bytes": 450,
+      "raw_sha256": "5f114f7d5b5a2284d733619b4558867433a6679b1800cab46f07b711540347ff",
+      "raw_bytes": 748
+    },
+    {
+      "path": "swarm-floor-pr-fmt-retry.log.gz",
+      "stored_sha256": "374b5727cbfd293556d2f87d058f0ed345b9d1e79481d5f916daa6c8fbfff944",
+      "stored_bytes": 637,
+      "raw_sha256": "9cea4c12f17a849badfb707604641fffbd6a2186467dcbeda6da57ad2823feed",
+      "raw_bytes": 2271
+    },
+    {
+      "path": "swarm-floor-pr-pnpm-ignore-scripts.log.gz",
+      "stored_sha256": "bec9d294e772b1be81854d6a5ddf6132e483805dd535596f69e8f1a9bd6fcf6f",
+      "stored_bytes": 173,
+      "raw_sha256": "aa5a3cd20c3796059f8289d100d8dbc0200abbf583b0e84fa74bb01e98315e3a",
+      "raw_bytes": 197
+    },
+    {
+      "path": "swarm-floor-pr-fmt-final.log.gz",
+      "stored_sha256": "af6c4be4c03297ffece7a7e61dc1ee2b9341d64aee040ba60ba3a0a77a88dbc8",
+      "stored_bytes": 988,
+      "raw_sha256": "a674dea34d2ffe906d8811e4ac1e8609140f5ba4efa06a3519f9b0ad47a845b9",
+      "raw_bytes": 4591
+    },
+    {
+      "path": "swarm-floor-pr-fmt-qualified.log.gz",
+      "stored_sha256": "d0d9dabc34bfab86878cc3beede9f33b14a8f8b3b3899832ab71dd47cc0975ba",
+      "stored_bytes": 1591,
+      "raw_sha256": "742711fbed5288d053e2779720a0f0fcc6d636f6c9d67f945c149ec9ba2375e6",
+      "raw_bytes": 10509
+    },
+    {
+      "path": "swarm-floor-pr-lint.log.gz",
+      "stored_sha256": "f66c7042e4fb4a18bf52f02fb9cfc967a1fbbf73b7f3b64a4c7a4a47e2988e7f",
+      "stored_bytes": 11084,
+      "raw_sha256": "8e1b1de9d8309f3ac66cabf07e85b6d52e03fa3a5b68732fb675b7070aca6b5f",
+      "raw_bytes": 59284
+    }
+  ]
+}
