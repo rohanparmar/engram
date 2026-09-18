@@ -19211,3 +19211,11 @@ unchanged; see SW-18-canonical-two-parents-service-20260918.md.
   0.158255494m; nine lossless pairs/724 unchanged845 pins preserve failure.
   No source/state correction or full-goal credit; original World retained.
   See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+## 2026-09-18 — Reviewed qualified progress checkpoint
+
+Composed exact reviewed wire, discovery and original native/canonical evidence.
+Clean `2270` root fmt in 5.820s and lint in 147.182s pass; the earlier full root test has a
+known discovery ERROR and final combined test remains pending. The handoff
+preserves the seven-parent/second-mast failure and 4/96 canonical requirement
+boundary. See `docs/task-reports/SW-18-qualified-progress-20260918.md`.
