@@ -482,7 +482,7 @@ fn attach_execution_summary(
     summary: demo::MissionExecutionSummary,
 ) {
     let full_staged = view.profile.as_ref().is_some_and(|profile| {
-        profile.schema_version == super::execution_service::PROFILE
+        super::execution_carrier::full_profile(&profile.schema_version)
             && profile
                 .skills
                 .iter()
@@ -627,10 +627,8 @@ fn stage_context(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?
         .progress(name, &definition.stage_name)?;
-    let partner = binding
-        .cooperative
-        .as_ref()
-        .map(|q| super::wire::id(&q.partner_robot_id))
+    let partner = super::execution_cooperative::partner_robot(binding)
+        .map(super::wire::id)
         .transpose()?;
     Ok(demo::MissionTaskStageContext {
         definition: Some(definition.clone()),

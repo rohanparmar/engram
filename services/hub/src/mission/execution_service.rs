@@ -261,7 +261,7 @@ pub(super) fn duration(
     binding: &demo::SimulationSkillBinding,
     profile: &str,
 ) -> Result<u64, MissionError> {
-    if profile == PROFILE
+    if super::execution_carrier::full_profile(profile)
         && matches!(
             binding.request.as_ref().and_then(|r| r.operation.as_ref()),
             Some(

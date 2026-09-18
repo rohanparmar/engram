@@ -110,6 +110,7 @@ def implementation_identity() -> dict:
             "native_material.py",
             "manipulation_observations.py",
             "gateway_manipulation.py",
+            "gateway_carrier.py",
             "construction.py",
             "gateway_wire.py",
             "gateway_state.py",

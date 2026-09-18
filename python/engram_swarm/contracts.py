@@ -233,7 +233,10 @@ def _scope(scope) -> None:
 def decode_command_wire(payload: bytes) -> wire.SkillCommand:
     """Validate structure only; the gateway must authenticate/recheck every grant."""
     command = _decode_wire(payload, wire.SkillCommand)
-    full = command.schema_version == "engram.swarm-demo/command.v6"
+    full = command.schema_version in {
+        "engram.swarm-demo/command.v6",
+        "engram.swarm-demo/command.v7",
+    }
     construction = full or command.schema_version == "engram.swarm-demo/command.v5"
     if construction:
         kind = command.request.WhichOneof("operation")
@@ -288,6 +291,14 @@ def _participants(command):
         request = getattr(command.request, kind)
         _require(command.robot_id != request.partner_robot_id)
         expected.append(request.partner_robot_id)
+    elif (
+        command.schema_version == "engram.swarm-demo/command.v7" and len(command.participants) == 2
+    ):
+        # Structural decoding only. The native grant owner must bind this exact
+        # second participant to the frozen carrier qualifier and current fences.
+        _require(kind in {"pickup", "place", "loaded_transport"})
+        _require(command.participants[1].robot_id != command.robot_id)
+        expected.append(command.participants[1].robot_id)
     _require([p.robot_id for p in command.participants] == expected)
     _require(len({p.actor_id for p in command.participants}) == len(expected))
     for index, participant in enumerate(command.participants):

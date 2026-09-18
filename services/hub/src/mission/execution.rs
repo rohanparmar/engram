@@ -193,12 +193,13 @@ impl MissionStore<'_> {
                 request.robot_id,
             )
             .await?;
-        executions.custody.check(
+        executions.custody.check_binding(
             request.robot_id,
             skill
                 .request
                 .as_ref()
                 .ok_or(MissionError::InvalidArgument)?,
+            binding,
         )?;
         if let Some(stages) = executions
             .stages
@@ -436,6 +437,7 @@ fn validate_scope(
         || if [
             super::execution_construction::PROFILE,
             super::execution_service::PROFILE,
+            super::execution_carrier::PROFILE,
         ]
         .contains(&profile.schema_version.as_str())
         {
@@ -565,7 +567,11 @@ fn manipulation_resources(
         let peer = pair.partner.as_ref().ok_or(MissionError::InvalidArgument)?;
         required.push(format!("mechanism.{}.arm", peer.robot_name));
     }
-    if !q.destination_name.is_empty() {
+    if let Some(carrier) = &binding.carrier {
+        required.push(format!("support.{}", carrier.support_target_name));
+        required.push(format!("mechanism.{}.lift", carrier.carrier_name));
+    }
+    if !q.destination_name.is_empty() && binding.carrier.is_none() {
         required.push(if q.support_target_name.is_empty() {
             format!("mate.{}", q.destination_name)
         } else {
@@ -619,13 +625,14 @@ pub(super) async fn check_manifest(
     if active.token.manifest_version != binding.manifest_version
         || active.token.activation_generation != binding.manifest_activation_generation
         || active.token.manifest_storage_sha256.as_slice() != binding.manifest_sha256
-        || !active.manifest.as_proto().skills.iter().any(|skill| {
-            skill.skill_name == name
-                && skill.status == engram_core::proto::CapabilityStatus::Available as i32
-                && skill.adapter_id == engram_decision::swarm::ADAPTER_ID
-                && skill.versions.contains(&procedure.version)
-                && skill.procedure_ids.contains(&procedure.procedure_id)
-        })
+        || (!super::execution_carrier::passive_participant(binding)
+            && !active.manifest.as_proto().skills.iter().any(|skill| {
+                skill.skill_name == name
+                    && skill.status == engram_core::proto::CapabilityStatus::Available as i32
+                    && skill.adapter_id == engram_decision::swarm::ADAPTER_ID
+                    && skill.versions.contains(&procedure.version)
+                    && skill.procedure_ids.contains(&procedure.procedure_id)
+            }))
     {
         return Err(MissionError::ScopeDenied);
     }
@@ -671,7 +678,9 @@ fn qualified_sensors_available(
                 && s.status == engram_core::proto::CapabilityStatus::Available as i32
         })
     };
-    binding
+    binding.carrier.as_ref().is_none_or(|q| {
+        binding.robot_id != q.carrier_robot_id || available(&q.fork_sensor_name, "carrier")
+    }) && binding
         .manipulation
         .as_ref()
         .or_else(|| {

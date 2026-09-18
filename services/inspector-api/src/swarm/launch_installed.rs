@@ -76,17 +76,17 @@ pub(super) fn prepare(identity: PrivateIdentity) -> Result<PreparedRun, Bootstra
         return Err(invalid("installed material shape"));
     }
     let raw_native: demo::GatewayInitialize = message(&input.native_initialize)?;
-    if input.skills.len() > 512
-        && raw_native.execution_profile_version != "engram.swarm-demo/execution-profile.v6"
-    {
+    let profile = raw_native.execution_profile_version.as_str();
+    let full = matches!(
+        profile,
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
+    if input.skills.len() > 512 && !full {
         return Err(invalid("installed profile skill bound"));
     }
     if raw_native.scope.as_ref() != Some(&identity.scope())
         || raw_native.robots.len() != 7
-        || !matches!(
-            raw_native.execution_profile_version.as_str(),
-            "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
-        )
+        || (!full && profile != "engram.swarm-demo/execution-profile.v5")
     {
         return Err(invalid("installed native scope"));
     }

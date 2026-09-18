@@ -639,7 +639,7 @@ class AssemblyMateReadings(_message.Message):
     def __init__(self, mate_name: _Optional[str] = ..., connector_active: _Optional[bool] = ..., connector_binding_valid: _Optional[bool] = ..., position_error_m: _Optional[float] = ..., orientation_error_rad: _Optional[float] = ..., contact_force_n: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., observed: _Optional[bool] = ..., latch_fault: _Optional[bool] = ...) -> None: ...
 
 class RobotObservation(_message.Message):
-    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints", "manipulation", "battery_service", "construction_inspection")
+    __slots__ = ("schema_version", "scope", "observation_id", "execution_id", "robot_id", "sensor_name", "sample_time", "source_profile_sha256", "available", "valid_for_ticks", "evidence_sha256", "evidence_class", "odometry", "proximity", "joints", "manipulation", "battery_service", "construction_inspection", "carrier")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     SCOPE_FIELD_NUMBER: _ClassVar[int]
     OBSERVATION_ID_FIELD_NUMBER: _ClassVar[int]
@@ -658,6 +658,7 @@ class RobotObservation(_message.Message):
     MANIPULATION_FIELD_NUMBER: _ClassVar[int]
     BATTERY_SERVICE_FIELD_NUMBER: _ClassVar[int]
     CONSTRUCTION_INSPECTION_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_FIELD_NUMBER: _ClassVar[int]
     schema_version: str
     scope: Scope
     observation_id: bytes
@@ -676,7 +677,32 @@ class RobotObservation(_message.Message):
     manipulation: ManipulationReadings
     battery_service: BatteryServiceReadings
     construction_inspection: ConstructionInspectionReadings
-    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ..., joints: _Optional[_Union[JointReadings, _Mapping]] = ..., manipulation: _Optional[_Union[ManipulationReadings, _Mapping]] = ..., battery_service: _Optional[_Union[BatteryServiceReadings, _Mapping]] = ..., construction_inspection: _Optional[_Union[ConstructionInspectionReadings, _Mapping]] = ...) -> None: ...
+    carrier: CarrierReadings
+    def __init__(self, schema_version: _Optional[str] = ..., scope: _Optional[_Union[Scope, _Mapping]] = ..., observation_id: _Optional[bytes] = ..., execution_id: _Optional[bytes] = ..., robot_id: _Optional[bytes] = ..., sensor_name: _Optional[str] = ..., sample_time: _Optional[_Union[SimulationTime, _Mapping]] = ..., source_profile_sha256: _Optional[bytes] = ..., available: _Optional[bool] = ..., valid_for_ticks: _Optional[int] = ..., evidence_sha256: _Optional[bytes] = ..., evidence_class: _Optional[str] = ..., odometry: _Optional[_Union[Odometry, _Mapping]] = ..., proximity: _Optional[_Union[Proximity, _Mapping]] = ..., joints: _Optional[_Union[JointReadings, _Mapping]] = ..., manipulation: _Optional[_Union[ManipulationReadings, _Mapping]] = ..., battery_service: _Optional[_Union[BatteryServiceReadings, _Mapping]] = ..., construction_inspection: _Optional[_Union[ConstructionInspectionReadings, _Mapping]] = ..., carrier: _Optional[_Union[CarrierReadings, _Mapping]] = ...) -> None: ...
+
+class CarrierReadings(_message.Message):
+    __slots__ = ("part_name", "support_target_name", "part_pose", "support_pose", "fork_contact_force_n", "lift_load_n", "relative_speed_m_s", "relative_angular_speed_rad_s", "carrier_speed_m_s", "carrier_yaw_rate_rad_s")
+    PART_NAME_FIELD_NUMBER: _ClassVar[int]
+    SUPPORT_TARGET_NAME_FIELD_NUMBER: _ClassVar[int]
+    PART_POSE_FIELD_NUMBER: _ClassVar[int]
+    SUPPORT_POSE_FIELD_NUMBER: _ClassVar[int]
+    FORK_CONTACT_FORCE_N_FIELD_NUMBER: _ClassVar[int]
+    LIFT_LOAD_N_FIELD_NUMBER: _ClassVar[int]
+    RELATIVE_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    RELATIVE_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_YAW_RATE_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    part_name: str
+    support_target_name: str
+    part_pose: Pose
+    support_pose: Pose
+    fork_contact_force_n: _containers.RepeatedScalarFieldContainer[float]
+    lift_load_n: float
+    relative_speed_m_s: float
+    relative_angular_speed_rad_s: float
+    carrier_speed_m_s: float
+    carrier_yaw_rate_rad_s: float
+    def __init__(self, part_name: _Optional[str] = ..., support_target_name: _Optional[str] = ..., part_pose: _Optional[_Union[Pose, _Mapping]] = ..., support_pose: _Optional[_Union[Pose, _Mapping]] = ..., fork_contact_force_n: _Optional[_Iterable[float]] = ..., lift_load_n: _Optional[float] = ..., relative_speed_m_s: _Optional[float] = ..., relative_angular_speed_rad_s: _Optional[float] = ..., carrier_speed_m_s: _Optional[float] = ..., carrier_yaw_rate_rad_s: _Optional[float] = ...) -> None: ...
 
 class AdapterReport(_message.Message):
     __slots__ = ("schema_version", "execution_id", "gateway_boot_id", "time", "report_cursor", "phase", "observation_ids", "effect_checkpoint_sha256", "error", "produced_at", "produced_monotonic_ns")
@@ -1047,7 +1073,7 @@ class SimulationCooperativeConsent(_message.Message):
     def __init__(self, intent: _Optional[_Union[WorkerIntent, _Mapping]] = ..., binding_sha256: _Optional[bytes] = ..., assignment_fence: _Optional[int] = ..., policy_epoch: _Optional[int] = ..., partner_robot_revision: _Optional[int] = ..., partner_resource_fence: _Optional[int] = ...) -> None: ...
 
 class SimulationSkillBinding(_message.Message):
-    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose", "lift", "manipulation", "stage", "cooperative", "service", "inspection")
+    __slots__ = ("task_name", "robot_id", "request", "procedure", "procedure_sha256", "binding_sha256", "manifest_version", "manifest_activation_generation", "manifest_sha256", "max_duration_ticks", "max_speed_m_s", "target_pose", "lift", "manipulation", "stage", "cooperative", "service", "inspection", "carrier")
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
     ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
     REQUEST_FIELD_NUMBER: _ClassVar[int]
@@ -1066,6 +1092,7 @@ class SimulationSkillBinding(_message.Message):
     COOPERATIVE_FIELD_NUMBER: _ClassVar[int]
     SERVICE_FIELD_NUMBER: _ClassVar[int]
     INSPECTION_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_FIELD_NUMBER: _ClassVar[int]
     task_name: str
     robot_id: bytes
     request: SkillRequest
@@ -1084,7 +1111,42 @@ class SimulationSkillBinding(_message.Message):
     cooperative: SimulationCooperativeQualification
     service: SimulationBatteryServiceQualification
     inspection: SimulationInspectionQualification
-    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ..., lift: _Optional[_Union[SimulationLiftQualification, _Mapping]] = ..., manipulation: _Optional[_Union[SimulationManipulationQualification, _Mapping]] = ..., stage: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., cooperative: _Optional[_Union[SimulationCooperativeQualification, _Mapping]] = ..., service: _Optional[_Union[SimulationBatteryServiceQualification, _Mapping]] = ..., inspection: _Optional[_Union[SimulationInspectionQualification, _Mapping]] = ...) -> None: ...
+    carrier: SimulationCarrierQualification
+    def __init__(self, task_name: _Optional[str] = ..., robot_id: _Optional[bytes] = ..., request: _Optional[_Union[SkillRequest, _Mapping]] = ..., procedure: _Optional[_Union[_skill_ir_pb2.ProcedureVersion, _Mapping]] = ..., procedure_sha256: _Optional[bytes] = ..., binding_sha256: _Optional[bytes] = ..., manifest_version: _Optional[str] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., max_duration_ticks: _Optional[int] = ..., max_speed_m_s: _Optional[float] = ..., target_pose: _Optional[_Union[Pose, _Mapping]] = ..., lift: _Optional[_Union[SimulationLiftQualification, _Mapping]] = ..., manipulation: _Optional[_Union[SimulationManipulationQualification, _Mapping]] = ..., stage: _Optional[_Union[SimulationTaskStage, _Mapping]] = ..., cooperative: _Optional[_Union[SimulationCooperativeQualification, _Mapping]] = ..., service: _Optional[_Union[SimulationBatteryServiceQualification, _Mapping]] = ..., inspection: _Optional[_Union[SimulationInspectionQualification, _Mapping]] = ..., carrier: _Optional[_Union[SimulationCarrierQualification, _Mapping]] = ...) -> None: ...
+
+class SimulationCarrierQualification(_message.Message):
+    __slots__ = ("carrier_robot_id", "carrier_name", "carrier_manifest_version", "carrier_manifest_activation_generation", "carrier_manifest_sha256", "support_target_name", "support_pose_relative", "fork_sensor_name", "fork_binding_sha256", "part_mass_kg", "max_position_error_m", "max_angle_error_rad", "max_relative_speed_m_s", "max_relative_angular_speed_rad_s", "stable_duration_ticks")
+    CARRIER_ROBOT_ID_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_NAME_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_MANIFEST_VERSION_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_MANIFEST_ACTIVATION_GENERATION_FIELD_NUMBER: _ClassVar[int]
+    CARRIER_MANIFEST_SHA256_FIELD_NUMBER: _ClassVar[int]
+    SUPPORT_TARGET_NAME_FIELD_NUMBER: _ClassVar[int]
+    SUPPORT_POSE_RELATIVE_FIELD_NUMBER: _ClassVar[int]
+    FORK_SENSOR_NAME_FIELD_NUMBER: _ClassVar[int]
+    FORK_BINDING_SHA256_FIELD_NUMBER: _ClassVar[int]
+    PART_MASS_KG_FIELD_NUMBER: _ClassVar[int]
+    MAX_POSITION_ERROR_M_FIELD_NUMBER: _ClassVar[int]
+    MAX_ANGLE_ERROR_RAD_FIELD_NUMBER: _ClassVar[int]
+    MAX_RELATIVE_SPEED_M_S_FIELD_NUMBER: _ClassVar[int]
+    MAX_RELATIVE_ANGULAR_SPEED_RAD_S_FIELD_NUMBER: _ClassVar[int]
+    STABLE_DURATION_TICKS_FIELD_NUMBER: _ClassVar[int]
+    carrier_robot_id: bytes
+    carrier_name: str
+    carrier_manifest_version: str
+    carrier_manifest_activation_generation: int
+    carrier_manifest_sha256: bytes
+    support_target_name: str
+    support_pose_relative: Pose
+    fork_sensor_name: str
+    fork_binding_sha256: bytes
+    part_mass_kg: float
+    max_position_error_m: float
+    max_angle_error_rad: float
+    max_relative_speed_m_s: float
+    max_relative_angular_speed_rad_s: float
+    stable_duration_ticks: int
+    def __init__(self, carrier_robot_id: _Optional[bytes] = ..., carrier_name: _Optional[str] = ..., carrier_manifest_version: _Optional[str] = ..., carrier_manifest_activation_generation: _Optional[int] = ..., carrier_manifest_sha256: _Optional[bytes] = ..., support_target_name: _Optional[str] = ..., support_pose_relative: _Optional[_Union[Pose, _Mapping]] = ..., fork_sensor_name: _Optional[str] = ..., fork_binding_sha256: _Optional[bytes] = ..., part_mass_kg: _Optional[float] = ..., max_position_error_m: _Optional[float] = ..., max_angle_error_rad: _Optional[float] = ..., max_relative_speed_m_s: _Optional[float] = ..., max_relative_angular_speed_rad_s: _Optional[float] = ..., stable_duration_ticks: _Optional[int] = ...) -> None: ...
 
 class SimulationInspectionQualification(_message.Message):
     __slots__ = ("assembly_name", "robot_name", "sensor_name", "sensor_profile_sha256", "goal_sha256", "design_sha256", "parts", "mate_names", "position_tolerance_m", "orientation_tolerance_rad", "stopped_velocity_m_s", "stopped_angular_velocity_rad_s", "maximum_view_range_m", "stable_duration_ticks", "requirement_names")
@@ -1375,7 +1437,7 @@ class SimulationResourceFence(_message.Message):
     def __init__(self, resource_name: _Optional[str] = ..., fence: _Optional[int] = ...) -> None: ...
 
 class SimulationDecisionSnapshot(_message.Message):
-    __slots__ = ("execution_profile_sha256", "authenticated_actor_id", "task_name", "task_revision", "robot_revision", "assignment_fence", "resource_fences", "manifest_activation_generation", "manifest_sha256", "authority_grant_id", "authority_epoch", "gateway_monotonic_ns", "expires_monotonic_ns", "policy_logic_version", "current_state_sha256", "run_tick", "policy_evaluation", "stage_name", "participants")
+    __slots__ = ("execution_profile_sha256", "authenticated_actor_id", "task_name", "task_revision", "robot_revision", "assignment_fence", "resource_fences", "manifest_activation_generation", "manifest_sha256", "authority_grant_id", "authority_epoch", "gateway_monotonic_ns", "expires_monotonic_ns", "policy_logic_version", "current_state_sha256", "run_tick", "policy_evaluation", "stage_name", "participants", "execution_profile_version")
     EXECUTION_PROFILE_SHA256_FIELD_NUMBER: _ClassVar[int]
     AUTHENTICATED_ACTOR_ID_FIELD_NUMBER: _ClassVar[int]
     TASK_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -1395,6 +1457,7 @@ class SimulationDecisionSnapshot(_message.Message):
     POLICY_EVALUATION_FIELD_NUMBER: _ClassVar[int]
     STAGE_NAME_FIELD_NUMBER: _ClassVar[int]
     PARTICIPANTS_FIELD_NUMBER: _ClassVar[int]
+    EXECUTION_PROFILE_VERSION_FIELD_NUMBER: _ClassVar[int]
     execution_profile_sha256: bytes
     authenticated_actor_id: bytes
     task_name: str
@@ -1414,7 +1477,8 @@ class SimulationDecisionSnapshot(_message.Message):
     policy_evaluation: SimulationCedarEvaluation
     stage_name: str
     participants: _containers.RepeatedCompositeFieldContainer[SimulationParticipantAuthority]
-    def __init__(self, execution_profile_sha256: _Optional[bytes] = ..., authenticated_actor_id: _Optional[bytes] = ..., task_name: _Optional[str] = ..., task_revision: _Optional[int] = ..., robot_revision: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., resource_fences: _Optional[_Iterable[_Union[SimulationResourceFence, _Mapping]]] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., authority_grant_id: _Optional[bytes] = ..., authority_epoch: _Optional[int] = ..., gateway_monotonic_ns: _Optional[int] = ..., expires_monotonic_ns: _Optional[int] = ..., policy_logic_version: _Optional[str] = ..., current_state_sha256: _Optional[bytes] = ..., run_tick: _Optional[int] = ..., policy_evaluation: _Optional[_Union[SimulationCedarEvaluation, _Mapping]] = ..., stage_name: _Optional[str] = ..., participants: _Optional[_Iterable[_Union[SimulationParticipantAuthority, _Mapping]]] = ...) -> None: ...
+    execution_profile_version: str
+    def __init__(self, execution_profile_sha256: _Optional[bytes] = ..., authenticated_actor_id: _Optional[bytes] = ..., task_name: _Optional[str] = ..., task_revision: _Optional[int] = ..., robot_revision: _Optional[int] = ..., assignment_fence: _Optional[int] = ..., resource_fences: _Optional[_Iterable[_Union[SimulationResourceFence, _Mapping]]] = ..., manifest_activation_generation: _Optional[int] = ..., manifest_sha256: _Optional[bytes] = ..., authority_grant_id: _Optional[bytes] = ..., authority_epoch: _Optional[int] = ..., gateway_monotonic_ns: _Optional[int] = ..., expires_monotonic_ns: _Optional[int] = ..., policy_logic_version: _Optional[str] = ..., current_state_sha256: _Optional[bytes] = ..., run_tick: _Optional[int] = ..., policy_evaluation: _Optional[_Union[SimulationCedarEvaluation, _Mapping]] = ..., stage_name: _Optional[str] = ..., participants: _Optional[_Iterable[_Union[SimulationParticipantAuthority, _Mapping]]] = ..., execution_profile_version: _Optional[str] = ...) -> None: ...
 
 class SimulationCedarPolicy(_message.Message):
     __slots__ = ("schema_version", "policy_epoch", "execution_profile_sha256", "cedar_schema_json", "cedar_policy_text", "engine_version", "context_mapping_version", "policy_name", "policy_version")

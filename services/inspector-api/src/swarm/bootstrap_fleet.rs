@@ -24,7 +24,9 @@ impl G1BootstrapCandidate {
         if self.planning.is_some()
             || !matches!(
                 self.profile.schema_version.as_str(),
-                "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+                "engram.swarm-demo/execution-profile.v5"
+                    | "engram.swarm-demo/execution-profile.v6"
+                    | "engram.swarm-demo/execution-profile.v7"
             )
             || catalogue.goal_sha256 != self.definition.goal_sha256
             || catalogue.design_sha256 != self.definition.design_sha256
@@ -70,11 +72,16 @@ pub fn prepare_installed_native_initialize(
     skills: &[demo::SimulationSkillBinding],
     manifests: &[ManifestInput],
 ) -> Result<demo::GatewayInitialize, BootstrapError> {
-    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
+    let full = matches!(
+        native.execution_profile_version.as_str(),
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
     let construction_profile =
         full || native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
     if (!construction_profile
         && native.execution_profile_version != "engram.swarm-demo/execution-profile.v4")
+        || (native.execution_profile_version != "engram.swarm-demo/execution-profile.v7"
+            && skills.iter().any(|skill| skill.carrier.is_some()))
         || !native.skills.is_empty()
         || native.max_lease_duration_ns == 0
         || native.max_lease_duration_ns
@@ -146,6 +153,9 @@ pub fn prepare_installed_native_initialize(
         if let Some(service) = &binding.service {
             resources.push(format!("robot.{}", id(&service.recipient_robot_id)?));
         }
+        if let Some(carrier) = &binding.carrier {
+            resources.push(format!("robot.{}", id(&carrier.carrier_robot_id)?));
+        }
         resources.sort();
         resources.dedup();
         prepared.skills.push(demo::GatewaySkillBinding {
@@ -169,8 +179,17 @@ fn check_skill(
     manifest: &ManifestInput,
     robot_name: &str,
 ) -> Result<&'static str, BootstrapError> {
-    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
-    let (operation, required) = requirements(skill, robot_name)?;
+    let full = matches!(
+        native.execution_profile_version.as_str(),
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
+    let (operation, mut required) = requirements(skill, robot_name)?;
+    if let Some(carrier) = &skill.carrier {
+        required.extend([
+            format!("mechanism.{}.lift", carrier.carrier_name),
+            format!("support.{}", carrier.support_target_name),
+        ]);
+    }
     let limit = if full && operation == "battery_exchange" {
         100_000
     } else if matches!(
@@ -219,7 +238,11 @@ fn bind_participants(
     manifests: &[ManifestInput],
     operation: &str,
 ) -> Result<(), BootstrapError> {
-    let full = native.execution_profile_version == "engram.swarm-demo/execution-profile.v6";
+    bind_carrier(binding, native, manifests, operation)?;
+    let full = matches!(
+        native.execution_profile_version.as_str(),
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
     let construction_profile =
         full || native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
     if let Some(service) = binding.service.as_mut() {
@@ -283,6 +306,72 @@ fn bind_participants(
         cooperative.partner_manifest_activation_generation =
             qualified.manifest_activation_generation;
     }
+    Ok(())
+}
+
+fn bind_carrier(
+    binding: &mut demo::SimulationSkillBinding,
+    native: &demo::GatewayInitialize,
+    manifests: &[ManifestInput],
+    operation: &str,
+) -> Result<(), BootstrapError> {
+    let Some(carrier) = binding.carrier.as_ref() else {
+        return Ok(());
+    };
+    if native.execution_profile_version != "engram.swarm-demo/execution-profile.v7"
+        || !matches!(operation, "pickup" | "place" | "loaded_transport")
+        || binding
+            .stage
+            .as_ref()
+            .is_none_or(|stage| stage.completes_task)
+        || binding.cooperative.is_some()
+        || binding.service.is_some()
+        || binding.inspection.is_some()
+        || binding.lift.is_some()
+        || carrier.carrier_robot_id == binding.robot_id
+        || carrier.carrier_name != "C2"
+        || carrier.fork_sensor_name != "C2.carrier"
+        || carrier.support_target_name.is_empty()
+        || !carrier.carrier_manifest_version.is_empty()
+        || !carrier.carrier_manifest_sha256.is_empty()
+        || carrier.carrier_manifest_activation_generation != 0
+        || !native
+            .robots
+            .iter()
+            .any(|robot| robot.robot_id == binding.robot_id && robot.robot_name == "A1")
+        || !native.robots.iter().any(|robot| {
+            robot.robot_id == carrier.carrier_robot_id && robot.robot_name == carrier.carrier_name
+        })
+    {
+        return Err(invalid("installed carrier participant provenance"));
+    }
+    let manifest = manifests
+        .iter()
+        .find(|manifest| manifest.worker.robot_id == carrier.carrier_robot_id)
+        .ok_or(invalid("installed carrier manifest"))?;
+    if manifest.artifact.content_hash != manifest.manifest.identity().storage_digest()
+        || manifest.manifest.identity().robot_id().as_bytes() != carrier.carrier_robot_id.as_slice()
+        || !super::has_public_sensors(&manifest.manifest, &carrier.carrier_name)
+        || !manifest
+            .manifest
+            .capabilities()
+            .sensors()
+            .iter()
+            .any(|sensor| {
+                sensor.capability_id == carrier.fork_sensor_name
+                    && sensor.modality == "carrier"
+                    && sensor.status == proto::CapabilityStatus::Available as i32
+            })
+    {
+        return Err(invalid("installed carrier sensor provenance"));
+    }
+    if operation == "loaded_transport" {
+        bind_manifest(binding, manifest, operation)?;
+    }
+    let carrier = binding.carrier.as_mut().unwrap();
+    carrier.carrier_manifest_version = manifest.manifest.identity().manifest_version().into();
+    carrier.carrier_manifest_sha256 = manifest.manifest.identity().storage_digest().to_vec();
+    carrier.carrier_manifest_activation_generation = 1;
     Ok(())
 }
 
@@ -453,7 +542,15 @@ fn single_requirements(
         format!("asset.{}", q.part_name),
         format!("mechanism.{robot}.arm"),
     ];
-    if !q.support_target_name.is_empty() {
+    if let Some(carrier) = &binding.carrier {
+        if !q.support_target_name.is_empty()
+            || (operation == "place" && q.destination_name != carrier.support_target_name)
+            || (operation == "pickup" && !q.destination_name.is_empty())
+        {
+            return Err(invalid("installed carrier support destination"));
+        }
+        resources.push(format!("support.{}", carrier.support_target_name));
+    } else if !q.support_target_name.is_empty() {
         resources.push(format!("support.{}", q.support_target_name));
     } else if !q.destination_name.is_empty() {
         resources.push(format!("mate.{}", q.destination_name));
@@ -513,7 +610,10 @@ pub(super) fn candidate_policy(
         let permitted = serde_json::to_string(&bindings).map_err(|_| invalid("policy bindings"))?;
         writeln!(text, "permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{operation}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && {permitted}.contains(context.binding_sha256) }};", id(&worker.actor_id)?, id(&robot)?).map_err(|_|invalid("policy formatting"))?;
     }
-    let full = profile.schema_version == "engram.swarm-demo/execution-profile.v6";
+    let full = matches!(
+        profile.schema_version.as_str(),
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
     let construction_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
     let mut schema: Value = serde_json::from_str(if full {
         engram_hub::mission::SIMULATION_CEDAR_SERVICE_SCHEMA
@@ -532,7 +632,11 @@ pub(super) fn candidate_policy(
             .map_err(|_| invalid("mixed policy schema"))?,
         cedar_policy_text: text,
         engine_version: "cedar-policy/4.12.0".into(),
-        context_mapping_version: if full {
+        context_mapping_version: if profile.schema_version
+            == "engram.swarm-demo/execution-profile.v7"
+        {
+            "engram-simulation-cedar-context-v7"
+        } else if full {
             "engram-simulation-cedar-context-v6"
         } else if construction_profile {
             "engram-simulation-cedar-context-v5"

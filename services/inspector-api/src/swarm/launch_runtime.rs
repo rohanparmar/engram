@@ -172,6 +172,12 @@ fn active_robot_ids(prepared: &PreparedRun) -> BTreeSet<&[u8]> {
                         .as_ref()
                         .map(|q| q.recipient_robot_id.as_slice()),
                 )
+                .chain(
+                    binding
+                        .carrier
+                        .as_ref()
+                        .map(|q| q.carrier_robot_id.as_slice()),
+                )
         })
         .collect()
 }
@@ -203,6 +209,7 @@ fn registry() -> &'static [EventSchemaRegistration<'static>] {
         registrations.extend(engram_hub::mission::mixed_execution_schema_registrations());
         registrations.extend(engram_hub::mission::construction_execution_schema_registrations());
         registrations.extend(engram_hub::mission::service_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::carrier_execution_schema_registrations());
         registrations.extend(engram_hub::mission::inspection_execution_schema_registrations());
         registrations.push(engram_hub::mission::plan_schema_registration());
         registrations.push(engram_hub::mission::ancillary_plan_schema_registration());
@@ -401,7 +408,9 @@ pub async fn serve_json(
         .collect::<Result<Vec<_>, BootstrapError>>()?;
     let construction = matches!(
         prepared.native.execution_profile_version.as_str(),
-        "engram.swarm-demo/execution-profile.v5" | "engram.swarm-demo/execution-profile.v6"
+        "engram.swarm-demo/execution-profile.v5"
+            | "engram.swarm-demo/execution-profile.v6"
+            | "engram.swarm-demo/execution-profile.v7"
     );
     let mut collectors = if construction {
         Some(observations::Collectors::open(
@@ -511,7 +520,7 @@ pub async fn serve_json(
             "body_names":body_names,
             "active_robots":active, "parked_robots":parked,
             "source_kind":"AUTHORED", "energy_multiplier":1.0, "wear_multiplier":1.0,
-            "energy_model":if prepared.native.execution_profile_version == "engram.swarm-demo/execution-profile.v6" {"construction-service-energy-v1"}else{"NOT_IMPLEMENTED"},
+            "energy_model":if matches!(prepared.native.execution_profile_version.as_str(), "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7") {"construction-service-energy-v1"}else{"NOT_IMPLEMENTED"},
             "wear_model":"NOT_IMPLEMENTED"
         }))
         .map_err(|_| invalid("runtime configuration"))?;
@@ -663,9 +672,15 @@ pub async fn serve_json(
                         .or_else(|| binding.service.as_ref().map(|q| q.stable_duration_ticks))
                         .or_else(|| binding.inspection.as_ref().map(|q| q.stable_duration_ticks))
                         .unwrap_or(prepared.verification.stopped_duration_ticks);
-                    let captured_terminal = (prepared.native.execution_profile_version
-                        == "engram.swarm-demo/execution-profile.v6"
-                        || collector.is_some())
+                    let dwell = binding
+                        .carrier
+                        .as_ref()
+                        .map_or(dwell, |q| dwell.max(q.stable_duration_ticks));
+                    let captured_terminal = (matches!(
+                        prepared.native.execution_profile_version.as_str(),
+                        "engram.swarm-demo/execution-profile.v6"
+                            | "engram.swarm-demo/execution-profile.v7"
+                    ) || collector.is_some())
                         && terminal
                             .is_some_and(|r| r.phase == demo::AdapterPhase::Completed as i32);
                     let root = input.run_directory.join("native");

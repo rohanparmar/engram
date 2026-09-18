@@ -114,6 +114,8 @@ pub struct CooperativePlace {
 }
 /// Named finite base motion with an already held part. Partner fields are empty
 /// for one holder; two-holder transport binds the same ordered cooperative grasps.
+/// Explicit carrier-profile v7 may instead bind a friction-supported carrier via
+/// its frozen qualification. The request alone never changes custody or actor.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoadedTransport {
     #[prost(string, tag="1")]
@@ -463,7 +465,7 @@ pub struct RobotObservation {
     pub evidence_sha256: ::prost::alloc::vec::Vec<u8>,
     #[prost(string, tag="12")]
     pub evidence_class: ::prost::alloc::string::String,
-    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16, 17, 18")]
+    #[prost(oneof="robot_observation::Reading", tags="13, 14, 15, 16, 17, 18, 19")]
     pub reading: ::core::option::Option<robot_observation::Reading>,
 }
 /// Nested message and enum types in `RobotObservation`.
@@ -482,7 +484,35 @@ pub mod robot_observation {
         BatteryService(super::BatteryServiceReadings),
         #[prost(message, tag="18")]
         ConstructionInspection(super::ConstructionInspectionReadings),
+        #[prost(message, tag="19")]
+        Carrier(super::CarrierReadings),
     }
+}
+/// Observation v8 only. Raw native measurements of one original part on the two
+/// finite forks, correlated to the original execution. No custody/success flag.
+/// Fork forces are ordered native fork.-1 then fork.1 and measured in world +Z.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarrierReadings {
+    #[prost(string, tag="1")]
+    pub part_name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub support_target_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub part_pose: ::core::option::Option<Pose>,
+    #[prost(message, optional, tag="4")]
+    pub support_pose: ::core::option::Option<Pose>,
+    #[prost(double, repeated, tag="5")]
+    pub fork_contact_force_n: ::prost::alloc::vec::Vec<f64>,
+    #[prost(double, tag="6")]
+    pub lift_load_n: f64,
+    #[prost(double, tag="7")]
+    pub relative_speed_m_s: f64,
+    #[prost(double, tag="8")]
+    pub relative_angular_speed_rad_s: f64,
+    #[prost(double, tag="9")]
+    pub carrier_speed_m_s: f64,
+    #[prost(double, tag="10")]
+    pub carrier_yaw_rate_rad_s: f64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdapterReport {
@@ -942,6 +972,47 @@ pub struct SimulationSkillBinding {
     pub service: ::core::option::Option<SimulationBatteryServiceQualification>,
     #[prost(message, optional, tag="18")]
     pub inspection: ::core::option::Option<SimulationInspectionQualification>,
+    /// Explicit unreleased v7 only. Older execution profiles reject this field.
+    #[prost(message, optional, tag="19")]
+    pub carrier: ::core::option::Option<SimulationCarrierQualification>,
+}
+/// Joint Place / LoadedTransport / Pickup stages retain the arm's parent task
+/// ownership and original manipulation qualification. The carrier is a separate
+/// authenticated, consented participant with its own manifest and resource fence.
+/// No delegated lift, general handoff or new goal contribution is implied.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationCarrierQualification {
+    #[prost(bytes="vec", tag="1")]
+    pub carrier_robot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="2")]
+    pub carrier_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub carrier_manifest_version: ::prost::alloc::string::String,
+    #[prost(uint64, tag="4")]
+    pub carrier_manifest_activation_generation: u64,
+    #[prost(bytes="vec", tag="5")]
+    pub carrier_manifest_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="6")]
+    pub support_target_name: ::prost::alloc::string::String,
+    /// Relative to the carrier base at zero lift, with measured lift travel added.
+    #[prost(message, optional, tag="7")]
+    pub support_pose_relative: ::core::option::Option<Pose>,
+    #[prost(string, tag="8")]
+    pub fork_sensor_name: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="9")]
+    pub fork_binding_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(double, tag="10")]
+    pub part_mass_kg: f64,
+    #[prost(double, tag="11")]
+    pub max_position_error_m: f64,
+    #[prost(double, tag="12")]
+    pub max_angle_error_rad: f64,
+    #[prost(double, tag="13")]
+    pub max_relative_speed_m_s: f64,
+    #[prost(double, tag="14")]
+    pub max_relative_angular_speed_rad_s: f64,
+    #[prost(uint64, tag="15")]
+    pub stable_duration_ticks: u64,
 }
 /// Frozen sensor-only inspection tuple. Public measurements do not replace the
 /// separately scoped independent final evaluator.
@@ -1279,6 +1350,10 @@ pub struct SimulationDecisionSnapshot {
     pub stage_name: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="19")]
     pub participants: ::prost::alloc::vec::Vec<SimulationParticipantAuthority>,
+    /// Set only by the unreleased v7 owner, including retained denied requests.
+    /// Older history profiles require absence and retain their original identity.
+    #[prost(string, tag="20")]
+    pub execution_profile_version: ::prost::alloc::string::String,
 }
 /// Operator-admitted immutable simulation policy. Never supplied by a model.
 /// No implicit default or operative activation from the presence of this message.

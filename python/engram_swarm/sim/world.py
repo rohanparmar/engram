@@ -409,6 +409,7 @@ class World:
         loaded_single_yaw_rate_rad_s: float = 0.15,
         stow_after_release: bool = False,
         release_stow_part_names: tuple[str, ...] | None = None,
+        pickup_lateral_targets: tuple[tuple[str, float], ...] = (),
         proximity_self_filter: bool = False,
     ):
         self.profile = profile or load_profile()
@@ -575,6 +576,7 @@ class World:
                 world_profile=self.profile,
                 stow_after_release=stow_after_release,
                 release_stow_part_names=release_stow_part_names,
+                pickup_lateral_targets=pickup_lateral_targets,
             )
         self._check_native_state()
         self._forward_controls: bytes | None = None

@@ -1,0 +1,28 @@
+{
+  "command": [
+    "./scripts/mise.sh",
+    "exec",
+    "--",
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "engram-inspector-api",
+    "--test",
+    "swarm_bootstrap",
+    "carrier_profile_preparation_is_explicit_and_legacy_profiles_reject_carrier_fields",
+    "--",
+    "--exact"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+  "source_head": "3995ab4f663df233dbd4235ec69557116294ca92",
+  "working_tree": true,
+  "started_at": "2026-09-18T02:53:19.599704+00:00",
+  "status": "FINISHED",
+  "pid": 29652,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-bootstrap-optin-red.log",
+  "exit_code": 101,
+  "elapsed_seconds": 26.271656791002897,
+  "finished_at": "2026-09-18T02:53:45.871970+00:00"
+}

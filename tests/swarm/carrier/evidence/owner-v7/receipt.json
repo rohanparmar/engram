@@ -1,0 +1,50 @@
+{
+  "archive": {
+    "bytes": 203417,
+    "decoded_bytes": 1249280,
+    "decoded_sha256": "d65e7d447031e965badab3c9dae2dfbb691f487bfd3a366d3fb2a07a14575c5b",
+    "path": "tests/swarm/carrier/evidence/owner-v7/owner-authority.tar.gz",
+    "payload_count": 373,
+    "sha256": "bab99d7ee69789ea36887fb757da362f57c91b423c7994a40b7ad97a64198ac6"
+  },
+  "component_lint": "Default and explicit recorded-base attempts refused advanced nonancestor origin/main. Four-env attempt still fails because scripts/db.sh does not pass positional migration base. Combined root lint/test pending.",
+  "final_checks": {
+    "before_after_sources": "413 exact equal paths, clean7fb8bc14",
+    "canonical_events": 4,
+    "clippy": "strict focused PASS5.72s",
+    "execution_request_count": 0,
+    "outbox_count": 0,
+    "owned_cleanup": "PASS",
+    "runner_lint": "PASS",
+    "tests": "2 PASS, 0 ignored, 0.56 test seconds; 5.739 seconds cargo wrapper"
+  },
+  "payload_validation": {
+    "complete_texts_scanned": 362,
+    "hashed": 373,
+    "secret_findings": 0
+  },
+  "prior_failures": [
+    "clean7e631321: actual assignment correctly refused ResourceBusy because fixture began at Place without custody",
+    "cleand4649ecc: ownedDB negative passed, complete-candidate test used oldstageindex and failed; no production changes"
+  ],
+  "scope": "owned-DB synthetic declared-manifest authority negatives, not physical carrier qualification",
+  "source_commit": "7fb8bc14dc6d0fb1c74feddddee585c680643fca",
+  "source_pins": [
+    {
+      "path": "tests/swarm/bootstrap/carrier_material.rs",
+      "sha256": "85bc37106e47b9b41fe3330d42fdaa458b086f6d7f710d7cb84da6df61de73fc"
+    },
+    {
+      "path": "tests/swarm/bootstrap/carrier_owner.rs",
+      "sha256": "5cfdae9f3e0f25c29117d8735a77c6c9da8fcba7f0b98357b29fd1a8a6b501a0"
+    },
+    {
+      "path": "tests/swarm/bootstrap/run_carrier_owner.py",
+      "sha256": "d74fa584d0e8013fcc79624ae013141d94341062c644faa9a8eae580f6c5a030"
+    },
+    {
+      "path": "services/inspector-api/tests/swarm_bootstrap.rs",
+      "sha256": "f9a2f64cc2a379ecd6fb9c79494bbfb0c31bd786d30a960d1bc12e0523dced30"
+    }
+  ]
+}

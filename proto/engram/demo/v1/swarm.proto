@@ -180,6 +180,8 @@ message CooperativePlace {
 
 // Named finite base motion with an already held part. Partner fields are empty
 // for one holder; two-holder transport binds the same ordered cooperative grasps.
+// Explicit carrier-profile v7 may instead bind a friction-supported carrier via
+// its frozen qualification. The request alone never changes custody or actor.
 message LoadedTransport {
   string part_name = 1;
   string grasp_name = 2;
@@ -394,7 +396,24 @@ message RobotObservation {
     ManipulationReadings manipulation = 16;
     BatteryServiceReadings battery_service = 17;
     ConstructionInspectionReadings construction_inspection = 18;
+    CarrierReadings carrier = 19;
   }
+}
+
+// Observation v8 only. Raw native measurements of one original part on the two
+// finite forks, correlated to the original execution. No custody/success flag.
+// Fork forces are ordered native fork.-1 then fork.1 and measured in world +Z.
+message CarrierReadings {
+  string part_name = 1;
+  string support_target_name = 2;
+  Pose part_pose = 3;
+  Pose support_pose = 4;
+  repeated double fork_contact_force_n = 5;
+  double lift_load_n = 6;
+  double relative_speed_m_s = 7;
+  double relative_angular_speed_rad_s = 8;
+  double carrier_speed_m_s = 9;
+  double carrier_yaw_rate_rad_s = 10;
 }
 
 enum AdapterPhase {
@@ -692,6 +711,31 @@ message SimulationSkillBinding {
   // Explicit v6 service only; never widens v1-v5 operation/lease semantics.
   SimulationBatteryServiceQualification service = 17;
   SimulationInspectionQualification inspection = 18;
+  // Explicit unreleased v7 only. Older execution profiles reject this field.
+  SimulationCarrierQualification carrier = 19;
+}
+
+// Joint Place / LoadedTransport / Pickup stages retain the arm's parent task
+// ownership and original manipulation qualification. The carrier is a separate
+// authenticated, consented participant with its own manifest and resource fence.
+// No delegated lift, general handoff or new goal contribution is implied.
+message SimulationCarrierQualification {
+  bytes carrier_robot_id = 1;
+  string carrier_name = 2;
+  string carrier_manifest_version = 3;
+  uint64 carrier_manifest_activation_generation = 4;
+  bytes carrier_manifest_sha256 = 5;
+  string support_target_name = 6;
+  // Relative to the carrier base at zero lift, with measured lift travel added.
+  Pose support_pose_relative = 7;
+  string fork_sensor_name = 8;
+  bytes fork_binding_sha256 = 9;
+  double part_mass_kg = 10;
+  double max_position_error_m = 11;
+  double max_angle_error_rad = 12;
+  double max_relative_speed_m_s = 13;
+  double max_relative_angular_speed_rad_s = 14;
+  uint64 stable_duration_ticks = 15;
 }
 // Frozen sensor-only inspection tuple. Public measurements do not replace the
 // separately scoped independent final evaluator.
@@ -878,6 +922,9 @@ message SimulationDecisionSnapshot {
   SimulationCedarEvaluation policy_evaluation = 17;
   string stage_name = 18;
   repeated SimulationParticipantAuthority participants = 19;
+  // Set only by the unreleased v7 owner, including retained denied requests.
+  // Older history profiles require absence and retain their original identity.
+  string execution_profile_version = 20;
 }
 // Operator-admitted immutable simulation policy. Never supplied by a model.
 // No implicit default or operative activation from the presence of this message.

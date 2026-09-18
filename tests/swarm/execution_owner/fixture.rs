@@ -468,6 +468,7 @@ impl Fixture {
             ..Default::default()
         };
         let mut binding = demo::SimulationSkillBinding {
+            carrier: None,
             stage: None,
             cooperative: None,
             service: None,

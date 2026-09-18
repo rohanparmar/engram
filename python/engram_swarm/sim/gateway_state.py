@@ -21,6 +21,7 @@ from engram.demo.v1 import swarm_pb2 as wire
 from engram_swarm.contracts import ContractError, NAME, _scope, _skill, _uuid, decode_command_wire
 
 from .controllers import MotionCommand
+from . import gateway_carrier
 from .gateway_checkpoint import (
     MAX_CUT_BYTES,
     MAX_EVIDENCE_BYTES,
@@ -369,7 +370,7 @@ class NativeOwner:
             < config.max_lease_duration_ns
             <= (
                 600_000_000_000
-                if config.execution_profile_version == gateway_service.PROFILE
+                if config.execution_profile_version in gateway_construction.FULL_PROFILES
                 else profile.max_command_ticks
                 * profile.dt_numerator
                 * 1_000_000_000
@@ -384,6 +385,7 @@ class NativeOwner:
                 gateway_manipulation.MIXED_PROFILE,
                 gateway_construction.PROFILE,
                 gateway_construction.FULL_PROFILE,
+                gateway_carrier.PROFILE,
             },
             "EXECUTION_PROFILE_VERSION",
         )
@@ -395,6 +397,7 @@ class NativeOwner:
                     gateway_manipulation.MIXED_PROFILE,
                     gateway_construction.PROFILE,
                     gateway_construction.FULL_PROFILE,
+                    gateway_carrier.PROFILE,
                 },
                 "COMMISSIONING_V3_REQUIRED",
             )
@@ -421,7 +424,7 @@ class NativeOwner:
             <= len(config.skills)
             <= (
                 1024
-                if config.execution_profile_version == gateway_construction.FULL_PROFILE
+                if config.execution_profile_version in gateway_construction.FULL_PROFILES
                 else 512
                 if config.execution_profile_version == gateway_construction.PROFILE
                 else 64
@@ -432,10 +435,19 @@ class NativeOwner:
         skills, zones = {}, {z.name: z for z in profile.zones}
         for rule in config.skills:
             binding = rule.binding
+            require(
+                not binding.HasField("carrier")
+                or config.execution_profile_version == "engram.swarm-demo/execution-profile.v7",
+                "CARRIER_PROFILE_REQUIRED",
+            )
             construction_profile = config.execution_profile_version in gateway_construction.PROFILES
-            full = config.execution_profile_version == gateway_construction.FULL_PROFILE
+            full = config.execution_profile_version in gateway_construction.FULL_PROFILES
             _skill(binding.request, construction=construction_profile, full=full)
             kind = binding.request.WhichOneof("operation")
+            require(
+                not binding.HasField("carrier") or kind in gateway_carrier.OPERATIONS,
+                "CARRIER_OPERATION_REQUIRED",
+            )
             require(
                 full or not binding.HasField("service") and not binding.HasField("inspection"),
                 "FULL_PROFILE_REQUIRED",
@@ -494,6 +506,7 @@ class NativeOwner:
                 gateway_manipulation.MIXED_PROFILE,
                 gateway_construction.PROFILE,
                 gateway_construction.FULL_PROFILE,
+                gateway_carrier.PROFILE,
             }:
                 require(
                     binding.max_duration_ticks
@@ -624,7 +637,9 @@ class NativeOwner:
                 if kind == "place":
                     q = binding.manipulation
                     required.add(
-                        f"support.{q.support_target_name}"
+                        f"support.{binding.carrier.support_target_name}"
+                        if binding.HasField("carrier")
+                        else f"support.{q.support_target_name}"
                         if q.support_target_name
                         else f"mate.{q.destination_name}"
                     )
@@ -646,15 +661,21 @@ class NativeOwner:
         from .composition import (
             INSTALLED_TUPLES,
             FULL_PROFILE_SHA256,
+            CARRIER_PROFILES,
             construction_service_components,
         )
 
         if profile.sha256 in INSTALLED_TUPLES:
             require(
+                profile.sha256 not in CARRIER_PROFILES
+                or config.execution_profile_version == gateway_carrier.PROFILE,
+                "CARRIER_PROFILE_REQUIRED",
+            )
+            require(
                 config.execution_profile_version in gateway_construction.PROFILES
                 and (
                     profile.sha256 != FULL_PROFILE_SHA256
-                    or config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    or config.execution_profile_version in gateway_construction.FULL_PROFILES
                 ),
                 "COMBINED_EXECUTION_PROFILE_REQUIRED",
             )
@@ -739,8 +760,10 @@ class NativeOwner:
             self.config.execution_profile_version in gateway_construction.PROFILES
         )
         expected_version = (
-            gateway_construction.FULL_COMMAND
-            if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+            gateway_carrier.COMMAND
+            if self.config.execution_profile_version == gateway_carrier.PROFILE
+            else gateway_construction.FULL_COMMAND
+            if self.config.execution_profile_version in gateway_construction.FULL_PROFILES
             else gateway_construction.COMMAND
             if construction_profile
             else (
@@ -759,6 +782,7 @@ class NativeOwner:
             gateway_manipulation.MIXED_PROFILE,
             gateway_construction.PROFILE,
             gateway_construction.FULL_PROFILE,
+            gateway_carrier.PROFILE,
         }:
             require(
                 lease.duration_ns
@@ -768,13 +792,13 @@ class NativeOwner:
                     else gateway_construction.qualification(
                         rule.binding, command.robot_id
                     ).max_wall_duration_ns
-                    if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    if self.config.execution_profile_version in gateway_construction.FULL_PROFILES
                     and command.request.WhichOneof("operation") in gateway_construction.MANIPULATION
                     else 60_000_000_000
                     if command.request.WhichOneof("operation")
                     in gateway_construction.MANIPULATION | {"inspect"}
                     else 30_000_000_000
-                    if self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    if self.config.execution_profile_version in gateway_construction.FULL_PROFILES
                     and command.request.WhichOneof("operation") in {"navigate", "park"}
                     else 10_000_000_000
                 ),
@@ -1033,7 +1057,7 @@ class NativeOwner:
             self.world.checkpoint_state(),
             gateway,
             self.implementation,
-            compressed=self.config.execution_profile_version == gateway_construction.FULL_PROFILE,
+            compressed=self.config.execution_profile_version in gateway_construction.FULL_PROFILES,
         )
         if self.checkpoint_bytes + len(cut) > 512 * 1024 * 1024:
             raise OSError("CHECKPOINT_CAPACITY")
@@ -1214,7 +1238,7 @@ class NativeOwner:
                 joint_common.pop("execution_id", None)
                 joint_common["source_profile_sha256"] = self.config.mechanisms_profile_sha256
                 if (
-                    self.config.execution_profile_version == gateway_construction.FULL_PROFILE
+                    self.config.execution_profile_version in gateway_construction.FULL_PROFILES
                     or any(
                         r.binding.robot_id == robot_id and r.binding.HasField("lift")
                         for r in self.config.skills
@@ -1249,6 +1273,9 @@ class NativeOwner:
             service = gateway_service.observation(self, robot_id, common)
             if service is not None:
                 observed.append(service)
+            carrier = gateway_carrier.observation(self, robot_id, common)
+            if carrier is not None:
+                observed.append(carrier)
             inspection = gateway_inspection.observation(self, robot_id, common)
             if inspection is not None:
                 observed.append(inspection)

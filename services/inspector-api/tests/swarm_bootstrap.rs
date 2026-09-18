@@ -12,3 +12,8 @@ mod cold_process;
 mod fleet;
 #[path = "../../../tests/swarm/bootstrap/provision.rs"]
 mod provision;
+
+#[path = "../../../tests/swarm/bootstrap/carrier_material.rs"]
+mod carrier_material;
+#[path = "../../../tests/swarm/bootstrap/carrier_owner.rs"]
+mod carrier_owner;

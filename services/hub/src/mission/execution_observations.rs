@@ -131,6 +131,20 @@ impl MissionStore<'_> {
         {
             return Err(MissionError::ScopeDenied);
         }
+        if profile
+            .skills
+            .iter()
+            .filter_map(|b| b.carrier.as_ref())
+            .any(|q| {
+                q.carrier_robot_id == observed.robot_id
+                    && (q.carrier_manifest_version != active.token.manifest_version
+                        || q.carrier_manifest_activation_generation
+                            != active.token.activation_generation
+                        || q.carrier_manifest_sha256 != active.token.manifest_storage_sha256)
+            })
+        {
+            return Err(MissionError::ScopeDenied);
+        }
         check_sensor(active.manifest.as_proto(), &observed)?;
         let execution = if observed.execution_id.is_empty() {
             None
@@ -217,6 +231,9 @@ pub(super) fn check_sensor(
         Some(demo::robot_observation::Reading::BatteryService(_))
             if sensor.modality == "battery-service" =>
         {
+            Ok(())
+        }
+        Some(demo::robot_observation::Reading::Carrier(_)) if sensor.modality == "carrier" => {
             Ok(())
         }
         Some(demo::robot_observation::Reading::ConstructionInspection(_))

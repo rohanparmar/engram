@@ -18646,3 +18646,88 @@ privacy, scope and value assertions. Explicit preserve-order RED and full API
 binary GREEN (162 pass, 177 existing ignores) plus default-feature GREEN retained.
 Production unchanged; combined root rerun remains pending. See
 [report](task-reports/SW-35-inspector-key-order-20260918.md).
+
+### 2026-09-18 — SW-18 explicit carrier startup binding
+
+Draft v7 preparation binds C2 manifest/sensors/resources and preserves A1 parent
+ownership.18 focused tests passed with13 existing DB ignores. Independent
+review exposed a carrier-support/CAD-mate mixup, corrected by an exact RED/GREEN.
+Actual canonical carrier acceptance and combined gates remain open. See
+`SW-18-carrier-bootstrap-20260918.md`.
+
+### 2026-09-18 — SW-15 explicit carrier canonical component
+
+V7 adds exact C2 fork evidence and canonical CarrierSupported custody without
+changing older profiles or final-goal credit. Hub156/inspector20 library tests
+and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
+Signed journal evidence is component-only. Actual native/owned-DB carrier,
+reviews and combined root gates remain pending. See
+[carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
+
+2026-09-18 — SW-15/SW-18 native carrier v7 checkpoint: explicit commissioned
+carrier-v2 tuple/scene, authenticated joint A1/C2 participant admission and raw
+fork observations. Seven native boundary cases pass in 24.519s; original stock,
+limits and floor goals remain. Retained installed-energy physical attempts fail
+before handoff at a 55.37mm turn residual. Canonical handoff, full fleet and root
+gates are open; see the carrier qualification task report and retained evidence.
+
+2026-09-18 — Carrier native review correction: reject unrelated operation fields
+before ancillary/service/inspection dispatch. Actual malformed Navigate Ready
+RED retained; eight native cases PASS34.712s including ordinary navigation.
+No physical bounds or prior profile behavior changed; installed handoff remains open.
+
+2026-09-18 — Carrier v7 original binding compatibility: service/inspection/multiple
+mate initialization REDs retained, then all three paired old-version-refusal and
+v7-admission cases PASS21.109s. Original inspection targets remain pinned to
+full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
+
+### 2026-09-18 — SW-15 carrier canonical authority negatives
+
+Fresh owned-DB v7 qualification passes two checks: exact setup and current
+participant/manifest/custody refusals; zero commands or executions admitted.
+Four original Events, all three attempts,413 source pins and cleanup are retained.
+Physical carrier/full acceptance remains pending. See
+[authority report](task-reports/SW-15-carrier-owner-20260918.md).
+
+SW-18 carrier stage context: the exact v7 C2 skill/stage partner mismatch
+reproduced RED, then all four scoped context tests and strict Hub Clippy passed.
+The existing participant lookup now serves both projections; current consent
+remains owner-validated and false without approval. Earlier setup failure is
+retained. Native carrier Outcomes and combined root gates remain pending. See
+SW-18-carrier-stage-context-20260918 report and stage-context-v7 receipt.
+2026-09-18 — SW15 carrier-v3 finite lateral pickup: experimental installed-energy
+full native handoff PASS250.745s; explicit immutablev3 registered rerun pending.
+Originalgeometry, energy, limits andv2 bytes retained. Canonical/root/fullmission
+acceptance remains open; no operative activation.
+
+## SW-18 carrier commissioning material — 2026-09-18
+
+Original34 parents/96 requirements/89 task names retained; one C2 approach
+task added. Offline material and compiled launcher checks PASS2; original
+floor finish alone completes the parent. Commissioned v3 starts and all
+failed attempts retained. No canonical/LIVE claim; combined root gates pending.
+See SW-18-carrier-full-material-20260918 report and full-material receipt.
+
+2026-09-18 — Exact registeredcarrier-v3 native3PASS241.785s with actual A1/C2
+SOC decrease; permanent mid-lateral cancellation1PASS29.397s and legacymechanism
+5PASS28.712s. justfmtPASS6.968s after retained dependency bootstrap failures.
+No production delta after5b415637; canonical handoff and combinedroot gates open.
+
+SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
+v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
+initial fixture errors retained. No native/canonical carrier acceptance or
+combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.
+
+Carrier imported-scene correction: actual bootstrap refused raw/prettified
+manifest hash; exact importer canonical bytes now bound. Real import/validation
+RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
+Original failures retained; actual canonical handoff remains pending.
+
+## Carrier combined delivery checkpoint — 2026-09-18
+
+Reviewed additive v7/native v3/owner/context/tool/material slices integrated.
+Clean bfa rootfmt PASS5.225s/rootlint PASS88.919s; earlier overlapping-docs lint
+failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
+owned-DB refusal/registered component evidence remain separately sourced.
+Full root test awaits final composition; canonical positive still running.
+No original full-goal, LIVE or held-out acceptance claim.

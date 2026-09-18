@@ -231,7 +231,7 @@ fn verified_stage(
     stage: &str,
     execution: Uuid,
 ) -> Result<bool, MissionError> {
-    if profile != super::execution_service::PROFILE || stage.is_empty() {
+    if !super::execution_carrier::full_profile(profile) || stage.is_empty() {
         return Ok(false);
     }
     let progress = stages
