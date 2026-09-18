@@ -18812,3 +18812,9 @@ No original full-goal, LIVE or held-out acceptance claim.
   preserved. Material17PASS, native admission1PASS, compiled preparation1PASS.
   Registered physical/canonical/full-goal/root acceptance pending. See
   SW-16-two-rack-balance-v17-20260918.md.
+
+- 2026-09-18 SW-16: Registered v17 clean b71d4f8d completed both original rack
+  parents,49 native stages/1088.084s; 629 exact source pins unchanged.
+  Actual rack02 released floor support and original CAD residual pass; canonical
+  Outcome/full-goal credit remains absent. Boundary copied before continuation;
+  read-only private cut hashes only. Prior deadline/obstacle negatives retained.
