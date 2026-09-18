@@ -1,0 +1,204 @@
+{
+  "scope": "Clean commissioned solar03 and solar04 native v19 pickup/carry/floor components, not original-prefix acceptance",
+  "source": "8450c7bb08751109f84b404528f780f37f3a526e",
+  "source_before_after_git_equal": true,
+  "source_pins": 724,
+  "result": "2 PASS884.505s",
+  "wrapper_seconds": 888.1550374579965,
+  "original_prior_floor_placements": "CONSTRUCTOR_PREREQUISITES_NOT_EXECUTED",
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "original_start": "SEPARATE_ONGOING",
+  "root_gates": "PENDING_COORDINATOR_COMBINED",
+  "final_public": [
+    {
+      "part_name": "solar-03.base",
+      "grasp_name": "solar-03.base.grasp.0",
+      "destination_name": "solar-03.base.floor-goal",
+      "tool_pose": {
+        "xyz_m": [-1.9995069055348362, 7.2012777091119675, 0.11999917198673758],
+        "quaternion_xyzw": [
+          -1.9747635981569052e-8, -9.178489898187007e-7, -2.2610148442400739e-7,
+          0.9999999999995534
+        ]
+      },
+      "part_pose": {
+        "xyz_m": [-2.000022940401893, 7.000027270028174, -6.001866779042933e-7],
+        "quaternion_xyzw": [
+          3.5172440051523027e-9, -5.746089765260194e-10, 1.0615524646550668e-5,
+          0.9999999999436545
+        ]
+      },
+      "position_error_m": 0.21656862465395404,
+      "orientation_error_rad": 2.1760771191528628e-5,
+      "relative_speed_m_s": 5.618349380578438e-6,
+      "part_speed_m_s": 2.589122802212673e-13,
+      "tool_contact_force_n": 0,
+      "support_force_n": 64.47805887145704,
+      "support_name": "floor",
+      "grasp_connector_active": false,
+      "grasp_connector_binding_valid": true,
+      "grasp_connector_force_n": 0.0,
+      "support_connector_active": false,
+      "support_connector_binding_valid": false,
+      "support_position_error_m": 3.564094134132265e-5,
+      "support_orientation_error_rad": 2.1231050489972328e-5,
+      "support_contact_force_n": 64.47805887145704,
+      "support_relative_speed_m_s": 2.589122802212673e-13,
+      "support_relative_angular_speed_rad_s": 1.3703825248722205e-12,
+      "support_observed": true,
+      "support_latch_fault": false,
+      "relative_angular_speed_rad_s": 2.245448508161896e-6,
+      "part_angular_speed_rad_s": 1.3703825248722205e-12,
+      "physical_effect_verified": false
+    },
+    {
+      "part_name": "solar-04.base",
+      "grasp_name": "solar-04.base.grasp.0",
+      "destination_name": "solar-04.base.floor-goal",
+      "tool_pose": {
+        "xyz_m": [1.0025586981787156, 7.204247483121459, 0.12005356308037632],
+        "quaternion_xyzw": [
+          -4.2679492027568126e-5, 1.2422059336447249e-5, -2.713858516611396e-5,
+          0.9999999986438249
+        ]
+      },
+      "part_pose": {
+        "xyz_m": [0.9999765358211304, 7.000026902447559, -6.001866775969511e-7],
+        "quaternion_xyzw": [
+          3.5172413348873823e-9, -5.745903055249768e-10, 9.959868165060692e-6,
+          0.9999999999504
+        ]
+      },
+      "position_error_m": 0.21936586403717884,
+      "orientation_error_rad": 0.00011580080062135035,
+      "relative_speed_m_s": 1.0287039772944576e-6,
+      "part_speed_m_s": 2.59607425624401e-13,
+      "tool_contact_force_n": 0,
+      "support_force_n": 64.47805887145847,
+      "support_name": "floor",
+      "grasp_connector_active": false,
+      "grasp_connector_binding_valid": true,
+      "grasp_connector_force_n": 0.0,
+      "support_connector_active": false,
+      "support_connector_binding_valid": false,
+      "support_position_error_m": 3.570251530016422e-5,
+      "support_orientation_error_rad": 1.9919737605682486e-5,
+      "support_contact_force_n": 64.47805887145847,
+      "support_relative_speed_m_s": 2.59607425624401e-13,
+      "support_relative_angular_speed_rad_s": 4.863868531457731e-13,
+      "support_observed": true,
+      "support_latch_fault": false,
+      "relative_angular_speed_rad_s": 6.357583988577915e-7,
+      "part_angular_speed_rad_s": 4.863868531457731e-13,
+      "physical_effect_verified": false
+    }
+  ],
+  "energy_public": [
+    {
+      "robot_name": "A1",
+      "pack_id": "pack-A1",
+      "run_id": "north-loaded-component",
+      "epoch": 1,
+      "tick": 500,
+      "dt_numerator": 1,
+      "dt_denominator": 500,
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "usable_capacity_wh": 500,
+      "soc_fraction": 0.5999861069719215,
+      "soc_error_fraction": 0.02,
+      "voltage_v": 48.0,
+      "voltage_error_v": 0.1,
+      "current_a": 0.5208333333333333,
+      "current_error_a": 0.1
+    },
+    {
+      "robot_name": "A1",
+      "pack_id": "pack-A1",
+      "run_id": "north-loaded-component",
+      "epoch": 1,
+      "tick": 124950,
+      "dt_numerator": 1,
+      "dt_denominator": 500,
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "usable_capacity_wh": 500,
+      "soc_fraction": 0.5962091447441747,
+      "soc_error_fraction": 0.02,
+      "voltage_v": 48.0,
+      "voltage_error_v": 0.1,
+      "current_a": 0.5208333333722254,
+      "current_error_a": 0.1
+    },
+    {
+      "robot_name": "A1",
+      "pack_id": "pack-A1",
+      "run_id": "north-loaded-component",
+      "epoch": 1,
+      "tick": 500,
+      "dt_numerator": 1,
+      "dt_denominator": 500,
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "usable_capacity_wh": 500,
+      "soc_fraction": 0.5999861069719209,
+      "soc_error_fraction": 0.02,
+      "voltage_v": 48.0,
+      "voltage_error_v": 0.1,
+      "current_a": 0.5208333333333333,
+      "current_error_a": 0.1
+    },
+    {
+      "robot_name": "A1",
+      "pack_id": "pack-A1",
+      "run_id": "north-loaded-component",
+      "epoch": 1,
+      "tick": 137200,
+      "dt_numerator": 1,
+      "dt_denominator": 500,
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "usable_capacity_wh": 500,
+      "soc_fraction": 0.595858002238597,
+      "soc_error_fraction": 0.02,
+      "voltage_v": 48.0,
+      "voltage_error_v": 0.1,
+      "current_a": 0.5208333333337721,
+      "current_error_a": 0.1
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "run.json.gz",
+      "stored_bytes": 355,
+      "stored_sha256": "910acdbd8e4dce8e11b414e053c53a0f71c112884556d66302e02017da730007",
+      "raw_bytes": 501,
+      "raw_sha256": "b1e396fc31e68eff0a1e992873e5dacbe213b53b8df4832cb10e8115a9341990"
+    },
+    {
+      "path": "source-before.json.gz",
+      "stored_bytes": 23063,
+      "stored_sha256": "e47a14131286928c719e7d5d04b455a6b4252a03ba0aa366191e913772bf418b",
+      "raw_bytes": 94573,
+      "raw_sha256": "4f67eae20dee5b7bc3a605e83013a59287d6ac4de9a710afcf535c4036a78f2f"
+    },
+    {
+      "path": "source-after.json.gz",
+      "stored_bytes": 23063,
+      "stored_sha256": "e47a14131286928c719e7d5d04b455a6b4252a03ba0aa366191e913772bf418b",
+      "raw_bytes": 94573,
+      "raw_sha256": "4f67eae20dee5b7bc3a605e83013a59287d6ac4de9a710afcf535c4036a78f2f"
+    },
+    {
+      "path": "fixed-component.log.gz",
+      "stored_bytes": 24222,
+      "stored_sha256": "faa50b4b423c489bf098e0e55e2ef5c68d5a47bdbd01e17aa17571c2b7716a1a",
+      "raw_bytes": 93921,
+      "raw_sha256": "c8399f9b70c5feff9b428df4466c664f685d082e7479b101fa71e0b1a11f9ce6"
+    },
+    {
+      "path": "engram-north-v19-fixed-run.py.gz",
+      "stored_bytes": 903,
+      "stored_sha256": "e1f8ee10ad3c09fb4cccffb438bf43a9f994b670718838c0ea66c9f5d3d67ad1",
+      "raw_bytes": 1898,
+      "raw_sha256": "526b1be1a9cba6fbbc8561a440a63bbbdedc284b0caa686b27d5d701a819730a"
+    }
+  ]
+}

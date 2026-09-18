@@ -52,3 +52,30 @@ latter retains the existing finite service after three parents; it must prove
 the occupied route rather than infer it from a commissioned component. Root
 fmt/lint/test are coordinator-owned combined gates and remain pending. Canonical
 Outcomes, the complete goal, provider/LIVE and six-worker acceptance remain open.
+
+## Clean commissioned component qualification
+
+The frozen `8450c7bb08751109f84b404528f780f37f3a526e` source now passes
+both solar03 and solar04 native components: **2 PASS in 884.505 s**, with
+888.155 s wrapper time. All 724 captured source files are identical before
+and after and match that exact Git commit. The five lossless, scanned artifact
+pairs, original runner and clean-source inventories are retained at
+`tests/swarm/full_material/evidence/north-loaded-v19-fixed/receipt.json`.
+No production source changed for this evidence append.
+
+Each component executes the original public approach, pickup, loaded route and
+floor release. Solar03 finishes at tick124950, solar04 at tick137200; both
+measure 64.478 N floor contact, released grasp and approximately 35.7 micrometres
+of support-position error. Actual A1 SOC decreases from approximately 0.599986
+to 0.596209 and 0.595858 respectively, with the original installed pack and
+energy profile. Native observations still report `physical_effect_verified=false`;
+these observations do not grant canonical goal credit.
+
+The empty robot starting poses and preceding bases' exact floor poses remain
+explicit constructor prerequisites, **NOT_EXECUTED** placements. This qualified
+component does not establish clearance in the occupied original-start mission.
+That separate unchanged-source run is ongoing with the existing finite battery
+service schedule. Canonical Outcomes, full-goal/provider/LIVE acceptance and
+coordinator-owned combined root gates remain pending. The initial source-freeze
+pending statement above records its earlier state; this append supplies only
+the now-observed component result.
