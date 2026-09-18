@@ -18874,3 +18874,8 @@ Clean d6ae0aa2 passes all six launcher tests, actual canonical G1 completion and
 nine original journal entries, with 1,382 equal exact source pins. Inspected PNG
 and retained continuous local video identities are in the canonical-journal receipt.
 Full SW-32 and combined root gates remain open.
+
+- 2026-09-18 SW-30: Add explicit private mobile-service continuation v2 with
+  original command/FSM/journals/isolation/accounting and exact service references.
+  Actual phase differential, cancellation and malformed-state negatives retained;
+  clean15-case and combined root gates pending. No DB/new-boot/full restore claim.
