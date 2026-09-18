@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { Robot, box, label, colors } from "./robots.ts";
+import { validateLocalGlb } from "./local-glb.ts";
 import {
   jobs,
   sample,
@@ -48,6 +49,7 @@ export class ConceptWorld {
   readonly barrier = new THREE.Group();
   readonly scanner: THREE.Mesh;
   readonly resize: ResizeObserver;
+  readonly spark: SparkRenderer;
   private time = 0;
   private ghosts = true;
   readonly initialized: Promise<void>;
@@ -99,10 +101,11 @@ export class ConceptWorld {
     });
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.025;
-    this.scene.add(
-      sun,
-      new SparkRenderer({ renderer: this.renderer, lodSplatScale: 0.8 }),
-    );
+    this.spark = new SparkRenderer({
+      renderer: this.renderer,
+      lodSplatScale: 0.8,
+    });
+    this.scene.add(sun, this.spark);
     this.scene.add(this.environment, this.floor, this.barrier);
     this.environment.add(this.importedFrame);
     this.buildSite();
@@ -405,22 +408,19 @@ export class ConceptWorld {
       line.computeLineDistances();
       line.visible = true;
     }
-    if (t >= 25 && t < 155) {
-      const angle = (t - 25) * 0.07;
-      positions.I1 = V(Math.sin(angle) * 5.8, 0, Math.cos(angle) * 3.9 - 0.2);
+    if (t >= 25) {
+      const elapsed = Math.min(t, 155) - 25;
+      const angle = elapsed * 0.07;
+      positions.I1 = V(Math.sin(angle) * 5.8, 0, -Math.cos(angle) * 3.9 - 0.7);
       headings.I1 = angle + Math.PI / 2;
       positions.S1 = V(
-        6.6 + Math.sin((t - 25) * 0.05) * 0.75,
+        7 + Math.sin(elapsed * 0.05) * 0.75,
         0,
-        -3.5 + Math.sin((t - 25) * 0.1) * 0.8,
+        -3.5 + Math.sin(elapsed * 0.1) * 0.8,
       );
       headings.S1 = -Math.PI / 2;
     }
     this.barrier.visible = t >= 105 && t < 155;
-    if (t >= 105 && t < 112) {
-      positions.C1 = V(-7.6, 0, 3.3);
-      headings.C1 = -Math.PI / 4;
-    }
     if (t >= 155)
       for (const id of Object.keys(positions))
         positions[id].lerp(homes[id], smooth((t - 155) / 7));
@@ -485,6 +485,11 @@ export class ConceptWorld {
       this.importedFrame.remove(this.world);
       this.world.dispose();
     }
+    if (this.collider) {
+      this.importedFrame.remove(this.collider);
+      this.disposeObject(this.collider);
+      this.collider = undefined;
+    }
     this.world = world;
     this.importedFrame.add(world);
     this.floor.visible = false;
@@ -500,38 +505,28 @@ export class ConceptWorld {
     )
       throw new Error("Choose a self-contained GLB collider up to 128 MB.");
     const data = await file.arrayBuffer();
-    // Local-only GLB imports cannot fetch remote texture/buffer references.
-    const view = new DataView(data);
-    if (
-      data.byteLength < 20 ||
-      view.getUint32(0, true) !== 0x46546c67 ||
-      view.getUint32(4, true) !== 2
-    )
-      throw new Error("Invalid GLB header.");
-    const length = view.getUint32(12, true);
-    if (20 + length > data.byteLength)
-      throw new Error("Invalid GLB structure.");
-    const manifest = JSON.parse(
-      new TextDecoder().decode(data.slice(20, 20 + length)),
-    );
-    if (
-      [...(manifest.buffers ?? []), ...(manifest.images ?? [])].some(
-        (asset: { uri?: string }) =>
-          asset.uri && !asset.uri.startsWith("data:"),
-      )
-    )
-      throw new Error("Collider must embed all buffers and textures.");
-    const gltf = await new GLTFLoader().parseAsync(data, "");
+    validateLocalGlb(data);
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier((url) => {
+      if (!/^(data:|blob:)/.test(url))
+        throw new Error("Collider must embed all buffers and textures.");
+      return url;
+    });
+    const gltf = await new GLTFLoader(manager).parseAsync(data, "");
     if (this.disposed) {
       this.disposeObject(gltf.scene);
       return;
     }
+    const meshes: THREE.Mesh[] = [];
+    const oldMaterials = new Set<THREE.Material>();
     gltf.scene.traverse((object) => {
-      if (
-        !(object instanceof THREE.Mesh) ||
-        object.material instanceof THREE.ShadowMaterial
-      )
-        return;
+      if (object instanceof THREE.Mesh) meshes.push(object);
+    });
+    for (const object of meshes) {
+      (Array.isArray(object.material)
+        ? object.material
+        : [object.material]
+      ).forEach((material) => oldMaterials.add(material));
       object.material = new THREE.MeshBasicMaterial({
         colorWrite: false,
         side: THREE.DoubleSide,
@@ -549,7 +544,8 @@ export class ConceptWorld {
       );
       catcher.receiveShadow = true;
       object.add(catcher);
-    });
+    }
+    this.disposeMaterials(oldMaterials);
     if (this.collider) {
       this.importedFrame.remove(this.collider);
       this.disposeObject(this.collider);
@@ -584,7 +580,11 @@ export class ConceptWorld {
     const geometries = new Set<THREE.BufferGeometry>(),
       materials = new Set<THREE.Material>();
     root.traverse((object) => {
-      if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+      if (
+        object instanceof THREE.Mesh ||
+        object instanceof THREE.Line ||
+        object instanceof THREE.Sprite
+      ) {
         geometries.add(object.geometry);
         (Array.isArray(object.material)
           ? object.material
@@ -593,7 +593,17 @@ export class ConceptWorld {
       }
     });
     geometries.forEach((g) => g.dispose());
-    materials.forEach((m) => m.dispose());
+    this.disposeMaterials(materials);
+  }
+  private disposeMaterials(materials: Set<THREE.Material>): void {
+    const textures = new Set<THREE.Texture>();
+    materials.forEach((material) => {
+      Object.values(material).forEach((value) => {
+        if (value instanceof THREE.Texture) textures.add(value);
+      });
+      material.dispose();
+    });
+    textures.forEach((texture) => texture.dispose());
   }
   dispose(): void {
     this.disposed = true;
@@ -602,6 +612,7 @@ export class ConceptWorld {
     this.resize.disconnect();
     this.controls.dispose();
     this.world?.dispose();
+    this.spark.dispose();
     this.disposeObject(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();

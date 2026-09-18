@@ -19290,3 +19290,15 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - V20 solar02 commissioned component is now complete; original carrier World
   later completes its first mast then misses the next empty approach deadline.
   That negative is retained paused and being packaged separately.
+
+### 2026-09-18 — User-directed scripted concept presentation
+
+- User explicitly pivoted the immediate presentation deliverable to a simulation
+  of the intended product before the backend is finished: Codex CAD design,
+  differentiated robots, coordination/handoffs and a downloaded World Labs world.
+- Added a separate `/concept.html` route with persistent concept disclosure,
+  original 28-part CAD, authored choreography and local splat/collider import.
+  Original campaign contracts, authoritative viewer, approval state and all
+  physical/LIVE acceptance obligations remain unchanged and incomplete.
+- Development browser and import issues are recorded in
+  `docs/task-reports/SW-32-concept-demo-20260918.md`; final gates/review are pending.

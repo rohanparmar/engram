@@ -27,8 +27,8 @@ const chapters = [
   {
     time: 105,
     label: "Adapt",
-    detail: "Clear the route",
-    owner: "Codex · S1",
+    detail: "Reroute delivery",
+    owner: "Codex · C1",
     camera: "service",
   },
   {
@@ -458,9 +458,12 @@ async function start(): Promise<void> {
     const file = worldInput.files?.[0];
     if (!file) return;
     worldInput.disabled = true;
+    colliderInput.disabled = true;
     element("environment-status").textContent = "Loading splat environment…";
     try {
       await world.loadWorld(file);
+      element("collider-status").textContent =
+        "No collider mesh imported. Select the mesh for this world.";
       applyEnvironmentTransform();
       element("environment-name").textContent = file.name;
       element("environment-status").textContent =
@@ -473,6 +476,7 @@ async function start(): Promise<void> {
         `Import failed: ${error instanceof Error ? error.message : "Unable to read this file."}`;
     } finally {
       worldInput.disabled = false;
+      colliderInput.disabled = false;
       worldInput.value = "";
     }
   });
@@ -480,6 +484,7 @@ async function start(): Promise<void> {
     const file = colliderInput.files?.[0];
     if (!file) return;
     colliderInput.disabled = true;
+    worldInput.disabled = true;
     element("collider-status").textContent = "Loading collider mesh…";
     try {
       await world.loadCollider(file);
@@ -491,6 +496,7 @@ async function start(): Promise<void> {
         `Import failed: ${error instanceof Error ? error.message : "Unable to read this file."}`;
     } finally {
       colliderInput.disabled = false;
+      worldInput.disabled = false;
       colliderInput.value = "";
     }
   });
