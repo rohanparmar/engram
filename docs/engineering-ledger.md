@@ -19471,3 +19471,17 @@ Final native re-export and independent source review are still pending here.
   native DRP, movies, muted previews, cover, CAD V1/V2, 2,048-instance registry,
   101-file source archive, commands, model licenses and detailed provenance/review.
   World Labs terrain and approved mark remain user-deferred.
+
+### 2026-09-19 — SW-33 World Labs and full-film realism source
+
+- User-assigned presentation objective imports the supplied terrain collider and
+  matching Marble SPZ through a hash-bound optional manifest; authored scene fit,
+  sky crop, synthetic sensing and generated appearance remain explicitly separate.
+- Existing CAD/observation/inspection/registry evidence is unchanged. An offline
+  helper prepares 19 physical references and retains technical source intervals,
+  padded timing and source-restoration joins. Native Resolve Final 12 is a separate
+  clone of Final 11; generation and final native exports remain pending here.
+- Narrow checks pass: 49 scene, six editorial and six realism tests, TypeScript,
+  scoped formatting/lint. Root fmt/lint/test remain failed on preserved existing
+  dependency/archive blockers, with exact results in the SW-33 task report. No
+  policy, dispatch, purchase, publication or LIVE qualification change.

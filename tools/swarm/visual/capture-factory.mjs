@@ -87,6 +87,11 @@ try {
     JSON.stringify({ sourceWorldSha256: evidence.sourceWorldSha256 }, null, 2) +
       "\n",
   );
+  if (evidence.worldAsset)
+    await writeFile(
+      resolve(output, "world-asset.json"),
+      JSON.stringify(evidence.worldAsset, null, 2) + "\n",
+    );
   const times = values.samples
     ? values.samples.split(",").map(Number)
     : Array.from({ length: end - start }, (_, i) => (start + i) / 30);
