@@ -49,7 +49,7 @@ legacy support/mate handling is unchanged. The packet retains this separate
 RED/GREEN and formatting receipt. Twelve original command pairs are retained.
 
 Final clean `14d1d1df`: all 18 applicable tests PASS in 10.048 wrapper seconds,
-13 existing owned-DB ignores; strict focused Clippy PASS in 6.670 wrapper
+13 existing owned-DB ignores; strict focused Clippy PASS in 6.706 wrapper
 seconds. Both independent review axes closed the corrected source without a
 remaining blocker. Fourteen original command pairs are now retained and
 independently decoded/hash-checked locally. Combined root gates and actual
