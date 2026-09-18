@@ -45,3 +45,23 @@ arrays are committed. Both review axes and root fmt/lint/test remain pending at
 this source checkpoint. Fresh full-v12 original-start, canonical full-parent,
 whole-goal, service integration and LIVE acceptance are not claimed. No policy
 or operative dispatch was activated.
+
+## Fixed source gates and retained diagnostic
+
+Both independent axes closed `1998829e...2d50a49c` without a blocker. Fixed
+`2d50a49c` passed `just fmt` in 8.55 seconds and `just lint` in 176.85 seconds.
+The first formatter attempt refused to purge a linked dependency directory;
+the symlinks were moved out intact, then the existing lockfile was installed
+offline into this checkout. Source and dependency declarations were unchanged.
+The full root test and fresh original-start v12 native route remain running.
+
+Before any further movement, the original paused tick-683700 World's complete
+native model/state/metadata cut was exported read-only and retained privately.
+A separately authored diagnostic used the same 6e source/profile and an existing
+installed eastward waypoint, with a new command ID and unchanged 5000-tick /
+0.45 m/s bounds. The initial turn itself contacted the post: FAILED at 684390,
+observed at 684400, after 2.592 seconds. No later command ran; the World is paused.
+This negative is not v12 qualification or a canonical retry. It does not replace
+the original failure. No geometry, pose, controller or profile was reset.
+`v12-north-followup/receipt.json` retains the script, public frames/events, cut
+hashes (not private arrays), setup failure and fixed static gate logs.
