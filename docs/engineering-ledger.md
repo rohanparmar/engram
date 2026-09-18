@@ -19350,3 +19350,10 @@ seconds, with 88 exact before/after/Git pins. All 389 scanned stored/raw pairs
 retain the original public-read RED and dirty development GREEN distinctly.
 No production delta, native/browser acceptance or root-gate upgrade. See
 `docs/task-reports/SW-32-restore-journal-20260918.md`.
+
+- 2026-09-18 — SW-16 fixed v20 solar03/04 mast components PASS in 1217.676 s:
+  39 original stages, released original mates and decreasing installed SOC;
+  four lossless pairs and 1,613 exact before/after/Git pins. Constructor poses
+  remain NOT_EXECUTED; derived start-profile digest does not qualify registered
+  empty navigation. Original-start v20 and canonical/full-goal gates remain
+  separate. See SW-16-mast-final-approach-v20-20260918.md.

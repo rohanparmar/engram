@@ -59,3 +59,32 @@ it must establish occupied-route feasibility independently. Components for the
 other two changed mast approaches are also running from the same frozen source.
 Canonical Outcomes, complete-goal/evaluator/LIVE acceptance and combined root
 gates remain pending. Earlier pending statements retain their original meaning.
+
+## Clean solar03 and solar04 component qualification
+
+The same frozen `bc3ad394e50ec25d7b273901cb698f34dd4ea736` passes both
+remaining changed mast components in 1217.676 seconds. All 1,613 before/after
+source pins match exact bc3 Git. Four scanned lossless pairs retain the runner,
+full public output, result and packaging script at
+`tests/swarm/full_material/evidence/mast-approach-v20-other-masts/receipt.json`.
+No production or fixture changes occurred during these two sequential runs.
+
+Solar03 completes its 18 original stages, reaching PLACED at 157702 and observed
+at 157750. Solar04 completes its 21 original stages, reaching PLACED at 175115
+and observed at 175150. Their original mate contact forces are 0.305986 N and
+0.305987 N, respectively; both support position residuals are 0.570260
+micrometres and both original grasps are released. Installed A1 pack SOC falls
+from 0.599986 to 0.595335 and 0.594824, respectively. Native observations retain
+`physical_effect_verified=false`.
+
+The existing commissioned helper sets earlier part poses and A1's start only
+at construction. These prerequisites remain NOT_EXECUTED. In all three mast
+component runs, changing the start derives a different World profile digest;
+the exact registered digest's empty-navigation acquisition option therefore
+does not apply. The loaded-controller options supplied by the composition
+remain present. The matched commissioned solar02 RED/GREEN proves the bounded
+loaded-cap change in that setup; these runs do not qualify registered empty
+navigation or transfer proof to the separately running original-start World.
+That unchanged v20 World has passed the first four original parents and is
+continuing solar03 at this evidence capture. Canonical Outcomes, the complete
+goal/evaluator/LIVE run and combined root gates remain pending.
