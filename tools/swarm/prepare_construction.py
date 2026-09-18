@@ -21,6 +21,7 @@ from engram_swarm.cad.planning_wire import planning_inputs
 from engram_swarm.sim import World
 from engram_swarm.sim.composition import (
     FULL_PROFILE_SHA256,
+    INSTALLED_TUPLES,
     construction_service_components,
     installed_full_routes,
 )
@@ -257,6 +258,15 @@ def _manifest(identity, robot, operations, procedures, profile, model_digest, me
     return m, artifact, preimage
 
 
+def _scene_sha256(profile_sha256):
+    directory = INSTALLED_TUPLES[profile_sha256][0]
+    scene_name = directory.name.replace("construction-full-", "construction-full-worksite-")
+    scene = json.loads(
+        (ROOT / "demo/swarm/assets" / scene_name / "scene-package.json").read_bytes()
+    )
+    return hashlib.sha256(_json(scene) + b"\n").digest()
+
+
 def prepare_material(identity, *, profile_sha256=FULL_PROFILE_SHA256):
     """Create reviewable material from one retained identity and installed files."""
     robots = {r["name"]: r for r in identity["robots"]}
@@ -346,7 +356,7 @@ def prepare_material(identity, *, profile_sha256=FULL_PROFILE_SHA256):
             purpose=identity["purpose"],
         ),
         run_epoch=1,
-        scene_sha256=bytes.fromhex(FULL_SCENE_SHA256),
+        scene_sha256=_scene_sha256(profile_sha256),
         source_profile_sha256=bytes.fromhex(profile.sha256),
         model_sha256=bytes.fromhex(world.model_sha256),
         static_scene_sha256=bytes.fromhex(components["static_scene_sha256"]),

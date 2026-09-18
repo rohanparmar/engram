@@ -18762,3 +18762,9 @@ verified beforeunchangeddeadline UNKNOWN;646originalEvents,791/792fixedpins,
 actualUI screenshots. Newv14 legacy21PASS, rootfmt/lintPASS; rootfulltest and
 requested-profile scene correction remainpending. See headed-parent-negatives
 and navigation-settle reports; nofullgoal/LIVE advancement.
+
+- 2026-09-18 SW-18: combined reviewed carrier/mast/navigation sources with
+  independent immutable options and exact original profile bytes. Actual scene
+  selection RED v12/v14 -> GREEN; combined material/native admission 11 PASS,
+  1 compiled-launcher skip in 71.661s. No physical acceptance transfer; final
+  root gates/reviews pending. See SW-18-combined-native-profiles-20260918.
