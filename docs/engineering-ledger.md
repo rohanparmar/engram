@@ -19346,3 +19346,15 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - User additionally requested a companion video in the style of the linked Exa
   launch clip. Video production is separate from this app checkpoint; no physical
   or LIVE acceptance is claimed by footage of the concept.
+
+### 2026-09-18 — Companion concept film
+
+- Rendered the user-requested 24-second, 1080p film from original PR291 sandbox
+  footage: CAD, robot coordination, lane intervention, and completed workcell.
+- Retained editable source, media provenance, encoded contact sheet and
+  validation receipts in the film report/archive. No World Labs asset is shown.
+- HyperFrames lint/runtime/layout/contrast pass with 0 errors/warnings; encoded
+  MP4 is 720 frames with persistent concept badge verified across every frame.
+  Scene motion and audio levels checked; no subjective audio audition claimed.
+- Presentation-only delivery; no app source changed and no root-suite rerun.
+  Existing Homewalk test/scope baseline failures remain disclosed and unchanged.
