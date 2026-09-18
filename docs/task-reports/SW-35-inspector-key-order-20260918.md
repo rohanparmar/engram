@@ -25,7 +25,8 @@ retains exact commands, source identity, raw compressed logs and hashes:
   dependency setup and its ignored-esbuild refusal; its generated workspace-file
   edit was removed, then pinned `pnpm install --frozen-lockfile --ignore-scripts`
   completed without any source/configuration change. Both attempts are retained.
-- Root lint and combined full test remain pending at this checkpoint.
+- Root `just lint` on clean `298cfd13`: PASS, 126.885 seconds.
+- Combined full `just test` rerun remains pending.
   The original full run remains FAIL, not replaced by these focused results.
 
 No native, provider, operative policy, acceptance or full construction claim is
@@ -37,4 +38,4 @@ Standards and Spec independently reviewed `4ce3b3e7...932d683a`. Both accepted
 the source correction; Standards independently checked all seven artifact
 hash/length pairs. Spec identified this report's out-of-doc-tree Markdown link;
 the first strict docs gate also caught it. The repository path is now plain
-code text and the original failure is retained. Root lint is rerunning.
+code text and the original failure is retained. Root lint on clean `298cfd13` PASS, 126.885 seconds.
