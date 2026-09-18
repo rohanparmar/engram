@@ -31,6 +31,7 @@ mod plan_codec;
 mod plan_wire;
 mod plans;
 mod postgres;
+mod retained_setup;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
 pub use execution::GatewaySession;
@@ -40,6 +41,7 @@ pub use execution_wire::{
     mixed_execution_schema_registrations, service_execution_schema_registrations,
 };
 pub use plan_wire::{ancillary_plan_schema_registration, plan_schema_registration};
+pub use retained_setup::RetainedMissionSetup;
 pub use wire::mission_schema_registration;
 
 /// Exact strict schema consumed by the pinned simulation Cedar evaluator.
@@ -175,6 +177,51 @@ impl<'registry> MissionStore<'registry> {
         signing_key: SigningKey,
         key_validity: KeyValidity,
     ) -> Result<Self, MissionError> {
+        Self::open_candidate(
+            database_url,
+            configuration,
+            registry,
+            candidate,
+            signing_key,
+            key_validity,
+            false,
+        )
+        .await
+    }
+
+    /// Reopen only an already retained local policy; never seed missing state.
+    ///
+    /// # Errors
+    /// Invalid scope, missing or changed policy, or unavailable database refuses.
+    pub async fn reopen_local_candidate(
+        database_url: &str,
+        configuration: OwnerConfiguration,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        candidate: SourceAdmissionPolicySnapshot,
+        signing_key: SigningKey,
+        key_validity: KeyValidity,
+    ) -> Result<Self, MissionError> {
+        Self::open_candidate(
+            database_url,
+            configuration,
+            registry,
+            candidate,
+            signing_key,
+            key_validity,
+            true,
+        )
+        .await
+    }
+
+    async fn open_candidate(
+        database_url: &str,
+        configuration: OwnerConfiguration,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        candidate: SourceAdmissionPolicySnapshot,
+        signing_key: SigningKey,
+        key_validity: KeyValidity,
+        require_existing: bool,
+    ) -> Result<Self, MissionError> {
         if ![
             configuration.tenant_id,
             configuration.site_id,
@@ -198,10 +245,13 @@ impl<'registry> MissionStore<'registry> {
             &configuration.purpose,
         )
         .map_err(|_| MissionError::InvalidArgument)?;
-        let ledger =
-            SiteEventLedger::open_local_candidate(database_url, context, registry, candidate)
+        let ledger = if require_existing {
+            SiteEventLedger::reopen_local_candidate(database_url, context, registry, candidate)
                 .await
-                .map_err(|_| MissionError::AdmissionDenied)?;
+        } else {
+            SiteEventLedger::open_local_candidate(database_url, context, registry, candidate).await
+        }
+        .map_err(|_| MissionError::AdmissionDenied)?;
         Ok(Self {
             ledger,
             configuration,
@@ -453,11 +503,33 @@ impl<'registry> MissionStore<'registry> {
         new_actor: Uuid,
         idempotency_key: &str,
     ) -> Result<demo::IntentReceipt, MissionError> {
+        self.replace_supervisor_inner(actor, mission_id, new_actor, None, idempotency_key)
+            .await
+    }
+
+    async fn replace_supervisor_inner(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+        new_actor: Uuid,
+        expected_generation: Option<u64>,
+        idempotency_key: &str,
+    ) -> Result<demo::IntentReceipt, MissionError> {
         self.scope(actor)?;
-        if !valid_name(idempotency_key) {
+        if !valid_name(idempotency_key)
+            || expected_generation.is_some_and(|value| value == 0 || value == u64::MAX)
+        {
             return Err(MissionError::InvalidArgument);
         }
-        let digest = wire::request_hash("replace-supervisor", &[new_actor.as_bytes()]);
+        let digest = expected_generation.map_or_else(
+            || wire::request_hash("replace-supervisor", &[new_actor.as_bytes()]),
+            |expected| {
+                wire::request_hash(
+                    "replace-supervisor-at",
+                    &[new_actor.as_bytes(), &expected.to_be_bytes()],
+                )
+            },
+        );
         let transaction = self.ledger.client.transaction().await.map_err(database)?;
         scope_transaction(&transaction, &self.ledger.context)
             .await
@@ -469,6 +541,11 @@ impl<'registry> MissionStore<'registry> {
             .await?
             .ok_or(MissionError::ScopeDenied)?;
         authorize(actor, &state, ProcessRole::Operator)?;
+        if expected_generation.is_some_and(|expected| {
+            state.coordinator_generation < expected || state.coordinator_generation > expected + 1
+        }) {
+            return Err(MissionError::StaleGeneration);
+        }
         if let Some(receipt) = postgres::retained(
             &transaction,
             &self.configuration,
@@ -480,6 +557,9 @@ impl<'registry> MissionStore<'registry> {
         .await?
         {
             return receipt_result(receipt);
+        }
+        if expected_generation.is_some_and(|expected| state.coordinator_generation != expected) {
+            return Err(MissionError::StaleGeneration);
         }
         let previous_generation = state.coordinator_generation;
         state.replace_supervisor(previous_generation, new_actor)?;
@@ -511,6 +591,28 @@ impl<'registry> MissionStore<'registry> {
         postgres::record(&transaction, &state, actor, &receipt, event_id).await?;
         transaction.commit().await.map_err(database)?;
         Ok(receipt)
+    }
+
+    /// Replace only the exact expected generation; retained retries never advance it twice.
+    ///
+    /// # Errors
+    /// Stale generations or a changed replacement identity refuse.
+    pub async fn replace_supervisor_at(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+        new_actor: Uuid,
+        expected_generation: u64,
+        idempotency_key: &str,
+    ) -> Result<demo::IntentReceipt, MissionError> {
+        self.replace_supervisor_inner(
+            actor,
+            mission_id,
+            new_actor,
+            Some(expected_generation),
+            idempotency_key,
+        )
+        .await
     }
 
     /// Read one consistent current snapshot under current session authorization.

@@ -133,7 +133,7 @@ impl NativeMissionDriver {
         Ok(current)
     }
 
-    async fn generation_transition(
+    pub(crate) async fn generation_transition(
         &self,
         transition: demo::GatewayGenerationTransition,
     ) -> Result<demo::GatewayGenerationState, MissionError> {

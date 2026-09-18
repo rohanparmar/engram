@@ -255,6 +255,32 @@ impl<'registry> SiteEventLedger<'registry> {
         Ok(ledger)
     }
 
+    /// Reopen an existing local candidate without provisioning a policy row.
+    ///
+    /// # Errors
+    /// Missing or changed retained policy, scope or database state refuses.
+    pub(crate) async fn reopen_local_candidate(
+        database_url: &str,
+        context: SiteEventContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        candidate: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, SiteEventLedgerError> {
+        let mut ledger = Self::open(database_url, context, registry).await?;
+        let tx = ledger.client.transaction().await?;
+        scope_transaction(&tx, &ledger.context).await?;
+        require_current_local_candidate(&tx, &ledger.context, &candidate).await?;
+        let row = tx.query_one(
+            "SELECT exact_policy FROM engram.site_event_local_policy WHERE tenant_id=$1 AND site_id=$2",
+            &[&ledger.context.tenant_id, &ledger.context.site_id],
+        ).await?;
+        if row.get::<_, Vec<u8>>(0) != candidate.exact_bytes() {
+            return Err(SiteEventLedgerError::InvalidStoredState);
+        }
+        tx.commit().await?;
+        ledger.local_candidate = Some(candidate);
+        Ok(ledger)
+    }
+
     /// Production append fails closed until authenticated authority is wired.
     ///
     /// # Errors

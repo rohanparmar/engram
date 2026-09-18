@@ -1,4 +1,6 @@
 //! One owned backend process: canonical provisioning, HTTP sessions and delivery.
+#[path = "launch_generation.rs"]
+mod generation;
 #[path = "launch_observations.rs"]
 mod observations;
 #[path = "launch_recovery.rs"]
@@ -46,6 +48,7 @@ struct RuntimeInput {
     presentation: Option<RuntimePresentation>,
     #[serde(default)]
     live: bool,
+    restart: Option<generation::RuntimeRestart>,
 }
 
 #[derive(Deserialize)]
@@ -225,13 +228,22 @@ impl PreparedRun {
         id: Uuid,
         role: demo::ProcessRole,
     ) -> Result<AuthenticatedActor, BootstrapError> {
+        self.actor_at(id, role, self.runtime_generation)
+    }
+
+    fn actor_at(
+        &self,
+        id: Uuid,
+        role: demo::ProcessRole,
+        generation: u64,
+    ) -> Result<AuthenticatedActor, BootstrapError> {
         Ok(AuthenticatedActor::from_authenticated_session(
             self.identity.tenant_id,
             self.identity.site_id,
             self.identity.purpose.clone(),
             id,
             role,
-            1,
+            generation,
         )?)
     }
 }
@@ -262,7 +274,7 @@ pub async fn serve_json(
     }
     let setup_config = database_config(&input.setup_url)?;
     database_config(&input.database_url)?;
-    let prepared = PreparedRun::prepare(input.identity)?;
+    let mut prepared = PreparedRun::prepare(input.identity)?;
     if input.worker_tokens.len() != prepared.identity.robots.len() {
         return Err(invalid("worker sessions"));
     }
@@ -301,12 +313,27 @@ pub async fn serve_json(
     // JoinSet aborts the owned connection on every return path.
     let mut connections = tokio::task::JoinSet::new();
     connections.spawn(connection);
-    let mut provisioned = candidate
-        .provision(&mut setup, &input.database_url, registry())
-        .await?;
-    if input.approved_policy_sha256.is_some() {
-        provisioned
-            .store
+    let (mut store, previous_generation) = if let Some(restart) = &input.restart {
+        prepared.runtime_generation = restart.next_generation()?;
+        restart
+            .open(
+                &candidate,
+                &input.database_url,
+                registry(),
+                input.approved_policy_sha256.is_some(),
+            )
+            .await?
+    } else {
+        (
+            candidate
+                .provision(&mut setup, &input.database_url, registry())
+                .await?
+                .store,
+            1,
+        )
+    };
+    if input.approved_policy_sha256.is_some() && input.restart.is_none() {
+        store
             .configure_execution_policy(
                 &prepared.actor(
                     prepared.identity.operator_actor_id,
@@ -338,6 +365,17 @@ pub async fn serve_json(
         source,
         &input.run_directory.join("reports"),
     )?;
+    if let Some(restart) = &input.restart {
+        restart
+            .apply(
+                &prepared,
+                &candidate,
+                &mut driver,
+                &mut store,
+                previous_generation,
+            )
+            .await?;
+    }
     let sources = prepared
         .identity
         .robots
@@ -395,11 +433,11 @@ pub async fn serve_json(
     )?;
     let driver_actor =
         prepared.actor(prepared.identity.driver.actor_id, demo::ProcessRole::Driver)?;
-    let owner = Arc::new(Mutex::new(provisioned.store));
+    let owner = Arc::new(Mutex::new(store));
     let mut sessions = vec![MissionSessionConfig {
         actor_id: prepared.identity.supervisor_actor_id,
         role: demo::ProcessRole::Supervisor,
-        generation: 1,
+        generation: prepared.runtime_generation,
         bearer_token: input.supervisor_token,
         expires_at: expires,
     }];
@@ -412,7 +450,7 @@ pub async fn serve_json(
             .map(|(robot, token)| MissionSessionConfig {
                 actor_id: robot.worker_actor_id,
                 role: demo::ProcessRole::Worker,
-                generation: 1,
+                generation: prepared.runtime_generation,
                 bearer_token: token,
                 expires_at: expires,
             }),
@@ -525,6 +563,7 @@ pub async fn serve_json(
         "schema_version":"engram.swarm-demo/backend-ready.v1",
         "origin":origin, "mission_id":prepared.identity.mission_id,
         "run_id":prepared.identity.run_id, "candidate_sha256":input.candidate_sha256,
+        "coordinator_generation":prepared.runtime_generation,
         "policy_activated":input.approved_policy_sha256.is_some(),
         "runtime_configuration":runtime_preimage.as_ref().map(|bytes|super::STANDARD.encode(bytes)),
         "viewer_url":input.presentation.as_ref().map(|_|format!("{origin}/?mission={}", prepared.identity.mission_id)),
@@ -659,6 +698,25 @@ pub async fn serve_json(
                         {
                             // A later normal poll retains the next original sample.
                             // Do not hold the owner mutex while native time advances.
+                            continue;
+                        }
+                        // An earlier UNKNOWN consumes one bounded attempt. Do
+                        // not spend another merely because wall time passed:
+                        // legacy live samples must first cover an actual
+                        // gap-free dwell. The Hub alone evaluates their effect.
+                        if report.phase == demo::AdapterPhase::Completed as i32
+                            && summary.latest_outcome.is_some()
+                            && collector.as_ref().is_some_and(|capture| {
+                                capture.continuous_ticks_after(
+                                    execution.robot_id,
+                                    execution.execution_id,
+                                    report
+                                        .sample_time
+                                        .as_ref()
+                                        .map_or(u64::MAX, |time| time.tick),
+                                ) < dwell
+                            })
+                        {
                             continue;
                         }
                         let prior = recovery::attempts(

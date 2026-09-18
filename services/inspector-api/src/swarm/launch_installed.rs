@@ -148,6 +148,7 @@ pub(super) fn prepare(identity: PrivateIdentity) -> Result<PreparedRun, Bootstra
         &manifests,
     )?;
     Ok(PreparedRun {
+        runtime_generation: 1,
         identity,
         raw_native,
         native,

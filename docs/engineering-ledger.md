@@ -18524,3 +18524,15 @@ checks remain separate running qualifications. See the
 The v10 fourth-parent self-ray stop and same-World battery completion remain
 retained evidence, with no full-goal or six-worker acceptance claim. No new
 LIVE call, policy activation, physical limit or cumulative budget change.
+
+### 2026-09-18 — SW-29 retained runtime replacement checkpoint
+
+Added existing-only candidate recovery, an expected-generation canonical
+replacement fence and private runtime BEGIN/reconcile/ACTIVATE orchestration.
+Original tool keys can be read after replacement without reposting old intents.
+Ten owned-database provision/recovery cases passed; exact process replacement
+reaches generation 2 with original native execution retained, while its initial
+G1 physical verification attempts remain UNKNOWN due to admitted observation
+gaps. The report preserves those failures and the pending fixed qualification.
+No operative policy, original lease deadline, LIVE budget or full-demo acceptance
+changed. See `SW-29-runtime-generation-restart-20260918.md`.
