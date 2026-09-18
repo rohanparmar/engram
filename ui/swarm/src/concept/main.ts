@@ -107,6 +107,16 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
             <span class="scene-tool-divider"></span>
             <button id="auto-camera" class="scene-tool is-selected" aria-pressed="true" title="Let the camera follow each chapter"><span class="camera-dot"></span><span>Auto camera</span></button>
           </div>
+          <section id="cad-workspace" class="cad-workspace" aria-label="Illustrative CAD workspace operated by Codex" data-step="0">
+            <div class="cad-window-bar"><span class="cad-window-icon" aria-hidden="true">⊞</span><strong>CAD workspace <span>· Codex</span></strong><span class="cad-window-dot" aria-hidden="true"></span></div>
+            <div class="cad-file-tab">solar-workcell.cad <span>ILLUSTRATIVE</span></div>
+            <div class="cad-desktop">
+              <ol class="cad-feature-tree" aria-label="CAD feature tree"><li data-feature="0"><span>⌑</span> Site sketch</li><li data-feature="1"><span>▧</span> Solar arrays <small>×4</small></li><li data-feature="1"><span>▤</span> Equipment racks <small>×2</small></li><li data-feature="2"><span>┄</span> Service lanes</li></ol>
+              <svg class="cad-plan-preview" viewBox="0 0 120 100" aria-hidden="true"><defs><pattern id="cad-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#30554f" stroke-width="0.4" /></pattern></defs><rect width="120" height="100" fill="url(#cad-grid)" /><path class="cad-boundary" d="M10 12h100v76H10z" /><g class="cad-assemblies"><path d="M20 22h28v20H20zm52 0h28v20H72zM20 58h28v20H20zm52 0h28v20H72z" /><path d="M29 22v20m10-20v20m42-20v20m10-20v20M29 58v20m10-20v20m42-20v20m10-20v20M20 32h28m24 0h28M20 68h28m24 0h28" /><path d="M53 22h14v14H53zm0 42h14v14H53z" /></g><path class="cad-lanes" d="M14 50h92M60 40v20" /><path class="cad-axis" d="M6 92h10M6 92V82" /><circle class="cad-sketch-point" cx="10" cy="12" r="2" /><circle class="cad-sketch-point" cx="110" cy="88" r="2" /></svg>
+            </div>
+            <div class="cad-active-tool"><span>ACTIVE TOOL</span><strong id="cad-tool">Footprint sketch</strong><small id="cad-operation">Define the shared construction site</small></div>
+            <div class="cad-export"><div><span id="cad-export-label">Assembly target</span><strong id="cad-export-count">28 components</strong></div><div class="cad-export-track"><span id="cad-export-progress"></span></div></div>
+          </section>
           <div class="scene-caption">
             <div class="caption-step"><span id="phase-number">01</span><span class="caption-rule"></span><span id="phase-label">DESIGN</span></div>
             <h2 id="phase-title">Designing the workcell.</h2>
@@ -221,6 +231,38 @@ async function start(): Promise<void> {
       updateUi = true;
     }
     if (!updateUi) return;
+    const cadWorkspace = element("cad-workspace");
+    cadWorkspace.hidden = time >= 25;
+    if (time < 25) {
+      const step = Math.min(3, Math.floor(time / 6));
+      const tools = [
+        ["Footprint sketch", "Define the shared construction site"],
+        ["Parametric assemblies", "Place four arrays and two equipment racks"],
+        ["Service lane layout", "Reserve access between the assemblies"],
+        [
+          "Export construction plan",
+          "Package components for the shared task plan",
+        ],
+      ];
+      cadWorkspace.dataset.step = String(step);
+      element("cad-tool").textContent = tools[step][0];
+      element("cad-operation").textContent = tools[step][1];
+      cadWorkspace
+        .querySelectorAll<HTMLElement>("[data-feature]")
+        .forEach((feature) => {
+          const featureStep = Number(feature.dataset.feature);
+          feature.classList.toggle("is-current", featureStep === step);
+          feature.classList.toggle("is-ready", featureStep < step);
+        });
+      const exported = Math.floor(
+        Math.min(1, Math.max(0, (time - 18) / 6)) * 28,
+      );
+      element("cad-export-label").textContent =
+        step === 3 ? "Scripted export" : "Assembly target";
+      element("cad-export-count").textContent =
+        step === 3 ? `${exported} / 28 components` : "28 components";
+      element("cad-export-progress").style.width = `${(exported / 28) * 100}%`;
+    }
     element("time-current").textContent = formatTime(time);
     timeline.value = String(time);
     timeline.style.setProperty("--playhead", `${(time / DURATION) * 100}%`);

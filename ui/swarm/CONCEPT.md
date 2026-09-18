@@ -13,6 +13,12 @@ The timeline, six chapter buttons, playback speed, CAD overlay and four camera
 presets are also available. Selecting a camera disables automatic chapter framing;
 Auto camera restores it. Orbit and zoom are handled by the scene.
 
+During the first 25 seconds, an illustrative **CAD workspace · Codex** window
+shows a site sketch, assembly feature tree, service lanes and a 28-component
+export. Its four operation stages start at 0, 6, 12 and 18 seconds and follow
+playback and seeking. This is a scripted desktop visualization, not an embedded
+CAD application or a record of actual executed tool calls.
+
 For a repeatable view, open `/concept.html?t=80&autoplay=0`. The `t` query parameter
 is bounded to 0–165 seconds. Playback and seeking use the same `ConceptWorld.setTime`
 scene interface so the mission panel and scene follow the same scripted state.
