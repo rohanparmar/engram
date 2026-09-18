@@ -1,0 +1,95 @@
+{
+  "source": "b4e87b093e9ab98e7ebcce0bdc90b794e63e61fe",
+  "source_pins": 682,
+  "source_before_after_equal": true,
+  "script_sha256": "c462092952236025523c70a6530fcc77eefd4759c75a59bb7548c0bea74e23dc",
+  "result": "FAILED_OR_INTERRUPTED",
+  "error": "LoadedTransportStatus(execution_id='solar-03.base-s14-A1-carry', robot_names=('A1',), part_name='solar-03.base', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=624700, updated_tick=634610)",
+  "completed_stages": 105,
+  "completed_parents": [
+    "rack-01.base",
+    "rack-02.base",
+    "solar-01.base",
+    "solar-02.base"
+  ],
+  "final_tick": 634700,
+  "wall_seconds": 2285.803231458005,
+  "retained_world": true,
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "artifacts": [
+    {
+      "path": "receipt.json.gz",
+      "raw_bytes": 196439,
+      "raw_sha256": "2aec34dc480301830c4705f63781dba1faf5638fb38e60e910ec828de3fc0720",
+      "stored_bytes": 47895,
+      "stored_sha256": "7928a16688896373069d7655a5b50565f6a4529e1715519669e7aa2f57f578c8"
+    },
+    {
+      "path": "source.json.gz",
+      "raw_bytes": 91224,
+      "raw_sha256": "391dd23f5abcca02f4de5daf197fec5bab2aed641ca24e540c2e453801619df4",
+      "stored_bytes": 22739,
+      "stored_sha256": "b4bd1d57c1d8e25d5170acf810dc398cdc344e04609783e6a2833d405bb7e361"
+    },
+    {
+      "path": "diagnostics.jsonl.gz",
+      "raw_bytes": 2352690,
+      "raw_sha256": "84d41b59532bf42194418ead483857d7cc2adbd20cc645162f971e32f0aab657",
+      "stored_bytes": 255708,
+      "stored_sha256": "9565331d9c396de751e69acf5d3c1830dd8e7cd7eb8d248350b07757a7110b32"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "raw_bytes": 106155,
+      "raw_sha256": "5015c03eb17725591a133fdaa0195100afaab86700807b1e2e73ce4ca1af1c0d",
+      "stored_bytes": 21930,
+      "stored_sha256": "1c64ba5d95f1d982443dd0431dfe6ad49b1d7802f4378297bc1112f711e63c42"
+    },
+    {
+      "path": "run.log.gz",
+      "raw_bytes": 167777,
+      "raw_sha256": "1f891f619e2625687a9fe23e5263d158f89d262d246b6b7dea937d3f4a41425a",
+      "stored_bytes": 27877,
+      "stored_sha256": "f2f4f94e65872df1b9579fd4a5271682b965fa1917ed261d528e7242bc16f9e0"
+    },
+    {
+      "path": "run.py.gz",
+      "raw_bytes": 9331,
+      "raw_sha256": "c462092952236025523c70a6530fcc77eefd4759c75a59bb7548c0bea74e23dc",
+      "stored_bytes": 3436,
+      "stored_sha256": "317dc4c6fe45829b721d971ab50a6f9c8a55e38ab1a68728458fb9a3c24865ef"
+    },
+    {
+      "path": "events.jsonl.gz",
+      "raw_bytes": 468094,
+      "raw_sha256": "85ecf6ef81f3f21f100fb87502c4e9b575bff2bdb45e4c8141dbc562a67d57a5",
+      "stored_bytes": 47000,
+      "stored_sha256": "3a013c4abd7fed4b3149d6b4b19e2a4e7bd1dcae40718f12cf12d2b59767f972"
+    },
+    {
+      "path": "service-binding.json.gz",
+      "raw_bytes": 981,
+      "raw_sha256": "26ab57a849e89ac99b753d69acf944893ada56dad36ac78b9afbdce5810d7fdf",
+      "stored_bytes": 715,
+      "stored_sha256": "01ed2d40bfa05bcd9dff2ea5400e547dccc4e1335a11924ff895f8e0e1fcffed"
+    },
+    {
+      "path": "service-completed.json.gz",
+      "raw_bytes": 6553,
+      "raw_sha256": "264e171dc1d4a18cb8efbd8928189e39bca048489f50803869a72060122f12b9",
+      "stored_bytes": 1487,
+      "stored_sha256": "baaa0881b75ae777ccfea2acc7edf2d370ba618328719ca34cbdd7670389d220"
+    }
+  ],
+  "service": {
+    "accepted_tick": 440200,
+    "completed_tick": 478000,
+    "phase": "COMPLETED",
+    "classification": "NATIVE_ACTUAL_PUBLIC_SERVICE_WITH_LABELED_PRIVATE_ACCOUNTING_NOT_MODEL_DECISIONS",
+    "observed_elapsed_wall_seconds": 1700.180636791003,
+    "wall_duration_seconds": 165.62166141600756,
+    "physics_ticks": 37800,
+    "simulation_seconds": 75.6
+  }
+}

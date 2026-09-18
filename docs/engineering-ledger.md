@@ -19047,3 +19047,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 - 2026-09-18 SW-30: Actual owner/World post-publication directory-fsync fault
   returned UNKNOWN, preserved frozen time and failed identity, and refused
   recapture/old dispatch. Focused test PASS2.488s; runtime unchanged.
+
+- 2026-09-18 SW-16/SW-21: Exact registered v18 pure and service-inclusive runs
+  both retain solar03 s14 obstacle634610/paused634700 after105 native stages/four
+  parents. Separate actual finite battery exchange440200→478000 completed with
+  original old-pack residual/postcheck/departure; no canonical/full-goal credit.
+  Eight pure and nine service lossless artifact pairs retain671/682 source pins.
