@@ -71,3 +71,21 @@ module adds no gateway/API endpoint and creates no authority or database event.
 The trusted caller must serialize capture on the World owner thread and retain
 the expected digest privately. Coherent persistence and crash orchestration are
 the next required slice, not an implicit guarantee of this in-memory codec.
+
+## Fixed-source qualification
+
+Clean DCO source `f8b97019ab014c6fdd0eea1f5c6f1f8eaa864251` passes all11 actual
+native cases in171.881 seconds (174.067-second wrapper). All263 prelaunch and
+post-run source/asset hashes match, with clean unchanged HEAD. The complete
+resting/held-carry differential, old command retries and all refusal cases ran
+on this exact source. Both independent review axes closed without a blocker.
+
+Local root lint did not pass: the first55.488-second run reached repository
+structure then rejected default DCO ancestry; the corrected DCO run reached
+docs/proto then rejected hardcoded migration ancestry after45.702 seconds.
+The shared origin/main had advanced outside this isolated task branch. Neither
+failed gate is upgraded to PASS. A separate clone was prepared but no third lint
+was started: the coordinator has integrated the exact production bytes and owns
+the final combined gate with its valid baseline. Both failures and the clean
+11-case log/source snapshots are retained. Full root and whole-stack acceptance
+remain pending. This followup changes only evidence, report and ledgers.

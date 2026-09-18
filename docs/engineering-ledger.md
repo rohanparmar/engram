@@ -18838,3 +18838,8 @@ source pins. Original keys/Outcomes retry exactly; three unavailable reads
 recover within existing bounds. Parent remains RUNNING and floor READY, with
 zero goal credit and no LIVE/provider/full-goal claim. See
 [carrier proof](task-reports/SW-15-carrier-canonical-complete-20260918.md).
+
+- 2026-09-18 SW-30: clean f8b97019 actual11-case native continuation PASS171.881s,
+  263 before/after source pins equal. Both independent source reviews closed.
+  Two local lint ancestry refusals retained; final combined lint/test pending,
+  no coordinated DB/service/new-boot restore acceptance.
