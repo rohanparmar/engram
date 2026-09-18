@@ -96,3 +96,53 @@ also requires a new generation before new dispatch. The fixture requests no new
 effect and leaves that generation transition, a fresh supervisor and whole-stack
 restore explicitly unqualified. The reviews predate the completed database and
 baseline receipts above; they did not claim those pending tests had passed.
+
+## Explicit generation replacement on the installed full scene
+
+Clean `627c9905` now passes the combined actual API/database restart during
+S1/C1 battery service in the installed full-v12 scene: 162.930 test seconds,
+194.205 wrapper seconds. The API is killed after the original STARTED report;
+the fixture restarts its inspected immutable owned PostgreSQL container ID and
+waits for readiness. Explicit UUIDv7/expected-generation-1 recovery reaches
+generation 2 in 1.859 seconds while the same native World and candidate remain.
+The original service execution reaches canonical VERIFIED, and retrying its
+original operation key returns the identical execution and Outcome.
+
+This closes the prior same-generation fixture gap. The unchanged `31ad92cb`
+reattachment baseline passed in 217.146 wrapper seconds but stayed at generation
+1. Adding the required generation-2 assertion failed as expected (`1 != 2`) in
+34.855 test / 66.606 wrapper seconds. The final three-file change only adapts
+the test fixture to the already-reviewed explicit recovery API; an
+`AsyncExitStack` owns both API instances. Production, the 660-second service
+deadline, eight-read tolerance, native leases, original-key checks and Outcome
+assertions are unchanged. No new dispatch authority or World restore is claimed.
+
+`tests/swarm/full_material/evidence/installed-service-generation/receipt.json`
+retains all three runs: 1,987 public payloads, 1,229 original canonical Events,
+command/cleanup output and 123 before/after source paths per run. Clean baseline
+and final pins were checked against Git. The RED preserves its dirty `31ad`
+metadata and exact one-file assertion delta. Every payload and compressed/raw
+archive is hashed and length-bound; original public text was secret-scanned.
+Private fixture roots, credentials, database files and checkpoint arrays are
+excluded. Source Standards and Spec reviews closed without a blocker.
+
+Ruff format/check and diff checks passed. Final combined repository gates remain
+tracked separately on `5e5e7de2`; this test-only follow-up is not retroactively
+attributed to that revision. API-only standalone rerun was not repeated because
+the executed case covers both API replacement and the additional database
+restart through the same callback. Full mission/LIVE/held-out acceptance, fresh
+provider conversation and complete native World restoration remain open.
+
+### Generation-recovery review and repository gates
+
+Both independent evidence review axes closed on `627c9905...c3a604a5`; all
+1,987 payload hashes and clean source inventories were checked. Root formatting
+passed in 8.250 seconds. The first root lint at clean `c3a604a5` failed after
+63.958 seconds because its unpinned migration baseline resolved to non-ancestor
+`e2202062`. This original failure is retained. After merging reviewed main and
+pinning all four baseline variables, root lint at clean `b7a401a1` passed in
+108.527 seconds. `evidence/installed-service-generation/gates/` retains original
+metadata plus raw-log hashes and compressed logs for all three commands.
+The merge resolved only appended ledgers; the three qualified fixture files
+remain identical to `627c9905`. The full repository test is still running on
+frozen `5e5e7de2`; it does not cover this subsequent fixture follow-up.

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "env",
+    "UV_PROJECT_ENVIRONMENT=.cache/service-recovery-venv",
+    "DCO_BASE_REF=31ad92cb4ef7aff0004999a092490da04d8fa42e",
+    "ENGRAM_PROTO_BASE_REF=31ad92cb4ef7aff0004999a092490da04d8fa42e",
+    "ENGRAM_CI_BASE_REF=31ad92cb4ef7aff0004999a092490da04d8fa42e",
+    "just",
+    "lint"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/eg-service-recovery",
+  "source_head": "c3a604a567b391001e0af07dd3f6018882554af1",
+  "working_tree": false,
+  "started_at": "2026-09-18T02:32:17.042712+00:00",
+  "status": "FINISHED",
+  "pid": 69213,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/installed-service-generation-lint.log",
+  "exit_code": 1,
+  "elapsed_seconds": 63.95757695900102,
+  "finished_at": "2026-09-18T02:33:21.000773+00:00"
+}
