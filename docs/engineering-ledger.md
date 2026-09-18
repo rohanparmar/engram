@@ -18664,3 +18664,11 @@ full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
 full native handoff PASS250.745s; explicit immutablev3 registered rerun pending.
 Originalgeometry, energy, limits andv2 bytes retained. Canonical/root/fullmission
 acceptance remains open; no operative activation.
+
+## SW-18 carrier commissioning material — 2026-09-18
+
+Original34 parents/96 requirements/89 task names retained; one C2 approach
+task added. Offline material and compiled launcher checks PASS2; original
+floor finish alone completes the parent. Commissioned v3 starts and all
+failed attempts retained. No canonical/LIVE claim; combined root gates pending.
+See SW-18-carrier-full-material-20260918 report and full-material receipt.
