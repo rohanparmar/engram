@@ -1,4 +1,4 @@
-"""Exact original-part carrier bindings for authenticated qualification fixtures."""
+"""Native operator fixture bindings; canonical manifests/Procedures are supplied separately."""
 
 import hashlib
 import math
@@ -73,7 +73,11 @@ def configuration(host):
             wire.SimulationTaskStage(
                 stage_name=stage,
                 required_predecessors=previous,
-                expected_predicate="simulation.part-carrier-qualified",
+                expected_predicate={
+                    "pickup": "simulation.part-held-stopped",
+                    "place": "simulation.part-supported-released",
+                    "loaded_transport": "simulation.part-carried-stopped",
+                }[kind],
                 completes_task=False,
             )
         )

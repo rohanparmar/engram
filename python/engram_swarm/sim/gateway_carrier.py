@@ -9,6 +9,7 @@ from .gateway_wire import uuid7
 PROFILE = "engram.swarm-demo/execution-profile.v7"
 COMMAND = "engram.swarm-demo/command.v7"
 OBSERVATION = "engram.swarm-demo/observation.v8"
+OPERATIONS = {"place", "loaded_transport", "pickup"}
 
 
 def qualify(config, construction, binding, robots, require):
@@ -22,7 +23,7 @@ def qualify(config, construction, binding, robots, require):
     )
     kind = binding.request.WhichOneof("operation")
     require(
-        kind in {"place", "loaded_transport", "pickup"}
+        kind in OPERATIONS
         and binding.HasField("manipulation")
         and binding.HasField("stage")
         and not binding.stage.completes_task

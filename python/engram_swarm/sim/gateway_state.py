@@ -445,6 +445,10 @@ class NativeOwner:
             _skill(binding.request, construction=construction_profile, full=full)
             kind = binding.request.WhichOneof("operation")
             require(
+                not binding.HasField("carrier") or kind in gateway_carrier.OPERATIONS,
+                "CARRIER_OPERATION_REQUIRED",
+            )
+            require(
                 full or not binding.HasField("service") and not binding.HasField("inspection"),
                 "FULL_PROFILE_REQUIRED",
             )
