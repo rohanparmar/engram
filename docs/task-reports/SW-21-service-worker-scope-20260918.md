@@ -139,3 +139,16 @@ Scoped Ruff, secret scan and diff checks pass. Independent Spec/Standards review
 is requested on the frozen implementation. Root `just lint` and `just test`
 remain for the integration owner; no integrated or canonical acceptance is
 inferred from these native results.
+
+## Source identity closure
+
+The native implementation cut now explicitly includes `battery_service.py`
+and `batteries.py`. The service's own checkpoint source hash remains; the new
+entries also bind those files before a service controller is instantiated.
+The focused identity test was RED on the omitted controller entry, then passed
+after adding both paths. It copies actual sources to an isolated temporary
+package, modifies each file separately and verifies the aggregate source hash
+changes while every other source entry remains exact. It never mutates an
+active checkout or bypasses checkpoint validation. Previous-source cut
+compatibility is explicitly not claimed. Newer proximity, generation, storage
+and carrier entries must all be preserved during integration.
