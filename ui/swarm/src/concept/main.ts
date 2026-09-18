@@ -18,7 +18,7 @@ const chapters = [
     camera: "overview",
   },
   {
-    time: 70,
+    time: 75,
     label: "Assemble",
     detail: "Panel handoffs",
     owner: "A1 + L1",
@@ -47,12 +47,12 @@ const chapters = [
   },
 ] as const;
 const workerRoles = [
-  ["C1", "Cargo", "#94b9ff"],
-  ["C2", "Cargo", "#be9aff"],
-  ["L1", "Lift", "#f4c66b"],
-  ["A1", "Assembly", "#88e0b9"],
-  ["I1", "Inspection", "#7adce8"],
-  ["S1", "Service", "#f2a381"],
+  ["C1", "Cargo", "#75d8bf"],
+  ["C2", "Cargo", "#72bada"],
+  ["L1", "Lift", "#e69c6e"],
+  ["A1", "Assembly", "#f4c978"],
+  ["I1", "Inspection", "#c6a4e9"],
+  ["S1", "Service", "#7ea0ff"],
 ] as const;
 const icons = {
   play: '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="m6 3 11 7-11 7z"/></svg>',
@@ -168,8 +168,9 @@ function formatTime(seconds: number): string {
     .padStart(2, "0")}:${(value % 60).toString().padStart(2, "0")}`;
 }
 
-function start(): void {
+async function start(): Promise<void> {
   const world = new ConceptWorld(element("world"));
+  await world.initialized;
   const query = new URLSearchParams(location.search);
   const requestedTime = Number(query.get("t") ?? 0);
   let time = Number.isFinite(requestedTime)
@@ -477,9 +478,7 @@ function start(): void {
   });
 }
 
-try {
-  start();
-} catch (error) {
+void start().catch((error: unknown) => {
   const panel = element("scene-error");
   panel.hidden = false;
   panel.textContent = `The 3D scene could not start. ${error instanceof Error ? error.message : "Check that WebGL is available in this browser."}`;
@@ -490,4 +489,4 @@ try {
     .forEach((control) => {
       control.disabled = true;
     });
-}
+});
