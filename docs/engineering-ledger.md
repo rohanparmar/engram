@@ -18789,3 +18789,8 @@ No original full-goal, LIVE or held-out acceptance claim.
   passed24 native stages/442.436s; registered-source and canonical proof pending.
   Material15PASS, native admissionPASS, compiled preparationPASS; exact negatives
   retained. See SW-16-rack-balance-v16-20260918.md.
+
+- 2026-09-18 SW-16: Registered full-v16 first original rack parent passed24 native
+  stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
+  floor support59.33088N; no canonical/final-goal credit. Immutable boundary
+  archived before same-World remaining-parent continuation. Both source axes closed.
