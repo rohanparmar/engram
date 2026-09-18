@@ -38,3 +38,31 @@ The helper now reads those existing fields. Six scanned lossless artifacts retai
 the failed transcript, output, binary hash and equal source inventories. The
 owned database was exported and cleaned. No physics or admission failure is
 inferred, and a fresh unchanged-limit qualification is required.
+
+## Original first parent, replacement, and retained policy denial
+
+Clean `fe2e29c7` completed all 24 original rack01 stages canonically VERIFIED,
+including the floor placement, in 843.690 seconds. It then killed only the API,
+retained the same native World, completed the existing fenced generation2
+transition and resolved the original completed Execution and Outcome from its
+old operation key. The next service assignment and current C1 consent succeeded.
+Its skill Decision denied execution: the generated full-fleet policy had fixed
+coordinator_generation to1. The receipt correctly contains no execution ID.
+The fixture subsequently queried that empty ID and received INVALID_ARGUMENT;
+that secondary fixture assertion does not replace the retained policy refusal.
+
+The original signed request decodes to PolicyDenied with authority and memory
+ALLOW and safety_clear=true. A short actual pinned-Cedar replay of the exact
+policy/request allows generation1 and denies generation2 with zero evaluation
+errors, changing only that context field. This motivates a separate new-candidate
+policy correction; the original candidate and Events are not rewritten.
+
+The failed full test took 856.922 seconds (858.662 wrapper). The owned database
+exported 1,072 original Events and cleaned successfully. The lossless packet
+contains 16,663 public payloads in two bounded archive pieces, all payload hashes,
+and 2,986 equal before/after source pins matched to exact fe2 Git bytes. It also
+preserves original build setup failures and the captured-policy reproducer.
+Private runtime configuration, credentials, database bytes and native cuts are
+excluded. The first parent contributes only its two original requirements;
+second-parent dispatch, concurrent canonical service, full goal and LIVE remain
+unqualified. Existing skill/session/read limits are unchanged.

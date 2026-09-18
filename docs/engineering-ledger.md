@@ -19088,3 +19088,5 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 - 2026-09-18 SW-18: Added bounded actual two-parent plus concurrent finite battery
   service qualification, including new dispatch after fenced generation2.
   Existing session/skill/read bounds retained; actual result and root gates pending.
+
+- 2026-09-18 SW-18/SW-29: Retained clean fe2 original24-stage canonical parent and same-World generation2 replacement, followed by new service PolicyDenied. Exact captured policy requires generation1; no second-parent or service effect claim. Public packet16663 payloads/1072 Events/2986 source pins; separate new-candidate correction pending.
