@@ -18638,6 +18638,15 @@ remain separate. See `SW-18-first-construction-parent-20260918.md`.
 - Baseline generation-1 pass and strengthened assertion RED retained alongside
   exact source/public Event evidence. Test-only change; full acceptance open.
 
+### 2026-09-18 — Inspector exact-key fixture accepts either JSON map ordering
+
+The frozen root suite exposed one strict-key test that assumed alphabetical JSON
+map iteration. Sorting only its actual key vector preserves all exact-key,
+privacy, scope and value assertions. Explicit preserve-order RED and full API
+binary GREEN (162 pass, 177 existing ignores) plus default-feature GREEN retained.
+Production unchanged; combined root rerun remains pending. See
+[report](task-reports/SW-35-inspector-key-order-20260918.md).
+
 ### 2026-09-18 — SW-18 explicit carrier startup binding
 
 Draft v7 preparation binds C2 manifest/sensors/resources and preserves A1 parent
