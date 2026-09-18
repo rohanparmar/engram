@@ -42,3 +42,23 @@ Reproduction of the immutable tuple uses the exact archived offline script in
 The existing scene author exports full-v18 with the qualified local Node tools.
 No Rust, protobuf, generated wire bindings, database, policy or runtime authority
 changes are included.
+
+## Fresh registered original-start first-parent boundary
+
+A separate clean `b4e87b09` World uses the registered v18 tuple and all original
+starts without constructor overrides or preceding commissioning. The first rack
+completes all 24 native stages at tick 140100. From its first admission at tick
+500, this costs 139600 physics ticks (279.2 simulated seconds) and 473.131 wall
+seconds. The final public reading reports released grasp, 59.330880 N floor
+support and 0.0000412575 m support-position residual. Its
+`physical_effect_verified` remains false; this script has no canonical owner.
+
+Seven scanned lossless stored/raw pairs retain the exact original log prefix,
+public presentation and diagnostic prefixes, boundary receipt, qualification
+script and source inventories. All 671 source hashes match before/after and the
+exact Git revision. The boundary was archived while the same unchanged World
+continued into the second rack; no private state was restored or mutated by the
+archiver. The continued route will retain separate boundaries or its first
+actual failure. This prefix supplies no registered solar-path, later-parent,
+canonical, full-goal or LIVE acceptance. Existing negative evidence and pending
+combined root gates remain unchanged.

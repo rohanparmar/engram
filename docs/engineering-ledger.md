@@ -18913,3 +18913,9 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   within retained wrong-class invocation, compiled2PASS and CI13PASS.
   Registered original-start/canonical/full-goal and combined root gates pending.
   See SW-16-solar-base-balance-v18-20260918.md.
+
+- 2026-09-18 SW-16: Clean registered v18 b4e87b09 completes the original first
+  rack's 24 native stages through released floor placement at tick140100,
+  473.131 wall seconds/279.2 simulated seconds; 671 exact source pins unchanged.
+  Seven lossless artifact pairs archive the exact boundary while the original
+  World continues. Later solar paths, canonical/full-goal/LIVE remain pending.
