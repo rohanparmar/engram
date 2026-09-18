@@ -162,6 +162,20 @@
       "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "stored_bytes": 20,
       "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "path": "freeze-wire-clean-cbc550b0.log.gz",
+      "raw_bytes": 964,
+      "raw_sha256": "ef9ea55846559eba7e79b17ca71f92d670f98d052bbda354283444f8ef062a9e",
+      "stored_bytes": 430,
+      "stored_sha256": "45ef534df7600996d3449b2605ee3f61ffd2920b48d5a5a589d79c3a38097522"
+    },
+    {
+      "path": "freeze-wire-clean-cbc550b0.json.gz",
+      "raw_bytes": 642,
+      "raw_sha256": "5fb5322518f32a7cfa5359a97097a3a745a78f137e36b750c74d845b312f367a",
+      "stored_bytes": 400,
+      "stored_sha256": "4864ce5c590441a4fa0e3f4c35ceac199d34cab2037183aeb413e9d39d45246d"
     }
   ],
   "scope": "Unreleased draft47 private operator freeze contract and canonical numeric-order frozen reply encoding",
@@ -176,5 +190,14 @@
     "root_fmt_lint_test": "PENDING combined source",
     "full_goal": "NOT_COMPLETE"
   },
-  "provenance": "Development checks with source-after hashes; generated bindings from canonical proto only"
+  "provenance": "Development checks with source-after hashes; generated bindings from canonical proto only",
+  "fixed_qualification": {
+    "source": "cbc550b067385134d78491dbbe4fa05ce69a8fa2",
+    "working_tree": false,
+    "tests": 2,
+    "exit_code": 0,
+    "elapsed_seconds": 4.553955750001478,
+    "source_after_git_pins": 13,
+    "scope": "Rust/Python deterministic wire only"
+  }
 }
