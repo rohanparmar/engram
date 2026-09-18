@@ -35,7 +35,7 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
         navigation_v14 = os.environ.get("ENGRAM_SWARM_NAVIGATION_V14", "0") == "1"
         profile_digest = NAVIGATION_PROFILE_SHA256 if navigation_v14 else FULL_PROFILE_SHA256
         scene_name = (
-            "construction-full-worksite-v14" if navigation_v14 else "construction-full-worksite-v17"
+            "construction-full-worksite-v14" if navigation_v14 else "construction-full-worksite-v18"
         )
         source = ROOT / "demo/swarm/assets" / scene_name
         settings = directory / "import.json"
