@@ -151,3 +151,41 @@ Canonical evidence, reservations, durable task/cargo handoff, installed route
 integration and two useful concurrent jobs with all six workers remain separate
 work after the native component is physically qualified. No provider call,
 LIVE budget charge or operative policy activation occurs in these tests.
+
+## Reviewed integration and completed original root gate
+
+The carrier component was integrated on `38ef76c7` with the existing proximity
+and generation checkpoint identity entries preserved alongside `carrier.py`.
+The unchanged component source passed independent Standards and Spec review,
+including the final supported-slip evidence delta. Eighteen combined native and
+control cases passed in 235.384 test seconds (240.030 wrapper seconds): the real
+carrier load/carry/retrieval case, two binding cases and 15 legacy World cases.
+This is native component evidence; installed battery/energy geometry, canonical
+handoff and useful six-worker overlap remain unqualified.
+
+The later test-only Homewalk canonical-ordering correction and owning-manifest
+source-pin refresh produced `b872da0409edf061aad435b0900fb6dec096aa75`.
+On that source, root fmt passed in 6.227 seconds and lint in 82.833 seconds.
+The first full-root attempt then failed after 224.199 seconds because its offline
+package check could not locate the locked `blake3` wheel. All five existing
+wheelhouse artifacts were checked against their manifest and lock; with the
+explicit wheelhouse and integration flag, the package check passed in 5.363
+seconds. No dependency or test constraint changed.
+
+The unchanged `b872da04` full-root retry subsequently finished with exit 101
+after 3,617.997 seconds. Its `homewalk_native_consent` suite had ten passed and
+two failed cases: independently hashed collection endpoints and unsupported
+version records differed under the workspace JSON feature configuration.
+The full original output remains a failed gate. The separate test-only fixture
+canonicalization and broader core regression are being qualified independently;
+they do not retroactively turn this run into a pass.
+
+The packet `tests/swarm/carrier/evidence/integration-gates/receipt.json` retains
+all original command/source/time metadata and raw logs, including pnpm automatic
+configuration changes, missing clang-format, the intentionally canceled first
+root run, stale Homewalk manifest and offline-wheel failures, and the final
+native-consent failure. Every compressed/raw pair is hashed and length checked,
+and original text was secret-scanned before compression. Runner source is also
+retained to make the qualified environment reproducible. Existing component
+receipts remain unchanged. Final corrected integration gates, installed energy,
+canonical reservations/custody and full fleet acceptance are still required.
