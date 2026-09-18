@@ -51,3 +51,15 @@ passes. Nine lossless artifacts retain this result separately from development.
 A new independent immutable tree at the same source is building and launching
 the original two-parent plus concurrent service scenario. Its result is pending;
 this database-level dispatch positive does not establish physical completion.
+
+## Actual canonical physical continuation
+
+The independent clean5bd run now passes both original rack parents (49 canonical
+stages) and the existing finite battery service after fenced generation2. Five
+original signed report intervals prove useful service/construction overlap in
+the same native World. Exact old Execution/Outcome IDs survive replacement;
+new dispatch and same-key retries succeed. Test1932.640s, wrapper1934.486s,2987
+equal before/after/Git source pins,2226 original Events. This supplies the prior
+physical gap for the bounded two-parent fixture; only4/96 requirements are met.
+Provider/LIVE, remaining parents, whole-stack restore and combined root gates
+stay open. See SW-18-canonical-two-parents-service-20260918.md.

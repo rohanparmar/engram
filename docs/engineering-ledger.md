@@ -19036,3 +19036,12 @@ remain pending. See SW-29-full-fleet-generation-policy-20260918.md.
 Clean 5bd4c701 owned-DB regression PASS2.12s,34 source pins equal before/after/Git,
 owned cleanup PASS. Separate immutable physical two-parent/service qualification
 is running; no physical/LIVE/full-goal acceptance is inferred.
+
+### 2026-09-18 — SW-18/SW-29 canonical two-parent service positive
+
+Clean5bd original two rack parents49/49 canonical VERIFIED, finite S1/C1 exchange
+VERIFIED after API kill/fencedgen2 in the same native World;5 actual report
+interval overlaps and exact old-key Execution/Outcome retained. Test1932.640s,
+wrapper1934.486s,2987 exact before/after/Git pins,2226 Events/30890 public payloads.
+Only4/96 requirements; model0/LIVEfalse/fullgoalNOT_RUN. Prior policy negative
+unchanged; see SW-18-canonical-two-parents-service-20260918.md.
