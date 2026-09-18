@@ -39,6 +39,39 @@ during file persistence refuse the operation while retaining the historical file
 - Missing Cargo PATH and cached-mise setup failures remain retained. Strict
   Clippy initially requested clone_into; corrected strict Clippy passes5.47s.
 
-Frozen clean qualification, archive verification, both independent review axes,
-and root fmt/lint/test results will be appended after they finish. Existing
-whole-stack/new-boot/LIVE/full-goal acceptance is not claimed by this component.
+## Frozen qualification and evidence
+
+Clean `b6c1b55497cf08c4c66da39e13f18485114af18a` passes the actual native and
+owned-Postgres test in 5.77 seconds. Its 10 original public Events are retained;
+all 250 before/after source digests match that exact Git revision. The existing
+native generation regression also passes on this source in 6.75 seconds. Both
+owned database lifetimes and native processes finish cleanup.
+
+The five consumer negatives/positive checks, strict Clippy and root `just fmt`
+pass. The first broad lint reaches the migration checker but refuses a newly
+advanced shared `origin/main`; it is not a source failure or a lint pass. An
+independent clone pins its own `origin/main` to the actual source base
+`1aa89bbe971beddf3cb9c30acad23472d120f06b`, with all four baseline environment
+variables matching. That clean-source root `just lint` passes in 231.10 seconds.
+Its exact baseline and result are retained in the receipt. Initial Cargo,
+mise trust and pnpm setup refusals, and the append-once policy fixture correction,
+remain in the packet. Formatting only reflows the existing Python frozen-frame
+fixture; its 390-byte golden reply is unchanged.
+
+Read-only recheck means no seal-byte rewrite or canonical history admission.
+The existing private journal read synchronizes the retained file descriptor and
+directory before returning, including exact seal retries after publication.
+The post-rename directory-sync failure branch was reviewed, but no deterministic
+OS fsync fault was injected. Actual partial and complete staging-file cases are
+filesystem retry tests, not a process-crash qualification.
+
+The receipt is
+`tests/swarm/restart_full/evidence/canonical-native-seal/receipt.json`.
+It retains public synthetic Events, original report references, source snapshots
+and raw/stored hashes; database connection records, private runtime pointers,
+gateway credentials and native capsules are excluded. Both independent fixed
+source review axes closed with no remaining finding. Evidence review follows
+this packet. Root `just test` remains the coordinator's pending combined gate;
+it is not claimed by these focused checks. Replacement-host recheck, new-boot
+authority, resumed dispatch, complete whole-stack restoration, LIVE and full-goal
+acceptance remain open.
