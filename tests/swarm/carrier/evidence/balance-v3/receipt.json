@@ -1,5 +1,5 @@
 {
-  "scope": "Finite original solar04-base lateral pickup, explicit carrier-v3; actual experimental complete handoff passed, registered rerun pending",
+  "scope": "Finite original solar04-base lateral pickup in explicit carrier-v3; actual native component qualification only, no canonical/full-mission acceptance",
   "experimental_result": "PASS1/250.745s; prior v2 failure remains retained separately",
   "experimental_provenance": "Source captured during run, not prelaunch; original test hash recorded but its former source bytes were not separately retained. Production diff retained. No clean-source claim.",
   "registered_result": "PASS3/241.785s; actual registeredv3 originalpart carry/retrieval, canonical5000ticknavcaps, measuredA1/C2energyconsumption",
