@@ -19326,3 +19326,9 @@ remain pending. See `docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
   98 tasks/766 bindings and original bounds. Material/native/scene five cases
   pass; CI13 pass. New physical run and separate empty-return route repair
   remain pending. See SW-15-full-carrier-mast-approach-v4-20260918.md.
+
+- 2026-09-18 — SW-15 original carrier World reaches seven parents/167 stages
+  at 1124200, then original empty solar02 s00 fails its 5000-tick lease;
+  paused 1129600, source ec78 unchanged. Eighteen pairs/3,278 exact pins retain
+  the failure and read-only drift diagnosis. No state correction or canonical
+  credit; new route qualification required. See SW-15-full-carrier-north-join-v3-20260918.md.
