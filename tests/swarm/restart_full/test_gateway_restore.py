@@ -335,6 +335,33 @@ class GatewayRestoreTests(unittest.TestCase):
                 else:
                     self.assertEqual(reply.WhichOneof("result"), "restored", str(reply))
 
+    def test_added_database_trigger_cannot_rewrite_history_during_activation(self):
+        with self.replacement() as (host, binding, _, _):
+            with host.client() as operator:
+                prepared = operator.request(
+                    "restore_transition",
+                    wire.GatewayRestoreTransition(
+                        binding=binding, phase=wire.GATEWAY_RESTORE_PHASE_PREPARE
+                    ),
+                )
+                self.assertEqual(prepared.WhichOneof("result"), "restored", str(prepared))
+                with sqlite3.connect(host.directory / "gateway.sqlite3") as external:
+                    external.execute(
+                        "CREATE TRIGGER changed_history AFTER UPDATE ON configuration "
+                        "BEGIN UPDATE reports SET bytes=x'00'; END"
+                    )
+                reply = operator.request(
+                    "restore_transition",
+                    wire.GatewayRestoreTransition(
+                        binding=binding,
+                        phase=wire.GATEWAY_RESTORE_PHASE_ACTIVATE,
+                        canonical_commit_event_id=uuid7().bytes,
+                        canonical_commit_event_sha256=b"C" * 32,
+                    ),
+                )
+                self.assertEqual(reply.WhichOneof("result"), "error", str(reply))
+                self.assertTrue(reply.status.dispatch_fault)
+
     @contextmanager
     def active(self, kind):
         with tempfile.TemporaryDirectory(prefix="sw-restore-active-") as directory:
