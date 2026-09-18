@@ -390,6 +390,41 @@ async fn mission_transaction_roundtrip() {
         .await
         .unwrap();
     assert_eq!(first.event_cursor, 1);
+    let first_cut = store
+        .checkpoint_watermark(&operator, mission, None)
+        .await
+        .unwrap();
+    assert_eq!(first_cut.mission_sequence, 1);
+    assert_eq!(first_cut.run_id, f.definition.scope.run_id);
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, mission, Some(&first_cut))
+            .await
+            .unwrap(),
+        first_cut
+    );
+    let mut altered_cut = first_cut.clone();
+    altered_cut.sha256[0] ^= 1;
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, mission, Some(&altered_cut))
+            .await,
+        Err(MissionError::StaleRevision)
+    );
+    for role in [ProcessRole::Supervisor, ProcessRole::Worker] {
+        assert_eq!(
+            store
+                .checkpoint_watermark(&f.actor(role, 1), mission, None)
+                .await,
+            Err(MissionError::ScopeDenied)
+        );
+    }
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, Uuid::now_v7(), Some(&first_cut))
+            .await,
+        Err(MissionError::ScopeDenied)
+    );
     assert_eq!(
         store
             .create(&operator, &f.definition, "create")
@@ -512,6 +547,12 @@ async fn mission_transaction_roundtrip() {
     );
     let before = store.read(&operator, mission).await.unwrap();
     assert_eq!(before.mission_sequence, 2);
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, mission, Some(&first_cut))
+            .await,
+        Err(MissionError::StaleRevision)
+    );
     let engram_hub::mission::MissionPresentation {
         state: presented,
         events,
@@ -687,6 +728,20 @@ async fn mission_transaction_roundtrip() {
         store.read_presentation(&operator, mission).await,
         Err(MissionError::StaleGeneration)
     );
+    assert_eq!(
+        store.checkpoint_watermark(&operator, mission, None).await,
+        Err(MissionError::StaleGeneration)
+    );
+    assert_eq!(
+        store
+            .checkpoint_watermark(
+                &f.actor(ProcessRole::Operator, 2),
+                mission,
+                Some(&first_cut)
+            )
+            .await,
+        Err(MissionError::StaleRevision)
+    );
     let current = store
         .read(&f.actor(ProcessRole::Operator, 2), mission)
         .await
@@ -801,6 +856,11 @@ async fn mission_paged_history_refuses_gaps() {
     let operator = f.actor(ProcessRole::Operator, 70);
     let expected = store.read(&operator, mission).await.unwrap();
     assert_eq!(expected.mission_sequence, 70);
+    let complete_cut = store
+        .checkpoint_watermark(&operator, mission, None)
+        .await
+        .unwrap();
+    assert_eq!(complete_cut.mission_sequence, 70);
     let engram_hub::mission::MissionPresentation {
         state: presented,
         events,
@@ -827,6 +887,12 @@ async fn mission_paged_history_refuses_gaps() {
     );
     assert_eq!(store.read(&operator, mission).await.unwrap(), expected);
     // A bounded cockpit read makes no claim about older rows outside its window.
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, mission, Some(&complete_cut))
+            .await,
+        Err(MissionError::InvalidStoredState)
+    );
     assert_eq!(
         store
             .read_presentation(&operator, mission)
