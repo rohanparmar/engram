@@ -167,7 +167,7 @@ class BatteryService:
         )
         self._require(self.connector_observation("pack-C1")["aligned_contact"], "OLD_PACK_CONTACT")
         self._require(self.data.eq_active[self._latch_id("pack-C1")], "OLD_PACK_LATCH")
-        self._require(not self.manipulation.attachments, "SERVICE_TOOL_BUSY")
+        self._require("S1" not in self.manipulation.attachments, "SERVICE_TOOL_BUSY")
         self._require(
             self.energy.service_pack_compatible("C1", "pack-spare-1"), "INCOMPATIBLE_PACK"
         )
@@ -624,7 +624,10 @@ class MobileBatteryService(BatteryService):
                     + self.config["stand_lift_speed_m_s"] * self.world.profile.dt,
                 )
             observation = self.stand_observation()
-            if observation["ready"]:
+            if observation["ready"] and (
+                self.stand_actuator is None
+                or self.data.ctrl[self.stand_actuator] >= self.config["stand_lift_target_m"]
+            ):
                 self.stable_since = self.tick if self.stable_since is None else self.stable_since
                 if self.tick - self.stable_since >= self.config["stand_dwell_ticks"]:
                     self.data.ctrl[list(self.drive)] = 0
@@ -664,7 +667,7 @@ class MobileBatteryService(BatteryService):
             status = self.manipulation.status(self.fork_key)
             self._require(status.phase not in {"FAILED", "UNKNOWN"}, "FORK_CLEARANCE_FAILED")
             if status.phase == "COMPLETED":
-                self._require(not self.manipulation.attachments, "SERVICE_TOOL_NOT_CLEAR")
+                self._require("S1" not in self.manipulation.attachments, "SERVICE_TOOL_NOT_CLEAR")
                 self._require(
                     self.data.eq_active[self._latch_id("pack-spare-1")], "REPLACEMENT_LATCH_LOST"
                 )
