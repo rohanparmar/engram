@@ -87,3 +87,28 @@ initialization compatibility only, not execution or full material acceptance.
 The energy test imports its reusable fixture module instead of exposing another
 TestCase class to unittest discovery; explicit original physical assertions are
 unchanged. Controller drift experiments remain separate from this frozen tuple.
+
+Further actual v2 physical diagnostics remain negative. The explicitly selected
+energy case failed in 192.011s: original pickup and retreat completed, but the
+unchanged 30,000-tick turn retained a 55.37mm cross-track residual. A separate
+unregistered return-to-position steering experiment failed in 158.715s on
+`LOADED_OBSTACLE_DETECTED` at tick44380, before the original tick48500 deadline.
+The measured nearest cargo/north-wall separation was 70.98mm. That experimental
+controller is not integrated and is not a qualified fix.
+
+A read-only native balance probe measured the mounted 4kg A1 pack at local
+Y=-0.5m, contributing -2.0kg m of approximately -2.24kg m total lateral moment.
+The held solar base tool was already within 0.7mm of localY=0. Left-wheel normal
+force was zero at pickup, retreat and three of four early-turn samples while the
+right wheel carried 52–75N; the remaining sample measured 19.76N/81.38N. These
+sparse measurements support an asymmetric-traction diagnosis; they do not prove
+a repaired trajectory. Geometry, pack placement and all physical limits remain
+unchanged. A separate finite lateral tool-trajectory experiment is pending.
+
+`tests/swarm/carrier/evidence/drift-diagnostics/receipt.json` retains seven exact
+compressed logs/source artifacts, including the failed recovery diff and the
+first interrupted module run that accidentally discovered imported fixture
+tests. No full before/after production inventory was captured for these probes;
+the receipt distinguishes the clean-base invocation from the dirty experimental
+source. This evidence-only followup changes no implementation or acceptance
+status. Root qualification for carrier v7 remains pending.

@@ -18636,3 +18636,8 @@ No physical bounds or prior profile behavior changed; installed handoff remains 
 mate initialization REDs retained, then all three paired old-version-refusal and
 v7-admission cases PASS21.109s. Original inspection targets remain pinned to
 full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
+
+2026-09-18 — Carrier installed-energy diagnostics: default turn55.37mm failure
+and independent recovery-obstacle failure retained with exact source/log hashes.
+Read-only wheel/load observations support asymmetric traction; no working fix
+or native/canonical handoff acceptance claimed. Production unchanged.
