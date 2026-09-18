@@ -236,3 +236,17 @@ manual attempt and both environment failures are under
 `worker-scope-root-environment/receipt.json`; all text was secret-scanned before
 lossless compression. The native component results remain attributed to their
 original fixed sources.
+
+## Complete bytecode-disabled root result
+
+The unchanged `1998829e` root run with the existing wheelhouse and bytecode
+disabled finished with exit 101 after 3,331.83 seconds. The
+`engram-core --test homewalk_native_consent` target passed ten cases and failed
+`actual_collection_endpoints_match_independent_complete_document_hashes` and
+`every_present_version_guard_rejects_independently_rehashed_unsupported_records`
+on independent document hashes. The exact original 2,130,537-byte log is retained
+losslessly under `tests/swarm/mobile_service/evidence/worker-scope-consent-root-failure`.
+The consent fixture is being diagnosed separately; this source has not passed
+full root gates, and this document-hash failure is not evidence of a physical
+service failure. No source changed during the run and no repeated root run is
+claimed after this result.
