@@ -660,8 +660,18 @@ pub async fn serve_json(
                     let root = input.run_directory.join("native");
                     let window = if captured_terminal {
                         if let Some(legacy) = collector.as_mut() {
-                            observations::capture_legacy(legacy, &owner, &execution, dwell, &root)
-                                .await?
+                            let started = *dwell_started
+                                .entry(execution.execution_id)
+                                .or_insert_with(Instant::now);
+                            observations::capture_legacy(
+                                legacy,
+                                &owner,
+                                &execution,
+                                dwell,
+                                &root,
+                                started + Duration::from_mins(1),
+                            )
+                            .await?
                         } else {
                             let capture =
                                 collectors.as_mut().ok_or(invalid("terminal collectors"))?;
@@ -694,7 +704,9 @@ pub async fn serve_json(
                             let start = dwell_started
                                 .entry(execution.execution_id)
                                 .or_insert_with(Instant::now);
-                            if !captured_terminal && start.elapsed() >= Duration::from_mins(1) {
+                            if (!captured_terminal || collector.is_some())
+                                && start.elapsed() >= Duration::from_mins(1)
+                            {
                                 return Err(invalid("terminal evidence timeout"));
                             }
                         }

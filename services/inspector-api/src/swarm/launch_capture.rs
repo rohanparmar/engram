@@ -54,11 +54,14 @@ pub(in super::super) async fn capture_legacy(
     work: &DriverWork,
     dwell: u64,
     root: &Path,
+    deadline: Instant,
 ) -> Result<OdometryWindow, BootstrapError> {
     if !(1..=5000).contains(&dwell) || work.participant_robot_ids != [work.robot_id] {
         return Err(invalid("legacy terminal capture scope"));
     }
-    let deadline = Instant::now() + Duration::from_mins(1);
+    if Instant::now() >= deadline {
+        return Err(invalid("terminal evidence timeout"));
+    }
     let mut coverage = Coverage::default();
     let mut latest = None;
     for _ in 0..MAX_CUTS {
