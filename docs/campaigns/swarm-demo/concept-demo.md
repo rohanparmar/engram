@@ -68,7 +68,7 @@ scenario or Next task. For repeatable guided inspection use
 `?mode=presentation&t=85&autoplay=0`. Switch to Guided demo to show the design
 sequence, then return to the sandbox for audience intervention. Import and align
 the desired world when available; the user has not downloaded it yet.
-Choose a relatively open work area with room for the roughly 26-by-26 scene-unit
+Choose a relatively open work area with room for the roughly 32-by-36 scene-unit
 workcell. Imported geometry does not automatically reposition the authored route.
 SPZ/RAD exports retain their source axes unless the operator selects the flip.
 Chunked RAD exports with companion files require a different loading route.

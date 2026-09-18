@@ -323,12 +323,12 @@ export class ConceptWorld {
         gripRight,
       });
     }
-    // Separate measured footprints instead of stacking unrelated CAD origins.
+    // Earlier loads sit at the front; removing them clears later pickup routes.
+    // A 1.8m row aisle leaves room behind a load for the carrier and its wheels.
     for (const east of [false, true]) {
       const stockParts = jobs
         .filter((job) => (job.courier === "C2") === east)
-        .map((job) => this.parts.get(job.part)!)
-        .sort((a, b) => b.stockSize.z - a.stockSize.z);
+        .map((job) => this.parts.get(job.part)!);
       const startX = east ? 6.6 : -11;
       let x = 0,
         z = 2.8,
@@ -336,7 +336,7 @@ export class ConceptWorld {
       for (const part of stockParts) {
         if (x > 0 && x + part.stockSize.x > 4.4) {
           x = 0;
-          z += rowDepth + 0.3;
+          z += rowDepth + 1.8;
           rowDepth = 0;
         }
         part.stock
@@ -440,20 +440,29 @@ export class ConceptWorld {
       const stockCenter = part.stock.clone().add(part.support);
       const lift = stockCenter.clone();
       lift.y = 0.78;
-      const handoff = V(part.target.x, 0.78, part.target.z + 1.6);
+      // Racks load from behind; their front lane contains completed solar bases.
+      const rack = job.part.startsWith("rack-");
+      const loadingSide = rack ? -1 : 1;
+      const outsideX = stockCenter.x < 0 ? -12.8 : 12.8;
+      const handoff = V(part.target.x, 0.78, part.target.z + loadingSide * 1.6);
       motionTime[courier] = p * (job.end - job.start);
       motionTime[job.worker] = motionTime[courier];
       if (job.joint) motionTime.L1 = motionTime[courier];
       // Enter and leave the load from the front, clear of both side grippers.
-      const approach = handoff.clone().add(V(0, 0, 2.2));
+      const approach = handoff.clone().add(V(0, 0, loadingSide * 2.2));
       const route = [
         lift.clone(),
         lift.clone().add(V(0, 0, -1.6)),
         approach,
         handoff.clone(),
       ];
-      if (!frame && t >= 112 && courier === "C1")
-        route.splice(2, 0, V(-9.8, 0.78, -0.8));
+      if (rack)
+        route.splice(
+          2,
+          0,
+          V(outsideX, 0.78, lift.z - 1.6),
+          V(outsideX, 0.78, approach.z),
+        );
       let curve = new THREE.CatmullRomCurve3(route);
       const angleAt = (path: THREE.CatmullRomCurve3, progress: number) => {
         const tangent = path.getTangent(progress);
@@ -466,12 +475,17 @@ export class ConceptWorld {
         const progress = smooth((detourFrom - 0.14) / 0.34);
         const anchor = curve.getPoint(progress);
         heldHeading = angleAt(curve, progress);
-        curve = new THREE.CatmullRomCurve3([
-          anchor,
-          V(-9.8, 0.78, -0.8),
-          approach,
-          handoff,
-        ]);
+        curve = new THREE.CatmullRomCurve3(
+          rack
+            ? [anchor, V(outsideX, 0.78, approach.z), approach, handoff]
+            : [
+                anchor,
+                V(-9.8, 0.78, -1.5),
+                V(handoff.x, 0.78, -1.5),
+                approach,
+                handoff,
+              ],
+        );
       }
       const deliveryProgress = clamp(
         (p - (detourFrom ?? 0.14)) / (0.48 - (detourFrom ?? 0.14)),
@@ -520,11 +534,14 @@ export class ConceptWorld {
       } else {
         const returnStart = carrierOrigin(handoff, endHeading);
         const returning = smooth((p - 0.48) / 0.45);
-        const returnCurve = new THREE.CatmullRomCurve3([
+        const returnRoute = [
           returnStart,
-          returnStart.clone().add(V(0, 0, 2)),
+          returnStart.clone().add(V(0, 0, loadingSide * 2)),
           homes[courier],
-        ]);
+        ];
+        if (rack)
+          returnRoute.splice(2, 0, V(homes[courier].x, 0, returnStart.z - 2));
+        const returnCurve = new THREE.CatmullRomCurve3(returnRoute);
         positions[courier] = returnCurve.getPoint(returning);
         const returnHeading = angleAt(returnCurve, returning);
         const turn = Math.atan2(
@@ -560,15 +577,16 @@ export class ConceptWorld {
           .applyQuaternion(rotation)
           .add(origin);
       }
+      // Reserve the waiting pose before delivery starts, clear of the carrier.
       positions[job.worker] = positions[job.worker]
         .clone()
-        .lerp(stand(gripPoints[0], gripPoints[1]), smooth(p / 0.48));
+        .lerp(stand(gripPoints[0], gripPoints[1]), smooth(p / 0.14));
       headings[job.worker] = face(positions[job.worker], gripPoints[0]);
       if (p >= 0.48) targets.set(job.worker, gripPoints[0]);
       if (job.joint) {
         positions.L1 = positions.L1.clone().lerp(
           stand(gripPoints[1], gripPoints[0]),
-          smooth(p / 0.48),
+          smooth(p / 0.14),
         );
         headings.L1 = face(positions.L1, gripPoints[1]);
         if (p >= 0.48) targets.set("L1", gripPoints[1]);

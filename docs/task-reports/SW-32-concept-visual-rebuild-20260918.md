@@ -36,6 +36,33 @@ browser geometry regressions reproduce the original stock/contact failures and
 exercise the corrected scene. Full integrated checks, review, capture and final
 film validation are in progress; this report is not an acceptance receipt yet.
 
-The existing root Homewalk manifest failure documented in the previous sandbox
-report is not changed by this objective. The final root result will be recorded
-explicitly, including unavailable or skipped remainder.
+### Root gate baseline
+
+The current root failure is earlier than the older Homewalk failure: the
+previously merged film source ZIP exceeds the secret scanner's 5MiB file limit.
+`concept-film-source-20260918.zip` is 10,544,071 bytes and byte-identical to main
+`8a8f0ed14fb1e66b94c25111e058dd4366f905dc`, with SHA-256
+`1a4bbf6751e8883af6090bbf869354ea42f31ccca8cd0738311ff1a6e4589bed`.
+The original archive is preserved and scanner policy is unchanged. The new robot
+assets are distributed as deterministic gzip files below that limit; the loader
+supports both raw gzip and HTTP-decoded responses and verifies decoded lengths.
+
+At `840819d27e93d2e00692ade2866b9934adeede07`, root lint exits1 in36.754608s
+and root test exits1 in92.887455s. The latter's CI negative-fixture test expects
+the GPL policy denial but encounters the old ZIP size error first. Subsequent
+root test commands are NOT_RUN. These failures are not passes or new physical
+acceptance. Final source results are recorded below when qualification finishes.
+
+### Review-driven corrections
+
+Standards and Spec reviews found and closed premature asset readiness, hidden
+mobile mission controls, pale CAD labels, and an asset manifest invalidated by
+formatting. At `4c20adaff91ab3b5c3fb4539bbec2de261936cc2`, all13 committed asset
+hashes/sizes match independently; decoded robot assets match their originals.
+CAD current/ready text contrast measures6.04:1 and5.79:1 in the actual browser.
+
+The first V2 encode is preserved as a superseded preview. Reviewing108 frames
+across its complete36-second cut exposed a carrier crossing stored stock and
+a return path clipping the lane barrier. Media validators had passed; those
+checks did not establish coherent world motion. The authored routes and their
+browser regressions are being corrected before final recapture.

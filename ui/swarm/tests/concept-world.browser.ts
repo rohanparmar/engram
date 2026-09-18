@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OBB } from "three/addons/math/OBB.js";
 import { ConceptWorld } from "../src/concept/world.ts";
 import { Sandbox } from "../src/concept/sandbox.ts";
+import { jobs } from "../src/concept/scenario.ts";
 
 /**
  * Public geometry regression, against concept:dev in a real browser:
@@ -12,7 +13,7 @@ import { Sandbox } from "../src/concept/sandbox.ts";
  * Uses original CAD; never imports a world or opens a backend session.
  */
 export async function checkWorldGeometry(
-  phase: "stock" | "contact" = "contact",
+  phase: "stock" | "contact" | "routes" = "contact",
 ) {
   const host = document.createElement("div");
   Object.assign(host.style, { width: "1280px", height: "720px" });
@@ -42,6 +43,87 @@ export async function checkWorldGeometry(
             failures.push(`${a.name} intersects ${b.name}`);
         }
       }
+    }
+    if (phase !== "stock") {
+      // A parked sheet must not be driven over, even when it lies below the body.
+      // The chassis footprint extends to the floor and includes the wheel width.
+      const footprint = (id: string) => {
+        const shell = world.robots
+          .get(id)!
+          .root.children.find(
+            (child) => child instanceof THREE.Mesh,
+          ) as THREE.Mesh;
+        shell.updateWorldMatrix(true, false);
+        shell.geometry.computeBoundingBox();
+        const bounds = shell.geometry.boundingBox!.clone();
+        bounds.min.y = -shell.position.y;
+        bounds.min.x -= 0.06;
+        bounds.max.x += 0.06;
+        return new OBB().fromBox3(bounds).applyMatrix4(shell.matrixWorld);
+      };
+      const collisions = new Map<string, number>();
+      let samples = 0;
+      for (const [start, end] of [
+        [75.65, 82.5],
+        [105, 119],
+      ]) {
+        for (let tick = 0; start + tick * 0.05 <= end + 0.00001; tick++) {
+          const time = start + tick * 0.05;
+          world.setTime(time);
+          samples++;
+          for (const id of ["C1", "C2"]) {
+            const vehicle = footprint(id);
+            for (const worker of ["A1", "L1"]) {
+              if (vehicle.intersectsOBB(footprint(worker))) {
+                const key = `${id} chassis overlaps ${worker}`;
+                if (!collisions.has(key)) collisions.set(key, time);
+              }
+            }
+            for (const job of jobs.filter((job) => time < job.start)) {
+              const stock = new OBB().fromBox3(
+                new THREE.Box3().setFromObject(world.parts.get(job.part)!.mesh),
+              );
+              if (vehicle.intersectsOBB(stock)) {
+                const key = `${id} drives over unpicked ${job.part}`;
+                if (!collisions.has(key)) collisions.set(key, time);
+              }
+            }
+            for (const job of jobs.filter((job) => time >= job.end)) {
+              const placed = new OBB().fromBox3(
+                new THREE.Box3().setFromObject(world.parts.get(job.part)!.mesh),
+              );
+              if (vehicle.intersectsOBB(placed)) {
+                const key = `${id} drives through completed ${job.part}`;
+                if (!collisions.has(key)) collisions.set(key, time);
+              }
+            }
+            if (world.barrier.visible) {
+              world.barrier.updateMatrixWorld(true);
+              world.barrier.traverse((mesh) => {
+                if (!(mesh instanceof THREE.Mesh)) return;
+                mesh.geometry.computeBoundingBox();
+                const barrier = new OBB()
+                  .fromBox3(mesh.geometry.boundingBox!)
+                  .applyMatrix4(mesh.matrixWorld);
+                if (vehicle.intersectsOBB(barrier)) {
+                  const key = `${id} crosses the lane barrier`;
+                  if (!collisions.has(key)) collisions.set(key, time);
+                }
+              });
+            }
+          }
+        }
+      }
+      for (const [collision, time] of collisions)
+        failures.push(`${collision} at ${time.toFixed(2)}s`);
+      evidence.routeClearance = {
+        samples,
+        intervals: [
+          [75.65, 82.5],
+          [105, 119],
+        ],
+        step: 0.05,
+      };
     }
     if (phase === "contact") {
       const contact = (partName: string, worker: string) => {
@@ -239,6 +321,26 @@ export async function checkWorldGeometry(
           "Offline inspection patrol advances despite frozen support time",
         );
       evidence.detourAndOfflinePosePreserved = true;
+      const returning = new Sandbox();
+      world.setSandbox(returning.advance(5));
+      const returningCourier = world.robots.get("C1")!.root;
+      const returnPosition = returningCourier.position.clone();
+      const returnRotation = returningCourier.quaternion.clone();
+      for (const route of ["blocked", "detour", "direct"] as const) {
+        world.setSandbox(returning.setRoute(route));
+        if (
+          returningCourier.position.distanceTo(returnPosition) > 0.00001 ||
+          returningCourier.quaternion.angleTo(returnRotation) > 0.00001
+        )
+          failures.push(
+            `Changing route to ${route} teleports a returning courier`,
+          );
+      }
+      returning.setWorkerAvailable("C1", false);
+      world.setSandbox(returning.advance(3));
+      if (returningCourier.position.distanceTo(returnPosition) > 0.00001)
+        failures.push("Offline returning courier advances");
+      evidence.returnRouteToggleAndOfflinePosePreserved = true;
     }
     if (failures.length) throw new Error(failures.join("\n"));
     return { phase, stockedParts: stocked.length, evidence, failures };
