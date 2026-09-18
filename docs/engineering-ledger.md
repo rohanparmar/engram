@@ -18850,3 +18850,8 @@ Clean 5922fe49 passes all 24 original rack-01 canonical stages with actual brows
 and continuous recording, 1,056 Events and 1,427 unchanged exact source pins. Only
 2/96 requirements are credited; full LIVE, later construction, HUD and restore
 remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
+
+- 2026-09-18 SW-16: Preserved registered5922 same-World rack-02 loaded-turn
+  deadline at211100, paused211600 after first-parent success. Exact610 pins
+  unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
+  lateral moment. Nine public artifacts; no canonical/full-goal completion.

@@ -64,3 +64,28 @@ untouched World now continues through remaining original authored parents under
 unchanged limits, stopping at the first actual failure; that separate run is not
 claimed complete here. Canonical, provider/LIVE, combined root gates and full-goal
 acceptance remain separate and pending.
+
+## Same-World second-parent negative
+
+The untouched registered5922 World continued from140100 and stopped at211600
+after297.364 wall seconds. Rack-02 pickup reached HELD176420; loaded turn s15
+accepted181100 reached the unchanged30000-tick deadline at211100, then the
+harness exhausted its existing500-tick stopping window. The original command
+remains STOP_REQUESTED/DEADLINE_EXCEEDED with held custody; it is not retried or
+relabeled as success. Only rack-01 is complete. All610 before/after source pins
+remain identical and match exact5922 Git blobs.
+
+Read-only inspection at the paused failure performed no forward or step. A1 was
+at(-11.063583,9.399252), away from original(-11.3,9.8,0) target; measured speed
+0.0002645m/s does not satisfy the missing pose. A1 plus held rack-02 and installed
+pack had lateral moment-2.6865kg m. Only the right wheel had floor contacts,
+47.8008N and35.5638N; the tool localY was-0.057384m. This supports testing the
+existing finite balance trajectory for rack-02 in a separate experiment, not
+changing controller tolerances or claiming a completed correction.
+
+Nine lossless/scanned public artifacts preserve the full continuation script,
+original logs, presentation/odometry, source inventories and read-only diagnostic
+at evidence/rack-balance-v16/second-parent-negative/receipt.json. The first-parent
+boundary packet is unchanged. The failed World remains paused; no state restore,
+reset, new command or later advancement is performed. Original-start remaining
+construction, canonical, provider/LIVE, root and final-goal acceptance stay open.
