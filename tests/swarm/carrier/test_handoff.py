@@ -48,11 +48,11 @@ def carrier_world(*, carrier_name="C2", target_pose=None, installed_energy=False
     mechanisms = mechanism_profile()
     if installed_energy:
         from engram_swarm.sim.composition import (
-            FULL_PROFILE_SHA256,
+            CARRIER_BASE_PROFILE_SHA256,
             construction_service_components,
         )
 
-        installed = construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))
+        installed = construction_service_components(bytes.fromhex(CARRIER_BASE_PROFILE_SHA256))
         mechanisms = installed["mechanisms"]
         energy = {
             key: installed[key] for key in ("battery_layout", "energy_profile", "charging_layout")

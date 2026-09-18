@@ -16,6 +16,7 @@ from engram.v1 import common_pb2 as common, robot_manifest_pb2 as manifest_wire
 from engram_swarm.sim import World
 from engram_swarm.sim.composition import (
     CARRIER_BALANCED_PROFILE_SHA256,
+    CARRIER_BASE_PROFILE_SHA256,
     construction_service_components,
 )
 from tools.swarm import prepare_construction as full
@@ -36,7 +37,7 @@ SCENE_DIRECTORY = full.ROOT / "demo/swarm/assets/construction-carrier-worksite-v
 
 
 def prepare_material(identity):
-    material = full.prepare_material(identity)
+    material = full.prepare_material(identity, profile_sha256=CARRIER_BASE_PROFILE_SHA256)
     components = construction_service_components(bytes.fromhex(CARRIER_BALANCED_PROFILE_SHA256))
     world = World("offline-carrier-full-material", **components)
     robots = {r["name"]: r for r in identity["robots"]}

@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v3.json"
+PLAN = ROOT / "tests/swarm/assembly/plans/full-stock-candidate-v4.json"
 
 
 def expand_routes():
@@ -248,6 +248,14 @@ def expand_routes():
         "parents": parents,
         "loaded_single_yaw_rate_rad_s": 0.08,
         "stow_after_release": True,
+        "loaded_settle_band_alignment": True,
+        "loaded_stopped_target_settling": True,
         "proximity_self_filter": True,
+        "pickup_clearance_part_names": [
+            "solar-01.mast",
+            "solar-02.mast",
+            "solar-03.mast",
+            "solar-04.mast",
+        ],
         "release_stow_part_names": sorted(p["part_name"] for p in parents if "part_name" in p),
     }, zones

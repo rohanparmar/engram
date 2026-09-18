@@ -44,7 +44,9 @@ def packed(value):
     ).encode()
 
 
-def build(output, node, *, full=False):
+def build(output, node, *, full=False, navigation_v14=False):
+    if navigation_v14 and not full:
+        raise ValueError("navigation-v14 requires the full installed tuple")
     original = ROOT / "demo/swarm/assets/authored-worksite-v1"
     manifest = read_json(original / "scene-package.json")
     copied = {}
@@ -66,12 +68,15 @@ def build(output, node, *, full=False):
     if full:
         from engram_swarm.sim.composition import (
             FULL_PROFILE_SHA256,
+            NAVIGATION_PROFILE_SHA256,
             construction_service_components,
         )
 
         world = World(
             "offline-full-visual-export",
-            **construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256)),
+            **construction_service_components(
+                bytes.fromhex(NAVIGATION_PROFILE_SHA256 if navigation_v14 else FULL_PROFILE_SHA256)
+            ),
         )
         stock = world._construction
     else:
@@ -172,7 +177,13 @@ def build(output, node, *, full=False):
                 "sha256": hashlib.sha256(fixed_raw).hexdigest(),
             }
         )
-    manifest["scene_id"] = "construction-full-worksite-v12" if full else "construction-worksite-v1"
+    manifest["scene_id"] = (
+        "construction-full-worksite-v14"
+        if navigation_v14
+        else "construction-full-worksite-v15"
+        if full
+        else "construction-worksite-v1"
+    )
     (output / "scene-package.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(
         json.dumps(
@@ -195,7 +206,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--full", action="store_true", help="export the installed full construction/service tuple"
     )
+    parser.add_argument(
+        "--navigation-v14", action="store_true", help="select the explicit v14 navigation tuple"
+    )
     args = parser.parse_args()
     if not args.output.is_absolute():
         parser.error("output must be absolute")
-    build(args.output, args.node, full=args.full)
+    build(args.output, args.node, full=args.full, navigation_v14=args.navigation_v14)

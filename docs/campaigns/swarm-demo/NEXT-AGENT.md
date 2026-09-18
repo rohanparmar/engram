@@ -4,6 +4,10 @@ Use this document when the user resumes implementation. The previous pause was
 for exhausted usage, not a technical stop or a reduction in scope. Continue from
 the committed work; preserve unrelated changes and private runtime artifacts.
 
+Read the newer [18 September checkpoint](RESUME-20260918.md) first. The branch
+and process observations below describe the earlier handoff and must be
+reconciled with that checkpoint and current Git/runtime state.
+
 ## 1. Establish the current state
 
 Read these before editing:

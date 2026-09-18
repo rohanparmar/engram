@@ -1,0 +1,76 @@
+{
+  "classification": "COMMISSIONED_ORIGINAL_MAST_PICKUP_CARRY_PLACE_RELEASE_STOW_COMPONENT_PASS_NOT_FULL_ORIGINAL_START_OR_CANONICAL",
+  "source_head": "ab50706a92a580478cdffc7b603d68d516f23dd9",
+  "source_count": 61,
+  "source_before_after_equal": true,
+  "exit_code": 0,
+  "wall_seconds": 477.78606495799613,
+  "tests": "2 PASS: whole original mast component and pre-attachment clearance cancellation",
+  "original_place_accepted_tick": 106300,
+  "actual_placed_tick": 126171,
+  "place_max_duration_ticks": 30000,
+  "final_public": {
+    "part_name": "solar-01.mast",
+    "grasp_name": "solar-01.mast.grasp.0",
+    "destination_name": "solar-01.base-to-mast",
+    "tool_pose": {
+      "xyz_m": [-8.010276945816033, 6.886989209725145, 0.5400012824891521],
+      "quaternion_xyzw": [
+        0.7071068543839256, 9.750932856773605e-7, -7.551679823041967e-7,
+        0.7071067079880862
+      ]
+    },
+    "part_pose": {
+      "xyz_m": [-8.000000001424683, 7.000000160746558, 0.03999854899991144],
+      "quaternion_xyzw": [
+        -8.384375646723834e-9, 1.2705676154120463e-8, 1.6309787883205145e-8,
+        0.9999999999999989
+      ]
+    },
+    "position_error_m": 0.07373069967669278,
+    "orientation_error_rad": 2.447751709836218e-6,
+    "relative_speed_m_s": 1.3872827079506421e-6,
+    "part_speed_m_s": 3.1677113075012636e-7,
+    "tool_contact_force_n": 0,
+    "support_force_n": 0.0,
+    "support_name": "solar-01.base",
+    "grasp_connector_active": false,
+    "grasp_connector_binding_valid": true,
+    "grasp_connector_force_n": 0.0,
+    "support_connector_active": true,
+    "support_connector_binding_valid": true,
+    "support_position_error_m": 5.698401370010509e-7,
+    "support_orientation_error_rad": 3.8317144297075496e-8,
+    "support_contact_force_n": 0.305998932299534,
+    "support_relative_speed_m_s": 1.0230719476383473e-8,
+    "support_relative_angular_speed_rad_s": 6.326399796538846e-7,
+    "support_observed": true,
+    "support_latch_fault": false,
+    "relative_angular_speed_rad_s": 7.39410128632682e-7,
+    "part_angular_speed_rad_s": 6.329798522063376e-7,
+    "physical_effect_verified": false
+  },
+  "artifacts": [
+    {
+      "file": "engram-v15-final-component.log.gz",
+      "bytes": 20954,
+      "sha256": "7799d81e2b559afee851b4bbdfcc619a820184180b55ddd4353724cfceaa7fad",
+      "decoded_bytes": 82624,
+      "decoded_sha256": "4f883898ecb658165babcb2618473df4fe6b81d03e91ddbd480db6088f9a2a0a"
+    },
+    {
+      "file": "engram-v15-final-component.receipt.json.gz",
+      "bytes": 3561,
+      "sha256": "daa89ffee863871b15a047e1b03e305fab65b48982a0a4f46922a75cada67dc7",
+      "decoded_bytes": 15043,
+      "decoded_sha256": "c1b917cea81d134a84d1e019dd481b3e58502c2c1ede13885ed273198fb3d215"
+    },
+    {
+      "file": "engram-v15-frozen-component-run.py.gz",
+      "bytes": 817,
+      "sha256": "2acd2e8f0b64786964bbde2c575b84ea733977540e42beb96a9ce28386754976",
+      "decoded_bytes": 1614,
+      "decoded_sha256": "e744cfd578678986c00c0796de8f381a921b8e82126b1c7d24f5c7f79913d637"
+    }
+  ]
+}

@@ -4,14 +4,18 @@ import tempfile
 import unittest
 
 from engram_swarm.sim import World
-from engram_swarm.sim.composition import CARRIER_PROFILE_SHA256, construction_service_components
+from engram_swarm.sim.composition import (
+    CARRIER_PROFILE_SHA256,
+    CARRIER_BASE_PROFILE_SHA256,
+    construction_service_components,
+)
 from tests.swarm.full_material.test_gateway import native_material, rehash
 from tests.swarm.gateway.test_transport import NativeHost
 
 
 class CarrierCompatibilityTests(unittest.TestCase):
     def test_original_full_qualifications_admit_only_exact_v7_tuple(self):
-        config = native_material()
+        config = native_material(profile_sha256=CARRIER_BASE_PROFILE_SHA256)
         components = construction_service_components(bytes.fromhex(CARRIER_PROFILE_SHA256))
         world = World("carrier-original-qualifications", **components)
         config.execution_profile_version = "engram.swarm-demo/execution-profile.v7"

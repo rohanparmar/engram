@@ -106,12 +106,23 @@ def qualify_reading(
             construction_service_components,
             FULL_PROFILE_SHA256,
             CARRIER_PROFILES,
+            FULL_V12_PROFILE_SHA256,
+            FULL_V13_PROFILE_SHA256,
+            NAVIGATION_PROFILE_SHA256,
         )
 
         require(
             (config.execution_profile_version, config.source_profile_sha256.hex())
             in {
-                ("engram.swarm-demo/execution-profile.v6", FULL_PROFILE_SHA256),
+                *(
+                    ("engram.swarm-demo/execution-profile.v6", digest)
+                    for digest in {
+                        FULL_V12_PROFILE_SHA256,
+                        FULL_V13_PROFILE_SHA256,
+                        FULL_PROFILE_SHA256,
+                        NAVIGATION_PROFILE_SHA256,
+                    }
+                ),
                 *(
                     ("engram.swarm-demo/execution-profile.v7", digest)
                     for digest in CARRIER_PROFILES

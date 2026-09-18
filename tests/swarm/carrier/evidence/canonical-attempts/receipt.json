@@ -1,0 +1,41 @@
+{
+  "archive": {
+    "bytes": 4101901,
+    "chunks": [
+      {
+        "bytes": 4101901,
+        "path": "tests/swarm/carrier/evidence/canonical-attempts/canonical-negative.tar.gz.part00",
+        "sha256": "3e37d4978e7eeafdbd4ebca50ecffdb2c8e99224c4f5a08ab41074642877f770"
+      }
+    ],
+    "decoded_bytes": 22364160,
+    "decoded_sha256": "ce89d313dc88896e5331b65f97b1e5ca063299c17017b98e2681cab283369b1f",
+    "payload_count": 9847,
+    "sha256": "3e37d4978e7eeafdbd4ebca50ecffdb2c8e99224c4f5a08ab41074642877f770",
+    "storage": "ordered-lossless-byte-chunks-v1"
+  },
+  "attempts": [
+    {
+      "canonical_events": 0,
+      "head": "732618697f12eab36c5c5ee517d5aa616dc69e7d",
+      "source_count": 768,
+      "status": "clean before/after identical including release binary"
+    },
+    {
+      "canonical_events": 1677,
+      "head": "8a5002e77c4a08ef7efe03d17c7bd379d1848ec8",
+      "source_count": 773,
+      "status": "clean before/after identical including release binary"
+    }
+  ],
+  "diagnostic": "Exact original command/config/prior grants replay refuses RESOURCE_SCOPE because command retains C2 robot resource absent from static arm-follow rule. Diagnostic clock inside original lease only; no native grant or World state changed. Live historical refusal reason not separately logged.",
+  "excluded": "private credentials/configuration/operation journals, database URL/owner metadata, native hidden checkpoint arrays and private fixture pointer",
+  "first_failure": "IMPORTED_SCENE_MISMATCH before initialization, 5.348s; zero Events",
+  "scan": {
+    "binary_payloads": "protobuf originals hashed in manifest; not text-scanned",
+    "complete_texts": 31,
+    "findings": 0
+  },
+  "scope": "Two failed actual canonical carrier attempts; six original operations VERIFIED on attempt2, retrieval and full parent remain unverified",
+  "second_failure": "backend AdmissionDenied at arm-follow after6/8 VERIFIED, 412.563s; only3 recovered unavailable reads; no native arm-follow grant/acceptance"
+}

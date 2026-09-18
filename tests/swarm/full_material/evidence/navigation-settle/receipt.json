@@ -1,0 +1,117 @@
+{
+  "runs": [
+    {
+      "name": "navigation-browser-timing-red",
+      "sha256": "9ec6aca77969343131e5ea393dbb048bbb94cfa96f235a1554c441e5d191308e",
+      "bytes": 1005,
+      "archive_sha256": "0083116e3d3a4d92380315b68d518a82315645cbc9b3920354e1826cac8eedcb",
+      "run": {
+        "command": [
+          "env",
+          "PYTHONPATH=.:python:gen/python",
+          "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.full_material.test_navigation_settle",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-navigation-settle",
+        "source_head": "4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+        "working_tree": true,
+        "started_at": "2026-09-18T03:31:28.085260+00:00",
+        "status": "FINISHED",
+        "pid": 15542,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/navigation-browser-timing-red.log",
+        "exit_code": 1,
+        "elapsed_seconds": 18.080673249998654,
+        "finished_at": "2026-09-18T03:31:46.166392+00:00"
+      }
+    },
+    {
+      "name": "navigation-browser-timing-red-2",
+      "sha256": "b84186f0c35ad68da93c5788fef8ead8263f9947d486235a4a4dc440135678b6",
+      "bytes": 3594,
+      "archive_sha256": "a888bc8819627671f4880768462b3dc21a0db8f2390cad1e721e5d6edbecbf94",
+      "run": {
+        "command": [
+          "env",
+          "PYTHONPATH=.:python:gen/python",
+          "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.full_material.test_navigation_settle",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-navigation-settle",
+        "source_head": "4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+        "working_tree": true,
+        "started_at": "2026-09-18T03:32:50.108047+00:00",
+        "status": "FINISHED",
+        "pid": 37249,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/navigation-browser-timing-red-2.log",
+        "exit_code": 1,
+        "elapsed_seconds": 60.55951979100064,
+        "finished_at": "2026-09-18T03:33:50.668345+00:00"
+      }
+    },
+    {
+      "name": "navigation-browser-timing-green",
+      "sha256": "d3020080ca6d8f74f826f205a218981b53eff706348f1d5c050caa7fab971362",
+      "bytes": 2743,
+      "archive_sha256": "01f30a7e57ed6fd9aef15803a81574b451062f6e5c5ef2479d332cd0305aeda0",
+      "run": {
+        "command": [
+          "env",
+          "PYTHONPATH=.:python:gen/python",
+          "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.full_material.test_navigation_settle",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-navigation-settle",
+        "source_head": "4ce3b3e7579b23e1fc985ceaeb49712c47f1fbff",
+        "working_tree": true,
+        "started_at": "2026-09-18T03:35:04.379181+00:00",
+        "status": "FINISHED",
+        "pid": 42145,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/navigation-browser-timing-green.log",
+        "exit_code": 0,
+        "elapsed_seconds": 36.80649033300142,
+        "finished_at": "2026-09-18T03:35:41.186261+00:00"
+      }
+    },
+    {
+      "name": "navigation-v14-component",
+      "sha256": "1826bb89bdb80bbf8ce0f1f3971b906d6d1973952ee531d072a834c9dbfe53a4",
+      "bytes": 2933,
+      "archive_sha256": "d5118feeb02735d82cabb43e774fad6c41b82eff12fc1c41e2221080d4d5b27c",
+      "run": {
+        "command": [
+          "env",
+          "PYTHONPATH=.:python:gen/python",
+          "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.full_material.test_navigation_settle",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-navigation-v14",
+        "source_head": "82c532eeae4c27b36023615873678e9fbb442d65",
+        "working_tree": true,
+        "started_at": "2026-09-18T03:46:44.822452+00:00",
+        "status": "FINISHED",
+        "pid": 99678,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/navigation-v14-component.log",
+        "exit_code": 0,
+        "elapsed_seconds": 67.967332541004,
+        "finished_at": "2026-09-18T03:47:52.790762+00:00"
+      }
+    }
+  ],
+  "scope": "Actual native2stage failure reproduction; canonical headed whole parent rerun pending."
+}

@@ -18717,11 +18717,57 @@ SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
 v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
 initial fixture errors retained. No native/canonical carrier acceptance or
 combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.
+## SW-16 mast clearance candidate — 2026-09-18
+
+Base2d50a49c: isolated full-v13 adds exact four-mast finite empty clearance,
+held lateral centering, reachable post-release stow and15mm loaded alignment
+entry. Original limits/final acceptance/stock preserved; first-mast authored
+west headings and.05m/s clearance cap follow actual negatives.65 lossless
+scanned artifacts preserve approach contacts, old alignment/traction failures,
+actual latch/release then unreachable-stow UNKNOWN and harness failures.
+Fresh complete commissioned component, root gates and both reviews pending;
+no original-start full goal/canonical/LIVE acceptance. See SW-16-mast-clearance-v13 report.
+
+SW-16 frozen671 fresh mast component: original final-heading deadline failure
+retained; no placement reached. Cancel negativePASS and2 legacy/support cases
+PASS; sourcebefore/after equal. Independentreviews closed; isolatedfmtPASS,
+initiallint refused movingorigin; pinnedclone retrypending. See fixed-component-negative receipt.
+
+SW-16 v15 candidate: exactv13 physicaltrace proves internal settling missed
+already-acceptable stopped target; originaldeadline/failure retained. Newopt-in
+braking requiresalloriginalfinalpose+stopped predicates beforeunchangeddwell;
+oldprofiles/limits preserved. Freshwholecomponent/reviews/gates pending.
+
+- 2026-09-18 SW-16: frozen ab50706a complete commissioned original mast
+  pickup/carry/mate/release/stow plus clearance cancellation PASS 2 in 477.786s;
+ 61 before/after source hashes equal. PLACED 126171 within original place bound;
+ actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
+ Component-only, not original-start/canonical/full-goal acceptance; root gates
+ pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.
+### 2026-09-18 — Versioned navigation acquisition after actual browser failure
+
+The original first-parent browser run verified its first stage, then retained
+UNKNOWN after the second stage reached its5000tick deadline. Public native replay
+reproduced boundary oscillation; explicit new full-v14 inner acquisition passed
+bothcommands and full743binding admission. All oldprofilecontrol paths and final
+bounds remain; actual headed24stage/full acceptance is stillpending. See
+[report](task-reports/SW-18-navigation-settle-20260918.md).
 
 Carrier imported-scene correction: actual bootstrap refused raw/prettified
 manifest hash; exact importer canonical bytes now bound. Real import/validation
 RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
 Original failures retained; actual canonical handoff remains pending.
+SW-18 headed negatives retained: original31ad1/24 andexperimental82c17/24
+verified beforeunchangeddeadline UNKNOWN;646originalEvents,791/792fixedpins,
+actualUI screenshots. Newv14 legacy21PASS, rootfmt/lintPASS; rootfulltest and
+requested-profile scene correction remainpending. See headed-parent-negatives
+and navigation-settle reports; nofullgoal/LIVE advancement.
+
+- 2026-09-18 SW-18: combined reviewed carrier/mast/navigation sources with
+  independent immutable options and exact original profile bytes. Actual scene
+  selection RED v12/v14 -> GREEN; combined material/native admission 11 PASS,
+  1 compiled-launcher skip in 71.661s. No physical acceptance transfer; final
+  root gates/reviews pending. See SW-18-combined-native-profiles-20260918.
 
 ## Carrier combined delivery checkpoint — 2026-09-18
 
@@ -18731,3 +18777,20 @@ failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
 owned-DB refusal/registered component evidence remain separately sourced.
 Full root test awaits final composition; canonical positive still running.
 No original full-goal, LIVE or held-out acceptance claim.
+
+Combinedacdf rootfmt/lintPASS; fullrootFAIL38.198s at39missingliteral
+formatter-exclusion fixture paths. Exactexpectedpaths corrected, casePASS;
+no production/exclusion-policy changes. Originalrootfailure/setupattempts retained,
+full rerunpending. Canonicalcarrier sixVERIFIED thenRESOURCE_SCOPE remainsopen.
+
+### 2026-09-18 — SW-15 actual carrier partial canonical proof
+
+Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
+then stops at native admission. Both failed attempts, 1,677 Events, exact source
+and binary snapshots, public originals and owned cleanup are retained. No parent
+or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
+
+- 2026-09-18 SW-16: Corrected only existing v15 fixture expectations for two
+  authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
+  3 GREEN (22.893s), including native admission and compiled preparation;
+  no runtime/tuple change. See SW-16-profile-fixture-counts-20260918.md.
