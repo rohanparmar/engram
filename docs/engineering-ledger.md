@@ -18996,3 +18996,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   freeze PASS25.751s with no dispatch. Setup/interrupted discovery failures
   preserved. Actual route/canonical/full-goal and combined root gates pending.
   See SW-15-original-carrier-clearance-v2-20260918.md.
+
+- 2026-09-18 SW-30: Match original native latest-report references with admitted
+  canonical history in one repeatable-read cut. Actual native/owned-DB RED and
+  GREEN retained; boot/set/cursor/hash/role and stale-outcome refusals pass.
+  No authority or Events added. Combined sealing, clean qualification and root
+  gates pending; see SW-30-native-report-match-20260918.md.

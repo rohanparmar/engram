@@ -1871,6 +1871,81 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
         .checkpoint_watermark(&operator, mission, None)
         .await
         .unwrap();
+    // A native cut missing this already-admitted execution must not be sealed
+    // with a fresh canonical watermark, even before the Outcome is finalized.
+    assert_eq!(
+        store
+            .checkpoint_watermark_for_native(&operator, mission, f.boot, &[], None)
+            .await,
+        Err(MissionError::StaleRevision)
+    );
+    let last_native_report = demo::AdapterReport::decode(
+        std::fs::read(
+            directory.join(
+                captured["reports"].as_array().unwrap().last().unwrap()["path"]
+                    .as_str()
+                    .unwrap(),
+            ),
+        )
+        .unwrap()
+        .as_slice(),
+    )
+    .unwrap();
+    let native_reports = vec![demo::GatewayExecutionReconciliation {
+        execution_id: last_native_report.execution_id.clone(),
+        report_cursor: last_native_report.report_cursor,
+        report_sha256: Sha256::digest(last_native_report.encode_to_vec()).to_vec(),
+    }];
+    assert_eq!(
+        store
+            .checkpoint_watermark_for_native(
+                &operator,
+                mission,
+                f.boot,
+                &native_reports,
+                Some(&before_outcome_cut),
+            )
+            .await
+            .unwrap(),
+        before_outcome_cut,
+    );
+    assert_eq!(
+        store
+            .checkpoint_watermark_for_native(
+                &operator,
+                mission,
+                Uuid::now_v7(),
+                &native_reports,
+                None,
+            )
+            .await,
+        Err(MissionError::StaleRevision),
+    );
+    assert!(store
+        .checkpoint_watermark_for_native(
+            &f.actor(ProcessRole::Worker),
+            mission,
+            f.boot,
+            &native_reports,
+            None,
+        )
+        .await
+        .is_err());
+    let mut wrong_id = native_reports.clone();
+    wrong_id[0].execution_id = Uuid::now_v7().as_bytes().to_vec();
+    let mut wrong_cursor = native_reports.clone();
+    wrong_cursor[0].report_cursor += 1;
+    let mut wrong_sha = native_reports.clone();
+    wrong_sha[0].report_sha256[0] ^= 1;
+    let duplicate = vec![native_reports[0].clone(), native_reports[0].clone()];
+    for invalid in [wrong_id, wrong_cursor, wrong_sha, duplicate] {
+        assert_eq!(
+            store
+                .checkpoint_watermark_for_native(&operator, mission, f.boot, &invalid, None,)
+                .await,
+            Err(MissionError::StaleRevision),
+        );
+    }
     let outcome_result = store
         .verify_execution(
             &verifier,
@@ -1889,6 +1964,18 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
             .checkpoint_watermark(&operator, mission, Some(&before_outcome_cut))
             .await,
         Err(MissionError::StaleRevision)
+    );
+    assert_eq!(
+        store
+            .checkpoint_watermark_for_native(
+                &operator,
+                mission,
+                f.boot,
+                &native_reports,
+                Some(&before_outcome_cut),
+            )
+            .await,
+        Err(MissionError::StaleRevision),
     );
     let finalized_cut = store
         .checkpoint_watermark(&operator, mission, None)
@@ -1916,6 +2003,19 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
             .await
             .unwrap(),
         finalized_cut
+    );
+    assert_eq!(
+        store
+            .checkpoint_watermark_for_native(
+                &operator,
+                mission,
+                f.boot,
+                &native_reports,
+                Some(&finalized_cut),
+            )
+            .await
+            .unwrap(),
+        finalized_cut,
     );
     let current = store.read(&operator, mission).await.unwrap();
     assert_eq!(
