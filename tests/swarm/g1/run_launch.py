@@ -23,6 +23,8 @@ SOURCE_PATHS = [
     "tests/swarm/g1/run_launch.py",
     "services/inspector-api/src/swarm/launch.rs",
     "services/inspector-api/src/swarm/launch_runtime.rs",
+    "services/hub/src/mission/mod.rs",
+    "services/hub/src/mission/presentation.rs",
     "services/inspector-api/src/swarm/bootstrap.rs",
     "services/inspector-api/src/swarm/launch_viewer.rs",
     "services/inspector-api/src/swarm/driver.rs",

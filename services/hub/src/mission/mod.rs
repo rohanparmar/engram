@@ -34,6 +34,8 @@ mod plan_codec;
 mod plan_wire;
 mod plans;
 mod postgres;
+mod presentation;
+pub use presentation::MissionPresentation;
 mod retained_setup;
 mod wire;
 pub use driver_work::{DriverWork, DriverWorkPage};
@@ -627,6 +629,30 @@ impl<'registry> MissionStore<'registry> {
         actor: &AuthenticatedActor,
         mission_id: Uuid,
     ) -> Result<MissionSnapshot, MissionError> {
+        Ok(self.read_snapshot(actor, mission_id, false).await?.0)
+    }
+
+    /// Read the current mission and at most 32 recent admitted history entries
+    /// from one consistent transaction. This presentation grants no authority.
+    ///
+    /// # Errors
+    /// Current scope, role, generation, source admission and signed history must
+    /// agree. A missing or substituted entry in the selected window refuses.
+    pub async fn read_presentation(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+    ) -> Result<MissionPresentation, MissionError> {
+        let (state, events) = self.read_snapshot(actor, mission_id, true).await?;
+        Ok(MissionPresentation { state, events })
+    }
+
+    async fn read_snapshot(
+        &mut self,
+        actor: &AuthenticatedActor,
+        mission_id: Uuid,
+        with_events: bool,
+    ) -> Result<(MissionSnapshot, Vec<demo::PresentationEvent>), MissionError> {
         self.scope(actor)?;
         let transaction = self
             .ledger
@@ -646,8 +672,20 @@ impl<'registry> MissionStore<'registry> {
             .await?
             .ok_or(MissionError::ScopeDenied)?;
         authorize_reader(actor, &state)?;
+        let events = if with_events {
+            presentation::recent_events(
+                &transaction,
+                &state,
+                &self.configuration,
+                &self.ledger.schema_admission,
+                &self.candidate,
+            )
+            .await?
+        } else {
+            Vec::new()
+        };
         transaction.commit().await.map_err(database)?;
-        Ok(state)
+        Ok((state, events))
     }
 
     /// Revalidate signed admitted history, enforce contiguous mission order and

@@ -18855,3 +18855,10 @@ remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
   deadline at211100, paused211600 after first-parent success. Exact610 pins
   unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
   lateral moment. Eight public artifacts; no canonical/full-goal completion.
+
+## 2026-09-18 — SW-32 bounded canonical journal
+
+Replace empty launcher events with a read-only authorized 32-entry canonical
+history projection. Actual owned-database and headed G1 checks pass in development;
+full cockpit and final source qualification remain open. Exact evidence and limits:
+`docs/task-reports/SW-32-canonical-event-journal-20260918.md`.

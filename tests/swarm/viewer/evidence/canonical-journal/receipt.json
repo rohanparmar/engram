@@ -1,0 +1,264 @@
+{
+  "artifacts": [
+    {
+      "bytes": 3155,
+      "path": "journal-projection-red.log.gz",
+      "raw_bytes": 11537,
+      "raw_sha256": "4acafb0713714041747313c25e3fe2a8d12da84549db004e5062bb9ac358068e",
+      "sha256": "ddd2c9741a44f9daa0529f3773794d9c5fbb091d47999065aeefcbc6347be1b9"
+    },
+    {
+      "bytes": 408,
+      "path": "journal-projection-red.json.gz",
+      "raw_bytes": 665,
+      "raw_sha256": "feaef754d22a85a6371e3e4ec8639679e644668530e84565ace5126295daf1af",
+      "sha256": "b8fc605b762411d27914952a939be63ca2407812635fc124cf297ce0188d2246"
+    },
+    {
+      "bytes": 781,
+      "path": "journal-projection-behavior-red.log.gz",
+      "raw_bytes": 2215,
+      "raw_sha256": "d469e9f6df45ce730a9675161040a36cfb0c86241220a48a6268e4cb16b32350",
+      "sha256": "b918e14e551845c8e1013196b8dc1129c936b20d870ddd5fb3e56a33d43e3793"
+    },
+    {
+      "bytes": 413,
+      "path": "journal-projection-behavior-red.json.gz",
+      "raw_bytes": 673,
+      "raw_sha256": "60d31e0d5a52ca19e30726276ecd635d9ace1c8f356bdbe8a1dc06dd904baf3c",
+      "sha256": "136fa87a6d6e0ab7b0d9cceb90c8162d283e53748e23a1563038acf39aab0012"
+    },
+    {
+      "bytes": 417,
+      "path": "journal-projection-green.log.gz",
+      "raw_bytes": 935,
+      "raw_sha256": "ca39bef510cecd8765ebf03d8221a6591ee832c8524ade400f43f7f4593f094b",
+      "sha256": "14a5a978249d6d98c164bd155165700182378969f5910396bfd6973d1c7a57a2"
+    },
+    {
+      "bytes": 408,
+      "path": "journal-projection-green.json.gz",
+      "raw_bytes": 665,
+      "raw_sha256": "c37baa3c9b736231aa98c39c91a88faa0a1117b27b436897d617ad277d3d1211",
+      "sha256": "fb302252ed60d9ba83910f38c4ab537ee8bf229b4600b0b96502b03a9943f392"
+    },
+    {
+      "bytes": 1362,
+      "path": "journal-inspector-compile.log.gz",
+      "raw_bytes": 4900,
+      "raw_sha256": "d528fa38519b264cdd85bb51f0042ad848ff62afd7977f7651cbc669d2413aa9",
+      "sha256": "e0fec9f6a38a1d2dc04890e141fabb5e99e072a0943951478059c2464deb5be5"
+    },
+    {
+      "bytes": 396,
+      "path": "journal-inspector-compile.json.gz",
+      "raw_bytes": 640,
+      "raw_sha256": "c870df03dea205523dc5f5bb6029016ab65b30f8c88993e7795f8b2b0e0158b1",
+      "sha256": "b9edd28f7ded23035cdf0ab76d2e46d628ae6ec9ace77919481b5432a92e5e90"
+    },
+    {
+      "bytes": 229,
+      "path": "journal-owned-postgres.log.gz",
+      "raw_bytes": 369,
+      "raw_sha256": "86701ce2e7ed43ebfeffe489db1d1f7a5370b0e739ec423691b713a1d31bbb1a",
+      "sha256": "f0fb46e3aa2a864fbd328a8e3180adef44b7e0490e7752443165c1ec4f2eb408"
+    },
+    {
+      "bytes": 407,
+      "path": "journal-owned-postgres.json.gz",
+      "raw_bytes": 647,
+      "raw_sha256": "3a5ab445ac499dc713df1e11371ef5010352e0c8323321fbd1683857b8d45cd3",
+      "sha256": "43daaf5b08f397ee1d95a8d3e658c928fec143978521d6fd8349c7e06979e9fa"
+    },
+    {
+      "bytes": 2831,
+      "path": "journal-strict-clippy.log.gz",
+      "raw_bytes": 10263,
+      "raw_sha256": "de83cf9090260e15834cf0c73f192bbf37548b54700487d76f8c7e6694f02411",
+      "sha256": "f3f3b6f27c1075909deb9cefc40d33c04ee28aa144e43958097008d2b2ddfea5"
+    },
+    {
+      "bytes": 420,
+      "path": "journal-strict-clippy.json.gz",
+      "raw_bytes": 713,
+      "raw_sha256": "e647f00d8545ea503a3b0216260c5d5e3ba6aac50c13949c4fe6f0c607d5ba11",
+      "sha256": "46748429be1681c2af89157932fd5e7419c287c6d35f6c39ca589ab6d1d0bd4a"
+    },
+    {
+      "bytes": 231,
+      "path": "journal-strict-clippy-fixed.log.gz",
+      "raw_bytes": 641,
+      "raw_sha256": "151ce1be9d1bca460d617a2b8898caa9c1e37aa1c2ac3e6b803a56217e076989",
+      "sha256": "3ce8fdad44b6e28466f24498f98512f45b31b587892f6b1803c0f889de5eee16"
+    },
+    {
+      "bytes": 424,
+      "path": "journal-strict-clippy-fixed.json.gz",
+      "raw_bytes": 717,
+      "raw_sha256": "79669470ee2c58d24cdc629eeb82b9d63bb5440a23f379056849546276949718",
+      "sha256": "1970c9c8a29985fcc26797bb7aac1cb9a43d43dd114f2c184aeecce1e7e90f73"
+    },
+    {
+      "bytes": 83,
+      "path": "journal-headed-wip.log.gz",
+      "raw_bytes": 116,
+      "raw_sha256": "eb7791e021775f87c04e7302b9a45eec216ec73817ab9a588c7398dbd55a7cb0",
+      "sha256": "ab2182a823e66387264a88d3e2a73ef7a54d93e1d139bccc96ffe737ccfde51c"
+    },
+    {
+      "bytes": 513,
+      "path": "journal-headed-wip.json.gz",
+      "raw_bytes": 913,
+      "raw_sha256": "19b76194f378d92a10aec4f2e75db6e6405e43f916c629fe28bdea982b7ba4cc",
+      "sha256": "85836efd99ecbd8bb7ae9679fb1e4f3f21c9616f5de727b388d84a065cda5c3c"
+    },
+    {
+      "bytes": 418,
+      "path": "journal-readable-unit.log.gz",
+      "raw_bytes": 936,
+      "raw_sha256": "55f4feab602d3c6ae5246de645f5b8bce0715c3b4441d1338dbc833bb3e332f0",
+      "sha256": "9836107341613b42709ac37873d633e88fe8f7ad4fe5b79a15583c47911c8127"
+    },
+    {
+      "bytes": 407,
+      "path": "journal-readable-unit.json.gz",
+      "raw_bytes": 663,
+      "raw_sha256": "a0c5c0eb5cbd31b11471171ddb730269febfd79e60dc8ac622e252bb63aa6598",
+      "sha256": "fc6c86cdb0240131c223a5264502ba87d004c87bbcfa597d6555afc017889568"
+    },
+    {
+      "bytes": 205,
+      "path": "postgres-postgres-process.stdout.gz",
+      "raw_bytes": 267,
+      "raw_sha256": "9dde4aa2530ae51d9d5ded893073190d996ddfce2d8de2e90b22addab140349a",
+      "sha256": "a8207cb8f428d6d737bd4527e4c516765fe3e4d2c3a105e78052e9eb6cf787d9"
+    },
+    {
+      "bytes": 272,
+      "path": "postgres-postgres-process.stderr.gz",
+      "raw_bytes": 627,
+      "raw_sha256": "d6cfc6739ae6107d45117170b39461e702ca59ebea1572f04044a95f3ca8048f",
+      "sha256": "5882c799a9e6f7213bb5e02a73d6174c37b32256166cbc20ce17c5c2339c0df9"
+    },
+    {
+      "bytes": 135,
+      "path": "postgres-paged-history.stdout.gz",
+      "raw_bytes": 159,
+      "raw_sha256": "4f930e4190f8d0db45b187c84c98211efd6faf25453102d3e3bf29d719593bd1",
+      "sha256": "33cafdc46cc039060891fb900e8deef0d737b6d17317ce3c51a17e1665889c43"
+    },
+    {
+      "bytes": 272,
+      "path": "postgres-paged-history.stderr.gz",
+      "raw_bytes": 627,
+      "raw_sha256": "153261f7e82a3b8b2e5969407619b5b495c8e1af8cb919c59be6e601b1ac4822",
+      "sha256": "a93340959f3559ba9f6b4c6104c763436e95b175d66018da511b10ef1a6ba14e"
+    },
+    {
+      "bytes": 20,
+      "path": "headed-wip-launcher.stdout.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "bytes": 646,
+      "path": "headed-wip-launcher.stderr.gz",
+      "raw_bytes": 1930,
+      "raw_sha256": "3a83020479b487a781d1093422a2c00a78733848a000671393593e8df454485a",
+      "sha256": "d6b7003a634d7eabb773a8c3b05eb5f349d6840dd2d40fef4872a171387ddc9a"
+    },
+    {
+      "bytes": 1230,
+      "path": "headed-wip-source-before.json.gz",
+      "raw_bytes": 3115,
+      "raw_sha256": "c49e289a98ca1bc34769cfe658eb2fa1091ca222719fdc19b33e74af0aeb3c7d",
+      "sha256": "becd387e0f3774735a9904d258498b625f9e6560393569a46f23091f9d41e277"
+    },
+    {
+      "bytes": 1230,
+      "path": "headed-wip-source-after.json.gz",
+      "raw_bytes": 3115,
+      "raw_sha256": "c49e289a98ca1bc34769cfe658eb2fa1091ca222719fdc19b33e74af0aeb3c7d",
+      "sha256": "becd387e0f3774735a9904d258498b625f9e6560393569a46f23091f9d41e277"
+    },
+    {
+      "bytes": 2520,
+      "path": "headed-wip-presentation-frame.json.gz",
+      "raw_bytes": 9008,
+      "raw_sha256": "d6ff9a1209891500dcf3ed471ecf49f123ad9580b69e8cc11811dcf9193af3b3",
+      "sha256": "e6127ece9208341a589ddb8a542ed18bb489321f27b3efa670e267d214c75fc2"
+    },
+    {
+      "bytes": 1963,
+      "path": "headed-wip-canonical-context.json.gz",
+      "raw_bytes": 5171,
+      "raw_sha256": "99ace5a53e07a883a51ed904c10a385d28c29b3abdd58e4163a86408b3c5ab46",
+      "sha256": "280e24933a1269f73cc8e5fc5d3278d1a2f834cf6e0827aa0cf196278e23dac1"
+    },
+    {
+      "bytes": 887,
+      "path": "journal-root-fmt.log.gz",
+      "raw_bytes": 2914,
+      "raw_sha256": "d0cb733c53e2d9709d1eb6b667ddba952ba69bcc43d57f828fcab9be8f4ca5b9",
+      "sha256": "070a6f9087eaf4a68b7663b3ece7ffa4a126ad928a0a93452afdd7c7b6b3066a"
+    },
+    {
+      "bytes": 423,
+      "path": "journal-root-fmt.json.gz",
+      "raw_bytes": 684,
+      "raw_sha256": "83a86dc32adb27a07ea388c663c18b49cfa2af66dacf700b0cdcb30b4734790a",
+      "sha256": "360bb06ba8100aff233a8da06f7b449cc7b8362e9c98fbe6051276220d727a81"
+    },
+    {
+      "bytes": 172,
+      "path": "journal-node-bootstrap.log.gz",
+      "raw_bytes": 197,
+      "raw_sha256": "5c8d2e9b784e7f63e299545f8d982087673e22c470eff2287ebca0b79d7df496",
+      "sha256": "0a88a5cf6702d4f27589f5dd11e4204bb73b694e3e3dfca0f499837beb2b79d7"
+    },
+    {
+      "bytes": 387,
+      "path": "journal-node-bootstrap.json.gz",
+      "raw_bytes": 605,
+      "raw_sha256": "6ee209db7cbabed2e4b7065d88a8c7cd68ff994a5218a4f1aa9f5b715d30cc0d",
+      "sha256": "67180230de547a8fd0e1aeeecfdefba28649c2c22f69b2fe224d757318afb1fa"
+    },
+    {
+      "bytes": 1655,
+      "path": "journal-root-fmt-qualified.log.gz",
+      "raw_bytes": 10035,
+      "raw_sha256": "6692b49f4ce47b1097e783cd7afb461940c113149d7448a4326db0a414c200e5",
+      "sha256": "185ad31cef1d31b4e990512137d49a8a0839efbb96f8c9acc882eb2a9f1855ed"
+    },
+    {
+      "bytes": 430,
+      "path": "journal-root-fmt-qualified.json.gz",
+      "raw_bytes": 694,
+      "raw_sha256": "6f7c2045f109f362e3b3a8c6d6037d9b3ac3d27256d8ed4f9e16e9fe0f859b77",
+      "sha256": "0a193a58b3614114b00ee9275fe22ae15556ba0ae86ccf3c5c9b8b8a23f38d3b"
+    }
+  ],
+  "base_commit": "5432d6c9f77c66cadfad2fa7ef5b18f6516db091",
+  "exclusions": [
+    "database credentials/metadata/commands",
+    "private native state and operation journals",
+    "browser credential state",
+    "WIP video deleted by original temporary-fixture lifecycle; screenshot retained separately for inspection"
+  ],
+  "full_SW32": "NOT_ACCEPTED",
+  "no_new_live_calls": true,
+  "observed": {
+    "display_label_followup": "2 PASS after removing enum prefixes from summaries; final browser rerun pending",
+    "headed_wip": "PASS25.853 seconds; actual canonical G1 navigation and visible original journal",
+    "inspector_unit": "PASS; see exact count in log",
+    "owned_postgres": "PASS including selected history gap, scope/worker/stale generation refusals and no-write counts",
+    "projection_green": "2 PASS",
+    "projection_red": "2 failures after fixing a test-only enum name",
+    "root_format": "PASS7.821 seconds after retaining fresh pnpm auto-install failure and using frozen ignore-scripts setup; additive video-retention test code follows",
+    "strict_clippy": "PASS after explicit import correction"
+  },
+  "scope": "Bounded canonical journal projection; WIP development evidence, clean headed rerun and combined root gates pending",
+  "secret_findings": 0,
+  "text_scanned": 34
+}
