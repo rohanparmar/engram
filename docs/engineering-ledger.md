@@ -18977,3 +18977,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
   completed service, held/resting and oversized/corrupt refusals qualified;
   39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.
+
+- 2026-09-18 SW-16: Clean registered v18 b4e87b09 completes the original first
+  rack's 24 native stages through released floor placement at tick140100,
+  473.131 wall seconds/279.2 simulated seconds; 671 exact source pins unchanged.
+  Seven lossless artifact pairs archive the exact boundary while the original
+  World continues. Later solar paths, canonical/full-goal/LIVE remain pending.
