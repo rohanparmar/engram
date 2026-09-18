@@ -19227,3 +19227,10 @@ and prepared-database checks, preserved authority epoch/history, fresh boot and
 generation fences, and explicit nonresting/crash refusal. Seven real-process
 development tests pass; clean qualification/review and canonical activation
 remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+## 2026-09-18 — Native restore schema identity
+
+An actual trigger-injection negative exposed a rows-only prepared-cut gap on9b.
+Bounded native snapshots now retain SQLite schema semantics; trigger refusal and
+fresh-effect/mixed-boot reseal both pass. Prior9b evidence is not final activation
+qualification. See `docs/task-reports/SW-30-native-resting-20260918.md`.

@@ -29,7 +29,7 @@ successor adoption or dead-boot reuse. This is not database backup restoration.
 The actual authenticated socket/process seam reproduced ROLE_METHOD_DENIED
 before implementation. Separate real failures showed that deleting the sealed
 native artifact and changing the prepared database could wrongly permit progress;
-both now refuse. Seven development tests passed in65.813seconds, including real
+both now refuse. Seven development tests passed in 65.813 seconds, including real
 kill/reopen, frozen PREPARE, fresh-generation native completion, exact historical
 reports, third-process reseal/reopen, wrong role/boot/scope/cut/time/reports/fences,
 changed retry/COMMIT, pending-transition crash, held pickup, active motion and
@@ -44,3 +44,20 @@ the restore module participates in native implementation identity. Older source
 capsules are not silently adapted. Focused Ruff checks/format pass. Clean frozen
 source repetition, independent two-axis review, evidence packaging and combined
 root gates are pending.
+
+## Database schema is part of the retained cut
+
+A further actual negative case added a SQLite trigger after PREPARE, without
+changing any existing row. At `9b0830f6`, ACTIVATE succeeded and the trigger rewrote
+historical report storage during the configuration update. The earlier rows-only
+snapshot and review did not cover this schema change; `9b` is not the final native
+activation qualification.
+
+The bounded snapshot now includes sqlite_schema type, name, owning table and SQL
+text. Root pages are physical storage locations and are not execution semantics.
+The same metadata participates in startup size preflight, standalone cuts and
+the exact prepared-database comparison. The injected trigger now causes refusal
+before activation, while the actual fresh effect and third-process mixed-boot
+reseal still pass. The two-case development check passes in 12.497 seconds. Old
+source capsules are not upgraded, and the immutable `9b` regression run is retained
+separately. Clean final-source qualification and combined gates remain pending.
