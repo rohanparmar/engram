@@ -172,6 +172,9 @@ class NativeOwner:
             )
             self.old_configuration = self.db.execute("SELECT bytes FROM configuration").fetchone()
             self.generation = GenerationAuthority(self.db, require)
+            from .gateway_restore import initialize as initialize_restore
+
+            initialize_restore(self.db)
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS grants (execution BLOB PRIMARY KEY, lease BLOB UNIQUE NOT NULL, request BLOB UNIQUE NOT NULL, command BLOB NOT NULL, actor BLOB NOT NULL, revoked TEXT NOT NULL, accepted INTEGER NOT NULL)"
             )
@@ -311,6 +314,8 @@ class NativeOwner:
             self.failure = "NATIVE_OWNER_FAILURE"
             self.ready.set()
         finally:
+            if getattr(self, "db", connection) is not connection:
+                self.db.close()
             if connection is not None:
                 connection.close()
 
@@ -324,13 +329,16 @@ class NativeOwner:
                 "shutdown",
                 "generation_transition",
                 "freeze",
+                "restore_transition",
             },
             "DRIVER": {"observe", "execute", "cancel", "reconcile"},
             "PRESENTATION": {"presentation"},
         }
         require(operation in allowed[role], "ROLE_METHOD_DENIED", wire.ERROR_CODE_SCOPE_DENIED)
         require(
-            not self.frozen or operation in {"reconcile", "presentation", "initialize", "freeze"},
+            not self.frozen
+            or operation
+            in {"reconcile", "presentation", "initialize", "freeze", "restore_transition"},
             "RESTORE_FROZEN",
             wire.ERROR_CODE_SCOPE_DENIED,
         )
@@ -356,6 +364,14 @@ class NativeOwner:
             return self.generation.retained(self, request.generation_transition, actor)
         require(self.world is not None, "INITIALIZE_REQUIRED", wire.ERROR_CODE_DEPENDENCY_FAILED)
         require(self.failure is None, "PHYSICS_UNAVAILABLE", wire.ERROR_CODE_PHYSICS_UNAVAILABLE)
+        if operation == "restore_transition":
+            from .gateway_restore import transition
+
+            require(not self.stopping.is_set(), "HOST_SHUTTING_DOWN", wire.ERROR_CODE_SCOPE_DENIED)
+            require(
+                not self.dispatch_fault, "CHECKPOINT_UNAVAILABLE", wire.ERROR_CODE_UNKNOWN_EFFECT
+            )
+            return transition(self, request.restore_transition, actor, require)
         if operation == "freeze":
             from .gateway_continuation import freeze
 
@@ -731,6 +747,7 @@ class NativeOwner:
             FULL_V16_PROFILE_SHA256,
             FULL_V17_PROFILE_SHA256,
             FULL_V19_PROFILE_SHA256,
+            FULL_V20_PROFILE_SHA256,
             construction_service_components,
         )
 
@@ -751,6 +768,7 @@ class NativeOwner:
                         FULL_V16_PROFILE_SHA256,
                         FULL_V17_PROFILE_SHA256,
                         FULL_V19_PROFILE_SHA256,
+                        FULL_V20_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }

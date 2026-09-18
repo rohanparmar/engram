@@ -19219,3 +19219,74 @@ Clean `2270` root fmt in 5.820s and lint in 147.182s pass; the earlier full root
 known discovery ERROR and final combined test remains pending. The handoff
 preserves the seven-parent/second-mast failure and 4/96 canonical requirement
 boundary. See `docs/task-reports/SW-18-qualified-progress-20260918.md`.
+
+## 2026-09-18 — SW-30 native resting transition
+
+Added the private operator PREPARE/ACTIVATE native seam with durable exact-cut
+and prepared-database checks, preserved authority epoch/history, fresh boot and
+generation fences, and explicit nonresting/crash refusal. Seven real-process
+development tests pass; clean qualification/review and canonical activation
+remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+## 2026-09-18 — Native restore schema identity
+
+An actual trigger-injection negative exposed a rows-only prepared-cut gap on9b.
+Bounded native snapshots now retain SQLite schema semantics; trigger refusal and
+fresh-effect/mixed-boot reseal both pass. Prior9b evidence is not final activation
+qualification. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+## 2026-09-18 — Clean native resting qualification
+
+Clean `9484ae3b` passes 19 actual process cases in 206.903 test seconds and
+312.851198 wrapper seconds, with 1,267 exact before/after/Git source pins. The
+earlier 18-case `9b` result is retained as superseded for its actual schema-trigger
+gap. Forty-five lossless artifact pairs preserve all failures, clean runs and
+original gate metadata. Clean lint 77.528235 seconds and production-delta fmt
+5.978741 seconds pass; canonical activation and final combined root tests remain
+pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+- 2026-09-18 — SW-16 additive mast approach v20: only three final mast caps
+  .12→.05, original bounds/targets/old tuples/default retained. Actual v19
+  commissioned s16 obstacle reproduced; v20 material/native4PASS and CI13PASS.
+  Physical v20 and combined gates pending. See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 — SW-15 original occupied full-carrier-v3 prefix:
+  same frozenec78 World completes six bases/142 parent stages plus nine C2
+  approach commands at960300, including actual handoff/carry/retrieval/floor
+  and concurrent finite S1/C1 service.13 lossless pairs/3278 exact source pins.
+  Remaining parents/canonical/full goal still pending; same World continues.
+  See SW-15-full-carrier-north-join-v3-20260918.md.
+
+### 2026-09-18 — Resting activation and occupied construction checkpoint
+
+- Composed independently reviewed native source 9b0830f6/9484ae3b and final
+  19-case proof 04ab78b6 with v20 source bc3ad394 and original occupied six-base
+  carrier evidence fc35883d. Only append-only ledger conflicts were resolved.
+- Final native proof preserves the superseded rows-only/schema-trigger negative;
+  synthetic operator COMMIT is not canonical activation or LIVE acceptance.
+- Updated resume state: PR #288 merged; full f857 root test failed after
+  9289.958 seconds. Its duplicate carrier discovery errors are fixed in main;
+  immutable v2 installed-energy handoff failure is being reproduced separately.
+- Combined production-delta root fmt passes in 6.009582 seconds against the exact
+  PR base f2ad8942. The initial old-baseline fmt also passed, but its unrelated
+  historical receipt whitespace edit was restored before this bounded check.
+  Root lint and final combined full test remain pending at this capture.
+
+- 2026-09-18 — SW-16 fixed v20 solar02 mast component PASS in 529.623 s:
+  original pickup/carry/mate/release completes at 146700; four lossless pairs
+  and 1,613 equal before/after/Git pins. Actual support and decreasing installed
+  SOC measured, preceding constructor poses NOT_EXECUTED. Separate original
+  full run and other mast components ongoing; canonical/full goal still pending.
+  See SW-16-mast-final-approach-v20-20260918.md.
+
+### 2026-09-18 — Frozen resting/assembly gate evidence
+
+- Clean f3ad6278 root fmt passes 6.196436s and lint passes 80.893780s against
+  exact f2ad8942 PR base. Twelve scanned lossless pairs retain all attempts and
+  the explicitly selected old f857 terminal failure summary. Full old log stays
+  local, with exact SHA/size/path retained. No complete test pass is inferred.
+- Earlier 7b75 lint returned zero after a concurrent evidence-only append; it
+  is not clean-source qualification. Final frozen repetition supersedes it.
+- V20 solar02 commissioned component is now complete; original carrier World
+  later completes its first mast then misses the next empty approach deadline.
+  That negative is retained paused and being packaged separately.

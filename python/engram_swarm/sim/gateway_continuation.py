@@ -17,6 +17,8 @@ VERSION = "engram.swarm-demo/gateway-frozen-continuation.v1"
 STANDALONE_MAGIC = b"EGSWFR02"
 STANDALONE_VERSION = "engram.swarm-demo/gateway-frozen-continuation.v2"
 TABLES = {
+    # Schema changes can install triggers without changing any retained row.
+    "native_schema": ("type,name,tbl_name,sql", "sqlite_schema", "name"),
     "configuration": ("singleton,boot,bytes", "configuration", "singleton"),
     "grants": ("execution,lease,request,command,actor,revoked,accepted", "grants", "execution"),
     "reports": ("cursor,execution,bytes", "reports", "cursor"),
@@ -31,6 +33,7 @@ TABLES = {
         "generation_transitions",
         "identity",
     ),
+    "restore_transitions": ("identity,binding,actor,activation", "restore_transitions", "identity"),
 }
 
 

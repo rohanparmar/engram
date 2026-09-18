@@ -1,0 +1,218 @@
+{
+  "scope": "Reviewed WIP native resting and assembly composition; no full-demo acceptance",
+  "source": "f3ad62780166c91af2172185f0c1560879987a10",
+  "base": "f2ad89422c12402812c72d92c5e584264b0db24a",
+  "final_fmt_lint_source_clean_before_after": true,
+  "gates": [
+    {
+      "command": [
+        "env",
+        "DCO_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+        "ENGRAM_PROTO_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+        "ENGRAM_CI_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-resting-and-assembly",
+      "source_head": "ce53248febd78ddc96c3db8bf3200f552e800e01",
+      "working_tree": true,
+      "started_at": "2026-09-18T09:54:47.824503+00:00",
+      "status": "FINISHED",
+      "pid": 6047,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/resting-assembly-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 9.764914333005436,
+      "finished_at": "2026-09-18T09:54:57.589807+00:00"
+    },
+    {
+      "command": [
+        "env",
+        "DCO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_PROTO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_CI_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-resting-and-assembly",
+      "source_head": "ce53248febd78ddc96c3db8bf3200f552e800e01",
+      "working_tree": true,
+      "started_at": "2026-09-18T09:56:13.724360+00:00",
+      "status": "FINISHED",
+      "pid": 6954,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/resting-assembly-fmt-base.log",
+      "exit_code": 0,
+      "elapsed_seconds": 6.009581916005118,
+      "finished_at": "2026-09-18T09:56:19.734358+00:00"
+    },
+    {
+      "command": [
+        "env",
+        "DCO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_PROTO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_CI_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-resting-and-assembly",
+      "source_head": "7b75c84f61051a117325405d071e1f85aaf683a6",
+      "working_tree": false,
+      "started_at": "2026-09-18T09:57:11.972173+00:00",
+      "status": "FINISHED",
+      "pid": 7500,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/resting-assembly-lint.log",
+      "exit_code": 0,
+      "elapsed_seconds": 144.69734033299028,
+      "finished_at": "2026-09-18T09:59:36.669615+00:00"
+    },
+    {
+      "command": [
+        "env",
+        "DCO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_PROTO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_CI_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-resting-and-assembly",
+      "source_head": "f3ad62780166c91af2172185f0c1560879987a10",
+      "working_tree": false,
+      "started_at": "2026-09-18T10:00:31.877648+00:00",
+      "status": "FINISHED",
+      "pid": 37833,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/resting-assembly-final-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 6.196435833000578,
+      "finished_at": "2026-09-18T10:00:38.074455+00:00"
+    },
+    {
+      "command": [
+        "env",
+        "DCO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_PROTO_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "ENGRAM_CI_BASE_REF=f2ad89422c12402812c72d92c5e584264b0db24a",
+        "just",
+        "lint"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-resting-and-assembly",
+      "source_head": "f3ad62780166c91af2172185f0c1560879987a10",
+      "working_tree": false,
+      "started_at": "2026-09-18T10:01:06.331167+00:00",
+      "status": "FINISHED",
+      "pid": 39370,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/resting-assembly-final-lint.log",
+      "exit_code": 0,
+      "elapsed_seconds": 80.89377958400291,
+      "finished_at": "2026-09-18T10:02:27.225175+00:00"
+    }
+  ],
+  "earlier_lint_scope": "resting-assembly-lint exited0 but source moved7b75 to f3ad during final Rust checks through an evidence-only append. Not a clean-source qualification; final-lint repeats on frozen f3ad.",
+  "initial_fmt_scope": "Initial ancestor2063 baseline formatted one historical receipt array; only that own unrelated whitespace was restored before bounded PR-base repetition. No historical evidence bytes change in final tree.",
+  "full_root": {
+    "source": "f857f296fc913bc96f0567d442868919a98ac9c6",
+    "result": "FAILED",
+    "elapsed_seconds": 9289.958031667004,
+    "native_cases": 233,
+    "native_failures": 1,
+    "native_errors": 2,
+    "native_skips": 3,
+    "full_raw_log_sha256": "393fca1a1904fe90e7d6448a7e2ecbea0ef25f36f6285b4049f823a421549856",
+    "full_raw_log_bytes": 2795384,
+    "full_raw_log_private_path": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-f857-test.log",
+    "public_excerpt_byte_start": 2791353,
+    "public_excerpt_bytes": 4031,
+    "selection": "Exact complete terminal failure summary only; earlier full-suite output remains locally retained and is not represented as a full public log.",
+    "discovery_errors": "Fixed by byte-preserving launcher/discovery boundary in PR288",
+    "carrier_energy_failure": "Immutable v2 incorrectly expected full handoff; clean physical reproduction observed same miss; separate reviewed test correction and paired qualification pending",
+    "final_combined_test": "PENDING"
+  },
+  "reviews": {
+    "Standards": "CLOSED through f3ad; exact117 non-ledger/non-handoff changed blobs matched reviewed component sources; all7 commits DCO",
+    "Spec": "Composition review pending; all component axes closed"
+  },
+  "artifacts": [
+    {
+      "path": "resting-assembly-fmt.json.gz",
+      "raw_bytes": 713,
+      "raw_sha256": "759da92fd065040414f04eab869c4141d3982f8fac7e00c5e8337e40a550608a",
+      "stored_bytes": 411,
+      "stored_sha256": "3fb610c102dd12f025f50e068d02a5ad95f4c4403a1a5b5c33d4fe5a15f32028"
+    },
+    {
+      "path": "resting-assembly-fmt.log.gz",
+      "raw_bytes": 14949,
+      "raw_sha256": "e3bd0806a688c272dfa7c7b7f82d78d62dadcb79ee2c1f4c193175a83872c233",
+      "stored_bytes": 2241,
+      "stored_sha256": "6015af823d359ccf5adb9d185a02de695f1d5a9a2ccf6493c322315c45724494"
+    },
+    {
+      "path": "resting-assembly-fmt-base.json.gz",
+      "raw_bytes": 718,
+      "raw_sha256": "e94ad289ec53e9575e66f6f4b1a59910758dd3710596cf1a324d01cd78961f6d",
+      "stored_bytes": 415,
+      "stored_sha256": "760ce2547faea03687c1f1a32287435dc8bed7da156c195776c4a4841ec38886"
+    },
+    {
+      "path": "resting-assembly-fmt-base.log.gz",
+      "raw_bytes": 6124,
+      "raw_sha256": "956f90befecfca5bd720048281c8dcbd12a52c883317adc69d990cd1c72a8f2e",
+      "stored_bytes": 1138,
+      "stored_sha256": "1745ff15c17f8ef4dde37207d45a73191e246ff7c016e58bd2542af7a98d1173"
+    },
+    {
+      "path": "resting-assembly-lint.json.gz",
+      "raw_bytes": 717,
+      "raw_sha256": "72bdc135bdba2d0f70ba3681a0e49d1d2c37ba5e41261d150e7edcd25cfe2cf0",
+      "stored_bytes": 417,
+      "stored_sha256": "b2bef9873d40845b72050294bfdb2b4ea63e0905bcee327a5fe72fc3ac132aca"
+    },
+    {
+      "path": "resting-assembly-lint.log.gz",
+      "raw_bytes": 52109,
+      "raw_sha256": "050ab5aa9740e7732ddad72313da6477a32126db66c56795138f614fd3c73599",
+      "stored_bytes": 8798,
+      "stored_sha256": "4a1067c13059ed79a0afba9e1bdaeb0d5e61d4a38af8e2c6cae98785e828a6b6"
+    },
+    {
+      "path": "resting-assembly-final-fmt.json.gz",
+      "raw_bytes": 721,
+      "raw_sha256": "91a9cee68a5e80a3721391a4f6677eed56e3dda22e51ffbbdb324c4b22aad49d",
+      "stored_bytes": 416,
+      "stored_sha256": "5d0604d0c1b4f069da77a4134f1b12ccfde655f6d0c83d77a1c849816402120d"
+    },
+    {
+      "path": "resting-assembly-final-fmt.log.gz",
+      "raw_bytes": 6212,
+      "raw_sha256": "76a625da93785502aa0b89725421104a46b0bb082d05686a67cf628e417df15a",
+      "stored_bytes": 1150,
+      "stored_sha256": "6b2fb89c55acb05084a35637a5b94b004618043781e9f08bd3d159101979a976"
+    },
+    {
+      "path": "resting-assembly-final-lint.json.gz",
+      "raw_bytes": 723,
+      "raw_sha256": "dd58125accdb5e19b5ab41e25c7c3d4f6acfe69924cdee7d93ca79b7a4135439",
+      "stored_bytes": 419,
+      "stored_sha256": "de494b45e5e5364e83820f1b57ab53ab3eac6faaa42b7e2a4849cea2feaed8c4"
+    },
+    {
+      "path": "resting-assembly-final-lint.log.gz",
+      "raw_bytes": 46040,
+      "raw_sha256": "168d48e1c189f36bde6a3dc543472124b8405970c71f9e93c0ee358fbdaa19b2",
+      "stored_bytes": 8391,
+      "stored_sha256": "9357fc82109d307e03cc8246bf1487bffd0f24d47d74c876105e2c5d9099e30a"
+    },
+    {
+      "path": "next-f857-test.json.gz",
+      "raw_bytes": 696,
+      "raw_sha256": "16467b2bd4dfe8fd15089b4f31ad5be2f9418bfc85a50e715569f68c3193dc3a",
+      "stored_bytes": 406,
+      "stored_sha256": "8c131b9233661b6e8bd365e8f269f9f1e978ca2070e00da14043a2b3b1dc1988"
+    },
+    {
+      "path": "next-f857-test-failure-excerpt.log.gz",
+      "raw_bytes": 4031,
+      "raw_sha256": "81fafeac3d977a536d19c890eb41e5124bfc1a2633fdc5e2c18c92f7461cf947",
+      "stored_bytes": 882,
+      "stored_sha256": "6125ccbfeff4e16c7729a60fbed1304002ba1ef5353bef599ef293c765faa05b"
+    }
+  ]
+}
