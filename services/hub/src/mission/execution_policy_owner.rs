@@ -158,18 +158,50 @@ pub(super) async fn current(
 ) -> Result<Option<demo::SimulationCedarPolicy>, MissionError> {
     let s = &state.definition.scope;
     let Some(row) = tx.query_opt("SELECT p.policy_epoch::text,p.bundle_sha256,a.protobuf FROM engram.swarm_execution_policies p JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) WHERE p.tenant_id=$1 AND p.site_id=$2 AND p.purpose=$3 AND p.mission_id=$4 ORDER BY policy_epoch DESC LIMIT 1", &[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id]).await.map_err(database)? else { return Ok(None); };
-    let history = admitted(
-        &row.get::<_, Vec<u8>>(2),
-        state,
-        admission,
-        candidate,
-        source,
-    )?;
-    let Some(Operation::PolicyConfigured(bundle)) = history.operation else {
-        return Err(MissionError::InvalidStoredState);
+    let bytes = row.get::<_, Vec<u8>>(2);
+    let valid = admission
+        .decode(&bytes)
+        .map_err(|_| MissionError::InvalidStoredState)?;
+    let bundle = if valid.event().event_type == super::restore_wire::EVENT_TYPE {
+        let envelope = valid.event();
+        let history = demo::MissionRestoreEvent::decode(
+            envelope
+                .payload
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?
+                .value
+                .as_slice(),
+        )
+        .map_err(|_| MissionError::InvalidStoredState)?;
+        if envelope.source_actor_id != source.as_bytes()
+            || envelope.tenant_id != s.tenant_id.as_bytes()
+            || envelope.site_id != s.site_id.as_bytes()
+            || history.scope.as_ref() != Some(&wire::scope_proto(s))
+            || history.actor_id != state.definition.operator_actor_id.as_bytes()
+        {
+            return Err(MissionError::InvalidStoredState);
+        }
+        candidate
+            .evaluate(valid)
+            .map_err(|_| MissionError::AdmissionDenied)?;
+        let Some(demo::mission_restore_event::Operation::Committed(committed)) = history.operation
+        else {
+            return Err(MissionError::InvalidStoredState);
+        };
+        committed
+            .replacement_policy
+            .ok_or(MissionError::InvalidStoredState)?
+    } else {
+        let history = admitted(&bytes, state, admission, candidate, source)?;
+        if history.actor_id != state.definition.operator_actor_id.as_bytes() {
+            return Err(MissionError::InvalidStoredState);
+        }
+        let Some(Operation::PolicyConfigured(bundle)) = history.operation else {
+            return Err(MissionError::InvalidStoredState);
+        };
+        bundle
     };
-    if history.actor_id != state.definition.operator_actor_id.as_bytes()
-        || bundle.policy_epoch.to_string() != row.get::<_, String>(0)
+    if bundle.policy_epoch.to_string() != row.get::<_, String>(0)
         || execution_wire::digest(&bundle).as_slice() != row.get::<_, Vec<u8>>(1)
     {
         return Err(MissionError::InvalidStoredState);

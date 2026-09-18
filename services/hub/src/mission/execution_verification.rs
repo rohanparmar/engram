@@ -84,23 +84,26 @@ impl MissionStore<'_> {
         if actor.generation != state.coordinator_generation {
             return Err(MissionError::StaleGeneration);
         }
-        let profile = execution_postgres::profile(
+        let (_, _, executions) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
             &self.candidate,
             self.configuration.source_actor_id,
         )
-        .await?
-        .ok_or(MissionError::ScopeDenied)?;
+        .await?;
+        let profile = executions
+            .profile
+            .as_ref()
+            .ok_or(MissionError::ScopeDenied)?;
         if observation_ids.len()
             > super::execution_wire::verification_observation_limit(&profile.schema_version)
         {
             return Err(MissionError::InvalidArgument);
         }
-        execution::check_sources(&self.candidate, &self.configuration, &profile)?;
+        execution::check_sources(&self.candidate, &self.configuration, profile)?;
         if profile.verifier_actor_id != actor.actor_id.as_bytes()
-            || profile.gateway_boot_id != gateway.boot_id.as_bytes()
+            || executions.restore.boot(profile) != gateway.boot_id.as_bytes()
             || profile.run_epoch != gateway.run_epoch
         {
             return Err(MissionError::ScopeDenied);
@@ -122,10 +125,16 @@ impl MissionStore<'_> {
             .input
             .as_ref()
             .ok_or(MissionError::InvalidStoredState)?;
-        if gateway.tick < input.run_tick || gateway.monotonic_ns < input.gateway_monotonic_ns {
+        if command
+            .lease
+            .as_ref()
+            .is_none_or(|lease| lease.gateway_boot_id != gateway.boot_id.as_bytes())
+            || gateway.tick < input.run_tick
+            || gateway.monotonic_ns < input.gateway_monotonic_ns
+        {
             return Err(MissionError::ScopeDenied);
         }
-        let binding = super::execution_construction::command_binding(&profile, command)?;
+        let binding = super::execution_construction::command_binding(profile, command)?;
         let active = execution::check_manifest(&tx, &self.configuration, binding).await?;
         let partner_manifest = if super::execution_cooperative::partner(binding)?.is_some() {
             Some(
@@ -142,7 +151,7 @@ impl MissionStore<'_> {
         let observations = load_observations(
             &tx,
             &state,
-            &profile,
+            profile,
             &request,
             observation_ids,
             &self.ledger.schema_admission,
@@ -165,7 +174,8 @@ impl MissionStore<'_> {
             &tx,
             &state,
             execution_id,
-            &profile,
+            &request,
+            profile,
             &self.ledger.schema_admission,
             &self.candidate,
         )
@@ -176,7 +186,7 @@ impl MissionStore<'_> {
             .ok_or(MissionError::AdmissionDenied)?;
         let latest = reports.last().ok_or(MissionError::AdmissionDenied)?;
         for entry in &reports {
-            execution_reports::check_lineage(&entry.report, &request, &profile)?;
+            execution_reports::check_lineage(&entry.report, &request, profile)?;
         }
         if execution_wire::production_time(&latest.report)?
             < execution_wire::production_time(&started.report)?
@@ -335,7 +345,7 @@ impl MissionStore<'_> {
             .collect::<Vec<_>>();
         if observations.len() > 255 {
             let (index, segment) =
-                insert_verification_index(&tx, &state, &profile, &result, latest, artifact_root)
+                insert_verification_index(&tx, &state, profile, &result, latest, artifact_root)
                     .await?;
             references = vec![index];
             segments.push(segment);
@@ -344,7 +354,7 @@ impl MissionStore<'_> {
             let (reference, segment) = insert_checkpoint_evidence(
                 &tx,
                 &state,
-                &profile,
+                profile,
                 latest,
                 checkpoint.ok_or(MissionError::InvalidStoredState)?,
             )
@@ -509,7 +519,12 @@ async fn load_observations(
             || event.site_id != s.site_id.as_bytes()
             || event.source_actor_id != sensor.sensor_actor_id
             || !participant
-            || event.robot_boot_id != profile.gateway_boot_id
+            || event.robot_boot_id
+                != command
+                    .lease
+                    .as_ref()
+                    .ok_or(MissionError::InvalidStoredState)?
+                    .gateway_boot_id
             || event.event_type != execution_wire::OBSERVATION_EVENT_TYPE
             || event.event_id != row.get::<_, Uuid>(0).as_bytes()
         {

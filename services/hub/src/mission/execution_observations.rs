@@ -69,7 +69,7 @@ impl MissionStore<'_> {
         require_current_local_candidate(&tx, &self.ledger.context, &self.candidate)
             .await
             .map_err(|_| MissionError::AdmissionDenied)?;
-        let state = postgres::load_head(&tx, &self.configuration, mission, false)
+        let state = postgres::load(&tx, &self.configuration, mission, true)
             .await?
             .ok_or(MissionError::ScopeDenied)?;
         if actor.generation != state.coordinator_generation {
@@ -96,7 +96,6 @@ impl MissionStore<'_> {
             || observed.scope.as_ref() != Some(&wire::scope_proto(s))
             || !super::execution_lift::source_matches(&profile, &observed)
             || time.epoch != profile.run_epoch
-            || profile.gateway_boot_id != boot.as_bytes()
             || !profile.workers.iter().any(|worker| {
                 worker.robot_id == observed.robot_id
                     && worker.sensor_actor_id == actor.actor_id.as_bytes()
@@ -160,11 +159,15 @@ impl MissionStore<'_> {
             )
             .await?;
             if request.command.as_ref().is_none_or(|command| {
-                command.robot_id != observed.robot_id
-                    && !command
-                        .participants
-                        .iter()
-                        .any(|p| p.robot_id == observed.robot_id)
+                command
+                    .lease
+                    .as_ref()
+                    .is_none_or(|lease| lease.gateway_boot_id != boot.as_bytes())
+                    || (command.robot_id != observed.robot_id
+                        && !command
+                            .participants
+                            .iter()
+                            .any(|p| p.robot_id == observed.robot_id))
             }) || request
                 .input
                 .as_ref()
@@ -176,6 +179,29 @@ impl MissionStore<'_> {
         };
         let byte_size = execution_artifacts::observation(artifact_root, &observed)?;
         if let Some(row)=tx.query_opt("SELECT o.event_id,a.protobuf FROM engram.swarm_observations o JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) WHERE o.tenant_id=$1 AND o.site_id=$2 AND o.purpose=$3 AND o.mission_id=$4 AND o.observation_id=$5",&[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id,&observation]).await.map_err(database)? {if row.get::<_,Uuid>(0)!=event || row.get::<_,Vec<u8>>(1)!=signed_event {return Err(MissionError::IdempotencyConflict);}return Ok(event);}
+        let previous = postgres::last_event(&tx, &state).await?;
+        super::restore::check_append(
+            &tx,
+            &self.ledger.schema_admission,
+            &self.candidate,
+            &self.configuration,
+            Some(previous),
+            execution_wire::OBSERVATION_EVENT_TYPE,
+        )
+        .await?;
+        if execution.is_none() {
+            let (_, _, executions) = postgres::history_with_execution(
+                &tx,
+                &state,
+                &self.ledger.schema_admission,
+                &self.candidate,
+                self.configuration.source_actor_id,
+            )
+            .await?;
+            if executions.restore.boot(&profile) != boot.as_bytes() {
+                return Err(MissionError::ScopeDenied);
+            }
+        }
         let admitted = append_local_candidate_robot_event_in_transaction(
             &tx,
             &self.ledger.schema_admission,

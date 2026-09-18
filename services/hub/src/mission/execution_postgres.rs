@@ -244,6 +244,7 @@ pub(super) async fn reports(
     tx: &Transaction<'_>,
     state: &MissionSnapshot,
     execution: Uuid,
+    request: &demo::SimulationExecutionRequested,
     profile: &demo::SimulationExecutionProfile,
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
@@ -254,7 +255,11 @@ pub(super) async fn reports(
         return Err(MissionError::InvalidStoredState);
     }
     rows.iter()
-        .map(|row| admitted_report(row, state, execution, profile, admission, candidate))
+        .map(|row| {
+            admitted_report(
+                row, state, execution, request, profile, admission, candidate,
+            )
+        })
         .collect()
 }
 
@@ -262,6 +267,7 @@ pub(super) async fn latest_report(
     tx: &Transaction<'_>,
     state: &MissionSnapshot,
     execution: Uuid,
+    request: &demo::SimulationExecutionRequested,
     profile: &demo::SimulationExecutionProfile,
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
@@ -269,7 +275,11 @@ pub(super) async fn latest_report(
     let s = &state.definition.scope;
     let row = tx.query_opt("SELECT r.event_id,r.report_cursor::text,a.protobuf FROM engram.swarm_execution_reports r JOIN engram.event_admission_records a USING(tenant_id,site_id,event_id) WHERE r.tenant_id=$1 AND r.site_id=$2 AND r.purpose=$3 AND r.mission_id=$4 AND r.execution_id=$5 ORDER BY r.report_cursor DESC LIMIT 1", &[&s.tenant_id,&s.site_id,&s.purpose,&s.mission_id,&execution]).await.map_err(database)?;
     row.as_ref()
-        .map(|row| admitted_report(row, state, execution, profile, admission, candidate))
+        .map(|row| {
+            admitted_report(
+                row, state, execution, request, profile, admission, candidate,
+            )
+        })
         .transpose()
 }
 
@@ -277,6 +287,7 @@ fn admitted_report(
     row: &tokio_postgres::Row,
     state: &MissionSnapshot,
     execution: Uuid,
+    request: &demo::SimulationExecutionRequested,
     profile: &demo::SimulationExecutionProfile,
     admission: &SchemaAdmission<'_>,
     candidate: &SourceAdmissionPolicySnapshot,
@@ -310,12 +321,12 @@ fn admitted_report(
         .ok_or(MissionError::InvalidStoredState)?;
     if report.execution_id != execution.as_bytes()
         || report.report_cursor.to_string() != row.get::<_, String>(1)
-        || report.gateway_boot_id != profile.gateway_boot_id
         || time.epoch != profile.run_epoch
         || time.run_id != s.run_id.as_bytes()
     {
         return Err(MissionError::InvalidStoredState);
     }
+    super::execution_reports::check_lineage(&report, request, profile)?;
     let observed_at = envelope
         .observed_at
         .ok_or(MissionError::InvalidStoredState)?;

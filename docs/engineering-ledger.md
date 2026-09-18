@@ -19290,3 +19290,10 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - V20 solar02 commissioned component is now complete; original carrier World
   later completes its first mast then misses the next empty approach deadline.
   That negative is retained paused and being packaged separately.
+
+- 2026-09-18 SW-30: Canonical resting restore owner admits exact BEGIN/COMMIT/
+  Activated history, preserves reservations and original boot lineage, and holds
+  dispatch until native acknowledgement. Owned-DB RED/GREEN and signed semantic
+  corruption negatives retained; unavailable sensor evidence remains UNKNOWN.
+  Actual native/canonical restore composition and full campaign remain pending.
+  See `docs/task-reports/SW-30-resting-restore-20260918.md`.

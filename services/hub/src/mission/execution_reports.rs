@@ -108,6 +108,7 @@ impl MissionStore<'_> {
             &tx,
             &state,
             execution_id,
+            &request,
             &profile,
             &self.ledger.schema_admission,
             &self.candidate,
@@ -202,7 +203,13 @@ pub(super) fn check_lineage(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?;
     if report.execution_id != command.execution_id
-        || report.gateway_boot_id != profile.gateway_boot_id
+        || report.gateway_boot_id
+            != command
+                .lease
+                .as_ref()
+                .ok_or(MissionError::InvalidStoredState)?
+                .gateway_boot_id
+        || command.run_epoch != profile.run_epoch
         || time.run_id != scope.run_id
         || time.epoch != command.run_epoch
         || time.tick < input.run_tick

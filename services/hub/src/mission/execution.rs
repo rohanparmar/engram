@@ -96,15 +96,21 @@ impl MissionStore<'_> {
         if actor.generation != state.coordinator_generation {
             return Err(MissionError::StaleGeneration);
         }
-        let profile = execution_postgres::profile(
+        let (_, planning, mut executions) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
             &self.candidate,
             self.configuration.source_actor_id,
         )
-        .await?
-        .ok_or(MissionError::ScopeDenied)?;
+        .await?;
+        if executions.restore.blocked() {
+            return Err(MissionError::ResourceBusy);
+        }
+        let profile = executions
+            .profile
+            .clone()
+            .ok_or(MissionError::ScopeDenied)?;
         check_sources(&self.candidate, &self.configuration, &profile)?;
         if !profile.workers.iter().any(|worker| {
             worker.actor_id == actor.actor_id.as_bytes() && worker.robot_id == skill.robot_id
@@ -167,14 +173,6 @@ impl MissionStore<'_> {
         if binding.request != skill.request {
             return Err(MissionError::ScopeDenied);
         }
-        let (_, planning, mut executions) = postgres::history_with_execution(
-            &tx,
-            &state,
-            &self.ledger.schema_admission,
-            &self.candidate,
-            self.configuration.source_actor_id,
-        )
-        .await?;
         if binding.inspection.is_some() {
             super::plans::validate_inspection_catalogue(
                 binding,
@@ -214,6 +212,7 @@ impl MissionStore<'_> {
             &state,
             actor,
             &profile,
+            executions.restore.boot(&profile),
             binding,
             intent,
             gateway,
@@ -862,15 +861,21 @@ impl MissionStore<'_> {
         if actor.generation != state.coordinator_generation {
             return Err(MissionError::StaleGeneration);
         }
-        let profile = execution_postgres::profile(
+        let (_, _, executions) = postgres::history_with_execution(
             &tx,
             &state,
             &self.ledger.schema_admission,
             &self.candidate,
             self.configuration.source_actor_id,
         )
-        .await?
-        .ok_or(MissionError::ScopeDenied)?;
+        .await?;
+        if executions.restore.blocked() {
+            return Err(MissionError::ResourceBusy);
+        }
+        let profile = executions
+            .profile
+            .clone()
+            .ok_or(MissionError::ScopeDenied)?;
         if profile.driver_actor_id != actor.actor_id.as_bytes() {
             return Err(MissionError::ScopeDenied);
         }
@@ -947,7 +952,7 @@ impl MissionStore<'_> {
             return Err(MissionError::ScopeDenied);
         }
         if gateway.safety_fault
-            || profile.gateway_boot_id != gateway.boot_id.as_bytes()
+            || executions.restore.boot(&profile) != gateway.boot_id.as_bytes()
             || lease.gateway_boot_id != gateway.boot_id.as_bytes()
             || gateway.run_epoch != profile.run_epoch
             || gateway.monotonic_ns < input.gateway_monotonic_ns

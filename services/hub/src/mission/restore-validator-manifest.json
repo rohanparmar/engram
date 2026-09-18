@@ -1,0 +1,9 @@
+{
+  "descriptor": "0048-swarm-resting-restore",
+  "history": "swarm-mission-restore-v1",
+  "binding": "engram.swarm-demo/resting-restore.v1",
+  "maximum_bytes": 1048576,
+  "maximum_native_reports": 4096,
+  "authority": "operator-only exact resting cut; held, service and unresolved effects refuse",
+  "status": "draft-local-simulated-only"
+}

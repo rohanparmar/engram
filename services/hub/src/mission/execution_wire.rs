@@ -758,6 +758,7 @@ pub(super) fn validate_profile(
 }
 #[derive(Default)]
 pub(super) struct ExecutionReplay {
+    pub(super) restore: super::restore::RestoreReplay,
     pub custody: super::custody::CustodyReplay,
     pub stages: Option<engram_mission::stages::StageState>,
     pub(super) profile: Option<demo::SimulationExecutionProfile>,
@@ -771,6 +772,20 @@ pub(super) struct ExecutionReplay {
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
 }
 impl ExecutionReplay {
+    pub(super) fn resting(&self, current: &MissionSnapshot) -> bool {
+        self.custody
+            .parts
+            .values()
+            .all(|part| part.status == super::custody::CustodyStatus::Placed)
+            && self.requests.values().all(|request| {
+                request.input.as_ref().is_some_and(|input| {
+                    current
+                        .tasks
+                        .get(&input.task_name)
+                        .is_some_and(|task| task.status == engram_mission::TaskStatus::Verified)
+                })
+            })
+    }
     pub(super) fn matches_checkpoint(
         &self,
         boot: uuid::Uuid,
@@ -778,7 +793,7 @@ impl ExecutionReplay {
     ) -> bool {
         self.profile
             .as_ref()
-            .is_some_and(|profile| profile.gateway_boot_id == boot.as_bytes())
+            .is_some_and(|profile| self.restore.boot(profile) == boot.as_bytes())
             && reports.len() <= 4096
             && reports.len() == self.reports.len()
             && self
@@ -814,6 +829,9 @@ pub(super) fn replay(
     event: &demo::MissionExecutionEvent,
     event_id: uuid::Uuid,
 ) -> Result<(), MissionError> {
+    if replay.restore.blocked() {
+        return Err(MissionError::InvalidStoredState);
+    }
     let profile = &mut replay.profile;
     let current = state.as_mut().ok_or(MissionError::InvalidStoredState)?;
     if event.scope.as_ref() != Some(&wire::scope_proto(&current.definition.scope))
@@ -997,7 +1015,7 @@ pub(super) fn replay(
                         &snapshot.participants,
                         &lease.resources,
                     )?
-                    || lease.gateway_boot_id != profile.gateway_boot_id
+                    || lease.gateway_boot_id != replay.restore.boot(profile)
                     || lease.policy_epoch != profile.authority_epoch
                 {
                     return Err(MissionError::InvalidStoredState);

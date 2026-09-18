@@ -167,6 +167,7 @@ impl MissionStore<'_> {
                 &tx,
                 &view.state,
                 execution,
+                &request.record,
                 profile,
                 &self.ledger.schema_admission,
                 &self.candidate,

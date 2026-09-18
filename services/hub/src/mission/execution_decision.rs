@@ -54,6 +54,7 @@ pub(super) fn prepare(
     state: &MissionSnapshot,
     actor: &AuthenticatedActor,
     profile: &demo::SimulationExecutionProfile,
+    active_boot: &[u8],
     binding: &demo::SimulationSkillBinding,
     intent: &demo::WorkerIntent,
     gateway: &GatewaySession,
@@ -146,7 +147,7 @@ pub(super) fn prepare(
         epoch: policy::AuthorityEpoch::new(profile.authority_epoch),
         grantee_id: id(actor.actor_id)?,
         robot_id: id(request.robot_id)?,
-        gateway_boot_id: id(wire::id(&profile.gateway_boot_id)?)?,
+        gateway_boot_id: id(wire::id(active_boot)?)?,
         run_epoch: profile.run_epoch,
         expires_monotonic_ns: expires,
     };
@@ -268,7 +269,7 @@ pub(super) fn prepare(
             intent_sha256: hash.to_vec(),
             lease: Some(demo::Lease {
                 lease_id: Uuid::now_v7().as_bytes().to_vec(),
-                gateway_boot_id: profile.gateway_boot_id.clone(),
+                gateway_boot_id: active_boot.to_vec(),
                 coordinator_generation: state.coordinator_generation,
                 assignment_fence: task.assignment_fence,
                 policy_epoch: profile.authority_epoch,
