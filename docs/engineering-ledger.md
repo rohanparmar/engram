@@ -19182,3 +19182,9 @@ remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   remain NOT_EXECUTED; derived start-profile digest does not qualify registered
   empty navigation. Original-start v20 and canonical/full-goal gates remain
   separate. See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 — SW-16 next rail component retained FAILED obstacle at 98320,
+  paused 98400: original commands and bounds, 1,613 exact before/after/Git pins
+  and eight scanned lossless pairs. Read-only later geometry identifies held
+  rail near the prerequisite mast; constructor prerequisites NOT_EXECUTED.
+  Separate successor trajectory remains proposed. See SW-16-rail-component-20260918.md.

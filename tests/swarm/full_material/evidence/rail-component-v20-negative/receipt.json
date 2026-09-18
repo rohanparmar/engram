@@ -1,0 +1,76 @@
+{
+  "scope": "Clean commissioned solar01 rail component negative; previous poses NOT_EXECUTED; derived start profile; unchanged original loaded bounds",
+  "source": "bc3ad394e50ec25d7b273901cb698f34dd4ea736",
+  "result": "FAIL",
+  "error": "AssertionError(LoadedTransportStatus(execution_id='solar-01.rail-s16-A1-carry', robot_names=('A1',), part_name='solar-01.rail', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=81500, updated_tick=98320))",
+  "paused_tick": 98400,
+  "fault_tick": 98320,
+  "diagnosis": "Read-only 80 ticks after guard, not fault-time reconstruction",
+  "elapsed_seconds": 339.8733075409982,
+  "source_pins": 1613,
+  "source_before_after_git_equal": true,
+  "artifacts": [
+    {
+      "path": "result.json.gz",
+      "stored_bytes": 129795,
+      "stored_sha256": "591bd7e30f1b98169029fe29bcf433b7547272d8e468d53811d7dff27b5be6b7",
+      "raw_bytes": 484890,
+      "raw_sha256": "ad124a4497a59c00a534280a1a47679f1bea072a73aa7141e76e7b63d782eed9"
+    },
+    {
+      "path": "engram-v20-rail-component.py.gz",
+      "stored_bytes": 1795,
+      "stored_sha256": "da87c6d7c13d8d412ae8b58509ec113bd39702aee46bdef4091eb5e96037c1bb",
+      "raw_bytes": 4226,
+      "raw_sha256": "19b317d417bf3c760a8e1ac7a4c181a1597f0bba1b3ff49484a984421814e1cd"
+    },
+    {
+      "path": "engram-v20-rail-component.log.gz",
+      "stored_bytes": 5393,
+      "stored_sha256": "c408cdfcb1566bd4fb7f015651f4cfbf21c1f73b538f24dc45aaf0d2934c72d6",
+      "raw_bytes": 24852,
+      "raw_sha256": "d602a478c8d9254965c69ce0504ebd344b08cfcdbf94f1f81a959ae850b74655"
+    },
+    {
+      "path": "source.json.gz",
+      "stored_bytes": 65417,
+      "stored_sha256": "767d11758e43f0c8fadfae2fb9b70c70c72aa45af1bb6f146c49e2aa76358916",
+      "raw_bytes": 247708,
+      "raw_sha256": "edef77f1a6c91c1cf30c45a4871da1e41ed9fa355b207322d12cc700837da654"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "stored_bytes": 64864,
+      "stored_sha256": "1930e06a1cae6708ff41d7042e0e14f2a48fe5afe082042761ba16474ccfcb95",
+      "raw_bytes": 314247,
+      "raw_sha256": "4c566697385c3a22255cdf7f9431929ac8e250ec6a52f369bfca94b276d6b25e"
+    },
+    {
+      "path": "engram-v20-rail-obstacle-readonly.py.gz",
+      "stored_bytes": 1061,
+      "stored_sha256": "c6358d88ed9db78b303d11b0abfd45647e76a92d0022e3c34fdd814a365e713d",
+      "raw_bytes": 2095,
+      "raw_sha256": "ae7238ff6db3097d4c050be92972124f55ace6c05c561079ff0563c84265b876"
+    },
+    {
+      "path": "engram-v20-rail-obstacle-readonly.json.gz",
+      "stored_bytes": 3048,
+      "stored_sha256": "9887c229d11ee5d52ef921e853910f40f795f85d100de1a7bb312b4a1ee625f4",
+      "raw_bytes": 15529,
+      "raw_sha256": "c31e484151408f6dcc111443a76a63a02903a06be94808a40365b0d76d0801b9"
+    },
+    {
+      "path": "package-v20-rail-negative.py.gz",
+      "stored_bytes": 1214,
+      "stored_sha256": "868839eae55da69eaf0498c9c5dedf10e6d0234267c961b2df8a2dcc4257fc7f",
+      "raw_bytes": 2457,
+      "raw_sha256": "e816c1ce722caedc9de9b140fbec0b0c65f4e1345b8043570987c329d24dc2cf"
+    }
+  ],
+  "secret_findings": 0,
+  "canonical": "NOT_RUN",
+  "goal_evaluator": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "original_start": "Separate unchanged bc3 World running with finite service; not inferred from component",
+  "root_gates": "Coordinator-owned combined pending"
+}
