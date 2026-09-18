@@ -174,10 +174,7 @@
     "Strict Clippy reported test-only style/large-enum warnings; corrected and rerun."
   ],
   "final_median_us": 18860,
-  "final_range_us": [
-    18606,
-    18927
-  ],
+  "final_range_us": [18606, 18927],
   "focused_library_tests_passed": 17,
   "strict_clippy": "PASS: cargo clippy --release --offline --locked -p engram-hub --lib --tests -- -D warnings"
 }

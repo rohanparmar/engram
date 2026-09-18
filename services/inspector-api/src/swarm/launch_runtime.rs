@@ -652,18 +652,24 @@ pub async fn serve_json(
                         .or_else(|| binding.service.as_ref().map(|q| q.stable_duration_ticks))
                         .or_else(|| binding.inspection.as_ref().map(|q| q.stable_duration_ticks))
                         .unwrap_or(prepared.verification.stopped_duration_ticks);
-                    let captured_terminal = prepared.native.execution_profile_version
+                    let captured_terminal = (prepared.native.execution_profile_version
                         == "engram.swarm-demo/execution-profile.v6"
+                        || collector.is_some())
                         && terminal
                             .is_some_and(|r| r.phase == demo::AdapterPhase::Completed as i32);
                     let root = input.run_directory.join("native");
                     let window = if captured_terminal {
-                        let capture = collectors.as_mut().ok_or(invalid("terminal collectors"))?;
-                        let session = capture.capture_terminal(&execution, dwell).await?;
-                        let window = capture
-                            .admit_terminal(&owner, &execution, binding, session, &root)
-                            .await?;
-                        window
+                        if let Some(legacy) = collector.as_mut() {
+                            observations::capture_legacy(legacy, &owner, &execution, dwell, &root)
+                                .await?
+                        } else {
+                            let capture =
+                                collectors.as_mut().ok_or(invalid("terminal collectors"))?;
+                            let session = capture.capture_terminal(&execution, dwell).await?;
+                            capture
+                                .admit_terminal(&owner, &execution, binding, session, &root)
+                                .await?
+                        }
                     } else {
                         let mut store = owner.lock().await;
                         observations::poll(

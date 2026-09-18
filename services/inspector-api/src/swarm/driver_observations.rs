@@ -635,6 +635,31 @@ impl NativeOdometryCollector {
         Ok(session)
     }
 
+    pub(crate) async fn capture_one(
+        &mut self,
+        robot: Uuid,
+        execution: Uuid,
+    ) -> Result<GatewaySession, MissionError> {
+        if !valid_id(execution) || !self.sources.contains_key(&robot) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let (mut native, _) = GatewayClient::connect(&self.driver)
+            .await
+            .map_err(invalid)?;
+        let (session, samples) = native
+            .sample_observations(&self.binding, robot)
+            .await
+            .map_err(invalid)?;
+        self.retain_samples(robot, samples)?;
+        let key = (robot, session.observed_tick());
+        let original = self
+            .originals
+            .get(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        persist_original(&mut self.files, key, &original.wire)?;
+        Ok(session)
+    }
+
     pub(crate) async fn wait_for_tick(
         &self,
         execution: Uuid,

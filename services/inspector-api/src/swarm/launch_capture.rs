@@ -46,6 +46,58 @@ impl Coverage {
     }
 }
 
+/// Legacy navigation uses the same original-cut schedule as full construction.
+/// Durability precedes admission; only the Hub can judge the physical effect.
+pub(in super::super) async fn capture_legacy(
+    collector: &mut NativeOdometryCollector,
+    owner: &Mutex<MissionStore<'static>>,
+    work: &DriverWork,
+    dwell: u64,
+    root: &Path,
+) -> Result<OdometryWindow, BootstrapError> {
+    if !(1..=5000).contains(&dwell) || work.participant_robot_ids != [work.robot_id] {
+        return Err(invalid("legacy terminal capture scope"));
+    }
+    let deadline = Instant::now() + Duration::from_mins(1);
+    let mut coverage = Coverage::default();
+    let mut latest = None;
+    for _ in 0..MAX_CUTS {
+        if let Some(target) = coverage.next() {
+            if !collector
+                .wait_for_tick(work.execution_id, target, deadline)
+                .await?
+            {
+                break;
+            }
+        }
+        let session = collector
+            .capture_one(work.robot_id, work.execution_id)
+            .await?;
+        let tick = session.observed_tick();
+        latest = Some(session);
+        if coverage.record(BTreeMap::from([(work.robot_id, tick)]), dwell)
+            || Instant::now() >= deadline
+        {
+            break;
+        }
+    }
+    let session = latest.ok_or(invalid("legacy terminal capture unavailable"))?;
+    loop {
+        let progressed = {
+            let mut store = owner.lock().await;
+            NativeOdometryCollector::drain_batch_one(&mut [collector], &mut store, root).await?
+        };
+        if !progressed {
+            break;
+        }
+        tokio::task::yield_now().await;
+    }
+    Ok(OdometryWindow {
+        session,
+        observation_ids: collector.admitted_window(work.robot_id, work.execution_id)?,
+    })
+}
+
 impl Collectors {
     pub(crate) async fn capture_terminal(
         &mut self,
