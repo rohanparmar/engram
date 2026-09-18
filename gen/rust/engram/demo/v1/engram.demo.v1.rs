@@ -1474,7 +1474,7 @@ pub struct GatewayFrame {
     pub session_nonce: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="7")]
     pub authentication_tag: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21")]
+    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
     pub payload: ::core::option::Option<gateway_frame::Payload>,
 }
 /// Nested message and enum types in `GatewayFrame`.
@@ -1505,6 +1505,8 @@ pub mod gateway_frame {
         Revoke(super::GatewayRevoke),
         #[prost(message, tag="21")]
         GenerationTransition(super::GatewayGenerationTransition),
+        #[prost(message, tag="22")]
+        Freeze(super::GatewayFreeze),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1643,6 +1645,44 @@ pub struct GatewayGenerationState {
     #[prost(message, repeated, tag="4")]
     pub required_reconciliation: ::prost::alloc::vec::Vec<GatewayExecutionReconciliation>,
 }
+/// Unreleased private operator checkpoint. Validate identity/configuration and
+/// exact current generation before freezing. A pending authority transition
+/// refuses. Once capture starts, every success or failure remains frozen:
+/// no stepping, expiry, observation production or dispatch. No lease is renewed.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayFreeze {
+    /// UUIDv7; exact request retries retain the original cut.
+    #[prost(bytes="vec", tag="1")]
+    pub checkpoint_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="3")]
+    pub expected_generation: u64,
+}
+/// A standalone native/journal cut, not a terminal effect checkpoint or canonical
+/// truth. The trusted coordinator reconciles original reports, then matches and
+/// seals its current canonical watermark. This message grants no restore authority.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayFrozenCut {
+    #[prost(bytes="vec", tag="1")]
+    pub checkpoint_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub cut_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Never relabel original reports after reopening.
+    #[prost(bytes="vec", tag="3")]
+    pub original_boot_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub configuration_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="5")]
+    pub time: ::core::option::Option<SimulationTime>,
+    /// Complete sorted unique accepted-ID set, at most 4096. Exact latest original
+    /// AdapterReport hashes; zero accepted executions is a valid empty set.
+    #[prost(message, repeated, tag="6")]
+    pub reports: ::prost::alloc::vec::Vec<GatewayExecutionReconciliation>,
+    /// Global retained report cursor; zero only before reports.
+    #[prost(uint64, tag="7")]
+    pub report_cursor: u64,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GatewayReply {
     #[prost(uint64, tag="1")]
@@ -1651,7 +1691,7 @@ pub struct GatewayReply {
     /// unavailable/pre-restore state omit it. Absence never means safe to dispatch.
     #[prost(message, optional, tag="10")]
     pub status: ::core::option::Option<GatewayStatus>,
-    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9, 11")]
+    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
     pub result: ::core::option::Option<gateway_reply::Result>,
 }
 /// Nested message and enum types in `GatewayReply`.
@@ -1676,6 +1716,8 @@ pub mod gateway_reply {
         Ack(super::GatewayAck),
         #[prost(message, tag="11")]
         Generation(super::GatewayGenerationState),
+        #[prost(message, tag="12")]
+        FrozenCut(super::GatewayFrozenCut),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

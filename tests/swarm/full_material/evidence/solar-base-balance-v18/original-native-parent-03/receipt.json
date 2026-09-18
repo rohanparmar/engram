@@ -1,0 +1,128 @@
+{
+  "scope": "REGISTERED_V18_ORIGINAL_START_NATIVE_PREFIX_ONLY",
+  "source_head": "b4e87b093e9ab98e7ebcce0bdc90b794e63e61fe",
+  "source_profile": "20f2c49637fdb16f1041fc307fbee57e14935ccc287675e602af01d4ac698416",
+  "source_paths": 671,
+  "source_before_after_equal": true,
+  "script_sha256": "d7d5acb12412df64ef41de36e6a7809c201ffdb76fdbb28f72fc01697586f05e",
+  "boundary": {
+    "index": 3,
+    "parent": "solar-02.base",
+    "start_tick": 440200,
+    "end_tick": 549200,
+    "physics_ticks": 109000,
+    "simulation_seconds": 218.0,
+    "wall_seconds": 395.62829583299754,
+    "stage_count": 16,
+    "completed_stages": 91,
+    "source_head": "b4e87b093e9ab98e7ebcce0bdc90b794e63e61fe",
+    "source_profile": "20f2c49637fdb16f1041fc307fbee57e14935ccc287675e602af01d4ac698416",
+    "experimental_overrides": {},
+    "completed_parents": [
+      "rack-01.base",
+      "rack-02.base",
+      "solar-01.base",
+      "solar-02.base"
+    ],
+    "canonical": "NOT_RUN",
+    "full_goal": "NOT_COMPLETE",
+    "final_public": {
+      "part_name": "solar-02.base",
+      "grasp_name": "solar-02.base.grasp.0",
+      "destination_name": "solar-02.base.floor-goal",
+      "tool_pose": {
+        "xyz_m": [-4.9978572268744115, 7.200786327144404, 0.11999910304919051],
+        "quaternion_xyzw": [
+          -6.232900121636037e-8, -2.295111191850502e-7, 1.8395949152176453e-7,
+          0.9999999999999547
+        ]
+      },
+      "part_pose": {
+        "xyz_m": [-5.000024675834525, 7.000019822917478, -6.001866774423308e-7],
+        "quaternion_xyzw": [
+          3.5172090372966567e-9, -5.745828297980926e-10, 7.125597447589245e-6,
+          0.9999999999746129
+        ]
+      },
+      "position_error_m": 0.2161292198789954,
+      "orientation_error_rad": 1.3891448473796529e-5,
+      "relative_speed_m_s": 4.4133710103488425e-6,
+      "part_speed_m_s": 2.746287694579262e-13,
+      "tool_contact_force_n": 0,
+      "support_force_n": 64.47805887145896,
+      "support_name": "floor",
+      "grasp_connector_active": false,
+      "grasp_connector_binding_valid": true,
+      "grasp_connector_force_n": 0.0,
+      "support_connector_active": false,
+      "support_connector_binding_valid": false,
+      "support_position_error_m": 3.165762295088278e-5,
+      "support_orientation_error_rad": 1.4251196677732653e-5,
+      "support_contact_force_n": 64.47805887145896,
+      "support_relative_speed_m_s": 2.746287694579262e-13,
+      "support_relative_angular_speed_rad_s": 1.6801858531200111e-12,
+      "support_observed": true,
+      "support_latch_fault": false,
+      "relative_angular_speed_rad_s": 2.078930542994192e-6,
+      "part_angular_speed_rad_s": 1.6801858531200111e-12,
+      "physical_effect_verified": false
+    },
+    "source_before_after_equal": true
+  },
+  "log_prefix_bytes": 131747,
+  "experimental_overrides": {},
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "running_world": "Continues unchanged in the original process after this exact boundary; no restore or state mutation used for archive.",
+  "artifacts": [
+    {
+      "path": "boundary.json.gz",
+      "raw_bytes": 2367,
+      "raw_sha256": "f70a6c25a9d890f4e97240be8f2896d8a7a6fe0211a0c316092365203da541dd",
+      "stored_bytes": 968,
+      "stored_sha256": "529225760f063f27034974d2a52476ce16bdd7e74ff6244f697e265c02531a5c"
+    },
+    {
+      "path": "source-before.json.gz",
+      "raw_bytes": 89607,
+      "raw_sha256": "44314449c0ed05427ef49e54f6b6d4ef9213b571c653e14393a35245108810fc",
+      "stored_bytes": 21985,
+      "stored_sha256": "31af1950c545958c59cbcfe7e63b8ff07703dcafc51ae88b898980644604e43a"
+    },
+    {
+      "path": "source-after.json.gz",
+      "raw_bytes": 87672,
+      "raw_sha256": "8e45959bd6a543b0b681aa36f7fc990b71310e7a79b03005e8c6ad97e8393cdc",
+      "stored_bytes": 21550,
+      "stored_sha256": "fdddde85acc95f675d239f937794e39310c3efec4b2a2403318b9e7e5b19178b"
+    },
+    {
+      "path": "run.py.gz",
+      "raw_bytes": 5001,
+      "raw_sha256": "d7d5acb12412df64ef41de36e6a7809c201ffdb76fdbb28f72fc01697586f05e",
+      "stored_bytes": 2146,
+      "stored_sha256": "4ee9a8573c2bd53e68fef4b7f4217c6fcccef7131097ed18b841db127b84ebf9"
+    },
+    {
+      "path": "run.log.gz",
+      "raw_bytes": 131747,
+      "raw_sha256": "d84d308fb93a22a9f8bad715498471b5f305792de3908418364157aae7b73fe9",
+      "stored_bytes": 24711,
+      "stored_sha256": "0dab54d25b5875a69deee04fef8e5e68684f8507b124f606a937d2d9af178769"
+    },
+    {
+      "path": "diagnostics.jsonl.gz",
+      "raw_bytes": 712339,
+      "raw_sha256": "d15ed92085bec3e3a8c95399edee586780555806c3c91bd5a064cad80849e39b",
+      "stored_bytes": 125662,
+      "stored_sha256": "010083752238206a8f609b8407fe99dc0f400d2e9da7c13c486c93fd5f7611d1"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "raw_bytes": 87090,
+      "raw_sha256": "08bb30f396eaec210a8896506c2c53d8b19cd8a5f156482eba216027511c182c",
+      "stored_bytes": 17931,
+      "stored_sha256": "cf525198b346391d47262352dcdf6a8a63a0114d6b85c71200d8567ad94f6ddc"
+    }
+  ]
+}

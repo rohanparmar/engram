@@ -1,0 +1,78 @@
+{
+  "source": "b4e87b093e9ab98e7ebcce0bdc90b794e63e61fe",
+  "source_pins": 671,
+  "source_before_after_equal": true,
+  "script_sha256": "d7d5acb12412df64ef41de36e6a7809c201ffdb76fdbb28f72fc01697586f05e",
+  "result": "FAILED_OR_INTERRUPTED",
+  "error": "LoadedTransportStatus(execution_id='solar-03.base-s14-A1-carry', robot_names=('A1',), part_name='solar-03.base', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=624700, updated_tick=634610)",
+  "completed_stages": 105,
+  "completed_parents": [
+    "rack-01.base",
+    "rack-02.base",
+    "solar-01.base",
+    "solar-02.base"
+  ],
+  "final_tick": 634700,
+  "wall_seconds": 2209.3357151669916,
+  "retained_world": true,
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "artifacts": [
+    {
+      "path": "receipt.json.gz",
+      "raw_bytes": 189644,
+      "raw_sha256": "86e55f584a302c7dd0203b7fb31e8e3010790c0a2455342a2b086bbf85ab2bd3",
+      "stored_bytes": 45764,
+      "stored_sha256": "b076474e13d67ea34aa0713d4eb4f4fa6799df1ba8021f71488a59a51d923dd7"
+    },
+    {
+      "path": "source.json.gz",
+      "raw_bytes": 89607,
+      "raw_sha256": "44314449c0ed05427ef49e54f6b6d4ef9213b571c653e14393a35245108810fc",
+      "stored_bytes": 21985,
+      "stored_sha256": "31af1950c545958c59cbcfe7e63b8ff07703dcafc51ae88b898980644604e43a"
+    },
+    {
+      "path": "diagnostics.jsonl.gz",
+      "raw_bytes": 822630,
+      "raw_sha256": "c27266c1774a9698570f593422e9a586cd2bff08b038f12c49425127498b0d25",
+      "stored_bytes": 145027,
+      "stored_sha256": "d3d106231c832666cfc673ef631c1f0fb6d2068b1df29db0223fa90085962797"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "raw_bytes": 106104,
+      "raw_sha256": "9667b610fd1bf4b72e196d2a1af2b1676109b31426017194e42d3a6f20601293",
+      "stored_bytes": 22073,
+      "stored_sha256": "9911ff3709c8f3358b7f6ff3b01b1038ebf3554296148b79f22ec642f041de76"
+    },
+    {
+      "path": "run.log.gz",
+      "raw_bytes": 153358,
+      "raw_sha256": "938756a40dc38d7ef1ec6d8c9870f4c0b8e30eaf240da62b5e7ad0bebfc83d14",
+      "stored_bytes": 28661,
+      "stored_sha256": "0c1c9f61c59f5d106f09b4b2139dcc1e508f44143d27c2e878a27f36c58bb476"
+    },
+    {
+      "path": "run.py.gz",
+      "raw_bytes": 5001,
+      "raw_sha256": "d7d5acb12412df64ef41de36e6a7809c201ffdb76fdbb28f72fc01697586f05e",
+      "stored_bytes": 2146,
+      "stored_sha256": "4ee9a8573c2bd53e68fef4b7f4217c6fcccef7131097ed18b841db127b84ebf9"
+    },
+    {
+      "path": "obstacle-readonly.py.gz",
+      "raw_bytes": 2068,
+      "raw_sha256": "f369ddbd12254cab13f98bc5f7e565425dc8b23ca6b38f13c92568df9ecf09b0",
+      "stored_bytes": 1055,
+      "stored_sha256": "6ccbba964cef140ef0b7de794bd1bd237d7ac82851a7d0ccf2f0829cfacd4944"
+    },
+    {
+      "path": "obstacle-readonly.json.gz",
+      "raw_bytes": 14123,
+      "raw_sha256": "7b149c674f0bb4ce0f4d6676e20dcc33e81c2c1892388984be24186bbbd54011",
+      "stored_bytes": 2979,
+      "stored_sha256": "c9e9bdb10423845462c68af346b16086e50109f5da4bb4ca2ebaad4594bc20b3"
+    }
+  ]
+}

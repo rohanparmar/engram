@@ -771,6 +771,27 @@ pub(super) struct ExecutionReplay {
     started_at: std::collections::BTreeMap<uuid::Uuid, prost_types::Timestamp>,
 }
 impl ExecutionReplay {
+    pub(super) fn matches_checkpoint(
+        &self,
+        boot: uuid::Uuid,
+        reports: &[demo::GatewayExecutionReconciliation],
+    ) -> bool {
+        self.profile
+            .as_ref()
+            .is_some_and(|profile| profile.gateway_boot_id == boot.as_bytes())
+            && reports.len() <= 4096
+            && reports.len() == self.reports.len()
+            && self
+                .reports
+                .iter()
+                .zip(reports)
+                .all(|((id, report), native)| {
+                    native.execution_id == id.as_bytes()
+                        && native.report_cursor == report.report_cursor
+                        && native.report_sha256 == Sha256::digest(report.encode_to_vec()).as_slice()
+                })
+    }
+
     pub fn check_assignment(&self, task: &str, robot: uuid::Uuid) -> Result<(), MissionError> {
         let request = self
             .profile

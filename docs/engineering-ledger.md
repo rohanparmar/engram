@@ -18977,3 +18977,95 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
   completed service, held/resting and oversized/corrupt refusals qualified;
   39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.
+
+- 2026-09-18 SW-16: Clean registered v18 b4e87b09 completes the original first
+  rack's 24 native stages through released floor placement at tick140100,
+  473.131 wall seconds/279.2 simulated seconds; 671 exact source pins unchanged.
+  Seven lossless artifact pairs archive the exact boundary while the original
+  World continues. Later solar paths, canonical/full-goal/LIVE remain pending.
+
+- 2026-09-18 SW-16: Same unchanged registered v18 World completes rack02 at
+  tick315700:49 cumulative native stages/two parents. Second parent582.618 wall
+  seconds/351.2 simulated seconds; seven additional boundary artifacts and671
+  exact source pins retained. Solar01 and all canonical/full-goal claims pending.
+
+- 2026-09-18 SW-15: Explicit full-carrier-v2 composes reviewed full-v18 and
+  lowers only north bypass/turn Y9.5 to9.2 after retained original north-wall
+  failure. Original goal/32-stage/64-ancillary caps and all490 old files remain.
+  Eight native/material/compatibility checks PASS38.601s; owned98-task plan
+  freeze PASS25.751s with no dispatch. Setup/interrupted discovery failures
+  preserved. Actual route/canonical/full-goal and combined root gates pending.
+  See SW-15-original-carrier-clearance-v2-20260918.md.
+
+- 2026-09-18 SW-30: Match original native latest-report references with admitted
+  canonical history in one repeatable-read cut. Actual native/owned-DB RED and
+  GREEN retained; boot/set/cursor/hash/role and stale-outcome refusals pass.
+  No authority or Events added. Combined sealing, clean qualification and root
+  gates pending; see SW-30-native-report-match-20260918.md.
+
+- 2026-09-18 SW-16: Registered v18 original-start solar01 completes all26 native
+  stages at440200:75 cumulative stages/three parents. Original failed turn now
+  completes391090 under unchanged30k bound; final floor64.478059N/2.287µm.
+  Seven further exact prefix pairs671 pins retained; no canonical/full-goal credit.
+
+- 2026-09-18 SW-30: Added unreleased draft47 private operator freeze/capture
+  request and standalone cut/report-reference response. Pinned regeneration and
+  complete proto gate pass; no existing field semantics or authority changed.
+  Native/consumer implementation, coherent sealing and acceptance remain pending.
+  See SW-30-freeze-contract-20260918.md.
+
+- 2026-09-18 SW-30: Freeze reply numeric-tag encoding now agrees with Python
+  deterministic wire; actual RED then both generation/frozen fixtures PASS,
+  strict Clippy PASS. Draft47 generation/contract gates preserved. Native
+  consumer/seal and combined root qualification remain pending.
+
+- 2026-09-18 SW-35: Regenerate exactly two shared Engram aggregate hashes after
+  unreleased draft47;740 paths/all other metadata unchanged. Original consumer
+  RED then GREEN retained. No Homewalk implementation or acceptance change.
+  See SW-35-freeze-shared-pins-20260918.md; combined root gates pending.
+
+- 2026-09-18 SW-16: The same original-start v18 World completes solar02 at
+  tick549200, reaching91 native stages/four parents. Parent cost395.628 wall
+  seconds/218 simulated seconds; seven exact prefix pairs and671 pins retained.
+  Original limits and earlier packets unchanged; no canonical/full-goal credit.
+
+- 2026-09-18 SW-15: Clean full-carrier-v2 component passed27/32 solar04 stages
+  and9 C2 moves, then original s14 obstacle249250. Exact3,098 source pins
+  retained. Launcher omitted PTY and World exited after saved receipt; no exact
+  obstacle geometry/capsule available. Floor/canonical/full-goal remain open.
+
+- 2026-09-18 SW-30: Added standalone operator native freeze/capture with exact
+  original report references and frozen new-boot attachment. Actual boot and
+  pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
+  retained. Cold trusted-codec preload preserves startup caps. Fixed clean
+  qualification and coordinated authority remain pending.
+
+- 2026-09-18 SW-30: Clean4c33691b passed25 actual standalone/terminal/storage/
+  generation cases in450.596s;987 equal before/after/Git pins and26 lossless pairs
+  retained. Original reports/guards preserved; whole-stack authority pending.
+
+- 2026-09-18 SW-30: Actual owner/World post-publication directory-fsync fault
+  returned UNKNOWN, preserved frozen time and failed identity, and refused
+  recapture/old dispatch. Focused test PASS2.488s; runtime unchanged.
+
+- 2026-09-18 SW-16/SW-21: Exact registered v18 pure and service-inclusive runs
+  both retain solar03 s14 obstacle634610/paused634700 after105 native stages/four
+  parents. Separate actual finite battery exchange440200→478000 completed with
+  original old-pack residual/postcheck/departure; no canonical/full-goal credit.
+  Eight pure and nine service lossless artifact pairs retain671/682 source pins.
+
+- 2026-09-18 SW-06: Diagnosed repeated pre-dispatch Initialize timeouts to
+  eager CAD/VTK loading through runtime value imports. Lazy public Design
+  preserves geometry/authority and startup bounds; import regression RED/GREEN,
+  actual native+DB and28-part CAD inventory development checks pass. Clean
+  combined qualification and full demo acceptance remain separate.
+
+- 2026-09-18 SW-06/SW-30/SW-35: Clean52b0f8ec passed actual native/DB14.574s,
+  two CAD2.296s, two frozen retry/durability3.663s and root lint79.812s;2986
+  equal before/after/Git pins and10 lossless pairs retained. Production-delta
+  fmt7.047s passed; f857 earlier full-root test still running, no full pass.
+
+- 2026-09-18 SW-15: Second clean carrier-v2 native component repeated s14
+  obstacle249250 and retains pausedWorld249300. Read-only later-cut geometry
+  measured84.742224mm to north-post--3. Seven pairs/3098 exact source pins
+  retained; no canonical, floor-placement or full-goal credit.
