@@ -99,3 +99,18 @@ The second root formatter initially refused a shortened baseline environment
 value after 3.040 seconds; its corrected full-SHA run passed in 5.295 seconds.
 All original logs, the independent review probe and clean232 source inventories
 are losslessly archived. No private checkpoint payloads are included.
+
+## Fixed-source qualification
+
+Clean `ead49bca87aa18f70e616fd64b866fc194c78d62` passed all 15 native
+continuation tests in 190.630 seconds (192.256-second wrapper). All 592 source
+pins agree before and after the run and match that commit's Git blobs; HEAD and
+working tree remained unchanged. The exact runner, test log, run metadata and
+both inventories are retained with the prior failures in 36 lossless, scanned
+raw/stored artifact pairs. Independent Spec source review closed without a
+remaining blocker; Standards closure is tracked separately by the coordinator.
+
+This establishes the bounded native v1/v2 continuation component on its fixed
+source. Combined root lint/test and gateway/coordinated database/new-boot
+restoration remain pending. It does not upgrade the superseded source232 result
+or qualify an older gateway cut.

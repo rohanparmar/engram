@@ -1,7 +1,7 @@
 {
   "base": "31de43940dc94764bc065f1b3c48dadefdecf7d5",
   "scope": "Explicit private mobile-service continuation v2; no runtime, coordinated DB/new-boot or full SW30 acceptance",
-  "provenance": "Development WIP runs lacked complete prelaunch source inventories; source pins below are after-only. Fixed clean legacy+service rerun pending.",
+  "provenance": "Development WIP results retain after-only limits. Final clean ead49bca qualification has 592 before/after pins independently matched to exact Git blobs; original review-found source232 failure remains visible.",
   "observed": {
     "actual_service": "4PASS49.900s before final finite/empty-journal guard and additive mistyped-measurement assertion; prior14phase/cancel/negative4PASS50.533s",
     "postcheck_missing": "Actual RED1FAIL32.854s -> required metadata guard GREEN",
@@ -11,7 +11,7 @@
     "fixed_15_case_suite": "232a6e72 clean15PASS189.064s/191.112wrapper;592 pins equal. Superseded by review-found incomplete-state defect, not final closure.",
     "review_blocker": "Actual missing-active admitted at clean232; added regression RED9.362s. Corrected expanded five omission failures RED49.306s -> GREEN4cases50.007s.",
     "invalid_test_attempt": "references-red initially mislabeled attachments/latest but repeated active omission; retained separately, corrected completeness-red proves all three independently.",
-    "final_source_qualification": "PENDING_CLEAN_RERUN",
+    "final_source_qualification": "Clean ead49bca: 15PASS190.630s, wrapper192.256213292s;592 source pins equal before/after and exact Git; no source/head/status mutation.",
     "final_fmt": "PASS; exact qualified receipt retained after abbreviated-base environment refusal"
   },
   "source_after": {
@@ -236,8 +236,45 @@
       "raw_sha256": "9d17cfa6710b20b12b959b7b975898fcf67b2bde219057cd9a93ce25f9679465",
       "stored_bytes": 19725,
       "stored_sha256": "7fc47e3a1f7c5712061f4dcca5bf37109e12263c64b37e4ba2d188bbdf065789"
+    },
+    {
+      "path": "qualified-final-runner.py.gz",
+      "raw_bytes": 2143,
+      "raw_sha256": "3c56bc19f1265c7ac3686ff8e21dc2bc85e99aaf166a89ce176f8dcba60fbea6",
+      "stored_bytes": 914,
+      "stored_sha256": "4b2bf9e8ecd885a0bfe1ccc91a11fc6734ce937afc8f948206fe5799a7050c2b"
+    },
+    {
+      "path": "qualified-final-run.json.gz",
+      "raw_bytes": 724,
+      "raw_sha256": "aaba986ef3b49e3bd7dfd2f559fb45d848e24b9c8a45bfae6893fade75d62b35",
+      "stored_bytes": 420,
+      "stored_sha256": "e588f1492cf3accd147e65a09f47f22bd6fb5e7e14836786fc3001fa904887f2"
+    },
+    {
+      "path": "qualified-final-run.log.gz",
+      "raw_bytes": 4210,
+      "raw_sha256": "8f6a82110bcbbe1fa140d23756c31ad44f921f7f57437830a8c0b1e597ebc067",
+      "stored_bytes": 913,
+      "stored_sha256": "e55286da2d8d3d376751602ac0412e4a6d73012efdbcd2c5730bc5f6bdd3ce05"
+    },
+    {
+      "path": "qualified-final-source-after.json.gz",
+      "raw_bytes": 77003,
+      "raw_sha256": "b175dcb286c22eca6cc0fd6a50c2c4de0baaaf1a062009a5567b4fc1664ed9a1",
+      "stored_bytes": 19725,
+      "stored_sha256": "7f7f82076d859fdd9c8a1e7a3a8716c605a4941f538e786ca26718402f7da11d"
+    },
+    {
+      "path": "qualified-final-source-before.json.gz",
+      "raw_bytes": 77003,
+      "raw_sha256": "b175dcb286c22eca6cc0fd6a50c2c4de0baaaf1a062009a5567b4fc1664ed9a1",
+      "stored_bytes": 19725,
+      "stored_sha256": "7f7f82076d859fdd9c8a1e7a3a8716c605a4941f538e786ca26718402f7da11d"
     }
   ],
   "private_native_arrays": "excluded",
-  "new_live_calls": 0
+  "new_live_calls": 0,
+  "qualified_source": "ead49bca87aa18f70e616fd64b866fc194c78d62",
+  "source_pin_count": 592
 }
