@@ -18712,3 +18712,8 @@ See SW-18-carrier-full-material-20260918 report and full-material receipt.
 SOC decrease; permanent mid-lateral cancellation1PASS29.397s and legacymechanism
 5PASS28.712s. justfmtPASS6.968s after retained dependency bootstrap failures.
 No production delta after5b415637; canonical handoff and combinedroot gates open.
+
+SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
+v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
+initial fixture errors retained. No native/canonical carrier acceptance or
+combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.

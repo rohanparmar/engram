@@ -1,0 +1,52 @@
+{
+  "base_head": "f9b2e843",
+  "classification": "TRUSTED_TOOL_PROJECTION_NOT_NATIVE_OR_CANONICAL_OUTCOME",
+  "sources": {
+    "tools/swarm/launch.py": "852db52263c5b55d03ec31289c49493d8b81bf10953a1c093a21fa5cb3576c15",
+    "tests/swarm/carrier/test_launcher.py": "2af12bf968593c789f1be6b96302e4942b1a64f08bdd16e801bda90dae707a1a"
+  },
+  "artifacts": [
+    {
+      "path": "carrier-launcher-red.log.gz",
+      "bytes": 384,
+      "sha256": "72f641e1921a625c5eea9fabd53d978fc72c46c810c70d9f4dcd4cf920af5a88",
+      "raw_bytes": 2128,
+      "raw_sha256": "ec602f9663a66b5682bb2820b293b26dc671c19da1e045acd409722d1763e3e3"
+    },
+    {
+      "path": "carrier-launcher-red2.log.gz",
+      "bytes": 372,
+      "sha256": "d97b76d6803473ec501ac2fc630501befb41de34e34338dc0ec6a64f80797f2a",
+      "raw_bytes": 2054,
+      "raw_sha256": "8398c7da2810419fdd24b9a457caeb23c33e595dbd4ea63899ac2876c04347c8"
+    },
+    {
+      "path": "carrier-launcher-red3.log.gz",
+      "bytes": 496,
+      "sha256": "626f1fb76b5efa5451acddde9cc0704e34fbd29f2baaccc620609675a9141873",
+      "raw_bytes": 2916,
+      "raw_sha256": "be1be64024dbd53df241b8a72a8c0ed95504456ba19a3238d3f4a4ae68113a23"
+    },
+    {
+      "path": "carrier-launcher-red4.log.gz",
+      "bytes": 1136,
+      "sha256": "7eb0196ad6f70a1a9d0248322a6c095ed316af565f6804fa04a71b209b3ec6e0",
+      "raw_bytes": 4535,
+      "raw_sha256": "a5f264e1623c68d2e4ad6d04fab536db49af4e5a77d098d828e43c3a956ea352"
+    },
+    {
+      "path": "carrier-launcher-green.log.gz",
+      "bytes": 145,
+      "sha256": "e1e266e83dc2869ae684aaeaf2dbe079a281eca546a53a0a207b06a70f1fb7ea",
+      "raw_bytes": 273,
+      "raw_sha256": "a94515fd0e7130542f6ee900485a53369fd318b213159f23b4c8dda984d13b57"
+    },
+    {
+      "path": "carrier-launcher-compat.log.gz",
+      "bytes": 1341,
+      "sha256": "f97dbddb02a4247c42b092e0515844cb605e636564a4d3aea41a834d22620231",
+      "raw_bytes": 6388,
+      "raw_sha256": "c9a8ad0243965ad389741c8011c8ee05fbb8d6fe2482e80038f98edf297aa253"
+    }
+  ]
+}
