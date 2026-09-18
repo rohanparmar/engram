@@ -1,0 +1,110 @@
+{
+  "artifacts": {
+    "events.jsonl": {
+      "bytes": 40104,
+      "path": "events.jsonl.gz",
+      "raw_bytes": 344047,
+      "raw_sha256": "90c0258d45b0a5b1e9a6a525d8d889adc9f040bc3442453a5db78effcb8ea77b",
+      "sha256": "c6d12ba623efed1e07a950a193c7bdf3f6995248740dbf5d1ff676faf33e23d9"
+    },
+    "presentation.jsonl": {
+      "bytes": 25680,
+      "path": "presentation.jsonl.gz",
+      "raw_bytes": 125144,
+      "raw_sha256": "8a6f3256918779739d4909abecad888db45b9577c0d3632f3f3597229ce58ec7",
+      "sha256": "0e3b367b8aa7fe01276c7afc510bdc6df296e1a6a893c760294600b6e0484fbc"
+    },
+    "qualification.py": {
+      "bytes": 1894,
+      "path": "qualification.py.gz",
+      "raw_bytes": 4618,
+      "raw_sha256": "72795a150d65057b6128b8690a06bd4f05a1d0602a073e78605178c15760cf57",
+      "sha256": "e9ac1bda39715f782871328154af2c9265857b07f0811a533cb9fea61cfbd187"
+    },
+    "route.log": {
+      "bytes": 29106,
+      "path": "route.log.gz",
+      "raw_bytes": 171498,
+      "raw_sha256": "049adc748d2c8ffd21d38a98b3be8cdc145ef86e4502af21cf9db8c38ffbce2f",
+      "sha256": "50c1704043dbf4e9ead9b3d8080204de3a0ece63650e779386d6386d7085d568"
+    },
+    "source.json": {
+      "bytes": 5147,
+      "path": "source.json.gz",
+      "raw_bytes": 13093,
+      "raw_sha256": "8c9bfbf1c3321310bb0bd5dfb039935fa7233f8600a8b70b717a0691bb868a1b",
+      "sha256": "1ce1d401195baf59442aae573691ac4b4d8ba9c6417430d99097ce1c08414e32"
+    }
+  },
+  "completed_parents": [
+    {
+      "completed_prefix": ["rack-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-01.base",
+      "tick": 140100,
+      "wall_seconds": 495.1120295419969
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-02.base",
+      "tick": 322100,
+      "wall_seconds": 1143.560720249996
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base", "solar-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "solar-01.base",
+      "tick": 443100,
+      "wall_seconds": 1578.5653881249964
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-02.base",
+      "tick": 549700,
+      "wall_seconds": 1981.111516625002
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base",
+        "solar-03.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-03.base",
+      "tick": 671600,
+      "wall_seconds": 2437.178867083996
+    }
+  ],
+  "completed_stages": 114,
+  "full_goal_and_canonical": "NOT_RUN; five native parents is partial route evidence",
+  "log_scope": "route.log captures original stdout; exception is represented exactly in terminal event, not claimed as archived stderr traceback.",
+  "raw_secret_scan": "Existing scan_text rules on every complete raw payload before gzip; no findings",
+  "schema": "engram.swarm.native-route-negative.v1",
+  "service": "COMPLETED before construction contact stop; same continuous World and original energy history",
+  "source_commit": "6e6835f233374e197da7e7216cfddff2a35d70a9",
+  "source_inventory_verified": 106,
+  "terminal": {
+    "completed_prefix": [
+      "rack-01.base",
+      "rack-02.base",
+      "solar-01.base",
+      "solar-02.base",
+      "solar-03.base"
+    ],
+    "error": "CommandStatus(execution_id='solar-04.base-s04-A1-navigate', robot_name='A1', phase='FAILED', reason='CONTACT_DETECTED', accepted_tick=682200, updated_tick=683660)",
+    "error_type": "AssertionError",
+    "kind": "qualification_stopped",
+    "tick": 683700,
+    "wall_seconds": 2475.626115125
+  },
+  "terminal_world": "Paused at683700; no resets, movement or new commands after failure. Contact reason observed at683660; terminal sample683700 no longer contains non-support contacts. Exact responsible pair pending diagnosis."
+}

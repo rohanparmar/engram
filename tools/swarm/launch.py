@@ -305,11 +305,13 @@ class BackendRun:
         approved_policy_sha256=None,
         ui_root: Path | None = None,
         live: bool = False,
+        restart: dict | None = None,
     ):
         self.native = native
         self.database_url, self.setup_url = database_url, setup_url
         self.approved_policy_sha256 = approved_policy_sha256
         self.ui_root, self.live = ui_root, live
+        self._restart = None if restart is None else dict(restart)
         self.browser_state_path = None
         self._presentation_token = secrets.token_hex(32)
         self.child = None
@@ -357,6 +359,36 @@ class BackendRun:
                 "token": self._presentation_token,
             },
         }
+        expected_generation = 1
+        if self._restart is not None:
+            from uuid import UUID
+
+            try:
+                transition = UUID(self._restart["transition_id"])
+                generation = self._restart["expected_generation"]
+                if (
+                    set(self._restart) != {"transition_id", "expected_generation"}
+                    or transition.version != 7
+                    or str(transition) != self._restart["transition_id"]
+                    or type(generation) is not int
+                    or not 0 < generation < 2**64 - 1
+                ):
+                    raise ValueError("restart binding")
+            except (ValueError, KeyError, TypeError, AttributeError):
+                raise LaunchError("INVALID_RESTART_TRANSITION") from None
+            expected_generation = generation + 1
+            document["restart"] = self._restart
+            retain(
+                root,
+                f"generation-transition-{transition}.json",
+                encoded(
+                    {
+                        "restart": self._restart,
+                        "candidate_sha256": self.native.candidate["candidate_sha256"],
+                        "configuration_sha256": self.native.candidate["configuration_sha256"],
+                    }
+                ),
+            )
         self.model_activity(0)
         raw = encoded(document)
         if len(raw) > (
@@ -387,6 +419,8 @@ class BackendRun:
                 self.ready.get("schema_version") != "engram.swarm-demo/backend-ready.v1"
                 or self.ready.get("candidate_sha256") != self.native.candidate["candidate_sha256"]
                 or self.ready.get("mission_id") != self.native.identity["mission_id"]
+                or type(self.ready.get("coordinator_generation")) is not int
+                or self.ready["coordinator_generation"] != expected_generation
             ):
                 raise LaunchError("BACKEND_READINESS_MISMATCH")
             if self.ui_root is not None:
@@ -515,6 +549,7 @@ class BackendRun:
             if role == "worker" and index != 0
             else f"{role}-operations"
         )
+        generation = self.ready["coordinator_generation"]
         return MissionTools(
             origin=self.ready["origin"],
             bearer_token=self._sessions["supervisor"]
@@ -528,7 +563,8 @@ class BackendRun:
                 if role == "supervisor"
                 else robot["worker_actor_id"]
             ).bytes,
-            coordinator_generation=1,
+            coordinator_generation=generation,
+            retained_generation_recovery=generation > 1,
             staged=staged,
             full=full,
             planning_enabled=full and role == "supervisor",

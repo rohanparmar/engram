@@ -28,11 +28,12 @@ def latest_reports(reports):
 
 
 class NativeHost:
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, *, actor_ids=None):
         self.directory = Path(directory).resolve()
         self.keys = {
             role: secrets.token_bytes(32) for role in ("operator", "driver", "presentation")
         }
+        self.actor_ids = actor_ids or {role: uuid7() for role in self.keys}
         bootstrap = {
             "schema_version": "engram.swarm-demo/gateway-bootstrap.v1",
             "private_dir": str(self.directory),
@@ -40,7 +41,7 @@ class NativeHost:
                 {
                     "name": role,
                     "role": role.upper(),
-                    "actor_id": str(uuid7()),
+                    "actor_id": str(self.actor_ids[role]),
                     "secret_hex": key.hex(),
                 }
                 for role, key in self.keys.items()

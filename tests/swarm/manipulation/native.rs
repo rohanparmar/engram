@@ -20,6 +20,8 @@ use engram_inspector_api::swarm::{
     gateway::{GatewayBinding, GatewayClient, GatewayCredentials},
 };
 use engram_mission::{MissionError, MissionSnapshot, TaskDefinition};
+#[path = "driver_sweep.rs"]
+mod driver_sweep;
 #[path = "owner_fixture.rs"]
 mod owner_fixture;
 use prost::Message;
@@ -292,7 +294,7 @@ async fn qualify(version: u32, lose_verified_cut: bool) {
     if version == 6 {
         registry.extend(service_execution_schema_registrations());
     }
-    let mut store = f.open(&url, &registry).await;
+    let mut store = f.open(&url, Box::leak(registry.into_boxed_slice())).await;
     let operator = f.actor(ProcessRole::Operator);
     store
         .create(&operator, &f.definition, "create")
@@ -524,6 +526,20 @@ async fn qualify(version: u32, lose_verified_cut: bool) {
             "ADAPTER_PHASE_COMPLETED"
         );
         reports.poll(&mut store).await.unwrap();
+        if version == 6 && index == 1 && std::env::var_os("ENGRAM_SWARM_DRIVER_LATENCY").is_some() {
+            drop(reports);
+            store = Box::pin(driver_sweep::qualify(
+                store,
+                &f,
+                binding(),
+                credentials("operator"),
+                credentials("driver"),
+                &reports_dir,
+                &evidence,
+            ))
+            .await;
+            reports = open_reports().unwrap();
+        }
         let mut window = collector
             .poll(&mut store, robot, execution, &directory)
             .await
@@ -733,8 +749,9 @@ async fn qualify(version: u32, lose_verified_cut: bool) {
             // Preserve the exact private fixture bytes while simulating loss
             // of only this original execution's admissible CAS address.
             std::fs::rename(&checkpoint, checkpoint.with_extension("retained-negative")).unwrap();
-            let reconciled = reports.poll(&mut store).await.unwrap();
-            assert!(reconciled.admitted_reports > 0);
+            let reconciled = reports.poll_page(&mut store, 0).await.unwrap();
+            assert!(reconciled.next_after_request_sequence.is_none());
+            assert!(reconciled.progress.admitted_reports > 0);
             let after_loss = store
                 .read_driver_work(&f.actor(ProcessRole::Driver), mission, 0, 64)
                 .await

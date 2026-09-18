@@ -159,6 +159,7 @@ fn actual_collection_endpoints_match_independent_hashes() {
         let mut document = collection(family, count);
         document["privacy"]["label_id"] = recipe["privacy_label_id"].clone();
         document["manifest_sha256"] = recipe["manifest_sha256"].clone();
+        document.sort_all_objects();
         let wire = serde_json::to_vec(&document).unwrap();
         assert_eq!(
             wire.len(),

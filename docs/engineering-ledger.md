@@ -18524,3 +18524,98 @@ checks remain separate running qualifications. See the
 The v10 fourth-parent self-ray stop and same-World battery completion remain
 retained evidence, with no full-goal or six-worker acceptance claim. No new
 LIVE call, policy activation, physical limit or cumulative budget change.
+
+### 2026-09-18 — SW-29 retained runtime replacement checkpoint
+
+Added existing-only candidate recovery, an expected-generation canonical
+replacement fence and private runtime BEGIN/reconcile/ACTIVATE orchestration.
+Original tool keys can be read after replacement without reposting old intents.
+Ten owned-database provision/recovery cases passed; exact process replacement
+reaches generation 2 with original native execution retained, while its initial
+G1 physical verification attempts remain UNKNOWN due to admitted observation
+gaps. The report preserves those failures and the pending fixed qualification.
+No operative policy, original lease deadline, LIVE budget or full-demo acceptance
+changed. See `SW-29-runtime-generation-restart-20260918.md`.
+
+### 2026-09-18 — SW-29 root fixture compatibility correction
+
+Integrated independently reviewed `60f2726e` as `90c460da`; the bounded
+Homewalk test now sorts the synthetic JSON identity consistently under the
+workspace serde_json feature set. Refreshed its one owning manifest hash with
+`tests/homewalk_demo/generate_manifest.py --write`. No production behavior,
+physical limit or acceptance assertion changed. Original failures and direct
+7-pass/1-ignored proof remain in the SW-35 report; final root run is pending.
+
+### 2026-09-18 — SW-29 runtime evidence preserves failed qualification
+
+Published the exact retained development packet through the clean `c2372907` API
+replacement PASS: 2,935 public payloads and 816 original Events. The same original
+execution becomes VERIFIED after generation replacement; its old operation key
+and exact transition recover without duplicate execution or generation advance.
+All earlier process UNKNOWN/compile failures and the cumulative-timeout review
+defect remain explicit. Dirty source subsets are not relabeled as full fixed
+source evidence. The original `ea71d46c` lint failure is retained; delayed-gap
+negative, final root gates, database restart and full SW-29 acceptance remain
+pending. See the
+[runtime restart report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+
+### 2026-09-18 — SW-29 same-volume database and API replacement
+
+The exact clean `85f4b31f` G1 fixture passed after killing the API and restarting
+its inspected owned database container with unchanged image and volume. The live
+original native World and single execution survived; generation 2 verified that
+execution and recovered its original operation key and transition. The 313-file
+public packet preserves 72 Events, 115 exact source hashes and cleanup. Final
+root gates, cumulative-deadline negative and full SW-29 restoration/provider
+acceptance remain separate. See the
+[runtime report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+
+### 2026-09-18 — Runtime recovery focused gates
+
+- `ca262f53` clean root lint PASS (108.445 seconds); earlier `7f5f7754` lint
+  FAIL (119.330 seconds), so its full test did not start.
+- Corrected 10-case bootstrap PASS (32.168 wrapper seconds) and root fmt PASS
+  (6.635 seconds), preserving dirty `30f4f36f` receipt provenance.
+- Delayed original-reply deadline regression `5639ddca` has both reviews closed;
+  same-volume database archive independently verified.
+- Full combined root gates and full mission/LIVE acceptance remain open.
+
+### 2026-09-18 — SW-35 native fixture canonical preimages
+
+Four independent Homewalk test helpers now explicitly sort object keys under
+workspace JSON feature unification. Production and independent expected hashes
+remain unchanged. Full engram-core: 408 passed, zero failed, ten pre-existing
+private-input cases ignored, 107.369 seconds; 16 doc tests included. The owning
+manifest refreshes exactly three of 740 source pins. Original root and focused
+failures remain archived; final integrated root gates and review are pending.
+See [the report](task-reports/SW-35-homewalk-native-fixture-order-20260918.md).
+
+### 2026-09-18 — SW-18 bounded native reconciliation pages
+
+Released the shared runtime owner lock between complete one-execution driver
+pages while retaining every historical cut Reconcile and all current authority
+checks. An actual authenticated HTTP regression timed out behind the original
+2.541-second sweep, then returned in 1.282 seconds with unchanged two-second
+bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
+legacy cases passed; strict focused Clippy and Rust formatting passed.
+Original 24-stage construction, combined root gates and full demo remain pending.
+See `SW-18-bounded-driver-sweep-20260918.md`.
+
+### 2026-09-18 — Frozen combined demo checkpoint
+
+- Integration `31ad92cb` combines reviewed native/canonical recovery, service,
+  carrier, floor, v12 route, source identity, fixture and owner-page changes.
+- Clean predecessor `a8215b53`: 23 actual native checks PASS in 1193.884 test
+  seconds; exact logs/metadata retained. Final root and first-parent runs pending.
+- Full goal and LIVE acceptance remain incomplete; six-base native prefix ended
+  at the first mast contact. See SW-35-demo-release-integration-20260918 report.
+
+### 2026-09-18 — SW-35 native driver fixture lifecycle
+
+Two checkpoint fixtures now authenticate the driver after native Ready, preserving
+the 3-second session and 30-second initialization bounds. Two original BrokenPipe
+failures and controlled 3.505944-second idle refusal/fresh-driver same-command
+recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
+`31ad` fmt/lint
+passed; new final integrated root gates remain pending. See the
+[fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).

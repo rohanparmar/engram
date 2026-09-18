@@ -1,0 +1,18 @@
+{
+  "command": [
+    "env",
+    "ENGRAM_PROTO_BASE_REF=83674897a0577458e799edcb4fbe5f95833ec990",
+    "just",
+    "proto-check"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-generation-transition",
+  "source_head": "83674897a0577458e799edcb4fbe5f95833ec990",
+  "working_tree": true,
+  "started_at": "2026-09-17T23:28:05.485329+00:00",
+  "status": "FINISHED",
+  "pid": 94272,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-generation-proto-check.log",
+  "exit_code": 1,
+  "elapsed_seconds": 0.4086824580008397,
+  "finished_at": "2026-09-17T23:28:05.894361+00:00"
+}

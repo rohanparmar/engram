@@ -1,0 +1,180 @@
+{
+  "schema": "engram.swarm-demo/replay-profile-digest-qualification.v1",
+  "base_commit": "cd0447c3",
+  "source_sha256": {
+    "services/hub/src/mission/execution_wire.rs": "47d303995e961c99c1020a7f531bc2bc37030018aafaa6f374d74fca5bbddec2",
+    "services/hub/src/mission/execution_policy.rs": "90f90ceeb42f95b0268c2606403b8945c5ecde3815c59717bdf213e815e6eada",
+    "services/hub/src/mission/execution_replay_tests.rs": "71719bb38efc5d22fc0be0eb03eb632b109960ad1718a74f6e33b3e91ef834ea",
+    "tests/swarm/full_material/replay_benchmark.py": "0118e3fbf0ce207b1987f41719dbb5a6c26704ef4772baba76bec3f8e5f9c275"
+  },
+  "scope": "one fresh immutable history replay only; no cross-request authority/result reuse",
+  "captured_run": "e20484259648458ea6e31fa9b86622e817ecb7c8",
+  "public_events": 1042,
+  "history_events": 116,
+  "bindings": 743,
+  "requests": 22,
+  "baseline_median_us": 58655,
+  "initial_changed_median_us": 18676,
+  "test_binary_sha256": "775bf794f594806d612501290d73a6b1b8652b3dadc30b7a7f0dedfe8534a9a6",
+  "owned_database_cleanup": true,
+  "negative_cases": [
+    "changed verification qualifier",
+    "changed scene",
+    "changed task revision",
+    "changed snapshot digest",
+    "changed Cedar result"
+  ],
+  "public_database_checks": [
+    "signed history control and three admitted mismatch cases; immutable Events and projections preserved",
+    "append-once profile and rebuild",
+    "changed current manifest authority refuses"
+  ],
+  "logs": [
+    {
+      "path": "swarm-replay-profile-baseline.log.gz",
+      "raw_bytes": 2701,
+      "raw_sha256": "2b9af370001953397f9a33a406a1fe60dad59458f89b57f54f468d1e12861025",
+      "gzip_sha256": "8d017fb47033b86a4a4fb4d49d48675078f979be274b6d25ff0396199011f836"
+    },
+    {
+      "path": "swarm-replay-profile-baseline-pins.json.gz",
+      "raw_bytes": 453,
+      "raw_sha256": "2162f3345649ce9d89a35adb5a0915288acca81c9dd2f4c9a0fdab5c117d7a9f",
+      "gzip_sha256": "4d5caf1fff3c7ea5e7f38468d1e28c281596d78b7d3a6fa79114a1304ba25dd9"
+    },
+    {
+      "path": "swarm-replay-profile-green.log.gz",
+      "raw_bytes": 5828,
+      "raw_sha256": "eadf7a6880d58e71e47ed598f19ecdfcaac1094ebe1e25d174c13b8bb79d59e6",
+      "gzip_sha256": "f19cafb61cb950995718ab8fba2d5ab9528d27fca1f38e9617481a8d6354c334"
+    },
+    {
+      "path": "swarm-replay-profile-green-fixed.log.gz",
+      "raw_bytes": 1062,
+      "raw_sha256": "d639e74f2de00b36c7d8e21e66055632109cb790da37d09d36cab6f303fd2ffb",
+      "gzip_sha256": "d13e2b46347b90f85bd694c1b469e2fd8a43fdd22f4af468ca489ad53bb2aaf4"
+    },
+    {
+      "path": "swarm-replay-packet-rerun.log.gz",
+      "raw_bytes": 371,
+      "raw_sha256": "63b9261f3a9c6ba0c5f6e33905191bf0a50a9ddf56f951aa207447d066ea0721",
+      "gzip_sha256": "a5993d0aec457d5680e154ec621238c4bf6f59bfff15e03ffc0578b2f75701d5"
+    },
+    {
+      "path": "swarm-replay-packet-rerun-fixed.log.gz",
+      "raw_bytes": 1116,
+      "raw_sha256": "44e8f2f7ecd12654e2ed729e07fd573d73573ff8118c2f5b7c6e00ef161ef527",
+      "gzip_sha256": "15b46c705968e3b8d75af2181bd3047fc78d68c27d5f0fd964b1786ef2dcb9f7"
+    },
+    {
+      "path": "swarm-replay-packet-final.log.gz",
+      "raw_bytes": 1116,
+      "raw_sha256": "53a14059b630248f92a1665c3efdb86f68e1e7f73e318355be35a5f75375f52b",
+      "gzip_sha256": "74e8df59aeea8e1923fa52adedd62ebaeddf334af72b868771f78c783625c991"
+    },
+    {
+      "path": "swarm-replay-profile-clippy.log.gz",
+      "raw_bytes": 6715,
+      "raw_sha256": "3b6dc4bc72a7bde8b3b13fd0e53b68f095fe58af92858e4f3c38abd04a084e98",
+      "gzip_sha256": "dc897d45098e1ff76c6d1bd6ff88e61516e25983f16a2bf075212cba849af98b"
+    },
+    {
+      "path": "swarm-replay-profile-clippy-fixed.log.gz",
+      "raw_bytes": 593,
+      "raw_sha256": "41e851a95374abade23496bda068c8d58d8e001fe0d53f23998e6f4baa72f1f1",
+      "gzip_sha256": "bbaba4b79c69ac1a2fb6b735ae2e52ad7af71546ed7fe83277af62680e9ae548"
+    },
+    {
+      "path": "swarm-replay-unit-compatibility.log.gz",
+      "raw_bytes": 2291,
+      "raw_sha256": "ef4ef90b34ad934f931953cc3d394544d17463d9bc2195294d439a460cd97b14",
+      "gzip_sha256": "a57a789550105ab82000d255c17e08bbda24fcb1c5e8e2d3743985600a67b13e"
+    },
+    {
+      "path": "swarm-replay-owned.log.gz",
+      "raw_bytes": 305,
+      "raw_sha256": "8180662ed98fcc4ac7992416eccb8e791de5389c9bd81837f634e466d6a0dcc6",
+      "gzip_sha256": "50c3b12c839353bfe7626b54b054a924969eae2cdba79dce9c1c2ac178410896"
+    },
+    {
+      "path": "swarm-v11-stage21-owner.sample.txt.gz",
+      "raw_bytes": 600192,
+      "raw_sha256": "bd8e2d78b14f2d42b1c89d779ab8c318964bc11106f1e8b31a36049c0a9d13f5",
+      "gzip_sha256": "5ebeefc8f280cdba3929f57c083510b473f50985d4f13e079a68939e2fbe8cf1"
+    },
+    {
+      "path": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stdout.gz",
+      "raw_bytes": 921,
+      "raw_sha256": "2bdb64a64276c80863ae51da43aebfe77aef3bfc7360e60ff439b0206918bf3c",
+      "gzip_sha256": "52ed509a1558d5d6cf11c38e016281d072c20aaa1b55d56a7ae1fcc78f71df6c"
+    },
+    {
+      "path": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stderr.gz",
+      "raw_bytes": 767,
+      "raw_sha256": "93b0096f0ccaa8e90653641faa361646d892b0974af9c528061f40c60f769044",
+      "gzip_sha256": "bbc51c2ce3c5de2c065b7342954ac7eb80c3e819600ef5c06c93096cef7f1593"
+    },
+    {
+      "path": "operator_profile_is_append_once_and_rebuild_preserves_it.stdout.gz",
+      "raw_bytes": 182,
+      "raw_sha256": "ece5dc4d61460a1d9fe97795ab4d4a1b7537215289c8d1400ec6ccc3c475f0fe",
+      "gzip_sha256": "19151e5f3027244803860a333c6c40e6812b7163a920ba1893962b959e432ee4"
+    },
+    {
+      "path": "operator_profile_is_append_once_and_rebuild_preserves_it.stderr.gz",
+      "raw_bytes": 767,
+      "raw_sha256": "19c1bfb2f9fb78daad838cfdaf95215f34df733485c071ddf188dba4648d0902",
+      "gzip_sha256": "304c794c539bebd0754b74ef6fa3818cf47b0fe345db54052cf2245d552947ba"
+    },
+    {
+      "path": "retained_profile_rechecks_current_manifest_authority.stdout.gz",
+      "raw_bytes": 178,
+      "raw_sha256": "c3b424caddf5a00bd32ece7d1c988e8ff6bbf05aeadcc3674fc396cdc35f5ebc",
+      "gzip_sha256": "893ba7f4f58381e67245256e5bd22bd5fc3009851a85bd2b6fdf1eb4c8547bdd"
+    },
+    {
+      "path": "retained_profile_rechecks_current_manifest_authority.stderr.gz",
+      "raw_bytes": 767,
+      "raw_sha256": "47a72581af88a1e507e3b9950e4dec3cbd3fa397016ff17b8d8eded7e7b9856e",
+      "gzip_sha256": "0e9db89146300585fd84ecd4ce232c312fee5bfdf0d5dc6004fed5641b5f8d90"
+    },
+    {
+      "path": "cleanup-owner-check.stdout.gz",
+      "raw_bytes": 102,
+      "raw_sha256": "b6984f33607aa0e90ceaab567dda6a2aed69b7493798cbf9736187691cf42d96",
+      "gzip_sha256": "0b9f1c935c71ca7a83c3e80a7ae390d0afe8504377e1c7f26eb62efe1982c468"
+    },
+    {
+      "path": "cleanup-owner-check.stderr.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f1b651238a58fe290baec6c5e32f3bdb1943dd2bd582f02569231f7a757c7837"
+    },
+    {
+      "path": "cleanup.stdout.gz",
+      "raw_bytes": 65,
+      "raw_sha256": "916cc4d7b568c13c2cf5b1a3adb8079b885b3d6a0279ba8e787c001ad087ede6",
+      "gzip_sha256": "c70298426fc1e92e9f842c16a620e0eb17b330039a1113b222f9eb069c8a49b7"
+    },
+    {
+      "path": "cleanup.stderr.gz",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gzip_sha256": "f1b651238a58fe290baec6c5e32f3bdb1943dd2bd582f02569231f7a757c7837"
+    }
+  ],
+  "limitations": [
+    "Benchmark excludes SQL/source admission/physical execution.",
+    "No new full-parent or full-mission canonical qualification.",
+    "Integrated root fmt/lint/test delegated to coordinator."
+  ],
+  "development_failures": [
+    "Initial argument inserted into evaluate instead of replay caused compile failure; corrected before benchmark/DB runs.",
+    "Archive extractor initially selected canonical-events instead of packet events path; corrected and final packet rerun retained.",
+    "Strict Clippy reported test-only style/large-enum warnings; corrected and rerun."
+  ],
+  "final_median_us": 18860,
+  "final_range_us": [18606, 18927],
+  "focused_library_tests_passed": 17,
+  "strict_clippy": "PASS: cargo clippy --release --offline --locked -p engram-hub --lib --tests -- -D warnings"
+}

@@ -6,6 +6,7 @@ import asyncio
 import base64
 from contextlib import contextmanager
 import http.server
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -509,6 +510,246 @@ class MissionToolsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(posts), 2)
             self.assertEqual(next(self.directory.glob("*.json")).read_bytes(), retained)
             self.assertEqual([r["method"] for r in server.requests], ["POST", "GET", "POST", "GET"])
+
+    async def test_retained_generation_recovers_original_key_without_reposting(self):
+        original = wire.WorkerIntent()
+        visible = True
+
+        def reply(request):
+            if request["method"] == "POST":
+                json_format.Parse(request["body"], original)
+                return 0, b""  # The request may have committed before response loss.
+            result = wire.MissionResult(
+                schema_version="engram.swarm-demo/result.v1", scope=SCOPE, found=visible
+            )
+            if visible:
+                result.original_intent.CopyFrom(original)
+                result.original_receipt.CopyFrom(
+                    wire.IntentReceipt(
+                        idempotency_key=original.idempotency_key,
+                        mission_id=SCOPE.mission_id,
+                        intent_sha256=b"i" * 32,
+                        execution_id=uid(20),
+                    )
+                )
+            return 200, encoded(result)
+
+        args = {
+            "taskName": "move-first",
+            "taskRevision": "2",
+            "robotRevision": "3",
+            "request": {"navigate": {"destinationZone": "work-c1"}},
+        }
+        with endpoint(reply) as (server, origin):
+            lost = await self.call(self.adapter(origin), "request_skill", args)
+            self.assertEqual(lost["error"], "HTTP_UNAVAILABLE")
+            key = lost["operationKey"]
+            saved = {p.name: p.read_bytes() for p in self.directory.iterdir()}
+            restarted = self.adapter(
+                origin, coordinator_generation=3, retained_generation_recovery=True
+            )
+            for call_id in ("call-one", "fresh-model-call"):
+                repeated = await self.call(restarted, "request_skill", args, call_id=call_id)
+                self.assertEqual(repeated, {"error": "OPERATION_UNRESOLVED", "operationKey": key})
+            recovered = await self.call(restarted, "retry_operation", {"idempotencyKey": key})
+            self.assertEqual(
+                recovered["result"]["originalReceipt"]["executionId"],
+                base64.b64encode(uid(20)).decode(),
+            )
+            original.expected_revisions[0].revision += 1
+            changed = await self.call(restarted, "retry_operation", {"idempotencyKey": key})
+            self.assertEqual(changed["error"], "ORIGINAL_REQUEST_MISMATCH")
+            original.expected_revisions[0].revision -= 1
+            visible = False
+            missing = await self.call(restarted, "retry_operation", {"idempotencyKey": key})
+            self.assertEqual(missing, {"error": "STALE_OPERATION_GENERATION", "operationKey": key})
+            self.assertEqual([r["method"] for r in server.requests], ["POST", "GET", "GET", "GET"])
+            self.assertEqual({p.name: p.read_bytes() for p in self.directory.iterdir()}, saved)
+
+    async def test_retained_generation_keeps_full_binding_and_canonical_journal_checks(self):
+        args = {
+            "taskName": "move-first",
+            "taskRevision": "2",
+            "robotRevision": "3",
+            "stageName": "",
+            "request": {"navigate": {"destinationZone": "work-c1"}},
+        }
+        with endpoint(lambda _r: (0, b"")) as (server, origin):
+            await self.call(self.adapter(origin, full=True, staged=True), "request_skill", args)
+            path = next(self.directory.glob("*.json"))
+            saved = path.read_bytes()
+            record = json.loads(saved)
+            configurations = [
+                {"actor_id": uid(99)},
+                {"robot_id": uid(99)},
+                {"role": "supervisor"},
+                {
+                    "scope": wire.Scope(
+                        tenant_id=uid(1),
+                        site_id=uid(2),
+                        mission_id=uid(3),
+                        run_id=uid(4),
+                        purpose="other",
+                    )
+                },
+                {"full": False},
+                {"staged": False, "full": False},
+                {"skill_operations": ("navigate",)},
+                {"service_primary_ids": (uid(98),)},
+                {"cooperative_primary_ids": (uid(98),)},
+                {"retained_generation_recovery": 1},
+            ]
+            for changes in configurations:
+                with self.subTest(changes=changes), self.assertRaises(MissionToolError):
+                    self.adapter(
+                        origin,
+                        **{
+                            **dict(
+                                full=True,
+                                staged=True,
+                                coordinator_generation=3,
+                                retained_generation_recovery=True,
+                            ),
+                            **changes,
+                        },
+                    )
+            for generation in ("0", "03", "4", "18446744073709551616", 2, True):
+                changed = {**record, "binding": {**record["binding"], "generation": generation}}
+                path.write_text(json.dumps(changed))
+                with self.subTest(generation=generation), self.assertRaises(MissionToolError):
+                    self.adapter(
+                        origin,
+                        full=True,
+                        staged=True,
+                        coordinator_generation=3,
+                        retained_generation_recovery=True,
+                    )
+            changed = {
+                **record,
+                "request": base64.b64encode(base64.b64decode(record["request"]) + b" ").decode(),
+            }
+            changed["request_sha256"] = hashlib.sha256(
+                base64.b64decode(changed["request"])
+            ).hexdigest()
+            path.write_text(json.dumps(changed))
+            with self.assertRaises(MissionToolError):
+                self.adapter(
+                    origin,
+                    full=True,
+                    staged=True,
+                    coordinator_generation=3,
+                    retained_generation_recovery=True,
+                )
+            path.write_bytes(saved)
+            restarted = self.adapter(
+                origin,
+                full=True,
+                staged=True,
+                coordinator_generation=3,
+                retained_generation_recovery=True,
+            )
+            fresh = await self.call(
+                restarted,
+                "request_skill",
+                {**args, "taskRevision": "4"},
+                call_id="new-current-work",
+            )
+            self.assertEqual(fresh["error"], "HTTP_UNAVAILABLE")
+            self.assertNotEqual(fresh["operationKey"], record["key"])
+            self.assertEqual(
+                json.loads((self.directory / (fresh["operationKey"] + ".json")).read_bytes())[
+                    "binding"
+                ]["generation"],
+                "3",
+            )
+            self.assertEqual(path.read_bytes(), saved)
+            self.assertEqual(len(server.requests), 2)
+
+    async def test_retained_generation_assignment_checks_original_receipt_digest(self):
+        receipt = wire.IntentReceipt()
+
+        def reply(request):
+            if request["method"] == "POST":
+                original = json_format.Parse(request["body"], wire.WorkerIntent())
+                data = original.SerializeToString(deterministic=True)
+                digest = hashlib.sha256(
+                    b"ENGRAM\0SWARM_MISSION_REQUEST\0V1\0assign"
+                    + len(data).to_bytes(8, "big")
+                    + data
+                ).digest()
+                receipt.CopyFrom(
+                    wire.IntentReceipt(
+                        idempotency_key=original.idempotency_key,
+                        mission_id=SCOPE.mission_id,
+                        intent_sha256=digest,
+                    )
+                )
+                return 0, b""
+            return 200, encoded(
+                wire.MissionResult(
+                    schema_version="engram.swarm-demo/result.v1",
+                    scope=SCOPE,
+                    found=True,
+                    original_receipt=receipt,
+                )
+            )
+
+        with endpoint(reply) as (server, origin):
+            saved = await self.call(
+                self.adapter(origin, role="supervisor"),
+                "request_assignment",
+                {"taskName": "move-first", "taskRevision": "2", "robotRevision": "3"},
+            )
+            restarted = self.adapter(
+                origin,
+                role="supervisor",
+                coordinator_generation=3,
+                retained_generation_recovery=True,
+            )
+            args = {"idempotencyKey": saved["operationKey"]}
+            result = await self.call(restarted, "retry_operation", args)
+            self.assertTrue(result["result"]["found"])
+            receipt.intent_sha256 = b"x" * 32
+            refused = await self.call(restarted, "retry_operation", args)
+            self.assertEqual(refused["error"], "ORIGINAL_REQUEST_MISMATCH")
+            self.assertEqual([r["method"] for r in server.requests], ["POST", "GET", "GET"])
+
+    async def test_retained_generation_plan_cannot_preview_accept_or_repost(self):
+        def reply(request):
+            intent = json_format.Parse(request["body"], wire.ConstructionPlanIntent())
+            return 200, encoded(
+                wire.ConstructionPlanCandidate(
+                    scope=SCOPE,
+                    intent_sha256=hashlib.sha256(
+                        intent.SerializeToString(deterministic=True)
+                    ).digest(),
+                    proposed_plan=wire.ConstructionPlanAccepted(revision=1),
+                )
+            )
+
+        args = {
+            "expectedRevision": "0",
+            "nodes": [{"taskName": "move-first", "dependsOn": [], "preferredWorkerNames": ["A1"]}],
+        }
+        with endpoint(reply) as (server, origin):
+            config = dict(role="supervisor", full=True, staged=True, planning_enabled=True)
+            proposed = await self.call(self.adapter(origin, **config), "propose_plan", args)
+            key = proposed["operationKey"]
+            saved = {p.name: p.read_bytes() for p in self.directory.iterdir()}
+            restarted = self.adapter(
+                origin, **config, coordinator_generation=3, retained_generation_recovery=True
+            )
+            for name, arguments in (
+                ("propose_plan", args),
+                ("accept_plan", {"idempotencyKey": key}),
+                ("retry_operation", {"idempotencyKey": key}),
+            ):
+                result = await self.call(restarted, name, arguments)
+                self.assertEqual(
+                    result, {"error": "STALE_OPERATION_GENERATION", "operationKey": key}
+                )
+            self.assertEqual(len(server.requests), 1)
+            self.assertEqual({p.name: p.read_bytes() for p in self.directory.iterdir()}, saved)
 
     async def test_unknown_enum_and_malformed_or_other_scope_replies_never_reach_model(self):
         unknown = context()

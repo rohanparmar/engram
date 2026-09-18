@@ -200,7 +200,33 @@ def observe(controller, robot_name, part_name, grasp_name, destination_name="", 
         support_force >= part.mass_kg * 9.81 * 0.5,
         False,
     )
-    if destination_name:
+    if (
+        destination_name in controller.destinations
+        and destination_name not in controller.assembly.mates
+    ):
+        target = controller.destinations[destination_name]
+        if target.part_name != part_name:
+            raise PhysicsError("INVALID_MANIPULATION", "NAMED_DESTINATION_REQUIRED")
+        support = model.geom(target.support_geometry).id
+        support_force = float(support_loads.get(support, 0.0))
+        support_name = target.support_geometry if support_force > 0.0 else ""
+        target_error, target_angle = pose_distance(
+            native_pose(data.xpos[body], data.xquat[body]), target.pose
+        )
+        # An installed static support has measured contact and target residuals,
+        # but no assembly connector. Keep both latch fields explicitly false.
+        support_values = (
+            False,
+            False,
+            target_error,
+            target_angle,
+            support_force,
+            float(np.linalg.norm(part_velocity[3:])),
+            float(np.linalg.norm(part_velocity[:3])),
+            support_force >= part.mass_kg * 9.81 * 0.5,
+            False,
+        )
+    elif destination_name:
         mate = controller.assembly.mates.get(destination_name)
         if mate is None or mate.installed_part_name != part_name:
             raise PhysicsError("INVALID_MANIPULATION", "NAMED_DESTINATION_REQUIRED")

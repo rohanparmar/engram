@@ -1,0 +1,24 @@
+{
+  "command": [
+    "env",
+    "UV_PROJECT_ENVIRONMENT=/Users/rohanparmar/Desktop/engram-swarm-sensor-identity-integration/.venv",
+    "CARGO_TARGET_DIR=/Users/rohanparmar/Desktop/engram-swarm-sensor-identity-integration/.cache/sensor-identity-cargo",
+    "CARGO_BUILD_JOBS=1",
+    "DCO_BASE_REF=2dcd1b0376891a5c2d657d60399d4b20e11e0224",
+    "ENGRAM_PROTO_BASE_REF=2dcd1b0376891a5c2d657d60399d4b20e11e0224",
+    "ENGRAM_CI_BASE_REF=2dcd1b0376891a5c2d657d60399d4b20e11e0224",
+    "ENGRAM_MIGRATION_BASE_REF=2dcd1b0376891a5c2d657d60399d4b20e11e0224",
+    "just",
+    "test"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-sensor-identity-integration",
+  "source_head": "e53e73173961540b77b0562ba7ae25ef06fbd8f8",
+  "working_tree": false,
+  "started_at": "2026-09-17T23:28:04.329117+00:00",
+  "status": "FINISHED",
+  "pid": 94134,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/sensor-identity-root-test.log",
+  "exit_code": 1,
+  "elapsed_seconds": 469.5082237089955,
+  "finished_at": "2026-09-17T23:35:53.840358+00:00"
+}

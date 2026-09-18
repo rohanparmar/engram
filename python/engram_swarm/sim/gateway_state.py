@@ -28,9 +28,10 @@ from .gateway_checkpoint import (
     encode_cut,
     implementation_identity,
     private_directory,
-    read_cas,
+    read_cut,
 )
 from .gateway_wire import canonical, uuid7
+from .gateway_generation import GenerationAuthority
 from .profiles import PhysicsError
 from .native_material import (
     registered_construction,
@@ -144,6 +145,7 @@ class NativeOwner:
                 "CREATE TABLE IF NOT EXISTS configuration (singleton INTEGER PRIMARY KEY CHECK(singleton=1), boot BLOB NOT NULL, bytes BLOB NOT NULL)"
             )
             self.old_configuration = self.db.execute("SELECT bytes FROM configuration").fetchone()
+            self.generation = GenerationAuthority(self.db, require)
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS grants (execution BLOB PRIMARY KEY, lease BLOB UNIQUE NOT NULL, request BLOB UNIQUE NOT NULL, command BLOB NOT NULL, actor BLOB NOT NULL, revoked TEXT NOT NULL, accepted INTEGER NOT NULL)"
             )
@@ -222,6 +224,7 @@ class NativeOwner:
                             wire.GatewayStatus(
                                 time=self.simulation_time(self.world.tick),
                                 dispatch_fault=self.dispatch_fault
+                                or bool(self.generation.pending)
                                 or self.failure is not None
                                 or self.stopping.is_set(),
                                 configuration_sha256=self.configuration_sha256,
@@ -278,7 +281,7 @@ class NativeOwner:
     def apply(self, role, actor, request):
         operation = request.WhichOneof("payload")
         allowed = {
-            "OPERATOR": {"initialize", "grant", "revoke", "shutdown"},
+            "OPERATOR": {"initialize", "grant", "revoke", "shutdown", "generation_transition"},
             "DRIVER": {"observe", "execute", "cancel", "reconcile"},
             "PRESENTATION": {"presentation"},
         }
@@ -301,8 +304,13 @@ class NativeOwner:
             )
         if operation == "initialize":
             return self.initialize(request.initialize)
+        if operation == "generation_transition" and self.world is None:
+            return self.generation.retained(self, request.generation_transition, actor)
         require(self.world is not None, "INITIALIZE_REQUIRED", wire.ERROR_CODE_DEPENDENCY_FAILED)
         require(self.failure is None, "PHYSICS_UNAVAILABLE", wire.ERROR_CODE_PHYSICS_UNAVAILABLE)
+        if operation == "generation_transition":
+            require(not self.stopping.is_set(), "HOST_SHUTTING_DOWN", wire.ERROR_CODE_SCOPE_DENIED)
+            return self.generation.transition(self, request.generation_transition, actor)
         if operation == "observe":
             return self.observe(request.observe)
         if operation == "revoke":
@@ -666,6 +674,7 @@ class NativeOwner:
         )
         with self.db:
             self.db.execute("INSERT INTO configuration VALUES (1,?,?)", (self.boot_id, encoded))
+            self.generation.initialize(config.coordinator_generation, digest)
         self.config, self.robots, self.skills = config, robots, skills
         self.world, self.configuration_sha256 = world, digest
         return wire.GatewayReply(ready=wire.GatewayReady(configuration_sha256=digest))
@@ -702,6 +711,12 @@ class NativeOwner:
         return self.reports(reports)
 
     def checked_command(self, command, *, current=True, advancement=False):
+        if current:
+            require(
+                not self.generation.pending,
+                "GENERATION_TRANSITION_PENDING",
+                wire.ERROR_CODE_SCOPE_DENIED,
+            )
         command = decode_command_wire(canonical(command))
         require(
             command.scope == self.config.scope
@@ -767,7 +782,7 @@ class NativeOwner:
             )
         require(
             lease.gateway_boot_id == self.boot_id
-            and lease.coordinator_generation == self.config.coordinator_generation
+            and (not current or lease.coordinator_generation == self.generation.current)
             and lease.policy_epoch == self.config.policy_epoch
             and (construction_profile or lease.assignment_fence == robot.assignment_fence),
             "STALE_AUTHORITY",
@@ -946,9 +961,7 @@ class NativeOwner:
     def check_retained_cut(self, record):
         if record.report.phase in TERMINAL:
             try:
-                read_cas(
-                    self.checkpoints, record.report.effect_checkpoint_sha256, ".bin", MAX_CUT_BYTES
-                )
+                read_cut(self.checkpoints, record.report.effect_checkpoint_sha256)
             except OSError:
                 self.dispatch_fault = True
                 self.publish(record, "UNKNOWN", record.report.time.tick, "CHECKPOINT_UNAVAILABLE")
@@ -1008,6 +1021,7 @@ class NativeOwner:
             "configuration_sha256": self.configuration_sha256.hex(),
             "configuration_protobuf_base64": base64.b64encode(encoded_config).decode(),
             "commands": commands,
+            "coordinator_authority": self.generation.snapshot(),
             "prior_report_cursor": report.report_cursor - 1,
             "terminal_report_cursor": report.report_cursor,
             "terminal_report_preimage_base64": base64.b64encode(canonical(report)).decode(),
@@ -1015,7 +1029,12 @@ class NativeOwner:
             "restore_support": "EXPORT_ONLY_NO_RUNTIME_RESTORE",
             "wire_descriptor_sha256": hashlib.sha256(wire.DESCRIPTOR.serialized_pb).hexdigest(),
         }
-        cut = encode_cut(self.world.checkpoint_state(), gateway, self.implementation)
+        cut = encode_cut(
+            self.world.checkpoint_state(),
+            gateway,
+            self.implementation,
+            compressed=self.config.execution_profile_version == gateway_construction.FULL_PROFILE,
+        )
         if self.checkpoint_bytes + len(cut) > 512 * 1024 * 1024:
             raise OSError("CHECKPOINT_CAPACITY")
         digest = atomic_cas(self.checkpoints, cut, ".bin", MAX_CUT_BYTES)

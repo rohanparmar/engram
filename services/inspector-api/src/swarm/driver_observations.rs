@@ -104,6 +104,36 @@ pub struct NativeOdometryCollector {
     full_v6: bool,
 }
 
+fn continuous_ticks<'a>(
+    samples: impl Iterator<Item = &'a demo::RobotObservation>,
+    after: u64,
+) -> u64 {
+    let mut end = None;
+    let mut beginning = None;
+    let mut newer = None;
+    for sample in samples {
+        let Some(time) = &sample.sample_time else {
+            break;
+        };
+        if !sample.available
+            || newer.is_some_and(|tick| {
+                time.tick >= tick
+                    || time
+                        .tick
+                        .checked_add(sample.valid_for_ticks)
+                        .is_none_or(|until| until < tick)
+            })
+        {
+            break;
+        }
+        end.get_or_insert(time.tick);
+        beginning = Some(time.tick);
+        newer = Some(time.tick);
+    }
+    end.zip(beginning)
+        .map_or(0, |(end, start)| end.saturating_sub(start.max(after)))
+}
+
 impl NativeOdometryCollector {
     /// Open a dedicated owned mode-0700 directory with the existing bounded
     /// delivery journal lock, no-follow I/O and 64 MiB / 4096-file quotas.
@@ -527,6 +557,22 @@ impl NativeOdometryCollector {
         Ok(observation_ids)
     }
 
+    /// Scheduling evidence only: duration of the latest available, gap-free
+    /// original stream after the terminal tick. The Hub still judges effects.
+    pub(crate) fn continuous_ticks_after(&self, robot: Uuid, execution: Uuid, after: u64) -> u64 {
+        continuous_ticks(
+            self.originals
+                .range((robot, 0)..=(robot, u64::MAX))
+                .rev()
+                .filter(|(_, original)| {
+                    original.admitted && original.sample.execution_id == execution.as_bytes()
+                })
+                .take(128)
+                .map(|(_, original)| &original.sample),
+            after,
+        )
+    }
+
     async fn drain(
         &mut self,
         owner: &mut MissionStore<'_>,
@@ -586,6 +632,31 @@ impl NativeOdometryCollector {
                 persist_original(&mut collector.files, key, &original.wire)?;
             }
         }
+        Ok(session)
+    }
+
+    pub(crate) async fn capture_one(
+        &mut self,
+        robot: Uuid,
+        execution: Uuid,
+    ) -> Result<GatewaySession, MissionError> {
+        if !valid_id(execution) || !self.sources.contains_key(&robot) {
+            return Err(MissionError::InvalidArgument);
+        }
+        let (mut native, _) = GatewayClient::connect(&self.driver)
+            .await
+            .map_err(invalid)?;
+        let (session, samples) = native
+            .sample_observations(&self.binding, robot)
+            .await
+            .map_err(invalid)?;
+        self.retain_samples(robot, samples)?;
+        let key = (robot, session.observed_tick());
+        let original = self
+            .originals
+            .get(&key)
+            .ok_or(MissionError::InvalidStoredState)?;
+        persist_original(&mut self.files, key, &original.wire)?;
         Ok(session)
     }
 
@@ -1232,5 +1303,42 @@ mod tests {
             SensorKind::Service.domain(),
             SensorKind::ConstructionManipulation.domain()
         );
+    }
+}
+
+#[cfg(test)]
+mod continuity_tests {
+    use super::*;
+    #[test]
+    fn gap_and_unavailable_samples_cannot_spend_the_next_verification_attempt() {
+        let sample = |tick, available| demo::RobotObservation {
+            sample_time: Some(demo::SimulationTime {
+                tick,
+                ..Default::default()
+            }),
+            available,
+            valid_for_ticks: 50,
+            ..Default::default()
+        };
+        let contiguous = [
+            sample(300, true),
+            sample(250, true),
+            sample(200, true),
+            sample(150, true),
+        ];
+        assert_eq!(continuous_ticks(contiguous.iter(), 200), 100);
+        assert_eq!(continuous_ticks(contiguous.iter(), 350), 0);
+        let gap = [
+            sample(300, true),
+            sample(240, true),
+            sample(200, true),
+            sample(150, true),
+        ];
+        assert_eq!(continuous_ticks(gap.iter(), 100), 0);
+        let unavailable = [sample(300, true), sample(250, false), sample(200, true)];
+        assert_eq!(continuous_ticks(unavailable.iter(), 100), 0);
+        let duplicate = [sample(300, true), sample(300, true), sample(250, true)];
+        assert_eq!(continuous_ticks(duplicate.iter(), 100), 0);
+        assert_eq!(continuous_ticks(std::iter::empty(), 100), 0);
     }
 }

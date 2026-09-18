@@ -959,6 +959,7 @@ message GatewayFrame {
     GatewayShutdown shutdown = 18;
     GatewayReply reply = 19;
     GatewayRevoke revoke = 20;
+    GatewayGenerationTransition generation_transition = 21;
   }
 }
 message GatewayHello { bytes client_nonce = 1; }
@@ -1007,6 +1008,37 @@ message GatewayRevoke {
 }
 message GatewayPresentation {}
 message GatewayShutdown {}
+// Operator-only restart barrier; never a model intent or policy approval.
+// BEGIN durably blocks fresh effects and revokes unaccepted old grants.
+// ACTIVATE follows canonical reconciliation of every retained accepted ID.
+// A changed payload under the same transition/phase identity is a conflict.
+enum GatewayGenerationPhase {
+  GATEWAY_GENERATION_PHASE_UNSPECIFIED = 0;
+  GATEWAY_GENERATION_PHASE_BEGIN = 1;
+  GATEWAY_GENERATION_PHASE_ACTIVATE = 2;
+}
+message GatewayExecutionReconciliation {
+  bytes execution_id = 1;
+  uint64 report_cursor = 2;
+  bytes report_sha256 = 3; // Exact canonical AdapterReport bytes; not VERIFIED truth.
+}
+message GatewayGenerationTransition {
+  bytes transition_id = 1; // UUIDv7; retained across response loss and API restart.
+  bytes configuration_sha256 = 2; // Exact initialized native binding.
+  uint64 expected_generation = 3;
+  uint64 next_generation = 4; // Exactly expected_generation + 1; no wraparound.
+  GatewayGenerationPhase phase = 5;
+  // ACTIVATE only: complete sorted unique accepted-ID set, at most 4096.
+  // Each cursor/digest must still match the latest native report at activation.
+  repeated GatewayExecutionReconciliation reconciled = 6;
+}
+message GatewayGenerationState {
+  bytes transition_id = 1;
+  uint64 current_generation = 2;
+  bool dispatch_blocked = 3;
+  // Fresh native reconciliation requirements, not permission or canonical truth.
+  repeated GatewayExecutionReconciliation required_reconciliation = 4;
+}
 message GatewayReply {
   uint64 gateway_monotonic_ns = 1;
   oneof result {
@@ -1018,6 +1050,7 @@ message GatewayReply {
     GatewayPresentationFrame presentation = 7;
     Error error = 8;
     GatewayAck ack = 9;
+    GatewayGenerationState generation = 11;
   }
   // Present only after an initialized owner-thread operation. Hello and
   // unavailable/pre-restore state omit it. Absence never means safe to dispatch.

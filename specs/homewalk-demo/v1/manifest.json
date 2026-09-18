@@ -530,7 +530,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_bounded_manifest.rs",
-      "sha256": "74dc837b985c6f8873b9ce9c608d76491c363d47367933931000f5417fff379d"
+      "sha256": "b142e044eec55527e70826640e67b4cd3b28801e38f0e9ccdf4b3c934c4d543e"
     },
     {
       "path": "crates/engram-core/tests/homewalk_human_teaching_contract.rs",
@@ -566,11 +566,11 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_consent.rs",
-      "sha256": "7ac36648bf324abe44698374b85246e6af7e10aa067850cb2745aa08f2442b9a"
+      "sha256": "50fdc84792d3f86bd5c674a1519d8a3cea2606eccedfc7777054d5040bfaa414"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_manifest.rs",
-      "sha256": "d6d9ba5b778eb1b9436baf9ad770802a5248c97c26e2f784bf19da33750c08cb"
+      "sha256": "2827339da1740f5f00bc9d212d7f60c47711b09321285dd4ac164171e82c0b40"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_material.rs",
@@ -578,7 +578,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_observations.rs",
-      "sha256": "fb9dae38caf444a278bbde2011bf6d03eec19c22d91d9c4b6d77db732c29eecc"
+      "sha256": "292108073924ef6b8795938389225392b5e373c49286122eb268f2b01c0d6fb4"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_observed_binding.rs",
@@ -730,7 +730,7 @@
     },
     {
       "path": "gen/manifest.sha256",
-      "sha256": "9ea5662399d4b66f331a2f967a9a182d7741b34565fdba6664269f9b9a879b1d"
+      "sha256": "50d9b266e4b1387bc1be4312055ab6f154084977fd216c9a7e8931e3030336af"
     },
     {
       "path": "proto/compatibility/draft-baselines/0008-homewalk-import-review.binpb",
@@ -798,7 +798,7 @@
     },
     {
       "path": "proto/compatibility/draft-baselines/manifest.jsonl",
-      "sha256": "f3602491a35290c57753a851cce3c89651d217fd687da1a6324172c03267f6bb"
+      "sha256": "c9d3122fc85acc068b1b305c1073a4198ddfff0203deee37044248d160346c76"
     },
     {
       "path": "proto/engram/v1/homewalk_demo.proto",

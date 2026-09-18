@@ -1,0 +1,120 @@
+{
+  "schema": "engram.swarm-demo/terminal-capture-deadline.v1",
+  "scope": "Actual public G1 runtime, same original native execution, owned PostgreSQL; test-only 0.12-second transport Observe reply delay preserves exact original reply bytes",
+  "production_changed": false,
+  "runs": {
+    "red": {
+      "elapsed_seconds": 80.41835504200571,
+      "exited": false,
+      "returncode": null,
+      "delayed_reply_count": 428,
+      "original_execution_id": "AaCyKbk7eZOojCk5uDe0jQ==",
+      "native_host_alive": true,
+      "canonical_states": ["TASK_STATE_OUTCOME_UNKNOWN", "TASK_STATE_RUNNING"],
+      "native_report_phases": [
+        "ADAPTER_PHASE_ACCEPTED",
+        "ADAPTER_PHASE_STARTED",
+        "ADAPTER_PHASE_COMPLETED"
+      ],
+      "same_execution_observation_gap_ticks": {
+        "min": 80,
+        "max": 2270
+      },
+      "production_source": "bbae7c06e9dfc9f4c838c08dff78e7067941ab9d",
+      "source_paths": 114,
+      "fault_fixture_before_after_pinned": false,
+      "binary": {
+        "path": "/Users/rohanparmar/Desktop/engram-swarm-cumulative-capture-negative/.cache/engram-swarm-bbae",
+        "sha256": "909f3175c42659dba4ac545fc085b710494f21b3a739d60dd4c5697e8aded36c"
+      }
+    },
+    "green": {
+      "elapsed_seconds": 70.75066545800655,
+      "exited": true,
+      "returncode": 1,
+      "delayed_reply_count": 367,
+      "original_execution_id": "AaCyLUJSe1CRM8VGCldPAA==",
+      "native_host_alive": true,
+      "canonical_states": ["TASK_STATE_OUTCOME_UNKNOWN", "TASK_STATE_RUNNING"],
+      "native_report_phases": [
+        "ADAPTER_PHASE_ACCEPTED",
+        "ADAPTER_PHASE_STARTED",
+        "ADAPTER_PHASE_COMPLETED"
+      ],
+      "same_execution_observation_gap_ticks": {
+        "min": 80,
+        "max": 2150
+      },
+      "production_source": "c2372907ce6d38d79eb62cb3611b515973b67d31",
+      "source_paths": 114,
+      "fault_fixture_before_after_pinned": false,
+      "binary": {
+        "path": "/Users/rohanparmar/Desktop/engram-swarm-cumulative-capture-negative/.cache/engram-swarm-c237",
+        "sha256": "90d24eb8f74ce09d2c4ea7ab88e6b784edbb8a6996ad585c24f950bfbd28d055"
+      }
+    },
+    "red-final": {
+      "elapsed_seconds": 80.26965058399946,
+      "exited": false,
+      "returncode": null,
+      "delayed_reply_count": 420,
+      "original_execution_id": "AaCyL8RqcqOf9Fs4qI3UcQ==",
+      "native_host_alive": true,
+      "canonical_states": ["TASK_STATE_OUTCOME_UNKNOWN", "TASK_STATE_RUNNING"],
+      "native_report_phases": [
+        "ADAPTER_PHASE_ACCEPTED",
+        "ADAPTER_PHASE_STARTED",
+        "ADAPTER_PHASE_COMPLETED"
+      ],
+      "same_execution_observation_gap_ticks": {
+        "min": 80,
+        "max": 2250
+      },
+      "production_source": "bbae7c06e9dfc9f4c838c08dff78e7067941ab9d",
+      "source_paths": 116,
+      "fault_fixture_before_after_pinned": true,
+      "binary": {
+        "path": "/Users/rohanparmar/Desktop/engram-swarm-cumulative-capture-negative/.cache/engram-swarm-bbae",
+        "sha256": "909f3175c42659dba4ac545fc085b710494f21b3a739d60dd4c5697e8aded36c"
+      }
+    },
+    "green-final": {
+      "elapsed_seconds": 70.59429191699746,
+      "exited": true,
+      "returncode": 1,
+      "delayed_reply_count": 331,
+      "original_execution_id": "AaCyMZjpdSKMYEg0lCFB9A==",
+      "native_host_alive": true,
+      "canonical_states": ["TASK_STATE_OUTCOME_UNKNOWN", "TASK_STATE_RUNNING"],
+      "native_report_phases": [
+        "ADAPTER_PHASE_ACCEPTED",
+        "ADAPTER_PHASE_STARTED",
+        "ADAPTER_PHASE_COMPLETED"
+      ],
+      "same_execution_observation_gap_ticks": {
+        "min": 80,
+        "max": 2590
+      },
+      "production_source": "c2372907ce6d38d79eb62cb3611b515973b67d31",
+      "source_paths": 116,
+      "fault_fixture_before_after_pinned": true,
+      "binary": {
+        "path": "/Users/rohanparmar/Desktop/engram-swarm-cumulative-capture-negative/.cache/engram-swarm-c237",
+        "sha256": "90d24eb8f74ce09d2c4ea7ab88e6b784edbb8a6996ad585c24f950bfbd28d055"
+      }
+    }
+  },
+  "initial_provenance_gap": "Initial RED/GREEN captured all production but omitted own new test/runner from snapshots; retained separately and superseded by final RED/GREEN116-path before/after snapshots. No physics or fault behavior changed.",
+  "public_payloads": 9912,
+  "canonical_events": 1255,
+  "archive": {
+    "path": "public.tar.gz",
+    "sha256": "decf9b72b7713c8eedbf97cfd4f7bf5aaca76bd98a1e2601509614cdc592a8b3",
+    "bytes": 4357855,
+    "raw_tar_sha256": "8b04afc2a622e39fc17e6d3968978308c892631972d723cd5ef347ac9772ab88",
+    "raw_tar_bytes": 29685760,
+    "payload_manifest_sha256": "f64dfd9977a196df736d832f5248a9a0c0d4e0cd41602e8a1ed3e3375912ab22"
+  },
+  "excluded": "Private runtime paths/credentials/databases/native checkpoints; each original public payload scanned and bounded before compression",
+  "remaining": "Independent final reviews and root gates; no full mission, native World restart, model/provider or LIVE acceptance"
+}
