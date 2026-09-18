@@ -88,3 +88,7 @@ and checks the decoded size before GLTFLoader parsing. `asset-hashes.json`
 retains compressed and decoded SHA-256 identities; decoded bytes exactly match
 the source used for the recorded film. Unsupported decoding or failed loads
 enter the existing scene initialization error path.
+
+The barrier glTF JSON was reformatted by the repository formatter without
+changing model content or resource references. Its retained hash describes the
+formatted distributed file; original download MD5 evidence is separate.
