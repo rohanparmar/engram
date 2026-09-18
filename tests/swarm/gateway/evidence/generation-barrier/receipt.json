@@ -185,6 +185,16 @@
       "raw_sha256": "79bbc507055387b849ceb82d6f1abc103ddea724f0b233aed0c55d1454a6a0f4",
       "sha256": "9633b3f106822abf887d51f5fc11b40e1c3d8de28b98720c1d4cb85eeef07b25"
     },
+    "native-generation-homewalk-receipt.json": {
+      "raw_bytes": 717,
+      "raw_sha256": "9994a4c440296ed81a598876f2cfef2602e3351d5b58f42ffeff57df654b020f",
+      "sha256": "9994a4c440296ed81a598876f2cfef2602e3351d5b58f42ffeff57df654b020f"
+    },
+    "native-generation-homewalk-receipt.log.gz": {
+      "raw_bytes": 263,
+      "raw_sha256": "0798123114d37d6ba716ad57abff38c461bf6f96c15c556b8b978078b8f51097",
+      "sha256": "57480287d9ef3111b5c7f297b980488017fa3f4bc5a2bacd7ca1459eb1bfd22d"
+    },
     "native-generation-integrated-fmt.json": {
       "raw_bytes": 593,
       "raw_sha256": "8ad0d65a11268e7ee9cf272039f4549df7cb7abbcd96d6c5c424dbaa4ec7e6ea",
@@ -204,6 +214,16 @@
       "raw_bytes": 42103,
       "raw_sha256": "792c8524760d5de35d5b3e843102f51add01955190378f25dcecd0b4a26a03ea",
       "sha256": "4ec1da290119928718697b7807a5048246b7d7d30db3299c7d828cc31f885561"
+    },
+    "native-generation-integrated-root-test.json": {
+      "raw_bytes": 825,
+      "raw_sha256": "42c76dde878c0b25b17be30d4bc853350c63c82c1099dec0402986f544bd933b",
+      "sha256": "42c76dde878c0b25b17be30d4bc853350c63c82c1099dec0402986f544bd933b"
+    },
+    "native-generation-integrated-root-test.log.gz": {
+      "raw_bytes": 49215,
+      "raw_sha256": "f837cfb3b043ef38c31bde2f6c9ca5da7706869f35c030e44d4b7338c2c50dc6",
+      "sha256": "e5c9985048877109a1d8411ef0fb28d2f2e05db5867bf43abbbba2ad5332743c"
     },
     "native-generation-isolated-lint.json": {
       "raw_bytes": 867,
@@ -299,11 +319,12 @@
   "integrated_fmt": "PASS_7.527698_SECONDS",
   "integrated_lint": "PASS_70.243611_SECONDS",
   "integrated_source_commit": "4157483daa2e1f3d672e4aa250aa4a755bb289a1",
+  "manifest_refresh": "OWNING_GENERATOR_TWO_HASHES_ONLY; TARGETED_CHECK_PASS",
   "native_gateway_seconds": 85.754,
   "native_gateway_tests": 25,
   "proto_check": "PASS_20.921816_SECONDS",
   "root_lint": "FAIL_MOVING_SHARED_ORIGIN_MAIN_BASELINE",
-  "root_test": "RUNNING_4157483d_ISOLATED_CLONE_FIXED_BASE_e4a47447",
+  "root_test": "FAIL_4157483d_STALE_HOMEWALK_GENERATED_MANIFEST_BINDINGS_213.600_SECONDS",
   "schema": "engram.swarm-demo/native-generation-barrier-evidence.v1",
   "source_boundary": "Initial RED/GREEN dirty-source runs retain their exact wrapper receipts; final25-case gateway regression and committed proto check ran clean c7e50421. All public log texts scanned before compression. No private native journal/checkpoint/key material included.",
   "source_commit": "c7e50421ebb82da232836edc9859f27b3e2ef3ff",
