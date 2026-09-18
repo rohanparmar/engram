@@ -1,0 +1,207 @@
+{
+  "classification": "PASS_NATIVE_V2_BOUNDED_NEGATIVE_AND_UNCHANGED_V3_INSTALLED_ENERGY_POSITIVE",
+  "source": "830c71d3d1a43798e3a4f3b7927604cf7b89bbbb",
+  "test_count": 2,
+  "test_seconds": 444.917,
+  "source_before_after_git_equal": true,
+  "source_pins": 1265,
+  "qualification": {
+    "source": "830c71d3d1a43798e3a4f3b7927604cf7b89bbbb",
+    "argv": [
+      "/Users/rohanparmar/Desktop/eg-carrier-energy-gate/.venv/bin/python",
+      "-B",
+      "-m",
+      "unittest",
+      "tests.swarm.carrier.test_energy.CarrierEnergyTests.test_unbalanced_v2_turn_expires_with_original_cargo_retained",
+      "tests.swarm.carrier.test_balance.CarrierBalanceTests.test_original_base_with_finite_lateral_pickup",
+      "-v"
+    ],
+    "cwd": "/Users/rohanparmar/Desktop/eg-carrier-energy-gate",
+    "exit_code": 0,
+    "elapsed_seconds": 449.6756139170029,
+    "started_unix_seconds": 1789725595.670762,
+    "ended_unix_seconds": 1789726045.622002,
+    "source_before_after_equal": true,
+    "source_pins": 1265,
+    "python_mujoco": "3.12.13 (main, Jul 23 2026, 14:33:47) [Clang 22.1.3 ]\n3.13.0\n",
+    "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+    "environment": "APFS clone of qualified /engram/.venv; no shared mutation or sync; existing no-download tool aliases",
+    "log_sha256": "c97b368d42aeafb88780c151abe523084f880d700225b8b1ec579f90da1e8dc9",
+    "log_bytes": 6665,
+    "qualification_script_sha256": "2ea2c3c687d66b2f2b86c8a9647eafe2cd726b5eeccd36cfd8f2947a47fa8565"
+  },
+  "original_red": {
+    "receipt": {
+      "command": [
+        "env",
+        "PYTHONPATH=python:gen/python",
+        ".venv/bin/python",
+        "-m",
+        "unittest",
+        "tests.swarm.carrier.test_energy.CarrierEnergyTests.test_original_base_with_installed_energy",
+        "-v"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-carrier-energy-gate",
+      "source_head": "f2ad89422c12402812c72d92c5e584264b0db24a",
+      "working_tree": false,
+      "started_at": "2026-09-18T09:50:18.409034+00:00",
+      "status": "FINISHED",
+      "pid": 2438,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-energy-original-red.log",
+      "exit_code": 1,
+      "elapsed_seconds": 365.9216280420078,
+      "finished_at": "2026-09-18T09:56:24.330347+00:00"
+    },
+    "test_seconds": 189.391,
+    "inventory_scope": "Original run_gate records clean f2ad HEAD/status. No strict prelaunch per-file inventory was captured for that earlier run; the new clean paired run has exact before/after/Git inventories."
+  },
+  "native_v2": {
+    "profile": "f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488",
+    "turn_accepted_tick": 18500,
+    "original_lease_ticks": 30000,
+    "original_speed_m_s": 0.12,
+    "deadline_observed_tick": 48500,
+    "deadline_observed_phase": "STARTED",
+    "terminal_updated_tick": 48610,
+    "terminal": "FAILED/DEADLINE_EXCEEDED",
+    "cargo": "Original solar-04.base retained by A1; C2 empty",
+    "positive_effect_claim": false
+  },
+  "native_v3": {
+    "test": "tests.swarm.carrier.test_balance.CarrierBalanceTests.test_original_base_with_finite_lateral_pickup",
+    "scope": "Fresh registered commissioned component; original stock and installed A1/C2 packs, finite balance path and complete handoff/carry/retrieval under unchanged bounds. No preceding full-route placements or canonical Outcomes claimed.",
+    "byte_identical_positive_sources": {
+      "tests/swarm/carrier/test_balance.py": "1701dac33280f7029a2a55239648cee44a43764051faba2ef2c75fc91a5383fd",
+      "tests/swarm/carrier/test_handoff.py": "b4cf35d01b82942e27b8be66ab24c63c4bb55f3f73cf70f943a97e1385300c62",
+      "tests/swarm/carrier/test_material.py": "62107f2a71a7af4c2b5d017126906e81627f543daf4ec18cbc3547bf9f6d12ab"
+    }
+  },
+  "original_full_root": {
+    "source": "f857f296fc913bc96f0567d442868919a98ac9c6",
+    "result": "FAILED",
+    "elapsed_seconds": 9289.958031667004,
+    "full_raw_log_sha256": "393fca1a1904fe90e7d6448a7e2ecbea0ef25f36f6285b4049f823a421549856",
+    "full_raw_log_bytes": 2795384,
+    "full_raw_log_private_path": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/next-f857-test.log",
+    "public_excerpt_byte_start": 2791424,
+    "public_excerpt_bytes": 3960,
+    "selection": "Exact complete terminal failure summary, not the preceding full log"
+  },
+  "root_fmt_lint_test": "Pending coordinator-owned final combined source; narrow Ruff/diff checks are not root gates",
+  "canonical_live_full_demo": "NOT_QUALIFIED_BY_THIS_NATIVE_COMPONENT",
+  "artifacts": [
+    {
+      "path": "clean/qualification.json.gz",
+      "raw_bytes": 1152,
+      "raw_sha256": "37f6d97046d351948df87c52f81b189266cbe52633d5e7f08a8314ede76809e3",
+      "stored_bytes": 680,
+      "stored_sha256": "803416c77502167a43466c49e32a23c003e9a0cfa89fe26f89877e745b3bad17",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/source-before.json.gz",
+      "raw_bytes": 162560,
+      "raw_sha256": "dc24652dd82d0f701481b960e74e68a94287d97ce1384df012e5117193bb3d3b",
+      "stored_bytes": 49121,
+      "stored_sha256": "09a0839a64f7cf97e174342d36dd373af661801c3686fb6366cf5ea3510606c9",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/source-after.json.gz",
+      "raw_bytes": 162560,
+      "raw_sha256": "dc24652dd82d0f701481b960e74e68a94287d97ce1384df012e5117193bb3d3b",
+      "stored_bytes": 49121,
+      "stored_sha256": "09a0839a64f7cf97e174342d36dd373af661801c3686fb6366cf5ea3510606c9",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/qualification.log.gz",
+      "raw_bytes": 6665,
+      "raw_sha256": "c97b368d42aeafb88780c151abe523084f880d700225b8b1ec579f90da1e8dc9",
+      "stored_bytes": 2523,
+      "stored_sha256": "48bca64c43734e13e9489062fe81e7298344280e21126618d4b1d2964d751df2",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/narrow-checks.log.gz",
+      "raw_bytes": 45,
+      "raw_sha256": "afa20b27dacc9bf0aba3c1d265964c21e04ab42f6e39e2dd4769718ceded003a",
+      "stored_bytes": 65,
+      "stored_sha256": "5009305246f6e5623639bf3b5b44280dbf3a874664a3075abf9abbecad58aa84",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/narrow-checks.json.gz",
+      "raw_bytes": 751,
+      "raw_sha256": "634759d8c34ed594f038096646f478968ec17cdaa9372c26b9ba9141ff6fcd91",
+      "stored_bytes": 276,
+      "stored_sha256": "de0ee25b5d1028ab9ed767e196dfdd12a656131a46f875e6d44622dd1d15ee3a",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/qualification-runner.py.gz",
+      "raw_bytes": 3386,
+      "raw_sha256": "2ea2c3c687d66b2f2b86c8a9647eafe2cd726b5eeccd36cfd8f2947a47fa8565",
+      "stored_bytes": 1538,
+      "stored_sha256": "e93d82833f14dc09b45e229b0d4eadf878ee457786e3d9f374faf07498dc4268",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "clean/wrapper.log.gz",
+      "raw_bytes": 1152,
+      "raw_sha256": "37f6d97046d351948df87c52f81b189266cbe52633d5e7f08a8314ede76809e3",
+      "stored_bytes": 680,
+      "stored_sha256": "803416c77502167a43466c49e32a23c003e9a0cfa89fe26f89877e745b3bad17",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "package-carrier-energy-proof.py.gz",
+      "raw_bytes": 6405,
+      "raw_sha256": "51144dc8c2a57eb11c8b6351309d2a51a7ca63b54390d6f58b731bd2258366ec",
+      "stored_bytes": 2732,
+      "stored_sha256": "abfbb5203dbebadd130fed1e79cf29b0a92d702a7309bdaaa64648c67713bf69",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "original-red/carrier-energy-original-red.log.gz",
+      "raw_bytes": 3614,
+      "raw_sha256": "18bb46f6345fd936c3516913649b72ac03ed39d842a92b595670497e5ea2e4e6",
+      "stored_bytes": 1296,
+      "stored_sha256": "4e8a106fce42e87c47f441958a0a9f61139e76781a808ef3869fd00ae8dd5588",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "original-red/carrier-energy-original-red.json.gz",
+      "raw_bytes": 694,
+      "raw_sha256": "b2174d83b6997df85d32be67c9e383fb68ec0f2fda9717ef58c0621d4cc65e74",
+      "stored_bytes": 431,
+      "stored_sha256": "28493d0789320af81b6c2b038737b346c8e44cf58bf2b70458d32f02cbcbdf6d",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "root-prior/next-f857-test-failure-excerpt.log.gz",
+      "raw_bytes": 3960,
+      "raw_sha256": "01e3d69787bfd7b0cce0e032705e9e85a23a4da54b9ddc8ea324817ba9b7cbaa",
+      "stored_bytes": 881,
+      "stored_sha256": "3ff6bd34800dc945d0f77fb069cd0ae3101688331475c5f396369786b08951f8",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "root-prior/next-f857-test.json.gz",
+      "raw_bytes": 696,
+      "raw_sha256": "16467b2bd4dfe8fd15089b4f31ad5be2f9418bfc85a50e715569f68c3193dc3a",
+      "stored_bytes": 406,
+      "stored_sha256": "8c131b9233661b6e8bd365e8f269f9f1e978ca2070e00da14043a2b3b1dc1988",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "unchanged-v3-positive-source-pins.json.gz",
+      "raw_bytes": 331,
+      "raw_sha256": "37c4ee11dc91fabf5337f51c22778abbe60983b907f837601ed5d5126682a75e",
+      "stored_bytes": 219,
+      "stored_sha256": "07a1cd1fe057e8bffd8ac3d08f9e17337ef092c6006cd36a36269dbad8326bf6",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    }
+  ],
+  "omitted": "No private state arrays, runtime database, credentials or private cuts published."
+}
