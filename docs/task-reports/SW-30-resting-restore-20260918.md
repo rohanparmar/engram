@@ -81,3 +81,12 @@ all pass afterward. The binding fixture separately retains original/replacement
 boot identities. Initial RED/GREEN used the earlier reviewed530 source base;
 the final299-base three-case GREEN and root formatter also pass. Development
 receipts and clean frozen-source repetition follow in a separate evidence update.
+
+Clean `a18601d0` repeats the three encoding tests and complete proto gate
+successfully, with no generated drift. Strict inspector Clippy also passes on
+the same production bytes. Eighteen complete scanned raw/gzip log pairs and all
+15 frozen source pins are retained in
+`tests/swarm/restart_full/evidence/resting-restore-wire/receipt.json`. The source
+tree was clean before/after the clean repeat. Root lint/test are pending the
+combined implementation; these wire checks establish no native or canonical
+restore activation.

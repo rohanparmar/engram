@@ -19155,3 +19155,9 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   material6cases/replacement native+DB with3,039 exact source pins. Rootlint
   82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
   Fullroot remains running on earlierf857, with fullconstruction/LIVE open.
+
+- 2026-09-18 SW-30: Frozen a186 resting-restore draft48 separates original cut,
+  replacement transport, Cedar/native epochs and final activation receipt barrier.
+  Actual numeric-wire RED then three reply checks PASS; clean full proto gate
+  and strict Clippy PASS. No owner/native activation or full restore acceptance.
+  See `docs/task-reports/SW-30-resting-restore-20260918.md`.
