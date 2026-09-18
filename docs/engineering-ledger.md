@@ -19320,3 +19320,9 @@ registered-v3 installed-energy full handoff: 2 cases / 444.917 test seconds,
 scanned lossless pairs retain original RED and old full-root failure scope.
 No controller/profile change or canonical/full-goal credit; combined root gates
 remain pending. See `docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
+
+- 2026-09-18 — SW-15 explicit full-carrier-v4: compose reviewed v3 carrier
+  path with only v20's three .05 m/s final mast caps, preserving all old tuples,
+  98 tasks/766 bindings and original bounds. Material/native/scene five cases
+  pass; CI13 pass. New physical run and separate empty-return route repair
+  remain pending. See SW-15-full-carrier-mast-approach-v4-20260918.md.

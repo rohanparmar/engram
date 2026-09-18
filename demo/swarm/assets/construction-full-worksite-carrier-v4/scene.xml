@@ -1,0 +1,27 @@
+<mujoco model="engram-authored-worksite-v1">
+  <option timestep="0.002" gravity="0 0 -9.81" />
+  <worldbody>
+    <geom name="floor" type="box" pos="0 0 -0.15" size="15 11 0.15" rgba="0.29 0.34 0.38 1" friction="0.9 0.01 0.001" />
+    <geom name="north-wall" type="box" pos="0 11 1.6" size="15 0.15 1.6" rgba="0.43 0.53 0.6 1" friction="0.9 0.01 0.001" />
+    <geom name="west-wall" type="box" pos="-15 0 1.6" size="0.15 11 1.6" rgba="0.36 0.46 0.53 1" friction="0.9 0.01 0.001" />
+    <geom name="east-wall" type="box" pos="15 0 1.6" size="0.15 11 1.6" rgba="0.4 0.5 0.57 1" friction="0.9 0.01 0.001" />
+    <geom name="south-wall-left" type="box" pos="-10 -11 1.6" size="5 0.15 1.6" rgba="0.39 0.48 0.55 1" friction="0.9 0.01 0.001" />
+    <geom name="south-wall-right" type="box" pos="8 -11 1.6" size="7 0.15 1.6" rgba="0.39 0.48 0.55 1" friction="0.9 0.01 0.001" />
+    <geom name="service-wall-north" type="box" pos="7 6.5 1.6" size="0.15 4.5 1.6" rgba="0.38 0.49 0.55 1" friction="0.9 0.01 0.001" />
+    <geom name="service-wall-south" type="box" pos="7 -6.5 1.6" size="0.15 4.5 1.6" rgba="0.38 0.49 0.55 1" friction="0.9 0.01 0.001" />
+    <geom name="service-lintel" type="box" pos="7 0 3.0" size="0.15 2 0.2" rgba="0.72 0.58 0.29 1" friction="0.9 0.01 0.001" />
+    <geom name="authored-barrier" type="box" pos="2.5 -2 0.6" size="0.15 0.7 0.6" rgba="0.8 0.56 0.24 1" friction="0.9 0.01 0.001" />
+    <geom name="north-post--13" type="box" pos="-13 10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="south-post--13" type="box" pos="-13 -10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="roof-beam--13" type="box" pos="-13 0 4.2" size="0.16 10.7 0.2" rgba="0.27 0.36 0.41 1" friction="0.9 0.01 0.001" />
+    <geom name="north-post--3" type="box" pos="-3 10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="south-post--3" type="box" pos="-3 -10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="roof-beam--3" type="box" pos="-3 0 4.2" size="0.16 10.7 0.2" rgba="0.27 0.36 0.41 1" friction="0.9 0.01 0.001" />
+    <geom name="north-post-7" type="box" pos="7 10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="south-post-7" type="box" pos="7 -10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="roof-beam-7" type="box" pos="7 0 4.2" size="0.16 10.7 0.2" rgba="0.27 0.36 0.41 1" friction="0.9 0.01 0.001" />
+    <geom name="north-post-13" type="box" pos="13 10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="south-post-13" type="box" pos="13 -10.6 2.2" size="0.18 0.25 2.2" rgba="0.18 0.25 0.3 1" friction="0.9 0.01 0.001" />
+    <geom name="roof-beam-13" type="box" pos="13 0 4.2" size="0.16 10.7 0.2" rgba="0.27 0.36 0.41 1" friction="0.9 0.01 0.001" />
+  </worldbody>
+</mujoco>

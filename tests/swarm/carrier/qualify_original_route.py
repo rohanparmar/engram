@@ -22,6 +22,7 @@ from tools.swarm.prepare_full_carrier import (
     PROFILE_SHA256,
     V2_PROFILE_SHA256,
     V3_PROFILE_SHA256,
+    V4_PROFILE_SHA256,
 )
 from tests.swarm.carrier.test_handoff import finish_mechanism, finish_transport
 from tests.swarm.full_material.qualify_route import NativeRouteQualification
@@ -125,9 +126,16 @@ if __name__ == "__main__":
     versions = parser.add_mutually_exclusive_group()
     versions.add_argument("--v2", action="store_true")
     versions.add_argument("--v3", action="store_true")
+    versions.add_argument("--v4", action="store_true")
     args = parser.parse_args()
     selected_profile = (
-        V3_PROFILE_SHA256 if args.v3 else V2_PROFILE_SHA256 if args.v2 else PROFILE_SHA256
+        V4_PROFILE_SHA256
+        if args.v4
+        else V3_PROFILE_SHA256
+        if args.v3
+        else V2_PROFILE_SHA256
+        if args.v2
+        else PROFILE_SHA256
     )
     before = sources()
     started = time.monotonic()

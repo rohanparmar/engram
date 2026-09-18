@@ -22,7 +22,7 @@ class NorthCarrierJoinTests(unittest.TestCase):
         )
         before = {p.name: p.read_bytes() for p in directory.iterdir()}
         with self.assertRaisesRegex(ValueError, "unknown full-carrier authoring version"):
-            generate(version=4)
+            generate(version=999)
         digest, _ = generate(version=3)
         self.assertEqual(digest, V3_PROFILE_SHA256)
         self.assertEqual(before, {p.name: p.read_bytes() for p in directory.iterdir()})
