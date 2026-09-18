@@ -11,7 +11,7 @@ class FullRouteTests(unittest.TestCase):
         plan, _ = expand_routes()
         parent = next(p for p in plan["parents"] if p["task_name"] == "solar-01.base")
         points = [s["target_xy_yaw"] for s in parent["stages"][:8]]
-        self.assertEqual(points[0], [-2.95, 3.0, -math.pi / 2])
+        self.assertEqual(points[0], [-2.95, 2.6, -math.pi / 2])
         self.assertEqual(points[1], [-2.95, 2.0, -math.pi / 2])
         self.assertEqual(points[2], [-2.95, 2.0, -math.pi])
         self.assertEqual(points[3], [-4.725, 2.0, -math.pi])
@@ -69,10 +69,10 @@ class FullRouteTests(unittest.TestCase):
         second = next(p for p in plan["parents"] if p["task_name"] == "rack-02.base")
         self.assertEqual(second["target_pose"]["xyz_m"], [-2.0, 3.0, 0.0])
         self.assertEqual(
-            second["final_robot_poses"], [dict(robot_name="A1", x_m=-2.95, y_m=3.0, yaw_rad=0.0)]
+            second["final_robot_poses"], [dict(robot_name="A1", x_m=-2.95, y_m=2.6, yaw_rad=0.0)]
         )
         last = [s for s in second["stages"] if s["operation"] == "loaded_transport"][-1]
-        self.assertEqual(last["target_xy_yaw"], [-2.95, 3.0, 0.0])
+        self.assertEqual(last["target_xy_yaw"], [-2.95, 2.6, 0.0])
         self.assertEqual(last["max_speed_m_s"], 0.05)
         self.assertEqual(last["max_duration_ticks"], 30000)
         self.assertFalse(any(s["robot_name"] == "C3" for p in plan["parents"] for s in p["stages"]))
@@ -103,7 +103,7 @@ class FullRouteTests(unittest.TestCase):
                 )
                 if parent["task_name"] == "rack-02.base" and stage["target_xy_yaw"] == [
                     -2.95,
-                    3.0,
+                    2.6,
                     0.0,
                 ]:
                     expected = 0.05

@@ -18804,3 +18804,11 @@ No original full-goal, LIVE or held-out acceptance claim.
   turn but later s22 stops on LOADED_OBSTACLE_DETECTED282080, paused282100.
   Exact610 pins and11 artifacts retained; C3 wheel proximity and all28-part
   ideal CAD estimates remain diagnostic. No second-parent/full-goal credit.
+
+- 2026-09-18 SW-16: New immutable full-v17 scopes existing +0.25 m pickup
+  balance to both rack bases and lowers only rack-02 final corridor/robot Y to
+  2.6 while keeping original floor goal, C3, limits and all old tuple bytes.
+  Former turn passed in an experiment before a later obstacle stop; negative
+  preserved. Material17PASS, native admission1PASS, compiled preparation1PASS.
+  Registered physical/canonical/full-goal/root acceptance pending. See
+  SW-16-two-rack-balance-v17-20260918.md.
