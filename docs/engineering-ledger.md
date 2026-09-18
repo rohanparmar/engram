@@ -18536,3 +18536,16 @@ G1 physical verification attempts remain UNKNOWN due to admitted observation
 gaps. The report preserves those failures and the pending fixed qualification.
 No operative policy, original lease deadline, LIVE budget or full-demo acceptance
 changed. See `SW-29-runtime-generation-restart-20260918.md`.
+
+### 2026-09-18 — SW-29 runtime evidence preserves failed qualification
+
+Published the exact retained development packet through the clean `c2372907` API
+replacement PASS: 2,935 public payloads and 816 original Events. The same original
+execution becomes VERIFIED after generation replacement; its old operation key
+and exact transition recover without duplicate execution or generation advance.
+All earlier process UNKNOWN/compile failures and the cumulative-timeout review
+defect remain explicit. Dirty source subsets are not relabeled as full fixed
+source evidence. The original `ea71d46c` lint failure is retained; delayed-gap
+negative, final root gates, database restart and full SW-29 acceptance remain
+pending. See the
+[runtime restart report](task-reports/SW-29-runtime-generation-restart-20260918.md).
