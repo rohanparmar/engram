@@ -9,6 +9,30 @@ export type Pose = {
   qz: number;
   qw: number;
 };
+export type Worker = {
+  telemetry: {
+    robotId: string;
+    robotName: string;
+    role: string;
+    parkedReplacement: boolean;
+    energy?: {
+      packName: string;
+      socFraction: number;
+      socErrorFraction: number;
+      voltageV: number;
+      voltageErrorV: number;
+      currentA: number;
+      currentErrorA: number;
+    };
+    custody?: { attachedPartName: string; supportedPartName: string };
+    service?: { executionId: string; phase: string; reason: string };
+  };
+  workerActorId: string;
+  taskName: string;
+  taskStatus: string;
+  taskOwnerRobotId: string;
+  assignmentFence: string;
+};
 export type Snapshot = {
   schemaVersion: "engram.swarm-demo/presentation.v1";
   scope: {
@@ -31,6 +55,7 @@ export type Snapshot = {
   presentationSequence: string;
   cursor: string;
   bodies: { bodyName: string; pose: Pose }[];
+  workers: Worker[];
   missionPhase: string;
   simulatedBodyCount: number;
   activeRobotCount: number;
@@ -122,6 +147,139 @@ function list(value: unknown, max: number): unknown[] {
     throw new Error("oversized list");
   return value;
 }
+const optionalText = (value: unknown) =>
+  value === undefined || value === "" ? "" : text(value);
+const optionalId = (value: unknown) =>
+  value === undefined || value === "" ? "" : uuid(value);
+function bounded(value: unknown, maximum = Infinity): number {
+  const result = number(value);
+  if (result < 0 || result > maximum)
+    throw new Error("invalid worker measurement range");
+  return result;
+}
+function workers(value: unknown): Worker[] {
+  const result = list(value, 7).map((item): Worker => {
+    const w = object(item, [
+      "telemetry",
+      "workerActorId",
+      "taskName",
+      "taskStatus",
+      "taskOwnerRobotId",
+      "assignmentFence",
+    ]);
+    const t = object(w.telemetry, [
+      "robotId",
+      "robotName",
+      "role",
+      "parkedReplacement",
+      "energy",
+      "custody",
+      "service",
+    ]);
+    if (
+      t.parkedReplacement !== undefined &&
+      typeof t.parkedReplacement !== "boolean"
+    )
+      throw new Error("invalid parked worker state");
+    let energy: Worker["telemetry"]["energy"];
+    if (t.energy !== undefined) {
+      const e = object(t.energy, [
+        "packName",
+        "socFraction",
+        "socErrorFraction",
+        "voltageV",
+        "voltageErrorV",
+        "currentA",
+        "currentErrorA",
+      ]);
+      energy = {
+        packName: text(e.packName),
+        socFraction: bounded(e.socFraction, 1),
+        socErrorFraction: bounded(e.socErrorFraction, 1),
+        voltageV: bounded(e.voltageV),
+        voltageErrorV: bounded(e.voltageErrorV),
+        currentA: number(e.currentA),
+        currentErrorA: bounded(e.currentErrorA),
+      };
+    }
+    let custody: Worker["telemetry"]["custody"];
+    if (t.custody !== undefined) {
+      const c = object(t.custody, ["attachedPartName", "supportedPartName"]);
+      custody = {
+        attachedPartName: optionalText(c.attachedPartName),
+        supportedPartName: optionalText(c.supportedPartName),
+      };
+    }
+    let service: Worker["telemetry"]["service"];
+    if (t.service !== undefined) {
+      const s = object(t.service, ["executionId", "phase", "reason"]);
+      service = {
+        executionId: text(s.executionId),
+        phase: text(s.phase),
+        reason: optionalText(s.reason),
+      };
+    }
+    const taskName = optionalText(w.taskName);
+    const taskStatus = taskName
+      ? enumName(w.taskStatus, [
+          "READY",
+          "RESERVED",
+          "RUNNING",
+          "OUTCOME_UNKNOWN",
+          "VERIFIED",
+        ])
+      : optionalText(w.taskStatus);
+    const taskOwnerRobotId = optionalId(w.taskOwnerRobotId);
+    const assignmentFence = uint64(w.assignmentFence);
+    if (
+      taskName
+        ? !taskOwnerRobotId || assignmentFence === "0"
+        : taskStatus || taskOwnerRobotId || assignmentFence !== "0"
+    )
+      throw new Error("inconsistent worker task ownership");
+    return {
+      telemetry: {
+        robotId: uuid(t.robotId),
+        robotName: text(t.robotName),
+        role: text(t.role),
+        parkedReplacement: t.parkedReplacement === true,
+        energy,
+        custody,
+        service,
+      },
+      workerActorId: optionalId(w.workerActorId),
+      taskName,
+      taskStatus,
+      taskOwnerRobotId,
+      assignmentFence,
+    };
+  });
+  const ids = new Set(result.map((w) => w.telemetry.robotId));
+  if (
+    ids.size !== result.length ||
+    new Set(result.map((w) => w.telemetry.robotName)).size !== result.length
+  )
+    throw new Error("duplicate worker identity");
+  if (result.some((w) => w.taskOwnerRobotId && !ids.has(w.taskOwnerRobotId)))
+    throw new Error("unknown worker task owner");
+  return result.sort((a, b) =>
+    a.telemetry.robotName.localeCompare(b.telemetry.robotName),
+  );
+}
+
+function workerIdentities(value: Worker[]): string {
+  return JSON.stringify(
+    value.map(({ telemetry: t }) => [
+      t.robotId,
+      t.robotName,
+      t.role,
+      t.parkedReplacement,
+    ]),
+  );
+}
+function workerTasks(value: Worker[]): string {
+  return JSON.stringify(value.map(({ telemetry: _, ...task }) => task));
+}
 function pose(value: unknown): Pose {
   const p = object(value, ["xM", "yM", "zM", "qx", "qy", "qz", "qw"]);
   const q = {
@@ -169,6 +327,7 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
     "energyMultiplier",
     "wearMultiplier",
     "events",
+    "workers",
   ]);
   if (v.schemaVersion !== "engram.swarm-demo/presentation.v1")
     throw new Error("unsupported presentation version");
@@ -249,6 +408,7 @@ export function decodeSnapshot(raw: string, mission: string): Snapshot {
     presentationSequence,
     cursor,
     bodies,
+    workers: workers(v.workers),
     missionPhase: enumName(
       v.missionPhase,
       [
@@ -308,7 +468,8 @@ export class SnapshotStream {
         next.energyMultiplier !== prior.energyMultiplier ||
         next.wearMultiplier !== prior.wearMultiplier ||
         next.time.dtNumerator !== prior.time.dtNumerator ||
-        next.time.dtDenominator !== prior.time.dtDenominator
+        next.time.dtDenominator !== prior.time.dtDenominator ||
+        workerIdentities(next.workers) !== workerIdentities(prior.workers)
       )
         throw new Error(
           "immutable run identity changed; reopen presentation session",
@@ -342,6 +503,20 @@ export class SnapshotStream {
         throw new Error(
           "mission phase changed without advancing durable cursor",
         );
+      if (
+        epoch === 0n &&
+        tick === 0n &&
+        JSON.stringify(next.workers.map((w) => w.telemetry)) !==
+          JSON.stringify(prior.workers.map((w) => w.telemetry))
+      )
+        throw new Error(
+          "worker readings changed without advancing physics time",
+        );
+      if (
+        cursor === 0n &&
+        workerTasks(next.workers) !== workerTasks(prior.workers)
+      )
+        throw new Error("worker task changed without advancing durable cursor");
       this.current = next;
       return { status: epoch > 0n ? "reset" : "accepted", snapshot: next };
     }

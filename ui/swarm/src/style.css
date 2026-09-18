@@ -12,6 +12,102 @@
   font-weight: 400;
   font-size: 13px;
 }
+.worker-list {
+  display: grid;
+  gap: 9px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.worker-card {
+  padding: 12px;
+  border: 1px solid #2c3b47;
+  border-radius: 7px;
+  background: #101b24;
+}
+.worker-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.worker-heading strong {
+  font-size: 13px;
+}
+.worker-role {
+  color: #9eb1bc;
+  font-size: 10px;
+  text-align: right;
+}
+.worker-task {
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.worker-status {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: #b7c7cf;
+}
+.worker-unknown {
+  color: #e6ba77;
+}
+.worker-energy {
+  margin-top: 8px;
+  font-size: 10px;
+  color: #b8cbd0;
+}
+.worker-energy meter {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-bottom: 5px;
+  accent-color: #8ed6ca;
+}
+.worker-energy meter::-webkit-meter-bar {
+  background: #253642;
+  border: 0;
+}
+.worker-energy meter::-webkit-meter-optimum-value {
+  background: #86bfc5;
+}
+.worker-condition,
+.worker-note {
+  color: #91a4af;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.worker-parked {
+  border-style: dashed;
+  background: #0d1720;
+}
+.worker-details {
+  margin-top: 6px;
+}
+.worker-details summary {
+  font-size: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #a8bcc7;
+}
+.worker-details dl {
+  margin: 7px 0 0;
+  font-size: 10px;
+}
+.worker-details dl div {
+  margin-top: 7px;
+}
+.worker-details dt {
+  color: #90a4af;
+}
+.worker-details dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
 * {
   box-sizing: border-box;
 }
@@ -261,7 +357,8 @@ aside {
   background: #0d171f;
   overflow: auto;
 }
-aside > section {
+aside > section,
+aside > .pose-section {
   padding: 22px 23px;
   border-bottom: 1px solid #23313b;
 }
@@ -411,7 +508,8 @@ dl dd {
   .viewport-footer span:first-child {
     display: none;
   }
-  aside > section {
+  aside > section,
+  aside > .pose-section {
     padding: 20px;
   }
   .viewport-title {
@@ -461,6 +559,12 @@ dl dd {
   }
   .journal-section {
     grid-column: 1/-1;
+  }
+  .worker-section {
+    grid-column: 1/-1;
+  }
+  .worker-list {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   }
   .clock-grid {
     gap: 14px 10px;

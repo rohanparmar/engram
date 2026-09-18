@@ -4,6 +4,7 @@ import { PresentationSnapshotSchema } from "../../../gen/typescript/engram/demo/
 import { bytesHex, SnapshotStream } from "./presentation.ts";
 import type { Snapshot } from "./presentation.ts";
 import { SwarmViewer } from "./viewer.ts";
+import { renderWorkers } from "./hud/workers.ts";
 
 const element = (id: string) => document.getElementById(id)!;
 const write = (id: string, value: string) => {
@@ -49,6 +50,7 @@ function state(frame: Snapshot): void {
     `${frame.sourceKind.replace("SOURCE_KIND_", "")} · prepared simulation asset`,
   );
   write("scene-hash", bytesHex(frame.sceneSha256, 32));
+  renderWorkers(element("worker-list"), frame.workers);
   element("pose-list").replaceChildren(
     ...frame.bodies.map(({ bodyName, pose }) => {
       const item = document.createElement("li");
@@ -89,7 +91,7 @@ function failed(reason: string): void {
   connected = false;
   write("connection", "Presentation blocked");
   element("stale").hidden = false;
-  write("stale", `${reason}. Last verified body poses remain frozen.`);
+  write("stale", `${reason}. Last accepted snapshot remains frozen.`);
   element("loading").hidden = true;
 }
 async function snapshot(event: MessageEvent<string>): Promise<void> {

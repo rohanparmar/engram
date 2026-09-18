@@ -124,7 +124,23 @@
             </div>
           </dl>
         </section>
-        <section class="pose-section">
+        <section
+          class="worker-section"
+          aria-label="Workers and public readings"
+        >
+          <div class="section-title">
+            <div class="eyebrow">WORKERS</div>
+            <span>Task owner · native readings</span>
+          </div>
+          <ul id="worker-list" class="worker-list">
+            <li class="muted">Worker telemetry unavailable.</li>
+          </ul>
+          <p class="worker-note">
+            Native readings do not establish verified outcomes.
+          </p>
+        </section>
+        <details class="pose-section">
+          <summary>Body poses</summary>
           <div class="section-title">
             <div class="eyebrow">BODY POSES</div>
             <span id="pose-kind">Pending model</span>
@@ -132,7 +148,7 @@
           <ol id="pose-list" class="pose-list">
             <li class="muted">No poses received.</li>
           </ol>
-        </section>
+        </details>
         <section class="journal-section">
           <div class="section-title">
             <div class="eyebrow">EVENT JOURNAL</div>
