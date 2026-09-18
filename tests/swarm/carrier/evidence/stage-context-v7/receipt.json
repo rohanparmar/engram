@@ -1,0 +1,56 @@
+{
+  "base_head": "f79852498030a27219425d132979257911314b37",
+  "scope": "Read-only participant projection; no native or canonical carrier Outcome",
+  "sources": {
+    "services/hub/src/mission/context.rs": "6d8e0e639f8e9ae7a20934e2f38e84e21985f46c52a93fe31edc2c77ce288045",
+    "services/hub/src/mission/context_tests.rs": "93432f42677a8f9dcd15edf4554883cbe4726fb13000a1522baee42d853ec1ec"
+  },
+  "checks": [
+    {
+      "path": "carrier-context-red.log.gz",
+      "exit_code": 101,
+      "classification": "SETUP_FAILURE stale cloned serde metadata, no test execution",
+      "stored_bytes": 3061,
+      "stored_sha256": "9c3c03ed291f1ed75d0dcdf05cb265d6c01f2ce74b4f79c9b87f7d132fc9c376",
+      "raw_bytes": 11409,
+      "raw_sha256": "12a9b2563499a47cfde73df7f8bd6918474842c59a8d2372ef79a04b8fb0317f"
+    },
+    {
+      "path": "carrier-context-red-retry.log.gz",
+      "exit_code": 101,
+      "classification": "RED exact missing stage partner; 0 pass 1 fail",
+      "stored_bytes": 1896,
+      "stored_sha256": "45e12316482ac3d2f49220c47408a835dee05667f3b3a51ff3ef951832c8baf5",
+      "raw_bytes": 6721,
+      "raw_sha256": "503f5b168916f76ee659e99bdfbb3d13d4bb9310f49c997875e4f59c9ecd0ae7"
+    },
+    {
+      "path": "carrier-context-green.log.gz",
+      "exit_code": 0,
+      "classification": "GREEN all four context tests",
+      "stored_bytes": 502,
+      "stored_sha256": "55054b4c46a0cba4025298b661c1f6e57ad07c1b9fa79066376e49b79fe172b9",
+      "raw_bytes": 1182,
+      "raw_sha256": "19a9da9d33d6aa65a6f625b7855d2df0130a296ec79b675b6593b35199cadbd4"
+    },
+    {
+      "path": "carrier-context-clippy.log.gz",
+      "exit_code": 0,
+      "classification": "PASS strict Hub library and tests Clippy",
+      "stored_bytes": 1109,
+      "stored_sha256": "f4fef28c32d171fcd7f88280c9c9c049fbe1cf290616ecd699eb60ce441c912d",
+      "raw_bytes": 4400,
+      "raw_sha256": "c31094cc11274d204972b81803ebad538675cd59ea1441c1f9fa18901e14cdf6"
+    },
+    {
+      "path": "carrier-context-fmt.log.gz",
+      "exit_code": 0,
+      "classification": "PASS cargo fmt --all --check",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "root_gates": "Pending combined source; prior root refusals retained in owner-v7 packet"
+}

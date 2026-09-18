@@ -224,3 +224,30 @@ fn full_staged_context_keeps_execution_handles_without_repeating_large_evidence(
     attach_execution_summary(&view, name, &mut context, summary.clone());
     assert_eq!(context.latest_execution, Some(summary));
 }
+
+#[test]
+fn carrier_stage_and_skill_expose_the_same_current_consent_worker() {
+    let mut view = long_parent();
+    let name = "rack-01.side-left";
+    let partner = Uuid::now_v7();
+    let primary = view.state.definition.robot_ids[0];
+    view.worker_robot = Some(partner);
+    view.state.tasks.get_mut(name).unwrap().robot_id = Some(primary);
+    view.state.robots.insert(partner, 1);
+    let profile = view.profile.as_mut().unwrap();
+    profile.schema_version = "engram.swarm-demo/execution-profile.v7".into();
+    profile.skills[0].carrier = Some(demo::SimulationCarrierQualification {
+        carrier_robot_id: partner.as_bytes().to_vec(),
+        ..Default::default()
+    });
+    assert!(worker_task_visible(&view, name, &view.state.tasks[name]).unwrap());
+    let context = task_context(&view, name, &view.state.tasks[name]).unwrap();
+    assert_eq!(context.skills.len(), 1);
+    assert_eq!(context.stages.len(), 1);
+    assert_eq!(context.skills[0].partner_robot_id, partner.as_bytes());
+    assert_eq!(context.stages[0].partner_robot_id, partner.as_bytes());
+    assert_eq!(context.stages[0].primary_robot_id, primary.as_bytes());
+    assert_eq!(context.stages[0].partner_robot_revision, 1);
+    assert!(!context.skills[0].partner_consent_current);
+    assert!(!context.stages[0].partner_consent_current);
+}

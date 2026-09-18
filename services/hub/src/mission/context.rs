@@ -627,10 +627,8 @@ fn stage_context(
         .as_ref()
         .ok_or(MissionError::InvalidStoredState)?
         .progress(name, &definition.stage_name)?;
-    let partner = binding
-        .cooperative
-        .as_ref()
-        .map(|q| super::wire::id(&q.partner_robot_id))
+    let partner = super::execution_cooperative::partner_robot(binding)
+        .map(super::wire::id)
         .transpose()?;
     Ok(demo::MissionTaskStageContext {
         definition: Some(definition.clone()),
