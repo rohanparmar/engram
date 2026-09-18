@@ -131,3 +131,24 @@ source or state reset. All remaining assembly/inspection parents, canonical
 verification, the independent final evaluator, full-goal/LIVE and combined root
 gates remain open; native observations still report
 `physical_effect_verified=false`.
+
+## First original mast joins the occupied assembly
+
+The same unchanged v19/service World completes `solar-01.mast` at tick970500:
+seven original parents and 154 construction stages have now run continuously.
+This mast executes all 25 original stages, costing 591.093 wall seconds and
+328.0 simulation seconds. Its final public observation measures the original
+base-to-mast support connector active and binding-valid, 0.305984 N support
+contact, 0.570 micrometres support-position residual, no latch fault and the
+arm grasp released. The stowed tool's separate position residual is not used as
+the mate residual. Native `physical_effect_verified` remains false.
+
+Fifteen scanned lossless artifact pairs at
+`tests/swarm/full_material/evidence/north-loaded-v19-prefix07/receipt.json`
+retain seven exact boundary records, 871 unchanged public event lines, extended
+log/presentation prefixes and 724 equal before/capture/Git845 source hashes.
+Earlier packets are unchanged, and the same three whole private-accounting
+records remain excluded and disclosed. The World has continued into the second
+mast without a source or state reset; battery service remains COMPLETED.
+Remaining assembly/inspection parents, canonical verification, the final goal
+evaluator, full-goal/LIVE acceptance and combined root gates remain open.
