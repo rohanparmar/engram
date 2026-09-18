@@ -19059,3 +19059,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   preserves geometry/authority and startup bounds; import regression RED/GREEN,
   actual native+DB and28-part CAD inventory development checks pass. Clean
   combined qualification and full demo acceptance remain separate.
+
+- 2026-09-18 SW-06/SW-30/SW-35: Clean52b0f8ec passed actual native/DB14.574s,
+  two CAD2.296s, two frozen retry/durability3.663s and root lint79.812s;2986
+  equal before/after/Git pins and10 lossless pairs retained. Production-delta
+  fmt7.047s passed; f857 earlier full-root test still running, no full pass.

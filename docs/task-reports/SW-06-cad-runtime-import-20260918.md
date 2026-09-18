@@ -22,3 +22,11 @@ wrapper seconds after the import fix. These are development results; clean
 qualification/root gates and independent review are recorded separately.
 
 This does not complete SW-06, SW-30 or canonical LIVE acceptance.
+
+Clean52b0f8ec qualification passes: actual native/owned-Postgres14.574s;
+two CAD import/inventory cases2.296s; two native frozen retry/durability cases
+3.663s; root lint79.812s. All2,986 source paths match before/after and exactGit.
+Root fmt on the same production delta passed7.047s before source commit.
+Ten lossless pairs are retained in recovery-integration-fixed/receipt.json.
+Full root test remains running on earlier frozenf857f296; final-revision full
+regression and full-demo acceptance are not claimed.
