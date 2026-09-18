@@ -18879,3 +18879,7 @@ Full SW-32 and combined root gates remain open.
   original command/FSM/journals/isolation/accounting and exact service references.
   Actual phase differential, cancellation and malformed-state negatives retained;
   clean15-case and combined root gates pending. No DB/new-boot/full restore claim.
+
+- 2026-09-18 SW-30: Independent service-cut omission finding retained after
+  clean23215-case PASS. Exact active/attachment/latest/postcheck completeness
+  correction passes four actual cases; fixed clean rerun and review pending.
