@@ -18786,3 +18786,8 @@ original commands, energy/wear and bounded native numerics. Ten actual tests PAS
 energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
 remain unsupported; fixed reviews and combined root gates pending. See
 [native continuation report](task-reports/SW-30-native-continuation-20260918.md).
+
+- 2026-09-18 SW-30: clean f8b97019 actual11-case native continuation PASS171.881s,
+  263 before/after source pins equal. Both independent source reviews closed.
+  Two local lint ancestry refusals retained; final combined lint/test pending,
+  no coordinated DB/service/new-boot restore acceptance.
