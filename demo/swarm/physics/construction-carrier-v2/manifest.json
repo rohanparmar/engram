@@ -1,0 +1,27 @@
+{
+  "schema_version": "engram.swarm.carrier-commissioning-tuple.v2",
+  "classification": "SYNTHETIC_NATIVE_UNCALIBRATED",
+  "files": {
+    "profile.json": "68eff0654ac143ac010f9636af22f3e81134e6a5e77b028bbb55a5c8cf0e6c5e",
+    "stock.json": "6c62a18a97ad1b5d7f0c5f734819f59aea5d9949b06023d6cdd4c983f2a07591",
+    "carrier.json": "dbb0a37219ee084824597333a2060c845562ef8889182dcdefe48544bc8a7675",
+    "floor-targets.json": "fdde3f2388d7e35380dc0a770b39f0ebabf7a032709b2a5f2cb149a4b60dd6c9",
+    "battery.json": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+    "energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6"
+  },
+  "scene_sha256": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+  "mechanisms_sha256": "b631e54bd9f3a9076e566456174d5561056c9acfda397e24901e2b3e219ced8f",
+  "cad_manifest_sha256": "27a32cf8dad209083a6d983e99ec28deb75c7918c2dd15f3ad6c790d58c1d7a7",
+  "inventory": {
+    "construction_parts": 28,
+    "robots": 7,
+    "packs": 10,
+    "spare_packs": 3,
+    "depleted_cradles": 2,
+    "robot_docks": 2,
+    "pack_chargers": 1,
+    "service_bays": 1
+  },
+  "qualification": "Commissioned A1/C2 starts; unchanged original28 CAD/stock; no original-start/full-goal acceptance"
+}

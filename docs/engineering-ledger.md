@@ -18643,3 +18643,9 @@ The existing participant lookup now serves both projections; current consent
 remains owner-validated and false without approval. Earlier setup failure is
 retained. Native carrier Outcomes and combined root gates remain pending. See
 SW-18-carrier-stage-context-20260918 report and stage-context-v7 receipt.
+2026-09-18 — SW-15/SW-18 native carrier v7 checkpoint: explicit commissioned
+carrier-v2 tuple/scene, authenticated joint A1/C2 participant admission and raw
+fork observations. Seven native boundary cases pass in 24.519s; original stock,
+limits and floor goals remain. Retained installed-energy physical attempts fail
+before handoff at a 55.37mm turn residual. Canonical handoff, full fleet and root
+gates are open; see the carrier qualification task report and retained evidence.
