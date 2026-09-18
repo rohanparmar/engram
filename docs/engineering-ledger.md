@@ -18628,3 +18628,11 @@ and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
 Signed journal evidence is component-only. Actual native/owned-DB carrier,
 reviews and combined root gates remain pending. See
 [carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
+
+### 2026-09-18 — SW-15 carrier canonical authority negatives
+
+Fresh owned-DB v7 qualification passes two checks: exact setup and current
+participant/manifest/custody refusals; zero commands or executions admitted.
+Four original Events, all three attempts,413 source pins and cleanup are retained.
+Physical carrier/full acceptance remains pending. See
+[authority report](task-reports/SW-15-carrier-owner-20260918.md).
