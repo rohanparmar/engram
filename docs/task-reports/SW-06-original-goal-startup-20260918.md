@@ -27,3 +27,22 @@ These are development results, not frozen-source or full-demo acceptance.
 Fixed-source validation, review and root gates follow. The independent original
 v19 and carrier-v3 physical runs use their own unchanged CAD sources and are not
 rewritten or credited to this correction.
+
+## Frozen combined qualification
+
+Clean `31b2236201586556ca9446cecfdddec1de5ace25` passes the original-goal
+regression and all five compiled carrier-material/native-admission/scene cases
+in 44.839 wrapper seconds. Its actual replacement native/owned-DB seal recheck
+passes in 22.162 wrapper seconds. All 3,039 before/after source pins match the
+exact Git revision. Root lint passes in 82.955 seconds; root fmt of the production
+delta passes in 5.927 seconds. Both independent fixed-source review axes close.
+
+The combined packet is
+`tests/swarm/restart_full/evidence/sealed-integration-31b/receipt.json`.
+It also retains the preceding clean984 generation/reopen successes, material
+refusal, wrong-package build invocation, original-goal RED and development
+GREENs, each with its actual source and working-tree status. The freshly built
+984 Rust launcher is unchanged by the Python-only31b correction; its digest was
+measured after qualification. Private runtime pointers, native capsules and
+database/credential records are excluded. The ongoing root test still targets
+the earlier f857 revision and is not claimed as final combined acceptance.

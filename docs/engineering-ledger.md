@@ -19150,3 +19150,8 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   Prior parents NOT_EXECUTED, occupied full-prefix/canonical/full-goal and root
   gates remain pending. See
   `docs/task-reports/SW-15-full-carrier-north-join-v3-20260918.md`.
+
+- 2026-09-18 SW-06/SW-30: Clean31b restores original CAD goal and passes actual
+  material6cases/replacement native+DB with3,039 exact source pins. Rootlint
+  82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
+  Fullroot remains running on earlierf857, with fullconstruction/LIVE open.
