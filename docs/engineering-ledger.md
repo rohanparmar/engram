@@ -19018,3 +19018,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   deterministic wire; actual RED then both generation/frozen fixtures PASS,
   strict Clippy PASS. Draft47 generation/contract gates preserved. Native
   consumer/seal and combined root qualification remain pending.
+
+- 2026-09-18 SW-35: Regenerate exactly two shared Engram aggregate hashes after
+  unreleased draft47;740 paths/all other metadata unchanged. Original consumer
+  RED then GREEN retained. No Homewalk implementation or acceptance change.
+  See SW-35-freeze-shared-pins-20260918.md; combined root gates pending.
