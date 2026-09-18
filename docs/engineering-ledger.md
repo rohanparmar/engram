@@ -19018,3 +19018,7 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   deterministic wire; actual RED then both generation/frozen fixtures PASS,
   strict Clippy PASS. Draft47 generation/contract gates preserved. Native
   consumer/seal and combined root qualification remain pending.
+
+- 2026-09-18 SW-18: Added bounded actual two-parent plus concurrent finite battery
+  service qualification, including new dispatch after fenced generation2.
+  Existing session/skill/read bounds retained; actual result and root gates pending.
