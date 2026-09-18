@@ -18569,3 +18569,13 @@ public packet preserves 72 Events, 115 exact source hashes and cleanup. Final
 root gates, cumulative-deadline negative and full SW-29 restoration/provider
 acceptance remain separate. See the
 [runtime report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+
+### 2026-09-18 — Runtime recovery focused gates
+
+- `ca262f53` clean root lint PASS (108.445 seconds); earlier `7f5f7754` lint
+  FAIL (119.330 seconds), so its full test did not start.
+- Corrected 10-case bootstrap PASS (32.168 wrapper seconds) and root fmt PASS
+  (6.635 seconds), preserving dirty `30f4f36f` receipt provenance.
+- Delayed original-reply deadline regression `5639ddca` has both reviews closed;
+  same-volume database archive independently verified.
+- Full combined root gates and full mission/LIVE acceptance remain open.

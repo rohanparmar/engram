@@ -158,3 +158,30 @@ terminal-timeout fault regression, final combined root gates, installed full
 service recovery, fresh provider conversation, whole-World restoration and full
 mission acceptance remain separate. Earlier failures and the API-only pass are
 retained at their original sources. No LIVE or operative approval changed.
+
+## Final focused gates and retained deadline fault
+
+The terminal-capture fault regression is now retained in
+`SW-29-terminal-capture-deadline-20260918.md` (source `5639ddca`, integrated
+as `9cd6994e`). Both independent review axes closed without a blocker. The
+original signed Observe replies are delayed by the fixture: old `bbae7c06`
+remains alive beyond the 80-second outer deadline, while corrected `c2372907`
+exits with terminal evidence timeout and preserves the original native COMPLETED
+execution as canonical UNKNOWN. The 60-second bound starts at terminal capture,
+not process startup. This supersedes the earlier pending fault-regression status.
+
+Clean `ca262f53` root lint passed in 108.445 seconds after extracting the
+unchanged operator fields into a test helper. The preceding clean `7f5f7754`
+lint failed in 119.330 seconds on the 108-line test; its full root test never
+started. The corrected bootstrap ran 10 tests successfully in 32.168 wrapper
+seconds, and root fmt passed in 6.635 seconds. Those last two receipts retain
+their original dirty `30f4f36f` metadata; the committed helper source is included
+for comparison, without relabeling the runs as clean. Exact logs and hashes are
+in `tests/swarm/g1/evidence/runtime-final-gates/receipt.json`.
+
+The database packet received independent payload/source/hash verification:
+313 payloads and 115 exact before/after source paths matched `85f4b31f`. Both
+evidence review axes are closed. Final combined root fmt/lint/test, complete
+mission and LIVE acceptance, installed full-service recovery, fresh provider
+conversation and whole-World restoration remain open. No policy was activated
+and no new LIVE budget was consumed.

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "env",
+    "UV_PROJECT_ENVIRONMENT=.cache/runtime-generation-venv",
+    "just",
+    "fmt"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/eg-runtime-resume",
+  "source_head": "30f4f36f0818420020fd6b95892fff7d34ef794f",
+  "working_tree": true,
+  "started_at": "2026-09-18T01:44:10.920351+00:00",
+  "status": "FINISHED",
+  "pid": 75893,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/runtime-generation-operator-helper-fmt.log",
+  "exit_code": 0,
+  "elapsed_seconds": 6.635332791003748,
+  "finished_at": "2026-09-18T01:44:17.556353+00:00"
+}
