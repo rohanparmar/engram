@@ -152,3 +152,38 @@ records remain excluded and disclosed. The World has continued into the second
 mast without a source or state reset; battery service remains COMPLETED.
 Remaining assembly/inspection parents, canonical verification, the final goal
 evaluator, full-goal/LIVE acceptance and combined root gates remain open.
+
+## Second mast final approach refuses an occupied obstacle
+
+The same original World stops during `solar-02.mast-s16-A1-carry` with
+`LOADED_OBSTACLE_DETECTED` at tick1088300, paused at1088400. The prior s15 turn
+completed at1088100. Seven parents and 170 stages completed before this refusal;
+service remains COMPLETED. The unchanged run costs 3804.834 wall seconds. Its
+original final approach targets (-5, 6.05, pi/2) with the authored 0.12 m/s cap
+and 30000-tick bound. The paused World remains retained; no restart, advance,
+source patch or recovered completion is asserted.
+
+A separate read-only diagnostic at the paused tick finds the closest loaded
+geometry pair `part.solar-02.mast.collision.1` against the actually installed
+`part.solar-02.base.collision.179`, separated by 0.158255494 m. The diagnostic
+checks unchanged tick and qpos/qvel/control digest and calls neither advance nor
+forward. It is 100 ticks after the fault, so it is not exact fault-tick telemetry.
+At the requested cap, nominal linear braking distance is 0.144 m under the
+unchanged 0.05 m/s² deceleration, leaving less than the existing 0.04 m clearance
+margin before any rotational term. This supports a trajectory-speed hypothesis;
+it does not establish a corrected route. The successful first mast's corresponding
+final approach already has a distinct authored 0.05 m/s cap.
+
+Nine scanned lossless pairs at
+`tests/swarm/full_material/evidence/north-loaded-v19-mast02-negative/receipt.json`
+retain the original public log/presentation, selected complete public event
+lines, exact 724 before/after/Git845 source pins, and diagnostic script/result.
+Four whole event records containing private accounting are excluded, including
+the stop record. A clearly labelled public receipt selection retains the exact
+failure and hashes the private original receipt without publishing it. The
+packaging script's first metadata-only assertion rejected its own literal filter
+text; narrowing that data assertion to non-script payloads preserves all secret
+scans and excludes the same private records. Earlier success packets remain
+unchanged. This ends the original v19 full-prefix attempt as failed/partial;
+remaining assembly/inspection, canonical/evaluator/full-goal and combined root
+acceptance remain open. A separate original-start carrier-v3 World continues.
