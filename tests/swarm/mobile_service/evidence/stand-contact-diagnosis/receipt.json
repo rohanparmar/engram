@@ -54,6 +54,35 @@
       "bytes": 3090,
       "sha256": "76a7e1f1b4372b006bb8252caeb89fb2f68e2c7f6a6cc6a31b27be5d47557347",
       "uncompressed_sha256": "78f640f08ef824418f926c170a39d2f9353368fa87c0589fd61c45fd08b31713"
+    },
+    "engram-service-worker-scope-contact-probe-v3.py": {
+      "path": "fine-phase.py.gz",
+      "bytes": 2679,
+      "sha256": "a6b19819efbdc08757980080ab373f8c08d425fd84430708addfe39b63f1a144",
+      "uncompressed_sha256": "5dbe888b84120f1d9443ac605db01cb85e9fceb3d8aedd9a225f4c4153723596"
+    },
+    "engram-service-worker-scope-contact-probe-v3.json": {
+      "path": "fine-phase.json.gz",
+      "bytes": 610151,
+      "sha256": "522102a5b22f3ad04a6a04a3cfc728fbe02795acd36f6b3d68638c48151380a8",
+      "uncompressed_sha256": "14e78f0ee433f6dc90c095ecdb4a385e6ceafbb2befa299fdd7b0e85d597b242"
+    },
+    "engram-service-worker-scope-contact-probe-v3.log": {
+      "path": "fine-phase.log.gz",
+      "bytes": 738,
+      "sha256": "8ad34346a6cf403b85e30190899635a0fe05cdb95a273d84cfbcc93a9204284c",
+      "uncompressed_sha256": "95dcfc3da41c75c60df90332a39e18f670d9c229621316f0c3de4823aed30ce4"
     }
+  },
+  "fine_phase_confirmation": {
+    "first_contact_loss_tick": 33103,
+    "mechanism_phase": "LOWER",
+    "stand_target_command_m": 0.0034000000000000566,
+    "declared_stand_target_m": 0.0036,
+    "stand_position_m": 0.0020002759582465426,
+    "stand_velocity_m_s": -2.6259686969847802e-05,
+    "stand_actuator_force_n": 699.888280563727,
+    "wall_seconds_after_admission": 94.8636076249968,
+    "conclusion": "No release transition at loss; actual separation appears during LOWER."
   }
 }
