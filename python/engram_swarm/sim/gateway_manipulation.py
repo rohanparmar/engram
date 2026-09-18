@@ -53,10 +53,12 @@ def qualify_reading(
     require,
     *,
     collective=False,
+    carrier_target=None,
 ):
     require(
         0 < q.max_wall_duration_ns <= 180_000_000_000
-        if config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
+        if config.execution_profile_version
+        in {"engram.swarm-demo/execution-profile.v6", "engram.swarm-demo/execution-profile.v7"}
         else q.max_wall_duration_ns == 0,
         "MANIPULATION_WALL_BOUND",
     )
@@ -96,11 +98,18 @@ def qualify_reading(
     )
     require(q.destination_name == destination, "MANIPULATION_DESTINATION_BINDING")
     if q.support_target_name:
-        from .composition import construction_service_components, FULL_PROFILE_SHA256
+        from .composition import (
+            construction_service_components,
+            FULL_PROFILE_SHA256,
+            CARRIER_PROFILE_SHA256,
+        )
 
         require(
-            config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
-            and config.source_profile_sha256.hex() == FULL_PROFILE_SHA256
+            (config.execution_profile_version, config.source_profile_sha256.hex())
+            in {
+                ("engram.swarm-demo/execution-profile.v6", FULL_PROFILE_SHA256),
+                ("engram.swarm-demo/execution-profile.v7", CARRIER_PROFILE_SHA256),
+            }
             and q.support_target_name == destination == part_name + ".floor-goal"
             and part_name.endswith(".base")
             and not q.additional_mate_names,
@@ -116,6 +125,11 @@ def qualify_reading(
             and (p.qx, p.qy, p.qz, p.qw) == target.pose.quaternion_xyzw
             and q.min_support_force_n >= part.mass_kg * 9.81 / 2,
             "FLOOR_SUPPORT_TARGET_BINDING",
+        )
+    elif destination and carrier_target is not None:
+        require(
+            destination == carrier_target.name and part_name == carrier_target.part_name,
+            "CARRIER_DESTINATION_BINDING",
         )
     elif destination:
         require(

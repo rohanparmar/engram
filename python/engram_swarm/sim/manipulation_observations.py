@@ -226,6 +226,22 @@ def observe(controller, robot_name, part_name, grasp_name, destination_name="", 
             support_force >= part.mass_kg * 9.81 * 0.5,
             False,
         )
+    elif destination_name in controller.carriers.targets:
+        target = controller.carriers.targets[destination_name]
+        if target.part_name != part_name:
+            raise PhysicsError("INVALID_MANIPULATION", "NAMED_DESTINATION_REQUIRED")
+        sample = controller.carriers.observation(target.carrier_name)
+        support_values = (
+            False,
+            False,
+            sample["position_error_m"],
+            sample["angle_error_rad"],
+            sample["support_force_n"],
+            sample["relative_speed_m_s"],
+            sample["relative_angular_speed_rad_s"],
+            sample["supported"],
+            False,
+        )
     elif destination_name:
         mate = controller.assembly.mates.get(destination_name)
         if mate is None or mate.installed_part_name != part_name:

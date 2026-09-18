@@ -23,3 +23,46 @@ qualification or acceptance. Native telemetry RED/GREEN and complete vertical
 qualification, compatibility, independent reviews and root gates will be
 recorded as they execute. The frozen full-root gate at source 5e5e7de2 does not
 qualify this new contract.
+
+The native checkpoint now registers `construction-carrier-v2`, a commissioned
+A1/C2 scenario containing every original full-v12 zone, unchanged other worker
+starts, original 28 loose CAD parts and all mounted battery/energy components.
+Five additional named carrier/arm zones and one finite solar-04.base fork target
+are explicit; no placement is teleported or welded to C2. All six original floor
+targets remain available. `tools/swarm/prepare_carrier.py` generates the immutable
+physics tuple and exports actual compiled geometry into a separately named scene.
+The profile is `f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488`,
+model `2d110d597c1a99577c17ed2b20220b48b33360697706cc2b48d8706b1779216b`, and scene
+`3c5ce3faefe27ae76cfaeb3773bc394a3391fe10974ba49727a0adab3f2dd213`.
+
+Native v7 grant admission binds the exact frozen C2 participant, manifest,
+resource fences and named support while retaining A1 as the command/task owner.
+Raw carrier observation v8 carries measured poses, ordered fork contact forces,
+lift load and dimensioned motion. The named manipulation observation exposes
+measured fork support with both latch fields false. Old execution profiles reject
+carrier qualifications. New source is included in checkpoint implementation
+identity; compatibility with cuts made by earlier code is not claimed.
+
+Actual RED/GREEN covered missing raw fields, unrecognized named support, legacy
+profile acceptance and v7 native admission. The final formatted native boundary
+suite passed all seven cases in 24.519 seconds. It includes old-version refusal,
+missing/wrong participant denial, exact grant retry, unoccupied fork evidence,
+scene/model digests and unchanged stock/limits. Pinned proto validation passed
+after generation was committed. Focused Ruff and whitespace checks passed.
+
+Installed-energy physical qualification is **not passed**. Two retained attempts
+reached original-part pickup and first retreat, then exhausted the unchanged
+30,000-tick arm-turn command while still STARTED. The second measured a 55.37 mm
+cross-track residual with heading settled; subsequent fork place/carry/retrieval
+were never reached. Its v1 diagnostic material and the original failures are
+retained separately and are not relabeled as v2 qualification. The current
+`test_energy` remains an explicit unresolved physical qualification case.
+
+Evidence is in `tests/swarm/carrier/evidence/installed-v7/receipt.json`. It retains
+all observed setup/test failures, including invalid fixture field assertions and
+an unreleased prior test grant correctly producing RESOURCE_BUSY. Earlier dirty
+physical runs did not capture a complete production-source inventory; only the
+recorded test sources and diagnostic material are pinned. Final native boundary
+source pins are included. Canonical supported custody, actual installed energy
+handoff, full mission/six useful workers, independent reviews and root fmt/lint/test
+remain open for this checkpoint. No policy activation or LIVE run occurred.

@@ -18619,3 +18619,10 @@ recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
 `31ad` fmt/lint
 passed; new final integrated root gates remain pending. See the
 [fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
+
+2026-09-18 — SW-15/SW-18 native carrier v7 checkpoint: explicit commissioned
+carrier-v2 tuple/scene, authenticated joint A1/C2 participant admission and raw
+fork observations. Seven native boundary cases pass in 24.519s; original stock,
+limits and floor goals remain. Retained installed-energy physical attempts fail
+before handoff at a 55.37mm turn residual. Canonical handoff, full fleet and root
+gates are open; see the carrier qualification task report and retained evidence.

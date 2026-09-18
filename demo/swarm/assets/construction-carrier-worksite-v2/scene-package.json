@@ -1,0 +1,330 @@
+{
+  "schema_version": "engram.swarm-demo/scene.v1",
+  "asset_schema_version": "engram.swarm-demo/asset.v1",
+  "scene_id": "construction-carrier-worksite-v2",
+  "source_kind": "AUTHORED",
+  "units": "m",
+  "up_axis": "Z",
+  "assets": [
+    {
+      "path": "world.rad",
+      "kind": "SPLAT_RAD",
+      "sha256": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740",
+      "size_bytes": 5132272,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "collider.glb",
+      "kind": "MESH_GLB",
+      "sha256": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+      "size_bytes": 5904,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "light-probes.json",
+      "kind": "LIGHT_PROBES",
+      "sha256": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+      "size_bytes": 26263,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "navigation.json",
+      "kind": "NAVIGATION",
+      "sha256": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+      "size_bytes": 274,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "scene.xml",
+      "kind": "PHYSICS_RECIPE",
+      "sha256": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+      "size_bytes": 3017,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "RIGHTS.txt",
+      "kind": "RIGHTS_DOCUMENT",
+      "sha256": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+      "size_bytes": 738,
+      "provenance": "AUTHORED",
+      "license_note": "Original parametric Gaussian worksite; Apache-2.0; see RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "RIGHTS.txt"
+      }
+    },
+    {
+      "path": "robot-visuals.glb",
+      "kind": "MESH_GLB",
+      "sha256": "f6e662f905b84741c737e196844aaf01767800ce54f5ef33d51577aa2ee34c72",
+      "size_bytes": 1073592,
+      "provenance": "AUTHORED",
+      "license_note": "Original native robot/CAD geometry; Apache-2.0; see CAD-RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "CAD-RIGHTS.txt"
+      }
+    },
+    {
+      "path": "CAD-RIGHTS.txt",
+      "kind": "RIGHTS_DOCUMENT",
+      "sha256": "8b5c2b5c1ee374db4cbae94c380d51f2fd8d2cd9d5fd8643d56fb0dae80f06c9",
+      "size_bytes": 935,
+      "provenance": "AUTHORED",
+      "license_note": "Original native robot/CAD geometry; Apache-2.0; see CAD-RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "CAD-RIGHTS.txt"
+      }
+    },
+    {
+      "path": "fixed-visuals.glb",
+      "kind": "MESH_GLB",
+      "sha256": "82638bd37ef94b87e24f4b5428378b39cf84078c768f45fc6b8ce5b154e67caf",
+      "size_bytes": 20156,
+      "provenance": "AUTHORED",
+      "license_note": "Original native robot/CAD geometry; Apache-2.0; see CAD-RIGHTS.txt.",
+      "rights": {
+        "status": "PERMITTED",
+        "holder": "Engram contributors",
+        "license_id": "Apache-2.0",
+        "redistribution_allowed": true,
+        "evidence_path": "CAD-RIGHTS.txt"
+      }
+    }
+  ],
+  "physics_recipe_path": "scene.xml",
+  "view_from_scene": {
+    "position_m": [
+      0,
+      0,
+      0
+    ],
+    "quaternion_xyzw": [
+      -0.7071067811865476,
+      0,
+      0,
+      0.7071067811865476
+    ]
+  },
+  "work_zones": [
+    {
+      "id": "assembly-a",
+      "center": {
+        "position_m": [
+          -4,
+          4,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        3,
+        2,
+        0.1
+      ]
+    },
+    {
+      "id": "assembly-b",
+      "center": {
+        "position_m": [
+          -4,
+          -3,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        3,
+        2,
+        0.1
+      ]
+    },
+    {
+      "id": "rack-build",
+      "center": {
+        "position_m": [
+          2,
+          6,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2,
+        2,
+        0.1
+      ]
+    },
+    {
+      "id": "service",
+      "center": {
+        "position_m": [
+          10.5,
+          4,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2.2,
+        2.3,
+        0.1
+      ]
+    },
+    {
+      "id": "charge",
+      "center": {
+        "position_m": [
+          10.5,
+          -5,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2.2,
+        2.3,
+        0.1
+      ]
+    },
+    {
+      "id": "stock",
+      "center": {
+        "position_m": [
+          -11,
+          6,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2,
+        3,
+        0.1
+      ]
+    },
+    {
+      "id": "transfer",
+      "center": {
+        "position_m": [
+          2,
+          -6,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2,
+        2,
+        0.1
+      ]
+    },
+    {
+      "id": "quarantine",
+      "center": {
+        "position_m": [
+          10.5,
+          8.5,
+          0
+        ],
+        "quaternion_xyzw": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "half_extents_m": [
+        2.2,
+        1,
+        0.1
+      ]
+    }
+  ],
+  "evidence_class": "PREPARED_SIMULATION_ASSET"
+}
