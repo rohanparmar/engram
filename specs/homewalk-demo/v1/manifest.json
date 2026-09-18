@@ -530,7 +530,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_bounded_manifest.rs",
-      "sha256": "74dc837b985c6f8873b9ce9c608d76491c363d47367933931000f5417fff379d"
+      "sha256": "b142e044eec55527e70826640e67b4cd3b28801e38f0e9ccdf4b3c934c4d543e"
     },
     {
       "path": "crates/engram-core/tests/homewalk_human_teaching_contract.rs",

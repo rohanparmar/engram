@@ -144,3 +144,13 @@ The owning `tests/homewalk_demo/generate_manifest.py --write` generator refreshe
 exactly those two hash entries. The previously failing contract-manifest test
 then passed (0.091 wrapper seconds). No Homewalk code, assertion or acceptance
 status changed. A full-root rerun on the corrected fixed source follows.
+
+The separately reviewed Homewalk bounded-manifest test fixture correction is
+now included at `90c460da` (cherry-pick of `60f2726e`). Workspace feature
+unification enables insertion-preserving JSON maps; the test now explicitly
+sorts its synthetic request identity before hashing, matching the existing
+production canonicalization contract. Production code and assertions are
+unchanged. The owning generator refreshed exactly the changed test-file hash
+(`74dc837b` to `b142e044`). Both independent review axes cleared the original
+fixture correction; the final combined source still requires root validation.
+The ongoing `38ef76c7` full-root run remains attributed to its original source.
