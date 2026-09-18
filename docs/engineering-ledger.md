@@ -19271,3 +19271,10 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   PR base f2ad8942. The initial old-baseline fmt also passed, but its unrelated
   historical receipt whitespace edit was restored before this bounded check.
   Root lint and final combined full test remain pending at this capture.
+
+- 2026-09-18 — SW-16 fixed v20 solar02 mast component PASS in 529.623 s:
+  original pickup/carry/mate/release completes at 146700; four lossless pairs
+  and 1,613 equal before/after/Git pins. Actual support and decreasing installed
+  SOC measured, preceding constructor poses NOT_EXECUTED. Separate original
+  full run and other mast components ongoing; canonical/full goal still pending.
+  See SW-16-mast-final-approach-v20-20260918.md.
