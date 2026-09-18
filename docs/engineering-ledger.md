@@ -18855,3 +18855,36 @@ remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
   deadline at211100, paused211600 after first-parent success. Exact610 pins
   unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
   lateral moment. Eight public artifacts; no canonical/full-goal completion.
+
+- 2026-09-18 SW-16: Frozen5922 two-rack +.25 experiment passes prior rack02
+  turn but later s22 stops on LOADED_OBSTACLE_DETECTED282080, paused282100.
+  Exact610 pins and11 artifacts retained; C3 wheel proximity and all28-part
+  ideal CAD estimates remain diagnostic. No second-parent/full-goal credit.
+
+## 2026-09-18 — SW-32 bounded canonical journal
+
+Replace empty launcher events with a read-only authorized 32-entry canonical
+history projection. Actual owned-database and headed G1 checks pass in development;
+full cockpit and final source qualification remain open. Exact evidence and limits:
+`docs/task-reports/SW-32-canonical-event-journal-20260918.md`.
+
+### SW-32 clean headed journal follow-up
+
+Clean d6ae0aa2 passes all six launcher tests, actual canonical G1 completion and
+nine original journal entries, with 1,382 equal exact source pins. Inspected PNG
+and retained continuous local video identities are in the canonical-journal receipt.
+Full SW-32 and combined root gates remain open.
+
+- 2026-09-18 SW-30: Add explicit private mobile-service continuation v2 with
+  original command/FSM/journals/isolation/accounting and exact service references.
+  Actual phase differential, cancellation and malformed-state negatives retained;
+  clean15-case and combined root gates pending. No DB/new-boot/full restore claim.
+
+- 2026-09-18 SW-30: Independent service-cut omission finding retained after
+  clean23215-case PASS. Exact active/attachment/latest/postcheck completeness
+  correction passes four actual cases; fixed clean rerun and review pending.
+
+- 2026-09-18 SW-30: Clean ead49bca native continuation v1/v2 suite passed all
+  15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
+  All 36 lossless public evidence pairs retain earlier failed and superseded
+  attempts. Combined root gates and gateway/DB/new-boot restoration remain open.

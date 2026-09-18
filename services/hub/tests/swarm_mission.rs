@@ -512,6 +512,28 @@ async fn mission_transaction_roundtrip() {
     );
     let before = store.read(&operator, mission).await.unwrap();
     assert_eq!(before.mission_sequence, 2);
+    let engram_hub::mission::MissionPresentation {
+        state: presented,
+        events,
+    } = store.read_presentation(&operator, mission).await.unwrap();
+    assert_eq!(presented, before);
+    assert_eq!(
+        events.iter().map(|e| e.cursor).collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+    assert_eq!(events[0].kind, "mission");
+    assert_eq!(events[1].kind, "assignment");
+    assert_eq!(events[1].subject_name, "first");
+    assert_eq!(
+        store.read_presentation(&operator, Uuid::now_v7()).await,
+        Err(MissionError::ScopeDenied)
+    );
+    assert_eq!(
+        store
+            .read_presentation(&f.actor(ProcessRole::Worker, 1), mission)
+            .await,
+        Err(MissionError::ScopeDenied)
+    );
     assert_eq!(
         store
             .assign(
@@ -661,6 +683,10 @@ async fn mission_transaction_roundtrip() {
         store.read(&operator, mission).await,
         Err(MissionError::StaleGeneration)
     );
+    assert_eq!(
+        store.read_presentation(&operator, mission).await,
+        Err(MissionError::StaleGeneration)
+    );
     let current = store
         .read(&f.actor(ProcessRole::Operator, 2), mission)
         .await
@@ -775,6 +801,16 @@ async fn mission_paged_history_refuses_gaps() {
     let operator = f.actor(ProcessRole::Operator, 70);
     let expected = store.read(&operator, mission).await.unwrap();
     assert_eq!(expected.mission_sequence, 70);
+    let engram_hub::mission::MissionPresentation {
+        state: presented,
+        events,
+    } = store.read_presentation(&operator, mission).await.unwrap();
+    assert_eq!(presented, expected);
+    assert_eq!(
+        events.iter().map(|e| e.cursor).collect::<Vec<_>>(),
+        (39..=70).collect::<Vec<_>>()
+    );
+    assert!(events.iter().all(|e| e.kind == "supervisor"));
     assert_eq!(store.rebuild(&operator, mission).await.unwrap(), expected);
     assert_eq!(counts(&admin, &f).await, vec![70; 5]);
 
@@ -790,4 +826,23 @@ async fn mission_paged_history_refuses_gaps() {
         Err(MissionError::InvalidStoredState)
     );
     assert_eq!(store.read(&operator, mission).await.unwrap(), expected);
+    // A bounded cockpit read makes no claim about older rows outside its window.
+    assert_eq!(
+        store
+            .read_presentation(&operator, mission)
+            .await
+            .unwrap()
+            .events,
+        events
+    );
+    let tx = admin.transaction().await.unwrap();
+    tx.batch_execute("SET LOCAL session_replication_role = replica")
+        .await
+        .unwrap();
+    tx.execute("DELETE FROM engram.swarm_mission_history WHERE tenant_id=$1 AND site_id=$2 AND mission_id=$3 AND mission_sequence=69", &[&f.definition.scope.tenant_id,&f.definition.scope.site_id,&mission]).await.unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(
+        store.read_presentation(&operator, mission).await,
+        Err(MissionError::InvalidStoredState)
+    );
 }

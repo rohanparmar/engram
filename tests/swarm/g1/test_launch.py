@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -424,6 +425,25 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
 
                             frame = await asyncio.to_thread(browser_stream)
                             self.assertEqual(frame["missionPhase"], "MISSION_PHASE_COMPLETE")
+                            # Journal entries are bounded original canonical history,
+                            # not synthesized task state or physics completion labels.
+                            self.assertGreater(len(frame["events"]), 0)
+                            self.assertLessEqual(len(frame["events"]), 32)
+                            cursors = [int(event["cursor"]) for event in frame["events"]]
+                            self.assertEqual(cursors, sorted(set(cursors)))
+                            self.assertLessEqual(cursors[-1], int(frame["cursor"]))
+                            kinds = {event["kind"] for event in frame["events"]}
+                            self.assertTrue({"assignment", "decision", "outcome"}.issubset(kinds))
+                            self.assertTrue(
+                                any(
+                                    event["kind"] == "outcome"
+                                    and "Effect VERIFIED" in event["summary"]
+                                    for event in frame["events"]
+                                )
+                            )
+                            (report_root / "presentation-frame.json").write_text(
+                                json.dumps(frame, indent=2) + "\n"
+                            )
                             self.assertEqual(
                                 len(frame["bodies"]), 49 if variant == "construction-v1" else 21
                             )
@@ -450,6 +470,14 @@ class NativeLaunchTest(unittest.IsolatedAsyncioTestCase):
                                 )
                                 self.assertNotIn(b"AWAITING SNAPSHOT", snapshot, console.decode())
                                 self.assertIn(b"complete", snapshot, console.decode())
+                                self.assertIn(b"Effect VERIFIED", snapshot)
+                                self.assertNotIn(b"No journal events in this snapshot", snapshot)
+                                await browser.command("video-stop")
+                                browser.recording = False
+                                shutil.copyfile(
+                                    browser.recording_path,
+                                    report_root / "canonical-journal.webm",
+                                )
 
             self.assertFalse((workspace / "native/gateway.sock").exists())
             self.assertTrue((workspace / "candidate.json").is_file())

@@ -89,3 +89,27 @@ at evidence/rack-balance-v16/second-parent-negative/receipt.json. The first-pare
 boundary packet is unchanged. The failed World remains paused; no state restore,
 reset, new command or later advancement is performed. Original-start remaining
 construction, canonical, provider/LIVE, root and final-goal acceptance stay open.
+
+## Separate two-rack balance experiment negative
+
+A new original-start experiment on frozen5922 added only the explicit rack-02
++0.25m pickup lateral target alongside the existing rack-01 target. Rack-01
+completed again; rack-02's former s15 failure completed in11970/30000ticks, and
+subsequent original carries through s21 completed. Final turn s22 then FAILED
+LOADED_OBSTACLE_DETECTED at282080, observed paused282100. The966.210-second
+experiment is negative; no second-parent placement or registered-v17 acceptance
+is claimed. All610 source pins remained equal.
+
+Read-only inspection at the paused snapshot,20ticks after the fault, measured
+45.782mm between rack-02 collision.2/.5 and parked C3's right wheel, with positive
+closing velocity for the remaining original turn. This suggests a lower final
+corridor for the next authored experiment; it does not move C3 or relax any
+contact, proximity, stopping or deadline bound. The failed World is preserved.
+
+An additional read-only CAD table estimates all28 stock shapes from immutable
+mass/grasp/stock data and nominal pickup base poses. It creates no World and
+authors no targets. Predictions flag later reach/balance risks but do not prove
+contacts, support, feasibility or failure. Eleven scanned lossless artifacts at
+evidence/rack-balance-v16/two-rack-experiment-negative/receipt.json preserve both
+this diagnosis and the full failed experiment. Earlier registered results and
+negatives remain separate. No controller/profile source changes in this packet.
