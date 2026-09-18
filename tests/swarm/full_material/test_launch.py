@@ -91,7 +91,7 @@ class FullRuntimeTests(unittest.IsolatedAsyncioTestCase):
         from engram_swarm.agents.codex import ToolCall
 
         root = Path(__file__).resolve().parents[3]
-        source = root / "demo/swarm/assets/construction-full-worksite-v12"
+        source = root / "demo/swarm/assets/construction-full-worksite-v13"
         # Preserve owned synthetic inputs/diagnostics for failed admission audits.
         with tempfile.TemporaryDirectory(
             prefix="full-launch-", dir="/tmp", delete=False

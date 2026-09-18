@@ -84,8 +84,10 @@ class LoadedTransport:
     POSITION_TOLERANCE = 0.02
     ANGLE_TOLERANCE = 0.025
 
-    def __init__(self, world, single_yaw_rate_rad_s=0.15):
+    def __init__(self, world, single_yaw_rate_rad_s=0.15, *, settle_band_alignment=False):
         self.world = world
+        self._require(type(settle_band_alignment) is bool, "INVALID_ALIGNMENT_PROFILE")
+        self.settle_band_alignment = settle_band_alignment
         self._require(
             type(single_yaw_rate_rad_s) in {int, float}
             and math.isfinite(single_yaw_rate_rad_s)
@@ -389,7 +391,7 @@ class LoadedTransport:
             # Once the center reaches the inner arrival band, keep the requested
             # final heading even if traction causes small drift during rotation.
             # The wider acceptance band is still checked on every settled sample.
-            e.aligning = e.aligning or distance <= 0.005
+            e.aligning = e.aligning or distance <= (0.015 if self.settle_band_alignment else 0.005)
             heading = angle_delta(
                 zone.yaw_rad
                 if e.aligning
@@ -471,7 +473,10 @@ class LoadedTransport:
 
     def checkpoint_state(self):
         return {
-            "version": self.VERSION,
+            "version": "engram.swarm-demo/loaded-transport.v4"
+            if self.settle_band_alignment
+            else self.VERSION,
+            "alignment_entry_m": 0.015 if self.settle_band_alignment else 0.005,
             "sensor_profile_id": "engram.swarm.ideal-loaded-surface-proximity.v1",
             "proximity_range_m": 0.5,
             "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

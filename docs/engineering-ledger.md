@@ -18524,3 +18524,14 @@ checks remain separate running qualifications. See the
 The v10 fourth-parent self-ray stop and same-World battery completion remain
 retained evidence, with no full-goal or six-worker acceptance claim. No new
 LIVE call, policy activation, physical limit or cumulative budget change.
+
+## SW-16 mast clearance candidate — 2026-09-18
+
+Base2d50a49c: isolated full-v13 adds exact four-mast finite empty clearance,
+held lateral centering, reachable post-release stow and15mm loaded alignment
+entry. Original limits/final acceptance/stock preserved; first-mast authored
+west headings and.05m/s clearance cap follow actual negatives.65 lossless
+scanned artifacts preserve approach contacts, old alignment/traction failures,
+actual latch/release then unreachable-stow UNKNOWN and harness failures.
+Fresh complete commissioned component, root gates and both reviews pending;
+no original-start full goal/canonical/LIVE acceptance. See SW-16-mast-clearance-v13 report.
