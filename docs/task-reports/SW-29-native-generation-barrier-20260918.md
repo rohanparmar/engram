@@ -100,9 +100,11 @@ At clean `4157483d`, all 30 native gateway cases passed in 87.750 seconds
 new generation cases and existing native transport/checkpoint regressions.
 Root formatting passed in 7.528 seconds without changing tracked bytes. Root lint
 passed in 70.244 seconds. The earlier isolated component lint also passed in
-140.130 seconds. The full root test is running on that same clean source in an
-independent clone, with its local accepted `origin/main` baseline pinned to
-`e4a47447`; later pushes/merges cannot change its reference. It is not a PASS.
+140.130 seconds. The full root test failed on that same clean source after 213.600 seconds in
+an independent clone with accepted `origin/main` pinned to `e4a47447`. The
+Homewalk contract manifest still referenced the previous generated manifest
+and draft-baseline inventory hashes. This is a compatibility receipt omission
+from this protobuf change, not an unrelated test failure.
 
 Combined Spec review of `e4a47447...4157483d` found no new blocker. It verified
 that generation reconciliation uses the strict shared cut reader, that faults
@@ -128,3 +130,17 @@ smell. It verified the unchanged generation helper, shared bounded reader,
 retained source identity entries, all 48 generation receipt entries and all 13
 storage entries including pre-format originals. It kept full-root and runtime
 acceptance pending and did not repeat tests.
+
+At clean `49314dc0`, the additional test of both components together passed in
+2.665 seconds: a valid full-v6 compressed terminal cut permits generation 1→2;
+renaming that exact owned cut after BEGIN of 2→3 refuses ACTIVATE with
+CHECKPOINT_UNAVAILABLE and dispatch_fault. Existing UNKNOWN/fresh-authority
+refusal assertions remain. Runtime code is unchanged from `4157483d`. Both
+independent review axes cleared the 29-line test delta. The first command used
+a nonexistent test class and failed discovery; its log is retained separately
+from the passing exact selection. Final formatting passed in 7.023 seconds.
+
+The owning `tests/homewalk_demo/generate_manifest.py --write` generator refreshed
+exactly those two hash entries. The previously failing contract-manifest test
+then passed (0.091 wrapper seconds). No Homewalk code, assertion or acceptance
+status changed. A full-root rerun on the corrected fixed source follows.

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "env",
+    "UV_PROJECT_ENVIRONMENT=.cache/generation-gate-venv",
+    "just",
+    "fmt"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-generation-transition",
+  "source_head": "4157483daa2e1f3d672e4aa250aa4a755bb289a1",
+  "working_tree": true,
+  "started_at": "2026-09-17T23:42:46.284596+00:00",
+  "status": "FINISHED",
+  "pid": 15208,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-generation-evidence-final-fmt.log",
+  "exit_code": 0,
+  "elapsed_seconds": 6.452856207994046,
+  "finished_at": "2026-09-17T23:42:52.737818+00:00"
+}

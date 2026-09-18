@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.homewalk_demo.test_c02_contract.ImportContractTest.test_contract_manifest_and_binary_http_projection",
+    "-v"
+  ],
+  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-generation-transition",
+  "source_head": "d871262ed74dc22055a795594a850f3189716165",
+  "working_tree": true,
+  "started_at": "2026-09-18T00:00:18.336046+00:00",
+  "status": "FINISHED",
+  "pid": 36757,
+  "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-generation-homewalk-receipt.log",
+  "exit_code": 0,
+  "elapsed_seconds": 0.09052787499967963,
+  "finished_at": "2026-09-18T00:00:18.426874+00:00"
+}
