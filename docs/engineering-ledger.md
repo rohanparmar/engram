@@ -18924,3 +18924,8 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   tick315700:49 cumulative native stages/two parents. Second parent582.618 wall
   seconds/351.2 simulated seconds; seven additional boundary artifacts and671
   exact source pins retained. Solar01 and all canonical/full-goal claims pending.
+
+- 2026-09-18 SW-16: Registered v18 original-start solar01 completes all26 native
+  stages at440200:75 cumulative stages/three parents. Original failed turn now
+  completes391090 under unchanged30k bound; final floor64.478059N/2.287µm.
+  Seven further exact prefix pairs671 pins retained; no canonical/full-goal credit.
