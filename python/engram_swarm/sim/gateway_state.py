@@ -156,6 +156,9 @@ class NativeOwner:
                 # One read snapshot stays pinned; no concurrent writer may move
                 # the retained gateway journal underneath this frozen World.
                 self.db.execute("BEGIN")
+                from .gateway_continuation import check_database_size
+
+                check_database_size(self.db)
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS configuration (singleton INTEGER PRIMARY KEY CHECK(singleton=1), boot BLOB NOT NULL, bytes BLOB NOT NULL)"
             )
@@ -167,10 +170,6 @@ class NativeOwner:
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS reports (cursor INTEGER PRIMARY KEY AUTOINCREMENT, execution BLOB NOT NULL, bytes BLOB)"
             )
-            if self.frozen:
-                from .gateway_continuation import check_database_size
-
-                check_database_size(self.db)
             self.evidence, self.checkpoints = (
                 self.directory / "evidence",
                 self.directory / "checkpoints",

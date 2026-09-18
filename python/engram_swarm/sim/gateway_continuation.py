@@ -13,12 +13,20 @@ from .gateway_wire import canonical
 MAGIC = b"EGSWFR01"
 VERSION = "engram.swarm-demo/gateway-frozen-continuation.v1"
 TABLES = {
-    "configuration": "SELECT singleton,boot,bytes FROM configuration ORDER BY singleton",
-    "grants": "SELECT execution,lease,request,command,actor,revoked,accepted FROM grants ORDER BY execution",
-    "reports": "SELECT cursor,execution,bytes FROM reports ORDER BY cursor",
-    "report_sequence": "SELECT name,seq FROM sqlite_sequence WHERE name='reports' ORDER BY name",
-    "generation_authority": "SELECT singleton,generation,pending,configuration FROM generation_authority ORDER BY singleton",
-    "generation_transitions": "SELECT identity,begin_request,actor,activation FROM generation_transitions ORDER BY identity",
+    "configuration": ("singleton,boot,bytes", "configuration", "singleton"),
+    "grants": ("execution,lease,request,command,actor,revoked,accepted", "grants", "execution"),
+    "reports": ("cursor,execution,bytes", "reports", "cursor"),
+    "report_sequence": ("name,seq", "sqlite_sequence WHERE name='reports'", "name"),
+    "generation_authority": (
+        "singleton,generation,pending,configuration",
+        "generation_authority",
+        "singleton",
+    ),
+    "generation_transitions": (
+        "identity,begin_request,actor,activation",
+        "generation_transitions",
+        "identity",
+    ),
 }
 
 
@@ -32,24 +40,25 @@ def _cell(value):
 
 
 def check_database_size(database):
-    """Refuse oversized retained blobs before constructing the grant objects."""
+    """Bound every retained cell before materializing configuration or grants."""
     size = 0
-    for query in (
-        "SELECT coalesce(sum(length(bytes)),0) FROM configuration",
-        "SELECT coalesce(sum(length(command)),0) FROM grants",
-        "SELECT coalesce(sum(length(bytes)),0) FROM reports",
-        "SELECT coalesce(sum(length(begin_request)+coalesce(length(activation),0)),0) FROM generation_transitions",
-    ):
+    for columns, source, _ in TABLES.values():
+        lengths = "+".join(
+            f"coalesce(length(CAST({column} AS BLOB)),0)" for column in columns.split(",")
+        )
+        # Fixed trusted schema names only; per-row overhead also bounds empty cells.
+        query = f"SELECT coalesce(sum(16+{lengths}),0) FROM {source}"
         size += database.execute(query).fetchone()[0]
-    _require(size <= MAX_CUT_BYTES, "DATABASE_SIZE")
+        _require(size <= MAX_CUT_BYTES, "DATABASE_SIZE")
 
 
 def _snapshot(database, pending):
     """Normalize only the currently committed checkpoint's self-reference."""
     result, size = {}, 0
-    for table, query in TABLES.items():
+    for table, (columns, source, order) in TABLES.items():
         result[table] = []
         last = None
+        query = f"SELECT {columns} FROM {source} ORDER BY {order}"
         for row in database.execute(query):
             last = row
             if table == "reports" and row[0] == pending.report_cursor:

@@ -18960,3 +18960,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   added. Actual resting/held and active PLACE_OLD exchange snapshots reopen
   without dispatch or clock advancement; malformed/ahead state negatives retained.
   Fixed-source and combined gates pending; canonical watermark/new authority open.
+
+- 2026-09-18 SW-30: Clean frozen gateway source fefd5720 passed15 native cases
+  in261.524s with986 equal/Git pins. Retained this positive before fixing an
+  observed oversized-column preflight gap; exact SQLite RED/GREEN and aggregate
+  refusal retained. Final hardening qualification and coordinated authority open.

@@ -86,3 +86,24 @@ semantics and rollback-behind-Outcome protection. The operator must not infer
 canonical coherence from this local native/database cut. Docking/module service,
 fresh authority, active resumed dispatch and full mission restoration remain
 open. No LIVE or provider call occurred.
+
+## Fixed-source qualification and bounded journal preflight
+
+Clean `fefd5720` passed all 15 actual gateway continuation, retained-cut storage
+and generation cases in 261.524 seconds (265.780 wrapper seconds). All 986
+before/after source pins matched that Git revision; HEAD and working tree stayed
+unchanged. This includes completed and active service, held cargo and resting
+state, exact original reports, old-command refusal, corrupt/ahead inputs and
+legacy behavior. The original runner and complete inventories are retained.
+
+A subsequent defensive review found that the initial size preflight omitted
+identifier/text columns and followed the configuration fetch. An actual SQLite
+row observer reproduced materialization of oversized configuration and actor
+values before refusal (two RED subcases). The guard now sums every retained
+column as bytes, including row overhead, before any retained configuration or
+grant objects are loaded. The shared fixed table definitions also drive the
+unchanged exact snapshot queries. Single-cell and aggregate-over-limit cases
+pass without materializing those bytes; the final focused case passed in
+1.969 seconds and root formatting passed in 4.956 seconds. This does not add a
+restore state or change a limit. Final clean-source qualification and independent
+review of this hardening remain pending; combined lint/test stay coordinator-owned.

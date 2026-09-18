@@ -170,6 +170,76 @@
       "raw_sha256": "8a6f8865bbd8aa6a174f2522e18a9cb0b17d59b3cc52a889af5e165876c728c5",
       "stored_bytes": 1077,
       "stored_sha256": "ffe265d89fb76f13c946dbd9992a0ca4d82e86d17380bbfb8364377a09d1c47e"
+    },
+    {
+      "path": "fixed-fefd-source-before.json.gz",
+      "raw_bytes": 122721,
+      "raw_sha256": "4e861ea31683478432e4e9382c087dfcfbee3700924c030227608d365c1e32f3",
+      "stored_bytes": 37518,
+      "stored_sha256": "c92cf4b6d42a1d470f87b972fa2240caed600e4787d57b2d9818edbee294bb32"
+    },
+    {
+      "path": "fixed-fefd-source-after.json.gz",
+      "raw_bytes": 122721,
+      "raw_sha256": "4e861ea31683478432e4e9382c087dfcfbee3700924c030227608d365c1e32f3",
+      "stored_bytes": 37518,
+      "stored_sha256": "c92cf4b6d42a1d470f87b972fa2240caed600e4787d57b2d9818edbee294bb32"
+    },
+    {
+      "path": "fixed-fefd-run.json.gz",
+      "raw_bytes": 660,
+      "raw_sha256": "e34bfd932506c213ba07ac0a2f56f435f276ff85cb64513f1b350b0ab0f25e6c",
+      "stored_bytes": 390,
+      "stored_sha256": "4df996c7972788cbba3de1c3409361d5cb0568aa9cf3a65682e3db70e873752f"
+    },
+    {
+      "path": "fixed-fefd-test.log.gz",
+      "raw_bytes": 3376,
+      "raw_sha256": "e04a750a01220900c2dde39456df96b66a9890e034320ae4beddcd30e77284c2",
+      "stored_bytes": 764,
+      "stored_sha256": "00158490d6e99ad6729806ee82d0bd42fd57182c187501bb487ee81a04e173f6"
+    },
+    {
+      "path": "fixed-fefd-runner.py.gz",
+      "raw_bytes": 2193,
+      "raw_sha256": "0992cec70d2ff1de5cfbb231522aaaa8bdb74baaf0d99bdac4c9599f3b547bff",
+      "stored_bytes": 996,
+      "stored_sha256": "c37f632a29054053acce0814984b1e6d92123c9d1fb7d6d0c7db104019cb02c5"
+    },
+    {
+      "path": "preflight-red.log.gz",
+      "raw_bytes": 2721,
+      "raw_sha256": "b4ef6a5dad4e23bac8205671b1b556bdbcf01765f1ee3de5a8b444f2f97998c3",
+      "stored_bytes": 494,
+      "stored_sha256": "88fcb0d5c33081020d2184ea875b8fd1988d357be6f1e4b83f726ca5f93604d0"
+    },
+    {
+      "path": "preflight-green.log.gz",
+      "raw_bytes": 332,
+      "raw_sha256": "e107f6a591cf9f370b5d93f3aec66212ada5636da8f30d6bfaca281193719b10",
+      "stored_bytes": 169,
+      "stored_sha256": "4dbdd300520d030862f4045abe124d378c35579819f1003faadd218fd6aa8d81"
+    },
+    {
+      "path": "preflight-aggregate-green.log.gz",
+      "raw_bytes": 332,
+      "raw_sha256": "35643050b6d55b7a456f661fdfad2dcd51050640af9b58d5ff8c9069bd1cce80",
+      "stored_bytes": 170,
+      "stored_sha256": "e3b40171bd0a27a763433a07ba77a9023b830403dbc6eaeb6ea4e22ee017f6c8"
+    },
+    {
+      "path": "preflight-fmt.json.gz",
+      "raw_bytes": 513,
+      "raw_sha256": "a2fef0c1fce73e97bc5647d9cd6741c370383895d46b4d5b175276f50a0c729f",
+      "stored_bytes": 344,
+      "stored_sha256": "728f95867ba80803288350c68a3c957984b5797452480b040918413f1c8ff8d2"
+    },
+    {
+      "path": "preflight-fmt.log.gz",
+      "raw_bytes": 5936,
+      "raw_sha256": "ecbe786ff70d85c84e1771487df08e473a7c6e0d32c09a303f375634f29ae62d",
+      "stored_bytes": 1077,
+      "stored_sha256": "ec95a66e252beef28f791c8a0c71553484cad5ce42459d4ba756fdb18405c421"
     }
   ],
   "source_after": {
@@ -181,7 +251,31 @@
     "tests/swarm/gateway/test_transport.py": "cce0449aa44bacb01d88fedd449eea78fc2899f3b72b8a49cc21342b5d30a6d1",
     "tests/swarm/restart_full/test_gateway_continuation.py": "ffc634953fd4297b936eec1fa3c294fb0f25b3d3f8241be7a61eb56a39c11084"
   },
-  "fixed_qualification": "PENDING",
+  "fixed_qualification": {
+    "head": "fefd5720d3050846a816e660fb7af24993eb5e06",
+    "clean_before": true,
+    "command": [
+      "/Users/rohanparmar/Desktop/engram-swarm-effects/.venv/bin/python",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "tests.swarm.restart_full.test_gateway_continuation",
+      "tests.swarm.gateway.test_checkpoint_storage",
+      "tests.swarm.gateway.test_generation_transition"
+    ],
+    "started_at": "2026-09-18T06:46:15.220722+00:00",
+    "status": "FINISHED",
+    "pins": 986,
+    "exit_code": 0,
+    "elapsed_seconds": 265.7804266669991,
+    "source_unchanged": true,
+    "head_unchanged": true,
+    "clean_after": true,
+    "finished_at": "2026-09-18T06:50:41.041819+00:00",
+    "source_matches_git": true,
+    "scope": "fefd source before all-column preflight hardening"
+  },
   "combined_root": "PENDING_COORDINATOR",
   "private_native_payloads": "EXCLUDED",
   "new_live_calls": 0,
@@ -189,5 +283,16 @@
     "exit_code": 0,
     "seconds": 5.768832624991774,
     "source": "working tree before freeze"
+  },
+  "preflight_hardening": {
+    "red": "two actual SQLite row-materialization failures in 2.015s",
+    "green": "configuration, identifier and aggregate oversized rejection PASS1/1.969s",
+    "root_fmt": "PASS4.956398s",
+    "source_after": {
+      "python/engram_swarm/sim/gateway_continuation.py": "7025d718cd5df8d2cd903f9b5baa270c6775dfb94246b76fcc63abf9fa968042",
+      "python/engram_swarm/sim/gateway_state.py": "5aa90dfc9a2654d1039c086cfebe56a916c0f23859687896082dfa6dab9aad8d",
+      "tests/swarm/restart_full/test_gateway_continuation.py": "c231d0e69d37b68949a088ea9b7e82984fd022679071db50f2077091a11602b0"
+    },
+    "fixed_final_qualification": "PENDING"
   }
 }
