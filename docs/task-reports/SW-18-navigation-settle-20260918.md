@@ -30,3 +30,22 @@ original RED and source-tagged wrapper logs are in
 Existing native motion/cache checks, fixed review and the actual headed canonical
 parent rerun are pending at this source checkpoint. Full LIVE0/3, held-out0/5;
 no acceptance or production safety certification is claimed.
+
+## Versioned release scope
+
+Spec review correctly required an explicit new profile for this tuning. The
+initial82c532ee implementation is retained as an experimental intermediate,
+not a release tuple. The final controller applies inner acquisition only to the
+exact registered `construction-full-v14` digest; all older digests retain their
+original park control. The new immutable tuple changes only profile identity and
+its dependent stock/route provenance;28 parts,89 tasks,743 bindings,34 parents,
+96 requirements, original stock poses, limits and routes remain unchanged.
+
+Full native initialization of all743 bindings and the actual two-stage motion
+both PASS (65.129 test seconds). New scene metadata/GLBs are cooked from the
+actual registered v14 model, with original rights and static geometry retained.
+`prepare_construction --navigation-v14` and `author_construction --full
+--navigation-v14` select this tuple explicitly. Canonical first-parent
+qualification selects it with `ENGRAM_SWARM_NAVIGATION_V14=1`; old defaults stay
+v12. V14 root gates, legacy rerun, review delta and headed canonical result remain
+pending. The original controller reproduction evidence above is unchanged.

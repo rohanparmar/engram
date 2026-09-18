@@ -15,9 +15,9 @@ from tools.swarm.launch import new_identity
 from tools.swarm.prepare_construction import prepare_material, manifest_wire, common
 
 
-def native_material():
+def native_material(**options):
     identity = new_identity("full-native-configuration", valid_for_seconds=3600)
-    material = prepare_material(identity)
+    material = prepare_material(identity, **options)
     config = wire.GatewayInitialize.FromString(base64.b64decode(material["native_initialize"]))
     manifests = {}
     for value in material["manifests"]:

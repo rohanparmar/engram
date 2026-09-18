@@ -96,11 +96,16 @@ def qualify_reading(
     )
     require(q.destination_name == destination, "MANIPULATION_DESTINATION_BINDING")
     if q.support_target_name:
-        from .composition import construction_service_components, FULL_PROFILE_SHA256
+        from .composition import (
+            construction_service_components,
+            FULL_PROFILE_SHA256,
+            NAVIGATION_PROFILE_SHA256,
+        )
 
         require(
             config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
-            and config.source_profile_sha256.hex() == FULL_PROFILE_SHA256
+            and config.source_profile_sha256.hex()
+            in {FULL_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256}
             and q.support_target_name == destination == part_name + ".floor-goal"
             and part_name.endswith(".base")
             and not q.additional_mate_names,

@@ -646,6 +646,7 @@ class NativeOwner:
         from .composition import (
             INSTALLED_TUPLES,
             FULL_PROFILE_SHA256,
+            NAVIGATION_PROFILE_SHA256,
             construction_service_components,
         )
 
@@ -653,7 +654,7 @@ class NativeOwner:
             require(
                 config.execution_profile_version in gateway_construction.PROFILES
                 and (
-                    profile.sha256 != FULL_PROFILE_SHA256
+                    profile.sha256 not in {FULL_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256}
                     or config.execution_profile_version == gateway_construction.FULL_PROFILE
                 ),
                 "COMBINED_EXECUTION_PROFILE_REQUIRED",

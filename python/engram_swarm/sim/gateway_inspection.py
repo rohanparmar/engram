@@ -8,12 +8,12 @@ from .profiles import PhysicsError
 
 
 def qualify(config, construction, binding, robots, require):
-    from .composition import FULL_PROFILE_SHA256, installed_full_routes
+    from .composition import FULL_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256, installed_full_routes
 
     q = binding.inspection
     require(
         config.execution_profile_version == "engram.swarm-demo/execution-profile.v6"
-        and config.source_profile_sha256.hex() == FULL_PROFILE_SHA256
+        and config.source_profile_sha256.hex() in {FULL_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256}
         and binding.HasField("inspection")
         and binding.HasField("stage")
         and binding.stage.completes_task
@@ -23,7 +23,7 @@ def qualify(config, construction, binding, robots, require):
         ),
         "INSPECTION_PROFILE_REQUIRED",
     )
-    parents = installed_full_routes()["parents"]
+    parents = installed_full_routes(config.source_profile_sha256.hex())["parents"]
     target = next(
         (
             p

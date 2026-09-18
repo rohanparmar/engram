@@ -9,6 +9,9 @@ import json
 import math
 from pathlib import Path
 
+# Explicit inner-position acquisition; all earlier profile digests retain v1 control.
+NAVIGATION_PROFILE_SHA256 = "a1108feebc5be24e91099b13d4a8b04f57313e96bc8b0ad3534fd01abc8f5911"
+
 
 class PhysicsError(ValueError):
     def __init__(self, code: str, reason: str):
