@@ -19044,3 +19044,12 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   NOT_EXECUTED. Original-start service-inclusive run, canonical/full-goal and
   combined root gates remain separate and pending. See
   `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+
+- 2026-09-18 — SW-16 original-start v19 occupied prefix reaches five original
+  parents / 110 native stages at672900, including solar03 beyond the old post
+  refusal. Existing S1/C1 battery exchange completes478000 after440200 admission
+  while solar02 pickup/carry runs. Thirteen scanned lossless pairs / 724 exact
+  Git source pins retain the public prefix; private accounting excluded. Same
+  original World continues; canonical/full-goal/root acceptance remains open.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
