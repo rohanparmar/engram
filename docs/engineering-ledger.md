@@ -18926,3 +18926,8 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   and9 C2 moves, then original s14 obstacle249250. Exact3,098 source pins
   retained. Launcher omitted PTY and World exited after saved receipt; no exact
   obstacle geometry/capsule available. Floor/canonical/full-goal remain open.
+
+- 2026-09-18 SW-15: Second clean carrier-v2 native component repeated s14
+  obstacle249250 and retains pausedWorld249300. Read-only later-cut geometry
+  measured84.742224mm to north-post--3. Seven pairs/3098 exact source pins
+  retained; no canonical, floor-placement or full-goal credit.

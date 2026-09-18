@@ -1,0 +1,104 @@
+{
+  "source_head": "1eeb89f37380138a535cf467415e9b3074d86e96",
+  "classification": "ORIGINAL_START_COMPONENT_WITH_PUBLIC_ENTRY_AND_WITHOUT_PRECEDING_PLACEMENTS",
+  "result": "FAILED",
+  "final_tick": 249300,
+  "wall_seconds": 932.9467795000091,
+  "completed": [
+    "s00-A1-navigate",
+    "s01-A1-navigate",
+    "s02-A1-navigate",
+    "s03-A1-navigate",
+    "s04-A1-navigate",
+    "s05-A1-navigate",
+    "s06-A1-navigate",
+    "s07-A1-navigate",
+    "s08-A1-navigate",
+    "s09-A1-navigate",
+    "pickup",
+    "s11-A1-carry",
+    "s12-A1-carry",
+    "fork-place",
+    "fork-carry",
+    "arm-follow",
+    "fork-retrieve",
+    "exit-retreat",
+    "exit-south-turn",
+    "exit-south-leg",
+    "exit-south-east",
+    "exit-east",
+    "exit-north-turn",
+    "exit-north-leg",
+    "exit-east-turn",
+    "exit-original-join",
+    "s13-A1-carry"
+  ],
+  "error": "LoadedTransportStatus(execution_id='solar-04.base-s14-A1-carry', robot_names=('A1',), part_name='solar-04.base', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=239700, updated_tick=249250)",
+  "source_pin_count": 3098,
+  "source_before_after_git_equal": true,
+  "artifacts": [
+    {
+      "path": "source.json.gz",
+      "raw_bytes": 442891,
+      "raw_sha256": "c28f91d027c652755c9936dcfdd78aa4cf1588f2b0beb7ff8e83f8898c33f7f8",
+      "stored_bytes": 136995,
+      "stored_sha256": "d5e0c4b49d96583dbac60405d104de56f80d6c85745932a8af2c2aa513dcb767"
+    },
+    {
+      "path": "native-receipt.json.gz",
+      "raw_bytes": 889323,
+      "raw_sha256": "9b3a399a95d0befc7a5ebcc6401ca5df2c312f89abba13aa9d65da488853ae64",
+      "stored_bytes": 274959,
+      "stored_sha256": "6bb4e5d36d3b924a9efb4493acd59dd3f037d75454d7f7041890c8b8b00ccd8f"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "raw_bytes": 11016,
+      "raw_sha256": "8af5dc5316b19df1e011a514f8f81927642cd38a30c5ca47cd3711fdd25b3493",
+      "stored_bytes": 1063,
+      "stored_sha256": "912f8cab530d294ac4e875009bdafebf31773fd734f3221290a406583ba80e48"
+    },
+    {
+      "path": "run.log.gz",
+      "raw_bytes": 51276,
+      "raw_sha256": "c0fc0b79529da6f4397af5e2fdacec65d72c6c30b7940e16c5e2eb4b7567e4dd",
+      "stored_bytes": 10077,
+      "stored_sha256": "014afddf9eb2c854e58567b4024baf465cd1f8b55394994a3b8f3274da7b077d"
+    },
+    {
+      "path": "run.py.gz",
+      "raw_bytes": 5998,
+      "raw_sha256": "0becc3732c421aef76f56784627502c0956c9584fc26f5f6a7d92056e2286517",
+      "stored_bytes": 2067,
+      "stored_sha256": "2754376f5f5865c933c01ab4966c3566e39eb7e3ca0a6d4f2459b26c9945a6cb"
+    },
+    {
+      "path": "obstacle-readonly.py.gz",
+      "raw_bytes": 1766,
+      "raw_sha256": "9ac84c4abbf0f6698ce0f691ced8373786b04d1c788b08c521e1867bd0481561",
+      "stored_bytes": 938,
+      "stored_sha256": "fb218577f1eec035bbf3604ef5493e5135d538698ef8ba4b5b6cd89a05271ef2"
+    },
+    {
+      "path": "obstacle-readonly.json.gz",
+      "raw_bytes": 13687,
+      "raw_sha256": "59ab61b4a2dc9e25ca1e1a1c29441fe3eb447e73402c2a620bbe10d7fad986fc",
+      "stored_bytes": 2828,
+      "stored_sha256": "25f3c9229e8bd4e54fa5c0585c2ce6f252778915c4f3e414238ca7ffbe48f353"
+    }
+  ],
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "retained_world": true,
+  "geometry_classification": "PAUSED_CUT_READ_ONLY_NOT_EXACT_FAULT_TICK",
+  "fault_tick": 249250,
+  "nearest_geom": [
+    "part.solar-04.base.collision.92",
+    "north-post--3"
+  ],
+  "distance_m": 0.08474222400836524,
+  "scan": {
+    "complete_texts": 7,
+    "findings": 0
+  }
+}
