@@ -27,3 +27,16 @@ canonical exact-set matching, durable seal/recheck, source reviews and combined
 root gates follow separately. New-boot authority and whole-stack acceptance remain
 open. No policy activation, provider call, physical dispatch or protocol release
 is performed by these declarations.
+
+The Rust canonical reply writer now emits status tag10 before either generation
+tag11 or frozen-cut tag12, preserving Python deterministic bytes required for
+authenticated transport. A public synthetic390-byte Python fixture reproduced
+the mismatch before the change; both old generation and new frozen reply tests
+pass afterward. Strict Clippy and Rust formatting pass. The fixture reproducer
+checks original-boot fields and a clock above JavaScript safe-integer range.
+Actual native authenticated freeze remains in the separate native component.
+
+Development receipts, the actual RED and GREEN, earlier zero-test invocations
+and setup failures are retained in
+`tests/swarm/restart_full/evidence/freeze-wire/receipt.json`. Zero-test exits
+receive no validation credit. Combined root checks remain pending.
