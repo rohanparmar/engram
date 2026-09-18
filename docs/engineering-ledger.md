@@ -19186,3 +19186,11 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   Actual numeric-wire RED then three reply checks PASS; clean full proto gate
   and strict Clippy PASS. No owner/native activation or full restore acceptance.
   See `docs/task-reports/SW-30-resting-restore-20260918.md`.
+
+### 2026-09-18 — SW-18 carrier discovery boundary
+
+Moved the unchanged owned-DB canonical carrier fixture outside native test glob;
+explicit launcher and original-plan helper import follow its new module name.
+Actual missing-environment RED and real selection239→238 GREEN retained; only
+the dedicated canonical case is removed, still explicitly loadable. No physical
+assertion or production delta. Combined gates pending; see SW-18-carrier-discovery-20260918.md.
