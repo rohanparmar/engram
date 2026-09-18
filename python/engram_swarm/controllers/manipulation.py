@@ -127,6 +127,8 @@ class ManipulationController:
         bindings: MechanismBindings,
         *,
         destinations=(),
+        carrier_supports=(),
+        world_profile=None,
         stow_after_release=False,
         release_stow_part_names=None,
     ):
@@ -184,6 +186,9 @@ class ManipulationController:
             )
             for r in bindings.robots
         }
+        from .carrier import CarrierSupports
+
+        self.carriers = CarrierSupports(self, carrier_supports, world_profile)
         self.mechanism_geoms = {
             r.name: np.array(
                 [g for g in range(model.ngeom) if model.geom(g).name.startswith(f"{r.name}.arm.")]
@@ -516,6 +521,8 @@ class ManipulationController:
             if held is not None and bool(held.cooperative_id) != bool(execution.cooperative_id):
                 raise PhysicsError("INVALID_COMMAND", "COOPERATIVE_CUSTODY_REQUIRED")
             destination = self.destinations.get(command.destination_name)
+            if command.destination_name in self.carriers.targets:
+                destination = self.carriers.target(command.destination_name)
             if command.destination_name in self.assembly.mates:
                 mate = self.assembly.mates[command.destination_name]
                 pose = self.assembly.target(mate.mate_name, command.part_name)
@@ -708,6 +715,11 @@ class ManipulationController:
                 name: asdict(value) for name, value in sorted(self.destinations.items())
             },
             "last_tick": self.last_tick,
+            **(
+                {"carrier_supports": self.carriers.checkpoint_state()}
+                if self.carriers.targets
+                else {}
+            ),
         }
 
     def status(self, key):
@@ -864,6 +876,7 @@ class ManipulationController:
                     self.active.pop(robot.name, None)
             self._actuate(robot, target)
         self._cooperative_barriers(tick)
+        self.carriers.update()
         return not np.array_equal(before_ctrl, self.data.ctrl) or not np.array_equal(
             before_eq, self.data.eq_active
         )
@@ -899,7 +912,7 @@ class ManipulationController:
             self.targets[robot.name] = self.data.qpos[self.qadr[robot.name]].copy()
             self.velocities[robot.name].fill(0)
             return
-        reason = self.motion_fault(robot.name)
+        reason = self.motion_fault(robot.name) or self.carriers.handoff_fault(e)
         if (
             reason is None
             and robot.kind == "fork_lift"
@@ -1184,14 +1197,30 @@ class ManipulationController:
         position, angle = pose_distance(
             native_pose(part.xpos, part.xquat), execution.original_support.pose
         )
+        carrier = self.carriers.for_support(
+            execution.command.part_name, execution.original_support.support_geometry
+        )
         return (
             self._support_ready(execution)
             and position <= 0.02
             and angle <= self.bindings.orientation_tolerance_rad
-            and self._part_speed(execution.command.part_name) <= 0.02
+            and (
+                # The carrier support check measures cargo motion relative to
+                # its forks. Keep the recipient stopped while transfer settles.
+                self.carriers.stationary(carrier.carrier_name)
+                if carrier
+                else self._part_speed(execution.command.part_name) <= 0.02
+            )
         )
 
     def _support_ready(self, execution):
+        carrier = self.carriers.for_support(
+            execution.command.part_name, execution.original_support.support_geometry
+        )
+        if carrier:
+            # Contact alone does not establish stable transfer: retain the
+            # relative speed, finite pose, load and mechanism envelope too.
+            return self.carriers.fault(carrier.carrier_name) is None
         if execution.mate_name:
             return all(
                 sample.latch_active
@@ -1293,8 +1322,10 @@ class ManipulationController:
     def _support_loads(self, body):
         weights = {}
         for other, _, world_force in self._body_contacts(body):
-            if self.model.body_rootid[self.model.geom_bodyid[other]] == 0:
-                weights[other] = weights.get(other, 0) + max(0.0, float(world_force[2]))
+            support = self.carriers.grouped_support(body, other)
+            if self.model.body_rootid[self.model.geom_bodyid[other]] == 0 or support is not None:
+                key = other if support is None else support
+                weights[key] = weights.get(key, 0) + max(0.0, float(world_force[2]))
         return weights
 
     def _body_contacts(self, body):

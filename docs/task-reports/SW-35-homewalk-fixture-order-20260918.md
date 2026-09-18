@@ -41,3 +41,21 @@ Root `just fmt`, `just lint` and `just test` remain the integration owner's
 required checks; this narrow result does not claim a full-root pass, empirical
 Homewalk acceptance, or construction acceptance. Independent fixed Spec and
 Standards reviews are requested before integration.
+
+## Owning manifest refresh
+
+The first integrated full-root run on clean `df0b5e53` failed after 213.160
+seconds: the 250-case Homewalk suite had one stale source-pin failure in
+`test_c02_contract` (108.897 test seconds). The changed bounded-manifest test
+helper was included in the Homewalk source inventory, whose receipt still
+held its prior hash. This is an omitted compatibility receipt update in the
+fixture repair; the failed run is retained without a root-pass claim.
+
+The owning `tests/homewalk_demo/generate_manifest.py --write` refreshed exactly
+one entry in `specs/homewalk-demo/v1/manifest.json`: the changed test source
+now has SHA-256 `b142e044eec55527e70826640e67b4cd3b28801e38f0e9ccdf4b3c934c4d543e`.
+All other entries and manifest metadata are unchanged. The actual targeted
+contract check passed after regeneration. The complete failed root log, exact
+commands and targeted result are archived beside the earlier RED/GREEN packet.
+The corrected full-root rerun remains required; no production behavior,
+immutable input fixture, schema, policy or validation rule changed.
