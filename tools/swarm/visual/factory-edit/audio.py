@@ -93,6 +93,10 @@ def sound_cues():
         ("revised_setout_travel", 53, 57, -5),
         ("revised_construction_travel", 57, 61, -4),
         ("service_arrival", 61, 65, -3),
+        ("service_store_travel", 66.05, 66.95, -8),
+        ("service_empty_travel", 67.15, 68.8, -8),
+        ("service_spare_travel", 69, 69.9, -8),
+        ("service_departure", 71, 72, -6),
     ]:
         add(name, "AUTHORED-SYNTHESIS-wheel-rolling-rumble-12s.wav", start, end, gain)
     for name, start, end, gain in [
@@ -100,18 +104,19 @@ def sound_cues():
         ("shared_lift_raise", 31, 34, -18),
         ("shared_lift_lower", 35, 35.8, -18),
         ("revised_build_drive", 57, 61, -23),
-        ("battery_extract", 65.8, 67.8, -19),
-        ("battery_insert", 68.2, 70.2, -19),
+        ("battery_extract", 65.35, 66.95, -19),
+        ("service_empty_return", 67.15, 68.8, -24),
+        ("battery_insert", 69, 70.6, -19),
     ]:
         add(name, "EDITORIAL-motor-crossfaded-loop.wav", start, end, gain, True)
     for name, start, asset, gain in [
         ("carrier_lift_shared_support", 30.8, "lightclunk1", -9),
         ("jig_receives_component", 35.8, "clank1", -12),
         ("lifts_release_to_jig", 36.5, "squeakyclick1", -12),
-        ("used_battery_fork_custody", 65.8, "lightclunk1", -10),
-        ("used_battery_rack_custody", 67.8, "mechanical2", -8),
-        ("spare_battery_fork_custody", 68.2, "lightclunk1", -10),
-        ("spare_battery_carrier_custody", 70.2, "clank1", -12),
+        ("used_battery_fork_custody", 65.35, "lightclunk1", -10),
+        ("used_battery_rack_custody", 66.95, "mechanical2", -8),
+        ("spare_battery_fork_custody", 69, "lightclunk1", -10),
+        ("spare_battery_carrier_custody", 70.6, "clank1", -12),
     ]:
         add(name, f"bmaczero-{asset}.wav", start, start + 0.9, gain)
     return cues

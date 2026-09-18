@@ -26,6 +26,8 @@ import {
 } from "./geometry.ts";
 import {
   batteryState,
+  batteryServiceState,
+  BATTERY_SERVICE,
   serviceTransferState,
   componentState,
   corridorConstructionState,
@@ -326,7 +328,7 @@ export class FactoryWorld {
       "hero-service": "S1",
       "hero-fastener": "A2",
     })) {
-      const robot = new Robot(type);
+      const robot = new Robot(type, id === "hero-service");
       robot.root.name = id;
       robot.text.visible = robot.ring.visible = false;
       robot.root.userData.sensorObjectId = id;
@@ -819,10 +821,22 @@ export class FactoryWorld {
     box(
       tray,
       [0.48, 0.035, 0.45],
-      [0, 0.3025, -0.81],
+      [0, 0.2675, -0.81],
       m.steel,
       "external-battery-tray",
     );
+    for (const [offset, width] of [
+      [-0.2025, 0.075],
+      [0, 0.15],
+      [0.2025, 0.075],
+    ])
+      box(
+        tray,
+        [width, 0.035, 0.45],
+        [offset, 0.3025, -0.81],
+        m.steel,
+        "external-battery-tray",
+      );
     for (const x of [-0.24, 0.24])
       box(
         tray,
@@ -844,11 +858,24 @@ export class FactoryWorld {
     for (const x of [-111.2, -108.8]) {
       box(
         this.physical,
-        [0.65, 0.3145, 0.6],
-        [x, 0.16275, 129.2],
+        [0.65, 0.2745, 0.6],
+        [x, 0.14275, 129.2],
         m.ivory,
         "battery-charging-slot",
       );
+      // Receiving rails support the pack with clear channels for both fork tines.
+      for (const [offset, width] of [
+        [-0.245, 0.16],
+        [0, 0.15],
+        [0.245, 0.16],
+      ])
+        box(
+          this.physical,
+          [width, 0.04, 0.6],
+          [x + offset, 0.3, 129.2],
+          m.ivory,
+          "battery-charging-slot",
+        );
       for (const side of [-1, 1])
         box(
           this.physical,
@@ -859,12 +886,7 @@ export class FactoryWorld {
         );
     }
     for (const x of [-0.12, 0.12])
-      box(
-        this.batteryFork,
-        [0.055, 0.025, 0.55],
-        [x, -0.124058, 0.08],
-        m.steel,
-      );
+      box(this.batteryFork, [0.055, 0.025, 0.4], [x, -0.124058, 0.13], m.steel);
     box(this.batteryFork, [0.42, 0.025, 0.07], [0, -0.124058, 0.34], m.steel);
     box(this.batteryLatch, [0.36, 0.045, 0.04], [0, 0, 0], m.steel);
   }
@@ -1158,6 +1180,10 @@ export class FactoryWorld {
           transfer.original.yaw,
           t,
         );
+        if (t >= 65)
+          carrier.wheels.forEach((wheel) => {
+            wheel.rotation.x = (128 - transfer.original.position[2]) / 0.18;
+          });
         this.heroes["hero-carrier-b"].move(
           new THREE.Vector3(...transfer.replacement.position),
           transfer.replacement.yaw,
@@ -1170,28 +1196,31 @@ export class FactoryWorld {
     const bs = batteryState(t);
     this.batteryUsed.position.set(...bs.used.position);
     this.batterySpare.position.set(...bs.spare.position);
-    if (t < 65.8) {
+    if (t < BATTERY_SERVICE.extract[0]) {
       carrier.root.updateMatrixWorld(true);
       this.batteryUsed.position.copy(
         carrier.root.localToWorld(new THREE.Vector3(0, 0.43, -0.85)),
       );
     }
-    const batteryTarget =
-      t < 67.8
-        ? bs.used.position
-        : t < 68.2
-          ? (bs.used.position.map((v, i) =>
-              mix(v, bs.spare.position[i], smooth(progress(t, 67.8, 68.2))),
-            ) as Vec3)
-          : bs.spare.position;
+    const batteryService = batteryServiceState(t);
     const service = this.heroes["hero-service"];
     if (service && t >= 65) {
       service.move(
-        new THREE.Vector3(batteryTarget[0], 0, batteryTarget[2] + 0.82),
-        Math.PI,
+        new THREE.Vector3(...batteryService.position),
+        batteryService.yaw,
         t,
       );
-      service.aim(new THREE.Vector3(0, batteryTarget[1], 0.82));
+      service.root.updateMatrixWorld(true);
+      service.aim(
+        service.root.worldToLocal(new THREE.Vector3(...batteryService.target)),
+      );
+      // Signed rolling distance, including opposed wheel motion during pivots.
+      service.wheels.forEach((wheel) => {
+        wheel.rotation.x =
+          (batteryService.travel -
+            wheel.position.x * (batteryService.yaw - Math.PI)) /
+          0.18;
+      });
     }
     if (service) {
       service.root.updateMatrixWorld(true);
@@ -1200,11 +1229,11 @@ export class FactoryWorld {
     this.batteryFork.visible = true;
     this.batteryLatch.position.set(-110, 0.49, 129.02);
     this.batteryLatch.rotation.y =
-      (-smooth(progress(t, 65.2, 65.8)) * Math.PI) / 2 +
-      (smooth(progress(t, 70.2, 70.7)) * Math.PI) / 2;
-    if (t >= 70.8)
+      (-smooth(progress(t, ...BATTERY_SERVICE.unlatch)) * Math.PI) / 2 +
+      (smooth(progress(t, ...BATTERY_SERVICE.latch)) * Math.PI) / 2;
+    if (t >= BATTERY_SERVICE.depart[0])
       this.batterySpare.position.z =
-        128.85 - mix(0, 6, smooth(progress(t, 70.8, 72)));
+        128.85 - mix(0, 1.5, smooth(progress(t, ...BATTERY_SERVICE.depart)));
     this.inspectPart.position.set(
       this.v2.inspection.center_m[0] +
         mix(0.16, 0, smooth(progress(t, 76.5, 78))),

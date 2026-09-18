@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { loadRobotRig, type RobotRig } from "./model-rigs.ts";
+import { loadIndustrialBase } from "./industrial-base.ts";
 
 const metal = new THREE.MeshStandardMaterial({
   color: 0x697178,
@@ -78,7 +79,7 @@ export function label(
 export class Robot {
   readonly root = new THREE.Group();
   readonly tool = new THREE.Group();
-  readonly wheels: THREE.Mesh[] = [];
+  readonly wheels: THREE.Object3D[] = [];
   readonly ring: THREE.Mesh;
   readonly text: THREE.Sprite;
   readonly initialized: Promise<void>;
@@ -86,7 +87,11 @@ export class Robot {
   private readonly pedestal = new THREE.Group();
   private readonly lift = new THREE.Group();
   private pendingAim = new THREE.Vector3(0, 1.1, 0.55);
-  constructor(readonly id: string) {
+  constructor(
+    readonly id: string,
+    industrialBase = false,
+  ) {
+    let baseParts: THREE.Object3D[] = [];
     const courier = id.startsWith("C");
     const paint = new THREE.MeshStandardMaterial({
       color: 0xeb692b,
@@ -159,6 +164,7 @@ export class Robot {
           dark,
         );
 
+      baseParts = [...this.root.children];
       if (courier) {
         for (const x of [-0.25, 0.25]) {
           box(this.root, [0.055, 1.05, 0.075], [x, 0.91, -0.43], metal);
@@ -170,7 +176,12 @@ export class Robot {
         this.tool.position.set(0, 0.78, 1.22);
         this.root.add(this.tool);
       } else {
-        box(this.root, [0.45, 0.16, 0.45], [0, 0.6, 0], metal);
+        box(
+          this.root,
+          [0.45, industrialBase ? 0.28 : 0.16, 0.45],
+          [0, industrialBase ? 0.54 : 0.6, 0],
+          metal,
+        );
         for (const x of [-0.125, 0.125]) {
           box(this.pedestal, [0.055, 1, 0.12], [x, 0.5, 0], metal);
           box(this.root, [0.085, 0.22, 0.16], [x, 0.54, 0], dark);
@@ -206,10 +217,20 @@ export class Robot {
     this.text = label(id, "#faf7ee", 0.65);
     this.text.position.y = id === "I1" ? 0.75 : 1.9;
     this.root.add(this.text);
-    this.initialized =
+    const armReady =
       id === "I1" || !courier
         ? this.loadModel(id === "I1" ? "go2" : "ur5e")
         : Promise.resolve();
+    this.initialized = Promise.all([
+      armReady,
+      industrialBase ? this.loadBase(baseParts) : Promise.resolve(),
+    ]).then(() => undefined);
+  }
+  private async loadBase(previous: THREE.Object3D[]): Promise<void> {
+    const base = await loadIndustrialBase();
+    this.root.remove(...previous);
+    this.root.add(base.object);
+    this.wheels.splice(0, this.wheels.length, ...base.wheels);
   }
   private async loadModel(kind: "ur5e" | "go2"): Promise<void> {
     this.rig = await loadRobotRig(kind);

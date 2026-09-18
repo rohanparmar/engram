@@ -319,3 +319,92 @@ Both report zero new material findings; all twelve Standards heuristics were
 considered. This closes the bounded source review, not the explicitly failed
 root gates, final artistic approval, subjective listening, user-deferred World
 Labs/mark delivery, or canonical/LIVE campaign acceptance.
+
+## Service wheel correction and industrial base revision — Final 11
+
+The user reported the robot at 1:07 moving perpendicular to its wheels, then
+requested a World Labs generation prompt and better robot models with a
+Higgsfield Seedance 2.5 realism experiment. This is a bounded film revision,
+not a robot-controller or canonical campaign acceptance change. The branch is
+`task/SW-32-service-wheel-fix`, based on merged `ba0ead5099f632b3a86fdf987a15e3fec66e59a3`.
+
+An actual renderer regression reproduced 1.2996 m/s of sideways chassis motion
+at 67 seconds with fixed wheel axes. The battery service now finishes each
+longitudinal movement, turns while stationary, and drives along its wheel
+planes. The arm target is transformed from the shared battery position into
+the rotated robot frame. Signed wheel travel includes opposed wheel rotation
+while turning. A slower empty return replaces the former 2.4 m / 0.4 s crossing.
+Batteries lift clear of charger guides; fork channels provide receiving support
+in both charging positions and the carrier tray. The carrier departs with the
+installed spare. Foley and motor cues follow the revised custody times.
+
+The service hero uses detailed Clearpath Husky A300 manufacturer visual meshes,
+pinned to `726d7fba367f18e53899d3ac03f0b276380ae847`, with retained BSD-3-Clause
+license, source hashes and a reproducible conversion. A uniform visual adaptation
+fits the film's 0.18 m tire radius and an authored mounting block supports the
+existing articulated UR5e. This combination is an authored concept variant;
+it is not a manufacturer-approved configuration, payload claim or endorsement.
+The other robot rigs and the 2,048-instance registry remain retained.
+
+The source GLB is 5,040,966 compressed bytes. Its SHA-256 is
+`5560978db77cbb02fc8ae433d2576ff711542c7371c7369efafe1d1aa05311bb`.
+The asset roundtrip verifies four root-local wheel pivots, identity orientation,
+rolling about X and visual ground contact. Native source dimensions, numerical
+compression adaptations and runtime validation are recorded beside the asset
+in `ui/swarm/public/assets/concept/robots/husky-a300-PROVENANCE.md`.
+
+The source motion regression and sampled renderer checks are retained locally
+under `Desktop/videos/engram-dimensional/validation/service-motion-11/`.
+The 65–72 s probe samples 421 poses, including chassis/wheel alignment, signed
+rolling, carried tool/battery position and receiving support clearance. These
+are geometric presentation checks, not contact dynamics or hardware evidence.
+The 44 factory tests and six editorial tests passed before final export.
+Required root gates and final encoded review are pending in this append.
+
+World Labs should generate the static empty terrain, with ridge and entrance
+landmarks; editable halls, solar modules, robots and the discovered footing
+remain separate registered assets. The copy-ready prompt and dated primary-source
+research are in the local `delivery-11/prompts/` folder. No generated-world asset
+or approved Engram mark has been supplied yet.
+
+The actual Chrome UI lists Seedance 2.5 and accepts a reconstruction prompt, but
+Higgsfield is signed out. No generation, account creation, purchase, or publishing
+has occurred. The prepared pilot is a physical-only 65–72 s shot; any later
+model output must be checked against the source for wheel direction, support,
+identity and geometry before incorporation. Such output is generative concept
+imagery, not editable CAD, a rigged 3D model or execution evidence. The prior
+Resolve project and delivery remain preserved; Final 11 is a separate native
+project cloned from the saved Final 10 edit.
+
+### Final 11 required verification
+
+The frozen source passed all 45 factory tests, six editorial tests, TypeScript,
+scoped Prettier and `git diff --check`; no narrow check was skipped. Required
+root commands ran in order: `just fmt` exited 1 in 6.060755 s at the existing
+pnpm `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` guard; `just lint` exited 1 in
+31.382106 s at the unchanged oversized source ZIP; `just test` exited 1 in
+79.099129 s because that ZIP preempted the denied-license fixture's expected
+policy diagnostic. Later root recipe commands are NOT_RUN. The earlier
+baseline ZIP identity and scanner limit remain unchanged; no bypass or dependency
+purge was used. These root gates remain failed.
+
+All tracked bytes and both dependency symlinks were unchanged across the gates.
+The tracked-tree digest is
+`ce4fc1e9113aa389420ee4cba0bc3cd7fcedfe5538c2adb1f0d224506fb9fcee`.
+Exact commands, logs, hashes and timings are retained in
+`validation/root-gates-final-11/` under the local dimensional film folder.
+This verification append follows the frozen checks and receives scoped formatting
+and whitespace validation separately.
+
+The final service probe includes both charging receivers and the carrier tray:
+zero sampled fork penetration, maximum chassis lateral speed 4.01e-16 m/s,
+maximum S1 speed 2.1816 m/s and maximum carried tool-to-battery residual 3.63 mm.
+This is sampled authored geometry, not physical acceptance. Both synthetic
+observation files, inspection data, feedback, registry and CAD source hashes are
+byte-identical to Final 10 in the new capture. The isolated asset color fix also
+preserves geometry bytes: GLTFLoader had enabled retained blue vertex colors;
+the loader disables them for the authored ivory enamel only.
+
+The user has now signed into Higgsfield and explicitly requested its MCP. The
+connection and bounded realism experiment are in progress; no generated output
+has yet been accepted or inserted into the film.

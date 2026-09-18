@@ -19433,3 +19433,19 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - Fixed `c9d8ac75...d80daaf2` Standards and Spec reviews: zero new material
   findings. Root fmt/lint/test limitations remain recorded in the task report.
 - Source push/PR checkpoint: <https://github.com/rohanparmar/engram/pull/294>.
+
+### 2026-09-19 — SW-32 service wheel motion and robot appearance revision
+
+User-reported lateral skating at film 1:07 reproduced in the actual renderer.
+The bounded fix aligns travel and fixed wheel axes, retains battery custody,
+adds fork clearance, and uses a licensed detailed service-robot base. Existing
+CAD and runtime authorization contracts are unchanged. See the Final 11 append
+in `docs/task-reports/SW-32-dimensional-film.md` for source/evidence boundaries.
+Native re-export, final source reviews and required root gates remain pending
+at this entry; no Higgsfield generation or purchase has occurred.
+
+Final 11 source verification: 45 factory tests, six editorial tests, TypeScript,
+scoped formatting and whitespace checks pass. Required fmt/lint/test remain
+failed on the preserved baseline dependency/ZIP blockers; exact timings and
+source hashes are in the task report and local root-gates-final-11 packet.
+Final native re-export and independent source review are still pending here.

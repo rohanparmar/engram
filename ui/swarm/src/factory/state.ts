@@ -7,6 +7,23 @@ export type Position = [number, number, number];
 
 export const CORRIDOR_BUILD_CUTS = [59.3, 60.4] as const;
 
+export const BATTERY_SERVICE = {
+  unlatch: [65, 65.3],
+  extract: [65.35, 65.75],
+  turnOut: [65.75, 66.05],
+  store: [66.05, 66.95],
+  withdraw: [66.95, 67.05],
+  raiseEmpty: [67.05, 67.15],
+  cross: [67.15, 68.8],
+  lowerEmpty: [68.8, 68.9],
+  approach: [68.9, 69],
+  retrieve: [69, 69.9],
+  turnIn: [69.9, 70.2],
+  insert: [70.2, 70.6],
+  latch: [70.6, 70.9],
+  depart: [71, 72],
+} as const;
+
 /** A readable central set-out segment of the authored hall's actual front edge. */
 export function hallFrontSetout(hall: {
   center_m: Position;
@@ -81,23 +98,79 @@ export function batteryState(t: number) {
     position: [-108.8, 0.43, 129.2],
     support: "charging-slot-02",
   };
-  if (t >= 65.8) {
-    used.support = t < 67.8 ? "service-fork" : "charging-slot-01";
+  if (t >= BATTERY_SERVICE.extract[0]) {
+    used.support =
+      t < BATTERY_SERVICE.store[1] ? "service-fork" : "charging-slot-01";
     used.position = [
-      mix(-110, -111.2, smooth(progress(t, 66.7, 67.8))),
-      0.43,
-      mix(128.85, 129.2, smooth(progress(t, 65.8, 66.7))),
+      mix(-110, -111.2, smooth(progress(t, ...BATTERY_SERVICE.store))),
+      0.43 +
+        0.29 *
+          (smooth(progress(t, ...BATTERY_SERVICE.turnOut)) -
+            smooth(progress(t, 66.8, BATTERY_SERVICE.store[1]))),
+      mix(128.85, 129.2, smooth(progress(t, ...BATTERY_SERVICE.extract))),
     ];
   }
-  if (t >= 68.2) {
-    spare.support = t < 70.2 ? "service-fork" : "hero-carrier-a";
+  if (t >= BATTERY_SERVICE.retrieve[0]) {
+    spare.support =
+      t < BATTERY_SERVICE.insert[1] ? "service-fork" : "hero-carrier-a";
     spare.position = [
-      mix(-108.8, -110, smooth(progress(t, 68.2, 69.2))),
-      0.43,
-      mix(129.2, 128.85, smooth(progress(t, 69.2, 70.2))),
+      mix(-108.8, -110, smooth(progress(t, ...BATTERY_SERVICE.retrieve))),
+      0.43 +
+        0.29 *
+          (smooth(progress(t, BATTERY_SERVICE.retrieve[0], 69.15)) -
+            smooth(progress(t, ...BATTERY_SERVICE.turnIn))),
+      mix(129.2, 128.85, smooth(progress(t, ...BATTERY_SERVICE.insert))),
     ];
   }
   return { used, spare };
+}
+
+/** Battery service pose and tool target share the same authored custody path. */
+export function batteryServiceState(t: number) {
+  const { used, spare } = batteryState(t);
+  const target =
+    t < BATTERY_SERVICE.store[1]
+      ? used.position
+      : t < BATTERY_SERVICE.retrieve[0]
+        ? ([
+            mix(
+              used.position[0],
+              spare.position[0],
+              smooth(progress(t, ...BATTERY_SERVICE.cross)),
+            ),
+            0.43 +
+              0.29 *
+                (smooth(progress(t, ...BATTERY_SERVICE.raiseEmpty)) -
+                  smooth(progress(t, ...BATTERY_SERVICE.lowerEmpty))),
+            129.2 +
+              0.26 *
+                (smooth(progress(t, ...BATTERY_SERVICE.withdraw)) -
+                  smooth(progress(t, ...BATTERY_SERVICE.approach))),
+          ] as Position)
+        : spare.position;
+  return {
+    target,
+    // Empty forks retract with the arm; the base remains in its clear travel lane.
+    position: [
+      target[0],
+      0,
+      (t >= BATTERY_SERVICE.store[1] && t < BATTERY_SERVICE.retrieve[0]
+        ? 129.2
+        : target[2]) + 0.82,
+    ] as Position,
+    // Fixed wheels: finish extraction, pivot while stopped, then drive along X.
+    yaw:
+      Math.PI +
+      (Math.PI / 2) *
+        (smooth(progress(t, ...BATTERY_SERVICE.turnOut)) -
+          smooth(progress(t, ...BATTERY_SERVICE.turnIn))),
+    travel:
+      -0.35 * smooth(progress(t, ...BATTERY_SERVICE.extract)) +
+      1.2 * smooth(progress(t, ...BATTERY_SERVICE.store)) -
+      2.4 * smooth(progress(t, ...BATTERY_SERVICE.cross)) +
+      1.2 * smooth(progress(t, ...BATTERY_SERVICE.retrieve)) +
+      0.35 * smooth(progress(t, ...BATTERY_SERVICE.insert)),
+  };
 }
 
 /** Supported transfer, then a clear withdrawal before the original turns to service. */
@@ -111,9 +184,9 @@ export function serviceTransferState(t: number) {
         ? mix(116, 120.78, smooth(progress(t, 61, 63)))
         : t < 64.15
           ? mix(120.78, 118.9, smooth(progress(t, 63.25, 63.7)))
-          : t < 70.8
+          : t < BATTERY_SERVICE.depart[0]
             ? mix(118.9, 128, smooth(progress(t, 64.15, 65)))
-            : mix(128, 122, smooth(progress(t, 70.8, 72))),
+            : mix(128, 126.5, smooth(progress(t, ...BATTERY_SERVICE.depart))),
     ] as Position,
     yaw: Math.PI * turn,
   };
