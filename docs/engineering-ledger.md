@@ -19358,3 +19358,35 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   Scene motion and audio levels checked; no subjective audio audition claimed.
 - Presentation-only delivery; no app source changed and no root-suite rerun.
   Existing Homewalk test/scope baseline failures remain disclosed and unchanged.
+
+### 2026-09-18 — Concept visual rebuild, implementation checkpoint
+
+- User rejected the first film's visual quality; preserved its artifacts and
+  rebuilt the local visual surface with articulated licensed robot models,
+  daylight site materials, stronger framing and scene-contact regressions.
+- All22 existing viewer tests pass at this checkpoint. Geometry/browser checks,
+  two-axis review, root gates and replacement film verification remain in
+  progress. No LIVE/model/physical acceptance is claimed.
+
+### 2026-09-18 — Reviewed visual rebuild and replacement film
+
+- Frozen concept source `fabe4aaa3c0a5c8d5b061a9e3a0dda334b70921c` adds pinned
+  articulated robot assets, daylight site materials and a concrete/graphite/orange
+  theme. Stock, contact, handoff and route findings from the rejected film and
+  first replacement preview were corrected in the actual scene.
+- All 22 viewer tests, strict TypeScript, production build and root fmt pass.
+  Browser geometry checks cover 420 sampled times, both couriers and 287 site
+  props; contact, seeking and paused/offline scenario behavior pass. Standards
+  and Spec findings are closed within their recorded scopes.
+- Final root lint exits 1 in 39.28692s; test exits 1 in 100.139013s on the old
+  10,544,071-byte film ZIP, byte-identical to main 8a8f0ed1. Later test commands
+  are NOT_RUN. Scanner policy and original archive are preserved.
+- Replacement 36-second 1080p MP4 has SHA-256
+  `1f17c7196c3fc65367df0fe79e1d09b40048e6a61bee00d309f62972a76c3537`.
+  Final encoded cut reviewed across 108 frames at 3fps, plus local muted playback
+  through completion. All 1,080 disclosure frames and full decode pass; final
+  title contrast finding is corrected. Subjective audio listening is not claimed.
+- The task report retains exact receipts, asset/music provenance and a 180,631-byte
+  reproduction archive. The full local project preserves prior previews. World
+  Labs import is prepared; its user-world asset remains absent. No original
+  engineering campaign acceptance or LIVE/model budget is advanced.

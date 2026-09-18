@@ -6,7 +6,10 @@ export default defineConfig({
     outDir: "../../.cache/swarm-concept-dist",
     emptyOutDir: true,
     rollupOptions: {
-      input: fileURLToPath(new URL("./concept.html", import.meta.url)),
+      input: {
+        concept: fileURLToPath(new URL("./concept.html", import.meta.url)),
+        film: fileURLToPath(new URL("./film.html", import.meta.url)),
+      },
     },
   },
 });

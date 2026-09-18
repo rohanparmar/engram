@@ -44,7 +44,7 @@ milestone, or the physical/LIVE acceptance campaign. The source plan and existin
   reconstructs state rather than retaining history. Modes preserve their own state.
 - Users can import a local SPZ, standalone RAD, PLY or SPLAT environment and an
   optional self-contained GLB visual collider. Scale, offset, height, yaw and
-  axis controls align both. No world is bundled. Imports are not persisted.
+  axis controls align both. No World Labs world is bundled. Imports are not persisted.
 - Collider geometry supports depth occlusion and shadow reception only. Authored
   paths do not use collision avoidance or navmesh queries. Crashcat/Navcat,
   baked light probes and actual Codex/CAD computer control are not implemented
@@ -62,13 +62,13 @@ From the repository root with the pinned toolchain installed:
 ```
 
 The production output is `.cache/swarm-concept-dist/`; it contains the concept page,
-its code, and the existing CAD asset. The existing viewer build is separate.
+its code, the existing CAD asset, and licensed presentation assets. The existing viewer build is separate.
 Open `/concept.html` for the paused sandbox. Apply a scenario, then choose Run
 scenario or Next task. For repeatable guided inspection use
 `?mode=presentation&t=85&autoplay=0`. Switch to Guided demo to show the design
 sequence, then return to the sandbox for audience intervention. Import and align
 the desired world when available; the user has not downloaded it yet.
-Choose a relatively open work area with room for the roughly 22-by-16 scene-unit
+Choose a relatively open work area with room for the roughly 32-by-36 scene-unit
 workcell. Imported geometry does not automatically reposition the authored route.
 SPZ/RAD exports retain their source axes unless the operator selects the flip.
 Chunked RAD exports with companion files require a different loading route.
@@ -76,9 +76,19 @@ Chunked RAD exports with companion files require a different loading route.
 ## Compatibility, safety and provenance
 
 This uses the already-pinned Three.js 0.184.0 and Spark 2.1.0 dependencies and
-existing Apache-2.0 project CAD asset. Robot meshes and choreography are authored
-procedurally in this change. No new dependency, third-party robot mesh, world
-asset, model weight, generated wire file, protocol, schema or policy is added.
+existing Apache-2.0 project CAD asset. The visual rebuild adds pinned BSD-3-Clause
+UR5e/Go2 geometry and CC0 Poly Haven surface, barrier and lighting assets, with
+[licenses and provenance](../../../ui/swarm/public/assets/concept/PROVENANCE.md).
+Carrier chassis, lifting pedestals, the industrial yard and choreography are
+original illustrative work. No new dependency, model weight, generated wire,
+protocol, schema or policy is added. This is authored kinematics, not physics.
+
+The `film.html` entry offers deterministic 36-second scene/camera seeking for
+full-frame captures through `window.engramFilm.seek(seconds)`. Capture uses
+`tools/swarm/visual/capture-film.mjs`; the raw capture query omits its badge only
+for compositing, where the final film retains a persistent concept disclosure.
+The [visual rebuild report](../../task-reports/SW-32-concept-visual-rebuild-20260918.md)
+records its checks, asset identities and replacement film.
 
 The reference informs the rendering approach; no source or assets from that
 project are copied into this deliverable. Its already-cached RAD/collider can be

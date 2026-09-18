@@ -1,0 +1,12 @@
+### Result
+{"phase":"contact","stockedParts":28,"evidence":{"routeClearance":{"samples":420,"intervals":[[75.65,82.5],[105,119]],"step":0.05,"additionalExactTimes":[114.184],"sitePropMeshes":287},"contacts":[{"time":27.4,"part":"solar-01.base","error":0},{"time":77.25,"part":"solar-01.panel","error":1.7763568394002505e-15},{"time":113.75,"part":"rack-01.base","error":1.1102230246251565e-16},{"time":114.8,"part":"rack-01.base","error":0}],"mastAndHandoffClearance":true,"carrierRelativeRotationError":0,"jointGripSpan":1.9604819699209075,"gripErrors":[0.0002502978683532097,0.00025029786835558776],"detourAndOfflinePosePreserved":true,"returnRouteToggleAndOfflinePosePreserved":true},"failures":[]}
+### Ran Playwright code
+```js
+await (async page => { await page.goto("http://127.0.0.1:5191/film.html"); await page.waitForFunction(()=>document.body.dataset.ready==="true"); return page.evaluate(async () => { const {checkWorldGeometry}=await import("/tests/concept-world.browser.ts"); return checkWorldGeometry("contact"); }); })(page);
+```
+### Page
+- Page URL: http://127.0.0.1:5191/film.html
+- Page Title: Engram — cinematic concept
+- Console: 0 errors, 6 warnings
+### Events
+- New console entries: .playwright-cli/console-2026-09-18T15-30-48-305Z.log#L4-L13

@@ -1,0 +1,14 @@
+[
+  {
+    "source": "52906c6b2010dfaf43ed1f0479489e152f2d6a22",
+    "command": "just lint",
+    "exit": 1,
+    "seconds": 38.51302
+  },
+  {
+    "source": "52906c6b2010dfaf43ed1f0479489e152f2d6a22",
+    "command": "just test",
+    "exit": 1,
+    "seconds": 99.315632
+  }
+]

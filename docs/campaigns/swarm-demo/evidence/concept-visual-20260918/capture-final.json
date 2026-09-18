@@ -1,0 +1,16 @@
+{
+  "source": "fabe4aaa3c0a5c8d5b061a9e3a0dda334b70921c",
+  "frames": 1080,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "seconds": 36,
+  "jpeg_quality": 97,
+  "helper": "tools/swarm/visual/capture-film.mjs",
+  "browser": "Playwright CLI headed Chrome",
+  "route": "http://127.0.0.1:5192/film.html?capture=1",
+  "raw_badge": "omitted; final composition owns continuous disclosure",
+  "capture_log": "capture-delivery.log",
+  "raw_mp4_sha256": "9b21210e8d3d0e594fc0b74a81bed635f4266c3ed3747ceae496f905fdde878c",
+  "raw_mp4_bytes": 24559834
+}

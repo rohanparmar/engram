@@ -1,0 +1,14 @@
+{
+  "source": "52906c6b2010dfaf43ed1f0479489e152f2d6a22",
+  "frames": 1080,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "seconds": 36,
+  "jpeg_quality": 97,
+  "helper": "tools/swarm/visual/capture-film.mjs",
+  "browser": "Playwright CLI headed Chrome",
+  "route": "http://127.0.0.1:5192/film.html?capture=1",
+  "raw_badge": "omitted; final composition owns continuous disclosure",
+  "capture_log": "/tmp/engram-capture-v2-final.log"
+}

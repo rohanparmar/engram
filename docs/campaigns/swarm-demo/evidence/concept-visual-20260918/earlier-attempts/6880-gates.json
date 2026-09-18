@@ -1,0 +1,12 @@
+[
+  {
+    "command": "just lint",
+    "exit": 1,
+    "seconds": 59.13751
+  },
+  {
+    "command": "just test",
+    "exit": 1,
+    "seconds": 109.79177
+  }
+]
