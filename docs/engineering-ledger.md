@@ -19310,3 +19310,13 @@ seconds. The test now requires the original bounded v2 failure and retained
 cargo; the existing registered-v3 installed-energy positive stays unchanged.
 Paired qualification and final root checks are pending. See
 `docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
+
+
+## 2026-09-18 — Carrier energy paired native proof
+
+Clean `830c71d3` passes the explicit immutable-v2 deadline negative and unchanged
+registered-v3 installed-energy full handoff: 2 cases / 444.917 test seconds,
+449.675614 wrapper seconds, 1,265 exact before/after/Git source pins. Fourteen
+scanned lossless pairs retain original RED and old full-root failure scope.
+No controller/profile change or canonical/full-goal credit; combined root gates
+remain pending. See `docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
