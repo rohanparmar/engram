@@ -16,7 +16,7 @@ negative, retained World boundary and 106 source hashes are archived in
 
 SW-21 requires reserving "S1, bay, recipient, compatible charged pack and empty
 cradle". Both native service admission and departure instead tested whether
-*any* robot had an attachment. The ranked hypotheses were an overbroad attachment
+_any_ robot had an attachment. The ranked hypotheses were an overbroad attachment
 scope, stale S1 custody, or physical interference. Actual public S1 readings and
 the retained attachment map ruled out stale S1 custody; the error branch itself
 identified the global condition. The fix changes exactly two conditions to
@@ -153,7 +153,6 @@ active checkout or bypasses checkpoint validation. Previous-source cut
 compatibility is explicitly not claimed. Newer proximity, generation, storage
 and carrier entries must all be preserved during integration.
 
-
 ## Combined integration and original-start prefix
 
 The isolated integration at `252987b883431b36cf4123e3dd5bf9f15bd3f3fb`, based on
@@ -189,7 +188,6 @@ canonical Outcomes and the independent final-goal evaluator were not run in this
 qualification harness. Raw native accounting is private diagnostic evidence,
 never an agent input. No prior-source checkpoint compatibility is claimed.
 
-
 ## Full-root failure and continued native route
 
 The published integration `eeb90e63` passed final formatting (5.88 seconds) and
@@ -208,8 +206,7 @@ full-root gates remain pending; native production hashes are unchanged.
 
 The unchanged original-start `6e6835f2` run continued to five native construction
 parents and 114 completed stages. It then stopped at tick 683700 on
-`solar-04.base-s04-A1-navigate`, with `CONTACT_DETECTED` retained from tick
-683660. Native wall time was 2475.626 seconds. The fifth completed parent was
+`solar-04.base-s04-A1-navigate`, with `CONTACT_DETECTED` retained from tick 683660. Native wall time was 2475.626 seconds. The fifth completed parent was
 `solar-03.base`; battery service remained completed. The World is paused, with
 no post-failure movement or reset. The responsible contact pair is not claimed
 from the later terminal sample, which no longer contains non-support contacts.
@@ -217,3 +214,39 @@ The full exact source-verified negative and progress prefix is retained in
 `tests/swarm/full_material/evidence/v11-five-parent-contact-negative/receipt.json`.
 The earlier four-parent prefix remains immutable. Canonical and full-goal
 acceptance remain unqualified.
+
+## Corrected root environment attempts
+
+The fixed `1998829e` full gate passed the previously failing Homewalk source
+closure, then failed after 216.24 seconds because the offline package test
+could not resolve locked `blake3==1.0.9` from its cache. The existing locked
+native-import wheelhouse supplies that dependency. An initial manual check
+omitted the package integration enable flag and reported three tests with one
+skip; it is retained as a skipped check, not qualification. With the enable
+flag and wheelhouse explicitly set, all three package tests passed in 6.699
+seconds (6.81 wrapper seconds).
+
+The next unchanged-source full gate progressed for 359.36 seconds, then refused
+a generated `authorization_pb2.cpython-312.pyc` under `gen/python`. The generated
+cache was moved intact outside the checkout, and its byte hashes are retained.
+A further full gate runs with `PYTHONDONTWRITEBYTECODE=1` and the same existing
+wheelhouse. No source, lockfile, assertion or generated contract changed. Its
+result is still pending here. Complete original logs, the explicit skipped
+manual attempt and both environment failures are under
+`worker-scope-root-environment/receipt.json`; all text was secret-scanned before
+lossless compression. The native component results remain attributed to their
+original fixed sources.
+
+## Complete bytecode-disabled root result
+
+The unchanged `1998829e` root run with the existing wheelhouse and bytecode
+disabled finished with exit 101 after 3,331.83 seconds. The
+`engram-core --test homewalk_native_consent` target passed ten cases and failed
+`actual_collection_endpoints_match_independent_complete_document_hashes` and
+`every_present_version_guard_rejects_independently_rehashed_unsupported_records`
+on independent document hashes. The exact original 2,130,537-byte log is retained
+losslessly under `tests/swarm/mobile_service/evidence/worker-scope-consent-root-failure`.
+The consent fixture is being diagnosed separately; this source has not passed
+full root gates, and this document-hash failure is not evidence of a physical
+service failure. No source changed during the run and no repeated root run is
+claimed after this result.

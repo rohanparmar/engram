@@ -1,0 +1,27 @@
+{
+  "schema": "engram.swarm-demo/runtime-database-restart.v1",
+  "source_commit": "85f4b31f5ee992126c82e0181dccb6e52e5db054",
+  "working_tree": false,
+  "source_snapshots": "Before and after equal; every captured path checked against exact commit",
+  "source_paths": 115,
+  "public_payloads": 313,
+  "canonical_events": 72,
+  "command_result": {
+    "exit_code": 0,
+    "test_seconds": 15.21,
+    "wrapper_seconds": 52.11982770799659
+  },
+  "database_restart_seconds": 0.375705750004272,
+  "observed": "Same inspected owned container/image/volume, successful pg_isready; live original native World; coordinator generation2 with one transition, original execution VERIFIED, original operation key reads same execution and same transition retries without increment",
+  "bounded_scope": "G1 API and owned database container restart; no native World restart, fresh provider conversation or full mission acceptance",
+  "archive": {
+    "path": "public.tar.gz",
+    "sha256": "a236a87378d9569604faec2b7f18d75896acc2b616181418b22ad5b9c0e08c42",
+    "bytes": 555444,
+    "raw_tar_sha256": "8c817ededba52d9c4c227f0b80c062520cb759c7d6d3a4cd49650d029e4921df",
+    "raw_tar_bytes": 2672640,
+    "payload_manifest_sha256": "ff032864a2217c0e7f7e57cd8b74aa08b650375a056c84204ab95ec1e165a491"
+  },
+  "excluded": "Private runtime root/path, credentials, database/checkpoint files; original public text scanned before compression",
+  "remaining": "Final cumulative-deadline fault regression and integrated root fmt/lint/test; installed full service and whole-World restoration acceptance remain separate"
+}

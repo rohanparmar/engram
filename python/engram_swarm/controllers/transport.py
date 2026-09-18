@@ -47,6 +47,7 @@ class _Execution:
     custody_keys: tuple[str, ...]
     offsets: tuple[tuple[float, float], ...]
     mounted_packs: tuple[str | None, ...]
+    carrier_name: str | None = None
     phase: str = "ACCEPTED"
     reason: str | None = None
     linear: float = 0.0
@@ -155,6 +156,8 @@ class LoadedTransport:
             "EXECUTION_CONFLICT",
         )
         held, samples = [], []
+        carrier = manipulation.carriers.for_part(command.part_name)
+        carrier = carrier if carrier and command.robot_names == (carrier.carrier_name,) else None
         for name in command.robot_names:
             w._service_exclusion(name, command.execution_id)
             self.exclusion(name, command.execution_id)
@@ -162,11 +165,26 @@ class LoadedTransport:
             self._require(not drive or drive.terminal, "DRIVE_ACTIVE")
             self._require(w._charging is None or name not in w._charging.active, "DOCK_ACTIVE")
             custody = manipulation.attachments.get(name)
+            if carrier is not None:
+                self._require(name in manipulation.carriers.claimed, "CARRIER_OCCUPANCY_REQUIRED")
+                self._require(
+                    not any(
+                        getattr(manipulation.executions[k].command, "part_name", None)
+                        == command.part_name
+                        for k in manipulation.active.values()
+                    ),
+                    "CARRIER_HANDOFF_ACTIVE",
+                )
+                fault = manipulation.carriers.fault(name)
+                self._require(fault is None, fault or "CARRIER_SUPPORT_REQUIRED")
             self._require(
-                custody is not None
-                and custody.phase == "HELD"
-                and custody.command.part_name == command.part_name
-                and name not in manipulation.active,
+                carrier is not None
+                or (
+                    custody is not None
+                    and custody.phase == "HELD"
+                    and custody.command.part_name == command.part_name
+                    and name not in manipulation.active
+                ),
                 "OBSERVED_HELD_CUSTODY_REQUIRED",
             )
             sample = w.observe(name)
@@ -174,14 +192,17 @@ class LoadedTransport:
                 sample.speed_m_s <= 0.02 and abs(sample.yaw_rate_rad_s) <= 0.02,
                 "STOPPED_BASE_REQUIRED",
             )
-            held.append(custody)
+            if custody is not None:
+                held.append(custody)
             samples.append(sample)
         owners = {
             name
             for name, e in manipulation.attachments.items()
             if e.command.part_name == command.part_name
         }
-        self._require(owners == set(command.robot_names), "ALL_CUSTODIANS_REQUIRED")
+        self._require(
+            owners == (set() if carrier else set(command.robot_names)), "ALL_CUSTODIANS_REQUIRED"
+        )
         if len(held) == 2:
             self._require(
                 set(command.robot_names) == {"A1", "L1"}
@@ -205,6 +226,7 @@ class LoadedTransport:
             tuple(v.command.execution_id for v in held),
             offsets,
             tuple(w.expected_mounted_pack(name) for name in command.robot_names),
+            carrier_name=carrier.carrier_name if carrier else None,
         )
         self._require(
             all(
@@ -261,7 +283,11 @@ class LoadedTransport:
         internal = {
             pair for name in e.command.robot_names for pair in w.mounted_pack_contacts(name)
         }
-        tools = {m.geom(w._manipulation.robots[n].tool_geom).id for n in e.command.robot_names}
+        tools = (
+            set(w._manipulation.carriers.forks[e.carrier_name])
+            if e.carrier_name
+            else {m.geom(w._manipulation.robots[n].tool_geom).id for n in e.command.robot_names}
+        )
         geoms = d.contact.geom
         bodies = m.geom_bodyid[geoms]
         contact_roots = m.body_rootid[bodies]
@@ -342,6 +368,10 @@ class LoadedTransport:
                 continue
             if e.phase == "ACCEPTED":
                 e.transition("STARTED", w.tick)
+            if e.carrier_name:
+                reason = manipulation.carriers.fault(e.carrier_name)
+                if reason:
+                    self._stop(e, reason, True)
             for name, key in zip(e.command.robot_names, e.custody_keys):
                 held = manipulation.attachments.get(name)
                 if held is None or held.command.execution_id != key or held.phase != "HELD":

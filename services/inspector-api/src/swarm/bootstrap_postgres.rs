@@ -5,7 +5,7 @@ use engram_core::{
 };
 use engram_hub::{
     append::TrustedEventScope,
-    mission::{AuthenticatedActor, MissionStore, OwnerConfiguration},
+    mission::{AuthenticatedActor, MissionStore, OwnerConfiguration, RetainedMissionSetup},
     robots::{RegistrationReceipt, RobotRegistry},
 };
 use tokio_postgres::{Client, Transaction};
@@ -22,6 +22,65 @@ pub struct ProvisionedMission<'registry> {
 }
 
 impl G1BootstrapCandidate {
+    /// Reopen only the exact retained setup at its current authority generation.
+    /// This read never creates missing mission, profile or manifest state.
+    ///
+    /// # Errors
+    /// Missing or changed setup and stale authority fail closed.
+    pub async fn reopen<'registry>(
+        &self,
+        database_url: &str,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        generation: u64,
+        require_policy: bool,
+    ) -> Result<MissionStore<'registry>, BootstrapError> {
+        let now = chrono::Utc::now();
+        if !self
+            .validity
+            .valid_at(now.timestamp(), now.timestamp_subsec_nanos())
+        {
+            return Err(invalid("current key validity"));
+        }
+        let scope = &self.definition.scope;
+        let mut store = MissionStore::reopen_local_candidate(
+            database_url,
+            OwnerConfiguration {
+                tenant_id: scope.tenant_id,
+                site_id: scope.site_id,
+                purpose: scope.purpose.clone(),
+                source_actor_id: self.source_actor_id,
+                operator_actor_id: self.definition.operator_actor_id,
+            },
+            registry,
+            SourceAdmissionPolicySnapshot::compile(self.source_policy.exact_bytes().into())
+                .map_err(|_| invalid("source policy"))?,
+            self.signing_key.clone(),
+            self.validity,
+        )
+        .await?;
+        let actor = AuthenticatedActor::from_authenticated_session(
+            scope.tenant_id,
+            scope.site_id,
+            scope.purpose.clone(),
+            self.definition.operator_actor_id,
+            demo::ProcessRole::Operator,
+            generation,
+        )?;
+        store
+            .check_retained_setup(
+                &actor,
+                &RetainedMissionSetup {
+                    definition: &self.definition,
+                    profile: &self.profile,
+                    catalogue: self.planning.as_ref().map(|(catalogue, _)| catalogue),
+                    policy: require_policy.then_some(&self.policy),
+                    creation_key: &format!("g1-create.{}", hex(&self.candidate_sha256())),
+                },
+            )
+            .await?;
+        Ok(store)
+    }
+
     /// Provision a dedicated site from retained input, or replay its exact setup.
     /// `setup` is an explicitly trusted local database provisioning connection;
     /// `database_url` is the ordinary app connection for existing scoped owners.

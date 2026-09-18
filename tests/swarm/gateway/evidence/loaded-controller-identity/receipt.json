@@ -1,0 +1,28 @@
+{
+  "schema": "engram.swarm-demo/loaded-controller-identity.v1",
+  "base_commit": "a8215b53",
+  "source_sha256": {
+    "python/engram_swarm/sim/gateway_checkpoint.py": "edded6123572a55ffb6dbe0cabef485ea30061d68e8b256c1282a75fa18d77fc",
+    "tests/swarm/gateway/test_transport_source_identity.py": "d00b52d48644ad2846a49fe0151da83d8275e0aaaab3a4d847b542e1009c536d"
+  },
+  "red": "Actual isolated controllers/transport.py mutation left aggregate identity unchanged; 1 failed0.027s /0.17wrapper",
+  "green": "7 actual source-identity and native cut-storage cases PASS5.065s /5.19wrapper",
+  "boundaries": "Only new explicit controllers/transport.py source key; existing transport.py remains sim/transport.py; no physics or bounds changes, no prior-source checkpoint compatibility claim",
+  "artifacts": {
+    "engram-loaded-controller-identity-red.log": {
+      "path": "engram-loaded-controller-identity-red.log.gz",
+      "sha256": "da7145d7a1a18619999f6e29f1bd42bebc36039210e978f36ac3a9f73d9173ce",
+      "bytes": 434,
+      "raw_sha256": "97095ec6a68789a0e535b2403ba047424f39df79fda5f5b431896e57cdb64ce7",
+      "raw_bytes": 1441
+    },
+    "engram-loaded-controller-identity-green.log": {
+      "path": "engram-loaded-controller-identity-green.log.gz",
+      "sha256": "39756fbddd6164da205c5f39865d7024f3236314b5116ef192b5965298b84a05",
+      "bytes": 475,
+      "raw_sha256": "e28bb60d2c8193d9c9aaad80fc0b5290f6682e42b78d4dce027e54d724ec8d47",
+      "raw_bytes": 1630
+    }
+  },
+  "root_gates": "PENDING_INTEGRATION"
+}

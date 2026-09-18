@@ -490,7 +490,9 @@ fn scope_duplicate_alias_record_order_and_exact_consent_links_are_required() {
 // Independent Rust fixture construction is cross-checked against complete Python
 // raw SHA-256 values before every boundary assertion. It is not the production encoder.
 fn canonical(value: &Value) -> Vec<u8> {
-    let rendered = serde_json::to_string(value).unwrap();
+    let mut value = value.clone();
+    value.sort_all_objects();
+    let rendered = serde_json::to_string(&value).unwrap();
     let mut ascii = String::new();
     for c in rendered.chars() {
         if c.is_ascii() && c <= '~' {

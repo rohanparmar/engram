@@ -71,8 +71,10 @@ fn digest(value: &str) -> [u8; 32] {
 
 fn reseal_index(value: &mut serde_json::Value) -> Vec<u8> {
     value.as_object_mut().unwrap().remove("index_sha256");
+    value.sort_all_objects();
     let hash = format!("{:x}", Sha256::digest(serde_json::to_vec(value).unwrap()));
     value["index_sha256"] = hash.into();
+    value.sort_all_objects();
     serde_json::to_vec(value).unwrap()
 }
 

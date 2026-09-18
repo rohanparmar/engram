@@ -1,0 +1,161 @@
+{
+  "schema": "engram.swarm-demo/driver-after-ready.v1",
+  "base_commit": "31ad92cb4ef7aff0004999a092490da04d8fa42e",
+  "source_sha256": {
+    "tests/swarm/gateway/test_checkpoint_storage.py": "366b079a4934f820cbed397fc9dccc22facf412f61fc6c874e70b2cfa8c8beb5"
+  },
+  "scope": "Test-only driver session creation after actual ready; all production timeouts, commands and assertions unchanged.",
+  "actual_final": "PASS_7_4.401_TEST_4.515755_WRAPPER_SECONDS",
+  "original_failures": "Two clean31ad7case runs failed same capacity execute BrokenPipe,6pass1error. Their phase durations were not measured; subsequent timing probes passed.",
+  "controlled_idle": "Actual3.505944s driver idle -> BrokenPipe; fresh driver same original command admitted and UNKNOWN/CHECKPOINT_UNAVAILABLE at unchanged512MiB capacity. Does not establish exact original failed initialization duration.",
+  "root_gates": "Clean31ad fmt6.156254/lint95.644612 passed; final corrected integrated full gate not yet run.",
+  "artifacts": {
+    "final-release-31ad-core-fixtures.json": {
+      "path": "final-release-31ad-core-fixtures.json.gz",
+      "sha256": "498177cde7264cbcbad9769168394ffbbcd2744586d47e6bfd0e420f348d4b7c",
+      "bytes": 643,
+      "raw_sha256": "27e7533608a1f98c506d09e252e8996da63c7ac7e9693067c411dc4fa37caf78",
+      "raw_bytes": 1314
+    },
+    "final-release-31ad-core-fixtures.log": {
+      "path": "final-release-31ad-core-fixtures.log.gz",
+      "sha256": "6c2555ab641191d5dd8e732cf757e9fa93a87c43ab6591bc8eff9897f50567a1",
+      "bytes": 1848,
+      "raw_sha256": "27ac1d3162b18e00be68c9319579f590f3cd204964d1d7ccd561b4595e9804a1",
+      "raw_bytes": 5389
+    },
+    "final-release-31ad-native-identity.json": {
+      "path": "final-release-31ad-native-identity.json.gz",
+      "sha256": "fee5eb59f7b7bd15058eb6de2bf0e208efc268fa22c892473cf5bab1df5abf6d",
+      "bytes": 463,
+      "raw_sha256": "2827fc2388a261effa5b8a6889b657e6e9f08a14b02ac9423746c451bf6b29cb",
+      "raw_bytes": 814
+    },
+    "final-release-31ad-native-identity.log": {
+      "path": "final-release-31ad-native-identity.log.gz",
+      "sha256": "7186090b2e53adeaa8dcb9462498f21e3bbb3b644ac304711ae9e952fa786759",
+      "bytes": 752,
+      "raw_sha256": "58a9aa950242f561e30a421344ea56b8dc68d7143f129ecf44b61c67523fb7e5",
+      "raw_bytes": 2706
+    },
+    "final-release-31ad-native-identity-isolated.json": {
+      "path": "final-release-31ad-native-identity-isolated.json.gz",
+      "sha256": "a65a0286b94d37da93b540481722dfd82c5af8da5f9cdac40983c1a5a5845bf4",
+      "bytes": 470,
+      "raw_sha256": "21b37b45e02d6f3a3d58006fbb437dd53134d91738678a39ae4914c5ca146832",
+      "raw_bytes": 823
+    },
+    "final-release-31ad-native-identity-isolated.log": {
+      "path": "final-release-31ad-native-identity-isolated.log.gz",
+      "sha256": "2e6793e6246f1bbf77c62688816ee8a7b44e06c9683013582fc9a522e0663f6b",
+      "bytes": 752,
+      "raw_sha256": "08d20cca07a7e39d0672271ab661e2ea689bf581694bd43b8e48f1435462fc01",
+      "raw_bytes": 2706
+    },
+    "final-release-31ad-fmt.json": {
+      "path": "final-release-31ad-fmt.json.gz",
+      "sha256": "1251de276083a7227fe55a30bc539fdccbff24ce384a24f4fccf8bb617a52840",
+      "bytes": 499,
+      "raw_sha256": "4156b5954519ab3a65d8efeaf449658d210b45b9643fc117e378abb2403f0d4f",
+      "raw_bytes": 899
+    },
+    "final-release-31ad-fmt.log": {
+      "path": "final-release-31ad-fmt.log.gz",
+      "sha256": "551bb5ff68a47bcc2b29612da97f263054547cd592ed9c55757f5e5d377ed383",
+      "bytes": 1945,
+      "raw_sha256": "f30dce214819afadcd7d772c16aa53a2d3ed72e3615f4f63cd47a3ae25bea142",
+      "raw_bytes": 13377
+    },
+    "final-release-31ad-lint.json": {
+      "path": "final-release-31ad-lint.json.gz",
+      "sha256": "2f2cf244c9a260227c6e2a33f250bfe5e4f6ebd55a5786b85f170f4b94c58702",
+      "bytes": 498,
+      "raw_sha256": "f97cff200a14518695a2139bd8cd255f609e28e3df62ef3703ca95b65917148c",
+      "raw_bytes": 899
+    },
+    "final-release-31ad-lint.log": {
+      "path": "final-release-31ad-lint.log.gz",
+      "sha256": "e48b5ae0158e8a66ab0f016a6c02271eda20398f79099424f96a3a0cf0b7b560",
+      "bytes": 7854,
+      "raw_sha256": "1574e5badf6fd8ca61c20a1817ba5c8fe3aba1ff3b519d4b7cf1fd9d002e9a04",
+      "raw_bytes": 42637
+    },
+    "final-release-31ad-capacity-timing.json": {
+      "path": "final-release-31ad-capacity-timing.json.gz",
+      "sha256": "0af70ac7a84eb21b29c995db9865ad6e558d86336bb4ba1112e4b7667ad4ff81",
+      "bytes": 412,
+      "raw_sha256": "fb4fb16b752067f119c1ec460372a2457c2ffeb7f9a8ec430a229d2f66f9a9c6",
+      "raw_bytes": 674
+    },
+    "final-release-31ad-capacity-timing.log": {
+      "path": "final-release-31ad-capacity-timing.log.gz",
+      "sha256": "181b8440c16d01b0761275a0152b425a87705f7587e600965ffb4975cb8a05b4",
+      "bytes": 646,
+      "raw_sha256": "18b5158996141ccc3ec3be206f7d11f0fbf4c4636bfd6a0c6bfe57a9823dbd70",
+      "raw_bytes": 2383
+    },
+    "final-release-31ad-combined-timing.json": {
+      "path": "final-release-31ad-combined-timing.json.gz",
+      "sha256": "d7a5c4fa4791f4903b62d7e8db5a298ee66388a2445be2e69730aed66118cb10",
+      "bytes": 410,
+      "raw_sha256": "feada2765a5bc388e186cd88b68d2a92c01f16c13a852e8084e4f1203bedace0",
+      "raw_bytes": 673
+    },
+    "final-release-31ad-combined-timing.log": {
+      "path": "final-release-31ad-combined-timing.log.gz",
+      "sha256": "5b2cee16f7f42b1d5f57c48ae45ea142cc7f80c7fa529475fdc647877a8b74c2",
+      "bytes": 1604,
+      "raw_sha256": "6d03b95fdaef6577302dc7eae88ff7ffc2d009cf1a409d52ff8a17593a145373",
+      "raw_bytes": 7322
+    },
+    "final-release-31ad-capacity-idle-proof.json": {
+      "path": "final-release-31ad-capacity-idle-proof.json.gz",
+      "sha256": "36ad0049d05b9559ee097df90e9d9efc1bcb306739bc7ff52ded77648321a597",
+      "bytes": 416,
+      "raw_sha256": "99676cd145619a9f6e6c7a09b723b416602db98bf84cc1ee57a0cb32e215ec73",
+      "raw_bytes": 681
+    },
+    "final-release-31ad-capacity-idle-proof.log": {
+      "path": "final-release-31ad-capacity-idle-proof.log.gz",
+      "sha256": "a9d35d52340cbefbbcd1e1889bc04830e935d17c72baf30990f60f69340c58de",
+      "bytes": 161,
+      "raw_sha256": "f004819abb9b6d9e077759a75767093b719724c0aa5acecd4ee172de36ae7bab",
+      "raw_bytes": 158
+    },
+    "final-release-driver-after-ready-native.json": {
+      "path": "final-release-driver-after-ready-native.json.gz",
+      "sha256": "9db5f413c9dde8206a5a3c901e8918c7cd2855307d8a997e7b281cf488d90b65",
+      "bytes": 475,
+      "raw_sha256": "62d2f8d2fa05c8669baca8192ca042d97408644cf57f87341f109f4b30a19362",
+      "raw_bytes": 845
+    },
+    "final-release-driver-after-ready-native.log": {
+      "path": "final-release-driver-after-ready-native.log.gz",
+      "sha256": "9b8364aeda640a82112acf4bd4d29fde6b4d3daf5205f2b12b1023ad83a62014",
+      "bytes": 454,
+      "raw_sha256": "83ede5cf90e01d1716dac6eefb5fb6a09087e4c78f1f0897f8673050efda47a8",
+      "raw_bytes": 1601
+    },
+    "capacity-timing.py": {
+      "path": "capacity-timing.py.gz",
+      "sha256": "cf95570b01d43df0b46d49a151599ca9d133d1a85790fdf399acbab1649d3ed5",
+      "bytes": 428,
+      "raw_sha256": "014a191c842e4a1bf07cdc18b39094c5cdf2358037b6012321dd7e9e8629bc64",
+      "raw_bytes": 797
+    },
+    "combined-timing.py": {
+      "path": "combined-timing.py.gz",
+      "sha256": "a42e65f5b38981f5c98361e4426f6f684e6b5dbc0cc9136bc8ef0ee4c3c22bf5",
+      "bytes": 420,
+      "raw_sha256": "70166f6bd1c86ef00f9d30b4a11868f4f9fb93635a2a2153c044a951ee1d21c3",
+      "raw_bytes": 811
+    },
+    "capacity-idle-proof.py": {
+      "path": "capacity-idle-proof.py.gz",
+      "sha256": "e0f35a61526926df838cd773d916280146d500329ae85043b4fd11e9ed4b3e98",
+      "bytes": 875,
+      "raw_sha256": "ac66cd3a77728b70fc06469a5480e786a0e198bda113e4097156ccd32858e0a4",
+      "raw_bytes": 1833
+    }
+  }
+}

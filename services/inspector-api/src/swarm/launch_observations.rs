@@ -7,6 +7,7 @@ use super::{
     Uuid,
 };
 use crate::swarm::driver::{ObservationModality, OdometryWindow};
+pub(super) use capture::capture_legacy;
 use engram_hub::mission::{DriverWork, MissionStore};
 use engram_mission::MissionError;
 use std::collections::BTreeMap;

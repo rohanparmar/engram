@@ -470,6 +470,14 @@ class CadPickupTests(unittest.TestCase):
                 address = model.joint("part.solar-01.base.free").qposadr[0]
                 data.qpos[address + 2] += 0.2
                 mujoco.mj_forward(model, data)
+                from engram_swarm.sim.manipulation_observations import observe
+
+                unsupported = observe(
+                    controller, "A1", "solar-01.base", "solar-01.base.grasp.0", "base-staging"
+                )
+                self.assertFalse(unsupported.support_observed)
+                self.assertEqual(unsupported.support_force_n, 0.0)
+                self.assertFalse(unsupported.support_connector_active)
                 advance(1)
                 self.assertEqual(controller.status(key).phase, "UNKNOWN")
                 self.assertEqual(controller.status(key).reason, "RELEASED_SUPPORT_LOST")
@@ -508,6 +516,21 @@ class CadPickupTests(unittest.TestCase):
             self.assertEqual(controller.checkpoint_state(), before)
             self.assertEqual(controller.cancel("pick-2", tick).phase, "STOP_REQUESTED")
         self.assertEqual(int(data.eq_active.sum()), 1 if stale_cancel else 0)
+        if not cancel and not stale_cancel and not stow_interrupt:
+            from engram_swarm.sim.manipulation_observations import observe
+
+            sample = observe(
+                controller, "A1", "solar-01.base", "solar-01.base.grasp.0", "base-staging"
+            )
+            self.assertEqual(sample.support_name, "floor")
+            self.assertTrue(sample.support_observed)
+            self.assertGreater(sample.support_force_n, 0.05)
+            self.assertLess(sample.support_position_error_m, 0.02)
+            self.assertFalse(sample.grasp_connector_active)
+            self.assertEqual(sample.grasp_connector_force_n, 0.0)
+            self.assertFalse(sample.support_connector_active)
+            self.assertFalse(sample.support_connector_binding_valid)
+            self.assertFalse(sample.physical_effect_verified)
         self.assertEqual(
             len([n for n in range(model.nbody) if model.body(n).name.startswith("part.")]), 28
         )

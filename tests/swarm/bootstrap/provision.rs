@@ -24,6 +24,9 @@ pub(super) fn registry() -> Vec<EventSchemaRegistration<'static>> {
     registry
 }
 pub(super) fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
+    operator_at(candidate, 1)
+}
+fn operator_at(candidate: &G1BootstrapCandidate, generation: u64) -> AuthenticatedActor {
     let d = candidate.definition();
     let s = &d.scope;
     AuthenticatedActor::from_authenticated_session(
@@ -32,13 +35,165 @@ pub(super) fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
         s.purpose.clone(),
         d.operator_actor_id,
         demo::ProcessRole::Operator,
-        1,
+        generation,
     )
     .unwrap()
 }
 async fn counts(admin: &Client, tenant: Uuid) -> (i64, i64, i64) {
     let row=admin.query_one("SELECT (SELECT count(*) FROM engram.actors WHERE tenant_id=$1), (SELECT count(*) FROM engram.event_admission_records WHERE tenant_id=$1), (SELECT count(*) FROM engram.robot_manifest_activations WHERE tenant_id=$1)",&[&tenant]).await.unwrap();
     (row.get(0), row.get(1), row.get(2))
+}
+
+#[tokio::test]
+#[ignore = "requires the owned PostgreSQL harness"]
+async fn replaced_generation_reopens_only_exact_retained_candidate_without_writes() {
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let mut admin = connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    let mut input = candidate::input();
+    let candidate = G1BootstrapCandidate::build(&input).unwrap();
+    let registry = registry();
+    let mut first = candidate
+        .provision(&mut admin, &url, &registry)
+        .await
+        .unwrap();
+    let definition = candidate.definition();
+    let scope = &definition.scope;
+    first
+        .store
+        .replace_supervisor(
+            &operator(&candidate),
+            scope.mission_id,
+            definition.supervisor_actor_id,
+            "restart-exact",
+        )
+        .await
+        .unwrap();
+    drop(first);
+    let before = counts(&admin, scope.tenant_id).await;
+    let mut reopened = candidate.reopen(&url, &registry, 2, false).await.unwrap();
+    let current = operator_at(&candidate, 2);
+    let snapshot = reopened.read(&current, scope.mission_id).await.unwrap();
+    assert_eq!(snapshot.coordinator_generation, 2);
+    assert_eq!(snapshot.mission_sequence, 3);
+    assert!(snapshot.tasks.values().all(|task| task.robot_id.is_none()));
+    assert_eq!(counts(&admin, scope.tenant_id).await, before);
+    assert!(candidate.reopen(&url, &registry, 1, false).await.is_err());
+    input.native.model_sha256[0] ^= 1;
+    assert!(G1BootstrapCandidate::build(&input)
+        .unwrap()
+        .reopen(&url, &registry, 2, false)
+        .await
+        .is_err());
+    assert_eq!(counts(&admin, scope.tenant_id).await, before);
+    let missing = G1BootstrapCandidate::build(&candidate::input()).unwrap();
+    assert!(missing.reopen(&url, &registry, 2, false).await.is_err());
+    assert_eq!(
+        counts(&admin, missing.definition().scope.tenant_id).await,
+        (0, 0, 0)
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires the owned PostgreSQL harness"]
+async fn fenced_replacement_retries_exact_transition_without_advancing_again() {
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let mut admin = connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    let candidate = G1BootstrapCandidate::build(&candidate::input()).unwrap();
+    let registry = registry();
+    let mut original = candidate
+        .provision(&mut admin, &url, &registry)
+        .await
+        .unwrap();
+    let d = candidate.definition();
+    let s = &d.scope;
+    let current = |generation| operator_at(&candidate, generation);
+    let receipt = original
+        .store
+        .replace_supervisor_at(
+            &current(1),
+            s.mission_id,
+            d.supervisor_actor_id,
+            1,
+            "restart-one",
+        )
+        .await
+        .unwrap();
+    drop(original);
+    let before = counts(&admin, s.tenant_id).await;
+    let mut reopened = candidate.reopen(&url, &registry, 2, false).await.unwrap();
+    assert_eq!(
+        reopened
+            .replace_supervisor_at(
+                &current(2),
+                s.mission_id,
+                d.supervisor_actor_id,
+                1,
+                "restart-one"
+            )
+            .await
+            .unwrap(),
+        receipt
+    );
+    for (generation, replacement, expected, key) in [
+        (2, d.supervisor_actor_id, 1, "unknown-key"),
+        (1, d.supervisor_actor_id, 1, "restart-one"),
+        (2, d.supervisor_actor_id, 2, "restart-one"),
+        (2, Uuid::now_v7(), 1, "restart-one"),
+    ] {
+        assert!(
+            reopened
+                .replace_supervisor_at(
+                    &current(generation),
+                    s.mission_id,
+                    replacement,
+                    expected,
+                    key
+                )
+                .await
+                .is_err(),
+            "{generation}/{expected}/{key}"
+        );
+    }
+    assert_eq!(counts(&admin, s.tenant_id).await, before);
+    assert_eq!(
+        reopened
+            .read(&current(2), s.mission_id)
+            .await
+            .unwrap()
+            .coordinator_generation,
+        2
+    );
+    reopened
+        .replace_supervisor_at(
+            &current(2),
+            s.mission_id,
+            d.supervisor_actor_id,
+            2,
+            "restart-two",
+        )
+        .await
+        .unwrap();
+    let after = counts(&admin, s.tenant_id).await;
+    for (expected, key) in [
+        (1, "restart-one"),
+        (0, "invalid-zero"),
+        (u64::MAX, "invalid-max"),
+    ] {
+        assert!(
+            reopened
+                .replace_supervisor_at(
+                    &current(3),
+                    s.mission_id,
+                    d.supervisor_actor_id,
+                    expected,
+                    key
+                )
+                .await
+                .is_err(),
+            "{expected}/{key}"
+        );
+    }
+    assert_eq!(counts(&admin, s.tenant_id).await, after);
 }
 
 #[tokio::test]
@@ -389,4 +544,92 @@ fn cold_read_process() {
         assert_eq!(store.rebuild(&operator, mission).await.unwrap(), state);
         println!("cold canonical setup sequence=2");
     });
+}
+
+#[tokio::test]
+#[ignore = "requires the owned PostgreSQL harness"]
+async fn reopen_refuses_missing_retained_source_policy_without_reseeding() {
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let mut admin = connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    let candidate = G1BootstrapCandidate::build(&candidate::input()).unwrap();
+    let registry = registry();
+    drop(
+        candidate
+            .provision(&mut admin, &url, &registry)
+            .await
+            .unwrap(),
+    );
+    let scope = &candidate.definition().scope;
+    let before = counts(&admin, scope.tenant_id).await;
+    // Explicit corruption of this test's owned database models a missing cut.
+    // No ordinary recovery operation may reconstruct the lost policy row.
+    let tx = admin.transaction().await.unwrap();
+    tx.batch_execute("SET LOCAL session_replication_role = replica")
+        .await
+        .unwrap();
+    assert_eq!(
+        tx.execute(
+            "DELETE FROM engram.site_event_local_policy WHERE tenant_id=$1 AND site_id=$2",
+            &[&scope.tenant_id, &scope.site_id],
+        )
+        .await
+        .unwrap(),
+        1
+    );
+    tx.commit().await.unwrap();
+    let refused = candidate.reopen(&url, &registry, 1, false).await.is_err();
+    let remaining: i64 = admin
+        .query_one(
+            "SELECT count(*) FROM engram.site_event_local_policy WHERE tenant_id=$1 AND site_id=$2",
+            &[&scope.tenant_id, &scope.site_id],
+        )
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(
+        remaining, 0,
+        "reopen must leave the missing policy row missing"
+    );
+    assert!(refused);
+    assert_eq!(counts(&admin, scope.tenant_id).await, before);
+}
+
+#[tokio::test]
+#[ignore = "requires the owned PostgreSQL harness"]
+async fn reopening_requires_already_admitted_policy_when_requested() {
+    let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
+    let mut admin = connect(&std::env::var("ENGRAM_SWARM_TEST_ADMIN_URL").unwrap()).await;
+    let candidate = G1BootstrapCandidate::build(&candidate::input()).unwrap();
+    let registry = registry();
+    let mut original = candidate
+        .provision(&mut admin, &url, &registry)
+        .await
+        .unwrap();
+    let mission = candidate.definition().scope.mission_id;
+    let tenant = candidate.definition().scope.tenant_id;
+    let before = counts(&admin, tenant).await;
+    assert!(candidate.reopen(&url, &registry, 1, true).await.is_err());
+    assert_eq!(counts(&admin, tenant).await, before);
+    let row = admin
+        .query_one(
+            "SELECT count(*) FROM engram.swarm_execution_policies WHERE tenant_id=$1",
+            &[&tenant],
+        )
+        .await
+        .unwrap();
+    assert_eq!(row.get::<_, i64>(0), 0);
+    original
+        .store
+        .configure_execution_policy(
+            &operator(&candidate),
+            mission,
+            candidate.policy_candidate(),
+            0,
+            "synthetic-test-policy",
+        )
+        .await
+        .unwrap();
+    let admitted = counts(&admin, tenant).await;
+    candidate.reopen(&url, &registry, 1, true).await.unwrap();
+    assert_eq!(counts(&admin, tenant).await, admitted);
 }

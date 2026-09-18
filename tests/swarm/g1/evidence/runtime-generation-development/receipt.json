@@ -1,0 +1,194 @@
+{
+  "schema": "engram.swarm-demo/runtime-generation-development.v1",
+  "fixed_archive_source": "7cafe5bbc5c39a1f429aabc84214181e1e427568",
+  "scope": "Original synthetic owned runtime/database/component evidence; no full SW29 acceptance. Failed process positives through schema retained, followed by dirty legacy-capture PASS and clean c2372907 bounded-deadline process PASS.",
+  "source_identity": "Early dirty runs retain their original available source subset only. Clean process-schema before/after snapshots match each other and all captured paths in fixed archive source. No full dirty-source identity inferred.",
+  "excluded": "private-runtime.root, private runtime directories, credentials, database files and checkpoint state bytes. Only completed listed runs included; later database restart and delayed-gap qualification are separate.",
+  "public_payload_count": 2935,
+  "canonical_event_count": 816,
+  "captured_source_payload_count": 614,
+  "schema_source_paths_verified": 114,
+  "final_positive_source": "c2372907ce6d38d79eb62cb3611b515973b67d31",
+  "final_source_paths_verified": 114,
+  "secret_scan": "All original public text and decompressed policy files scanned before compression; no findings.",
+  "runs": [
+    {
+      "name": "runtime-generation-combined-bootstrap",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 18.25640562499757
+    },
+    {
+      "name": "runtime-generation-continuity-green",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 7.796777625000686
+    },
+    {
+      "name": "runtime-generation-continuity-red",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 101,
+      "elapsed_seconds": 12.421287708006275
+    },
+    {
+      "name": "runtime-generation-cumulative-fmt",
+      "source_head": "bbae7c06e9dfc9f4c838c08dff78e7067941ab9d",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 6.947891582996817
+    },
+    {
+      "name": "runtime-generation-fence-green",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 16.51172133399814
+    },
+    {
+      "name": "runtime-generation-fence-red",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 21.658889666003233
+    },
+    {
+      "name": "runtime-generation-final-process",
+      "source_head": "c2372907ce6d38d79eb62cb3611b515973b67d31",
+      "working_tree": false,
+      "exit_code": 0,
+      "elapsed_seconds": 48.08039283400285
+    },
+    {
+      "name": "runtime-generation-first-fmt",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 11.634849250003754
+    },
+    {
+      "name": "runtime-generation-fixed-lint",
+      "source_head": "ea71d46c514d38ea0ebfef93e860314c05959d09",
+      "working_tree": false,
+      "exit_code": 101,
+      "elapsed_seconds": 153.41152175000025
+    },
+    {
+      "name": "runtime-generation-legacy-capture-fmt",
+      "source_head": "7cafe5bbc5c39a1f429aabc84214181e1e427568",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 6.78134916700219
+    },
+    {
+      "name": "runtime-generation-legacy-process-compiled",
+      "source_head": "7cafe5bbc5c39a1f429aabc84214181e1e427568",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 48.094186499998614
+    },
+    {
+      "name": "runtime-generation-legacy-process",
+      "source_head": "7cafe5bbc5c39a1f429aabc84214181e1e427568",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 22.094515417004004
+    },
+    {
+      "name": "runtime-generation-process-contiguous",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 70.91887404199952
+    },
+    {
+      "name": "runtime-generation-process-green",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 49.491099457998644
+    },
+    {
+      "name": "runtime-generation-process-red",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 20.053171166997345
+    },
+    {
+      "name": "runtime-generation-process-release",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 106.8052085829986
+    },
+    {
+      "name": "runtime-generation-reopen-green",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 15.163829165998322
+    },
+    {
+      "name": "runtime-generation-reopen-red",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 68.22045520900429
+    },
+    {
+      "name": "runtime-generation-review-fmt",
+      "source_head": "cb3b3b0ed594f98acfd64b510ff72cd148d7efb8",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 6.5542303749971325
+    },
+    {
+      "name": "runtime-generation-schema-process",
+      "source_head": "7cafe5bbc5c39a1f429aabc84214181e1e427568",
+      "working_tree": false,
+      "exit_code": 1,
+      "elapsed_seconds": 66.70445250000193
+    },
+    {
+      "name": "runtime-generation-test-table-fmt",
+      "source_head": "ea71d46c514d38ea0ebfef93e860314c05959d09",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 7.033652874997642
+    }
+  ],
+  "archive": {
+    "encoding": "ordered byte-identical gzip parts; concatenate in listed order then decompress tar",
+    "sha256": "e3eea3c8b27eb85d9ddaff3326bdb4ceabc6e990046d0eb377c59454905d945b",
+    "bytes": 3464405,
+    "raw_tar_sha256": "fa90a21c36f90f1e4c52c53db4c093201a8111c2a3539d371b6e895fed647e40",
+    "raw_tar_bytes": 19445760,
+    "payload_manifest_sha256": "864294c933d99910dba879100ad068d6bbe263f3f97f78c77502d7a7d19075ed",
+    "parts": [
+      {
+        "path": "public.tar.gz.part01",
+        "sha256": "a65538401043a752691bf73e98f6f80c46398100a7071b18f2b975fd330e2394",
+        "bytes": 900000
+      },
+      {
+        "path": "public.tar.gz.part02",
+        "sha256": "8da1b8e097c7d53512277ebc2b204ccdb1e17cd9031d692f8e214384b8fe7351",
+        "bytes": 900000
+      },
+      {
+        "path": "public.tar.gz.part03",
+        "sha256": "cb8b7ca5b6a8c94c4328d1c1570a5640cb90eab430054c489f35c414811c5366",
+        "bytes": 900000
+      },
+      {
+        "path": "public.tar.gz.part04",
+        "sha256": "4b8719394be9e6d0ab3e2a6969410bc60c1335dd7544381bd5536d3e18ba3e9a",
+        "bytes": 764405
+      }
+    ]
+  },
+  "remaining": "Delayed-gap cumulative-deadline negative, root lint/full test, database restart, installed service restart, full World restore/provider conversation and full mission acceptance remain open."
+}

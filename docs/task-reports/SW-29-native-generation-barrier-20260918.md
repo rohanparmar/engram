@@ -144,3 +144,38 @@ The owning `tests/homewalk_demo/generate_manifest.py --write` generator refreshe
 exactly those two hash entries. The previously failing contract-manifest test
 then passed (0.091 wrapper seconds). No Homewalk code, assertion or acceptance
 status changed. A full-root rerun on the corrected fixed source follows.
+
+The separately reviewed Homewalk bounded-manifest test fixture correction is
+now included at `90c460da` (cherry-pick of `60f2726e`). Workspace feature
+unification enables insertion-preserving JSON maps; the test now explicitly
+sorts its synthetic request identity before hashing, matching the existing
+production canonicalization contract. Production code and assertions are
+unchanged. The owning generator refreshed exactly the changed test-file hash
+(`74dc837b` to `b142e044`). Both independent review axes cleared the original
+fixture correction; the final combined source still requires root validation.
+The ongoing `38ef76c7` full-root run remains attributed to its original source.
+
+## Completed broad-gate failures retained
+
+The isolated clean `38ef76c7` full-root run has now finished: exit 101 after
+3788.767 seconds. The earlier clean `83674897` verified-stage checkpoint run
+also finished with exit 101 after 3397.595 seconds. Both reached
+`homewalk_bounded_manifest` and failed
+`actual_bounded_artifact_endpoint_and_receipt_count_keep_legacy_ceiling` with
+`ReceiptMismatch`; that test executable reported six passed, one failed and
+one explicitly ignored original-export qualification. Neither run is a root
+pass, and neither is evidence for the later fixture correction.
+
+Both complete original logs and runner metadata are retained under
+`tests/swarm/gateway/evidence/generation-root-closeout/receipt.json` with four
+verified compressed/raw SHA-256 and length pairs. The unchanged secret scanner
+checked every log and metadata payload before compression. No physical,
+protocol, dependency or test assertion changes accompany this evidence update.
+
+The independent `eg-release-qa` full-root run at `d377d8c7` remains pending.
+Its startup metadata records a working-tree flag, which is preserved in the
+runner record; this report does not relabel it as a clean-source pass. The
+reviewed canonical-order fixture and owning source-pin correction remain
+separate from a completed corrected full-root qualification. Runtime/canonical
+orchestration, World restore and full mission acceptance are still outside this
+native component's acceptance claim.

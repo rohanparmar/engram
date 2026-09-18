@@ -53,6 +53,63 @@
       "sha256": "d21184c88aa78ed8c50af55e0d0f8a04ece38ebaad4adff3e45ae88186fe5337",
       "raw_bytes": 22030,
       "raw_sha256": "fe16061b74fedf7ba273b86d6b87489a13740f9a9739d48e4cbf91825efc4d72"
+    },
+    "integration-07-test-fixture.log": {
+      "path": "integration-07-test-fixture.log.gz",
+      "bytes": 8611,
+      "sha256": "7d9b5e535811b0747b87a06823095dc0a624f9759b793a2d9a2d65dc75e3142c",
+      "raw_bytes": 49252,
+      "raw_sha256": "25cdc607d70ec432f0c15f7b9039f419ff04fac5f6a23faea2add3eb502cc5b9"
+    },
+    "integration-07-test-fixture.json": {
+      "path": "integration-07-test-fixture.json.gz",
+      "bytes": 422,
+      "sha256": "662b495a4f12e9581c9d332dbedd97a83ed2e64d5ab5899424385302399f7a09",
+      "raw_bytes": 780,
+      "raw_sha256": "41fbed8dbd4feedc489798490f20c0ea6668aaaf978e28bdc87be1631c1292c2"
+    },
+    "integration-08-manifest-refresh.log": {
+      "path": "integration-08-manifest-refresh.log.gz",
+      "bytes": 63,
+      "sha256": "fdf304efacf020982fd0707a8b48dffccf49bea30899d916c49ad56cc87ae843",
+      "raw_bytes": 43,
+      "raw_sha256": "522930f44c1f1542a9cec084077ca7100f2724e0b8633c5e95a13aeac94d65ef"
+    },
+    "integration-08-manifest-refresh.json": {
+      "path": "integration-08-manifest-refresh.json.gz",
+      "bytes": 436,
+      "sha256": "070aaf410b7413cd19d10538907acf006d66a8258a745299719f1d1b1502fd18",
+      "raw_bytes": 791,
+      "raw_sha256": "5995474afbeaa6fad210d0c751cf15a10cda4f9254825aaecd9e261edad4428c"
+    },
+    "integration-09-manifest-targeted.log": {
+      "path": "integration-09-manifest-targeted.log.gz",
+      "bytes": 146,
+      "sha256": "d336772c5382633c797e1be164896fa034b37b1b23f30f77bae71b6118992746",
+      "raw_bytes": 263,
+      "raw_sha256": "33acbc92120178165098d4eadd9620167254b0893a608e41bfca6051b21e47df"
+    },
+    "integration-09-manifest-targeted.json": {
+      "path": "integration-09-manifest-targeted.json.gz",
+      "bytes": 487,
+      "sha256": "1b6226bac173168b00376fec2738616c3c07ae93cfd926b07e98c390ebe88425",
+      "raw_bytes": 930,
+      "raw_sha256": "75644655dc94c8ac293f6b4a69661d8c7edc7af3fb45ab1bdc0e21e38a89384d"
     }
+  },
+  "integration_manifest_refresh": {
+    "failed_source": "df0b5e53c8e3aee44d7d47a1d74391154938b4a5",
+    "root_test_exit": 1,
+    "root_test_seconds": 213.159723458004,
+    "homewalk_cases": 250,
+    "homewalk_failures": 1,
+    "reason": "test_c02_contract source pin for changed homewalk_bounded_manifest.rs remained stale",
+    "generator": "python3 tests/homewalk_demo/generate_manifest.py --write",
+    "changed_manifest_entries": [
+      "crates/engram-core/tests/homewalk_bounded_manifest.rs"
+    ],
+    "new_source_sha256": "b142e044eec55527e70826640e67b4cd3b28801e38f0e9ccdf4b3c934c4d543e",
+    "targeted_contract_check": "PASS",
+    "full_root_corrected": "PENDING"
   }
 }

@@ -167,6 +167,7 @@ class MissionTools:
         full=False,
         cooperative_primary_ids=(),
         service_primary_ids=(),
+        retained_generation_recovery=False,
     ):
         try:
             parsed = urlsplit(origin)
@@ -182,6 +183,7 @@ class MissionTools:
                 or role not in {"supervisor", "worker"}
                 or type(coordinator_generation) is not int
                 or not 0 < coordinator_generation < 2**64
+                or type(retained_generation_recovery) is not bool
                 or type(timeout_seconds) not in (int, float)
                 or not math.isfinite(timeout_seconds)
                 or not 0 < timeout_seconds <= 5
@@ -251,6 +253,7 @@ class MissionTools:
         self._scope.CopyFrom(scope)
         self._role, self._robot, self._actor = role, bytes(robot_id), bytes(actor_id)
         self._generation, self._timeout = coordinator_generation, timeout_seconds
+        self._retained_generation_recovery = retained_generation_recovery
         self._skill_operations = tuple(sorted(skill_operations))
         self._staged, self._full = staged, full
         self._record_count = 1024 if full else RECORD_COUNT
@@ -343,7 +346,7 @@ class MissionTools:
                     }
                     or record["schema"] != "engram.swarm-demo/tool-operation.v1"
                     or record["key"] + ".json" != name
-                    or record["binding"] != self._binding
+                    or not self._valid_record_binding(record["binding"])
                     or record["tool"]
                     not in (
                         {"request_assignment", "propose_plan"}
@@ -429,6 +432,23 @@ class MissionTools:
             raise
         except (OSError, ValueError, TypeError, KeyError, DriverError, ContractError):
             raise MissionToolError("INVALID_OPERATION_JOURNAL") from None
+
+    def _valid_record_binding(self, binding):
+        if binding == self._binding:
+            return True
+        if not self._retained_generation_recovery or not isinstance(binding, dict):
+            return False
+        generation = binding.get("generation")
+        return (
+            isinstance(generation, str)
+            and re.fullmatch(r"[1-9][0-9]{0,19}", generation) is not None
+            and int(generation) < self._generation
+            and binding == {**self._binding, "generation": generation}
+        )
+
+    def _require_current_operation(self, record):
+        if record["binding"]["generation"] != str(self._generation):
+            raise MissionToolError("STALE_OPERATION_GENERATION", record["key"])
 
     def _accept_requested(self, directory, record, *, create=False):
         # Append-only marker distinguishes stateless preview from an ambiguous
@@ -630,6 +650,7 @@ class MissionTools:
                 retained = self._read_record(directory, key + ".json", sync=True)
                 if retained != record:
                     raise MissionToolError("INVALID_OPERATION_JOURNAL")
+            self._require_current_operation(record)
             route = (
                 "assignments:request"
                 if record["tool"] == "request_assignment"
@@ -714,6 +735,18 @@ class MissionTools:
                     raise MissionToolError("ORIGINAL_REQUEST_MISMATCH")
             elif result.HasField("original_intent"):
                 raise MissionToolError("INVALID_HTTP_RESPONSE")
+            elif record is not None and record["binding"]["generation"] != str(self._generation):
+                # Supervisor replies omit original_intent. Assignment receipts
+                # bind its canonical protobuf using the mission owner's hash.
+                original = decode_intent_json(base64.b64decode(record["request"], validate=True))
+                data = original.SerializeToString(deterministic=True)
+                expected = hashlib.sha256(
+                    b"ENGRAM\0SWARM_MISSION_REQUEST\0V1\0assign"
+                    + len(data).to_bytes(8, "big")
+                    + data
+                ).digest()
+                if receipt.intent_sha256 != expected:
+                    raise MissionToolError("ORIGINAL_REQUEST_MISMATCH")
         elif (
             result.HasField("original_receipt")
             or result.HasField("original_intent")
@@ -791,6 +824,10 @@ class MissionTools:
         try:
             with self._journal() as directory:
                 record = self._read_record(directory, key + ".json")
+                if record["tool"] == "propose_plan":
+                    # The plan receipt also hashes trusted nominal inputs that
+                    # this journal does not retain; it cannot prove an old plan.
+                    self._require_current_operation(record)
                 if record["tool"] == "propose_plan" and not self._accept_requested(
                     directory, record
                 ):
@@ -853,7 +890,7 @@ class MissionTools:
                 _object(proposal),
             ),
             "retry_operation": (
-                "Recover original key first; only if absent resend the exact saved request. Never create a replacement key.",
+                "Recover original key first; only if absent and from the current generation resend the exact saved request. Never create a replacement key.",
                 _object({"idempotencyKey": KEY}),
             ),
         }
@@ -1055,6 +1092,7 @@ class MissionTools:
                 result = {"context": _document(context)}
             elif name == "propose_plan":
                 record, _ = self._retain(name, call)
+                self._require_current_operation(record)
                 body = base64.b64decode(record["request"], validate=True)
                 intent = _parse(body, wire.ConstructionPlanIntent)
                 candidate = await self._http(
@@ -1087,6 +1125,7 @@ class MissionTools:
                     )
                     if record["tool"] != "propose_plan":
                         raise MissionToolError("INVALID_ARGUMENT")
+                    self._require_current_operation(record)
                     self._accept_requested(directory, record, create=True)
                 result = await self._retry(record["key"])
             elif name in {"request_assignment", "request_skill", "consent_cooperative"}:

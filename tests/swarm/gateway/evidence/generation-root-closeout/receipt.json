@@ -1,0 +1,81 @@
+{
+  "corrected_full_root": "RUNNING_SEPARATE_EG_RELEASE_QA_HEAD_d377d8c7; NO_PASS_CLAIM",
+  "entries": {
+    "native-generation-corrected-root-test.json.gz": {
+      "raw_bytes": 826,
+      "raw_sha256": "b69323cde12efb731b82b1d7a20be3edf1420e61bb9c5f7133e055eba8429151",
+      "sha256": "8863ae67aed52555a0a17ab0f369c98315279d5aad5253cbd7842ff8363a1621",
+      "stored_bytes": 474
+    },
+    "native-generation-corrected-root-test.log.gz": {
+      "raw_bytes": 2121871,
+      "raw_sha256": "8b262b82942243cc09352b266aae02b6cdc43720dfeaffbc54e0a1a6568da3c7",
+      "sha256": "1feb6ee134f740b47319aed53a77ba0d31c05861b5c86def398a215f7c0ef52b",
+      "stored_bytes": 184383
+    },
+    "verified-stage-root-test.json.gz": {
+      "raw_bytes": 742,
+      "raw_sha256": "331c82434cd6d7e0299ec297842ace91a7018df34ef0d26c75ef184c489a9736",
+      "sha256": "bb1c5f9acf65283eabe2e9a1f098233c62febf48bfcfe7e82cb3bed7f9eb18a2",
+      "stored_bytes": 488
+    },
+    "verified-stage-root-test.log.gz": {
+      "raw_bytes": 2118227,
+      "raw_sha256": "8f14a08672516de00dba6d44984a730f2e180d2b2bb664a4cc5dad866b832acd",
+      "sha256": "0582820381cab5c5a98da011d7b2dedb0b2a91ff5723f652dd67760b459bb228",
+      "stored_bytes": 183619
+    }
+  },
+  "failure": "homewalk_bounded_manifest actual_bounded_artifact_endpoint_and_receipt_count_keep_legacy_ceiling: ReceiptMismatch; 6 passed,1 failed,1 explicitly ignored",
+  "implementation_changed": false,
+  "recorded_at": "2026-09-18T01:11:53.059411+00:00",
+  "reviewed_correction": "90c460da fixture canonical ordering + d377d8c7 owning manifest source-pin refresh",
+  "runs": {
+    "native-generation-corrected-root-test": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/generation-gate-venv",
+        "CARGO_BUILD_JOBS=1",
+        "DCO_BASE_REF=e4a4744795e06e3b400837845e78ca864922c4fa",
+        "ENGRAM_PROTO_BASE_REF=e4a4744795e06e3b400837845e78ca864922c4fa",
+        "ENGRAM_CI_BASE_REF=e4a4744795e06e3b400837845e78ca864922c4fa",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-generation-gates",
+      "elapsed_seconds": 3788.7674968339998,
+      "exit_code": 101,
+      "finished_at": "2026-09-18T01:05:16.663100+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-generation-corrected-root-test.log",
+      "pid": 38189,
+      "source_head": "38ef76c79564aa2d395652d3b06519eb20c03931",
+      "started_at": "2026-09-18T00:02:07.896331+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    },
+    "verified-stage-root-test": {
+      "command": [
+        "env",
+        "UV_PROJECT_ENVIRONMENT=.cache/release-checkpoint-gate-venv",
+        "ENGRAM_PROTO_BASE_REF=4265a2eef0d89626848c05ba04238eddd70879a0",
+        "CARGO_BUILD_JOBS=1",
+        "./scripts/mise.sh",
+        "exec",
+        "--",
+        "just",
+        "test"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/engram-swarm-release-checkpoint",
+      "elapsed_seconds": 3397.5952957079935,
+      "exit_code": 101,
+      "finished_at": "2026-09-17T23:57:02.537355+00:00",
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/verified-stage-root-test.log",
+      "pid": 42782,
+      "source_head": "83674897a0577458e799edcb4fbe5f95833ec990",
+      "started_at": "2026-09-17T23:00:24.906648+00:00",
+      "status": "FINISHED",
+      "working_tree": false
+    }
+  },
+  "schema": "engram.swarm-demo/root-gate-closeout.v1"
+}

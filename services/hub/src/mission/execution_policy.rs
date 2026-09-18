@@ -10,7 +10,7 @@ use engram_decision::{PolicyInput, PolicyVerdict, VersionStamp};
 use engram_mission::{AssignmentRequest, MissionError, MissionSnapshot};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use uuid::Uuid;
 
 pub(super) const VERSION: &str = "engram.swarm-demo/cedar-policy.v1";
@@ -159,6 +159,24 @@ pub(super) fn request(
     actor: Uuid,
     gateway: &GatewaySession,
 ) -> Result<Vec<u8>, MissionError> {
+    request_with_digest(
+        state,
+        profile,
+        binding,
+        actor,
+        gateway,
+        &execution_wire::digest(profile),
+    )
+}
+
+fn request_with_digest(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    actor: Uuid,
+    gateway: &GatewaySession,
+    profile_sha256: &[u8; 32],
+) -> Result<Vec<u8>, MissionError> {
     let (skill, zone) = execution_wire::skill(
         binding
             .request
@@ -190,7 +208,7 @@ pub(super) fn request(
         "context":{
             "tenant_id":scope.tenant_id.to_string(), "site_id":scope.site_id.to_string(),
             "purpose":scope.purpose, "mission_id":scope.mission_id.to_string(), "run_id":scope.run_id.to_string(),
-            "task_name":binding.task_name, "zone":zone, "profile_sha256":execution_wire::hex(&execution_wire::digest(profile)),
+            "task_name":binding.task_name, "zone":zone, "profile_sha256":execution_wire::hex(profile_sha256),
             "binding_sha256":execution_wire::hex(&binding.binding_sha256),
             "procedure_id":wire::id(&procedure.procedure_id)?.to_string(), "procedure_version":procedure.version,
             "procedure_sha256":execution_wire::hex(&binding.procedure_sha256),
@@ -533,23 +551,41 @@ pub(super) fn validate_receipt(
     let action = request["action"]["id"]
         .as_str()
         .ok_or(MissionError::InvalidArgument)?;
-    let source = if history_version == super::execution_service::VERSION {
-        SERVICE_SCHEMA
-    } else if history_version == super::execution_construction::VERSION {
-        CONSTRUCTION_SCHEMA
-    } else if ["pickup", "place"].contains(&action) {
-        MANIPULATION_SCHEMA
-    } else if action == "lift" {
-        LIFT_SCHEMA
-    } else {
-        SCHEMA
-    };
-    let schema = Schema::from_json_value(
-        serde_json::from_str(source).map_err(|_| MissionError::InvalidStoredState)?,
-    )
-    .map_err(|_| MissionError::InvalidStoredState)?;
-    decode_request(&schema, &receipt.request_json)?;
+    decode_request(
+        receipt_schema(history_version, action)?,
+        &receipt.request_json,
+    )?;
     Ok(())
+}
+
+// Exactly five immutable, compiled-in schemas. Receipt bytes, request decoding,
+// policy evaluation and current authority are never retained by these cells.
+fn receipt_schema(history_version: &str, action: &str) -> Result<&'static Schema, MissionError> {
+    static NAVIGATION: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
+    static LIFT: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
+    static MANIPULATION: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
+    static CONSTRUCTION: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
+    static SERVICE: OnceLock<Result<Schema, MissionError>> = OnceLock::new();
+    let (source, parsed) = if history_version == super::execution_service::VERSION {
+        (SERVICE_SCHEMA, &SERVICE)
+    } else if history_version == super::execution_construction::VERSION {
+        (CONSTRUCTION_SCHEMA, &CONSTRUCTION)
+    } else if ["pickup", "place"].contains(&action) {
+        (MANIPULATION_SCHEMA, &MANIPULATION)
+    } else if action == "lift" {
+        (LIFT_SCHEMA, &LIFT)
+    } else {
+        (SCHEMA, &NAVIGATION)
+    };
+    parsed
+        .get_or_init(|| {
+            Schema::from_json_value(
+                serde_json::from_str(source).map_err(|_| MissionError::InvalidStoredState)?,
+            )
+            .map_err(|_| MissionError::InvalidStoredState)
+        })
+        .as_ref()
+        .map_err(|_| MissionError::InvalidStoredState)
 }
 
 pub(super) fn replay(
@@ -559,6 +595,7 @@ pub(super) fn replay(
     actor: Uuid,
     snapshot: &demo::SimulationDecisionSnapshot,
     bundle: &demo::SimulationCedarPolicy,
+    profile_sha256: &[u8; 32],
 ) -> Result<(), MissionError> {
     let receipt = snapshot
         .policy_evaluation
@@ -589,7 +626,7 @@ pub(super) fn replay(
         snapshot.run_tick,
         !safe,
     )?;
-    let expected = request(state, profile, binding, actor, &gateway)?;
+    let expected = request_with_digest(state, profile, binding, actor, &gateway, profile_sha256)?;
     if expected != receipt.request_json || evaluate(bundle, &expected)?.receipt != *receipt {
         return Err(MissionError::InvalidStoredState);
     }
@@ -616,9 +653,12 @@ mod tests {
     }
 
     fn input(clear: bool) -> Vec<u8> {
-        let schema: Value = serde_json::from_str(SCHEMA).unwrap();
-        let fields = schema["EngramSwarm"]["actions"]["navigate"]["appliesTo"]["context"]
-            ["attributes"]
+        input_for_schema(SCHEMA, "navigate", clear)
+    }
+
+    fn input_for_schema(source: &str, action: &str, clear: bool) -> Vec<u8> {
+        let schema: Value = serde_json::from_str(source).unwrap();
+        let fields = schema["EngramSwarm"]["actions"][action]["appliesTo"]["context"]["attributes"]
             .as_object()
             .unwrap();
         let mut context = serde_json::Map::new();
@@ -634,12 +674,66 @@ mod tests {
         }
         canonical_json(&json!({
             "principal": {"type": "EngramSwarm::Worker", "id": "worker"},
-            "action": {"type": "EngramSwarm::Action", "id": "navigate"},
+            "action": {"type": "EngramSwarm::Action", "id": action},
             "resource": {"type": "EngramSwarm::Robot", "id": "robot"},
             "context": context,
             "entities": []
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn immutable_receipt_schemas_preserve_version_selection_and_validate_each_request() {
+        let cases = [
+            (SCHEMA, execution_wire::VERSION, "navigate"),
+            (LIFT_SCHEMA, execution_wire::VERSION, "lift"),
+            (MANIPULATION_SCHEMA, execution_wire::VERSION, "pickup"),
+            (
+                CONSTRUCTION_SCHEMA,
+                super::super::execution_construction::VERSION,
+                "loaded_transport",
+            ),
+            (
+                SERVICE_SCHEMA,
+                super::super::execution_service::VERSION,
+                "battery_exchange",
+            ),
+        ];
+        let mut schemas = Vec::new();
+        for (source, version, action) in cases {
+            let request = input_for_schema(source, action, true);
+            let receipt = demo::SimulationCedarEvaluation {
+                policy_epoch: 1,
+                policy_bundle_sha256: vec![1; 32],
+                request_sha256: Sha256::digest(&request).to_vec(),
+                request_json: request,
+                result: proto::EvaluationResult::Allow as i32,
+                ..Default::default()
+            };
+            validate_receipt(&receipt, version).unwrap();
+            let schema = receipt_schema(version, action).unwrap();
+            assert!(std::ptr::eq(
+                schema,
+                receipt_schema(version, action).unwrap()
+            ));
+            assert!(schemas
+                .iter()
+                .all(|previous| !std::ptr::eq(*previous, schema)));
+            schemas.push(schema);
+            let mut malformed = receipt.clone();
+            let mut value: Value = serde_json::from_slice(&malformed.request_json).unwrap();
+            value["context"]["safety_clear"] = json!("not-a-boolean");
+            malformed.request_json = canonical_json(&value).unwrap();
+            malformed.request_sha256 = Sha256::digest(&malformed.request_json).to_vec();
+            assert!(validate_receipt(&malformed, version).is_err());
+            malformed = receipt.clone();
+            malformed.request_sha256[0] ^= 1;
+            assert!(validate_receipt(&malformed, version).is_err());
+            validate_receipt(&receipt, version).unwrap();
+            if version == super::super::execution_service::VERSION {
+                assert!(validate_receipt(&receipt, execution_wire::VERSION).is_err());
+            }
+        }
     }
 
     #[test]

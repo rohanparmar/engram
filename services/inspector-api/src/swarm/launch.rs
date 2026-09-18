@@ -154,6 +154,7 @@ impl PrivateIdentity {
 
 /// Exact pre-boot native bytes plus retained identity, with no invented boot.
 pub struct PreparedRun {
+    runtime_generation: u64,
     identity: PrivateIdentity,
     raw_native: demo::GatewayInitialize,
     native: demo::GatewayInitialize,
@@ -261,6 +262,7 @@ impl PreparedRun {
         let native =
             prepare_native_initialize(&raw_native, &material.task, &material.skill, &manifests)?;
         Ok(Self {
+            runtime_generation: 1,
             identity,
             raw_native,
             native,

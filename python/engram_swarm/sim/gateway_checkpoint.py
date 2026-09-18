@@ -125,12 +125,16 @@ def implementation_identity() -> dict:
             directory.parent / "controllers/manipulation.py",
             directory.parent / "controllers/battery_service.py",
             directory / "batteries.py",
+            directory.parent / "controllers/carrier.py",
             directory / "energy.py",
             directory / "chargers.py",
             directory.parent / "controllers/docking.py",
         )
     )
     sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    sources["controllers/transport.py"] = hashlib.sha256(
+        (directory.parent / "controllers/transport.py").read_bytes()
+    ).hexdigest()
     return {
         "source_sha256": sources,
         "source_set_sha256": hashlib.sha256(canonical_json(sources)).hexdigest(),

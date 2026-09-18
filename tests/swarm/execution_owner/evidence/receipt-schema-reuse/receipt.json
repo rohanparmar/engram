@@ -1,0 +1,292 @@
+{
+  "schema": "engram.swarm-demo/receipt-schema-reuse-evidence.v1",
+  "base_commit": "036c389578e7f6c7529dc63fe512b1eeb2a675c4",
+  "source_sha256": {
+    "services/hub/src/mission/execution_policy.rs": "6e4c42394af74a4a0f6d71df27223a9d7d42c932c0bf75baddbf38b959be3d34",
+    "services/hub/src/mission/execution_replay_tests.rs": "9def5308aa01e1f234e05fe8cecd76bff80c95b58e1cc023e6a7ac752ba7f8d7",
+    "tests/swarm/full_material/replay_benchmark.py": "93485d92792bc49814fb8950aa8d5ef8d79c313d8902bec757976cc4101dd30a"
+  },
+  "production_scope": "Five process-local parsed schemas from immutable compiled-in JSON; exact existing selection and all receipt/request/policy/current-authority validation retained.",
+  "measured_build_profile": "release",
+  "measured_test_binary_sha256": "4330d03636a6078650ecc770914f6b83d78a89f463759be529515bcfada8be01",
+  "measurement_source_note": "Benchmark binary preceded cargo fmt; only Rust formatting followed before final strict Clippy and actual signed PostgreSQL checks. No production behavior changed after measured binary.",
+  "measurements": [
+    {
+      "public_events": 1084,
+      "history_events": 123,
+      "repetitions": 9,
+      "before_median_us": 49924,
+      "after_median_us": 40423
+    },
+    {
+      "public_events": 532,
+      "history_events": 94,
+      "repetitions": 9,
+      "before_median_us": 39194,
+      "after_median_us": 29823
+    }
+  ],
+  "benchmark_boundary": "All original Event schema/payload validation plus semantic reconstruction. SQL, signature/current-source admission and native dynamics excluded.",
+  "corruption_cases": [
+    "receipt request hash",
+    "request context with recomputed hash",
+    "Cedar result",
+    "policy epoch"
+  ],
+  "policy_tests_passed": 3,
+  "clippy": "PASS release library and tests -Dwarnings;27.80seconds",
+  "owned_database_checks": [
+    {
+      "name": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-receipt-schema-reuse/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-hub",
+        "--test",
+        "swarm_execution",
+        "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes",
+        "--",
+        "--ignored",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 115.916,
+      "stdout": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stdout",
+      "stderr": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stderr",
+      "stdout_sha256": "36fc9893ce408b7cdedd171b7013878892dec19da292f1a598493635fbb3c81f",
+      "stderr_sha256": "e13a1c1d92f3ce5eef515b4450520c41255419f2c8a40cdf877ac7b8a8c265b3"
+    },
+    {
+      "name": "operator_profile_is_append_once_and_rebuild_preserves_it",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-receipt-schema-reuse/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-hub",
+        "--test",
+        "swarm_execution",
+        "operator_profile_is_append_once_and_rebuild_preserves_it",
+        "--",
+        "--ignored",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 99.857,
+      "stdout": "operator_profile_is_append_once_and_rebuild_preserves_it.stdout",
+      "stderr": "operator_profile_is_append_once_and_rebuild_preserves_it.stderr",
+      "stdout_sha256": "b212e2ff64ab4e3ad5f4342979ab7edd7ba98f0f4b4dc8a0027b3145d7e1be82",
+      "stderr_sha256": "5bd57c7e5d344b0e8103ff79f9690357cef3b3780ed4fcaab5c11efe77dbdff6"
+    },
+    {
+      "name": "retained_profile_rechecks_current_manifest_authority",
+      "argv": [
+        "/Users/rohanparmar/Desktop/engram-swarm-receipt-schema-reuse/scripts/mise.sh",
+        "exec",
+        "--",
+        "cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "-p",
+        "engram-hub",
+        "--test",
+        "swarm_execution",
+        "retained_profile_rechecks_current_manifest_authority",
+        "--",
+        "--ignored",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 99.812,
+      "stdout": "retained_profile_rechecks_current_manifest_authority.stdout",
+      "stderr": "retained_profile_rechecks_current_manifest_authority.stderr",
+      "stdout_sha256": "4f499e57e46b5e708efa14149cbba4c2d19b18c1a9d16c0548890432761a2938",
+      "stderr_sha256": "4e4234048fa4545af201a282811b6cdf17b124b3eebf44fb7da323f04276e079"
+    },
+    {
+      "name": "cleanup-owner-check",
+      "argv": [
+        "docker",
+        "inspect",
+        "--format",
+        "{{.Id}} {{index .Config.Labels \"org.engram.swarm-mission\"}}",
+        "engram-swarm-mission-46cf7cab-e8f3-4dd4-be64-881f40a0f5f0"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.018,
+      "stdout": "cleanup-owner-check.stdout",
+      "stderr": "cleanup-owner-check.stderr",
+      "stdout_sha256": "d74ac73a76e631d820e878e088bcee632c8f9b7c64194de911ef6707e5a8e4f7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "cleanup",
+      "argv": [
+        "docker",
+        "rm",
+        "--force",
+        "--volumes",
+        "47cac047ad368389d601992f00b62d5c61a983e1fc0326832b41b00696a302c3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.28,
+      "stdout": "cleanup.stdout",
+      "stderr": "cleanup.stderr",
+      "stdout_sha256": "3cb394137df936e6c62c47478262bd76c0a7051a2157f008b610db7fed7230aa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "owned_cleanup": "PASS",
+  "logs": [
+    {
+      "path": "swarm-receipt-schema-baseline-1084.log.gz",
+      "stored_sha256": "e176df60727718f8cc5754d54316be41a283a6943b889b411babd8c0f7def276",
+      "stored_bytes": 6214,
+      "raw_sha256": "e0cbebfb0687629b3f4600dd491e908f4ac7d5e2c9ba492cb0ecb4cea6d60ec0",
+      "raw_bytes": 73101
+    },
+    {
+      "path": "swarm-receipt-schema-baseline-1084-corrected.log.gz",
+      "stored_sha256": "4f23061a7b3efb5cda8b00e6d7a4004163e80de5cd92c98dd0ad29026459f354",
+      "stored_bytes": 479,
+      "raw_sha256": "f5bffbefe304588830da7954aabf9c6928168bbeaab552163df69fc10fd83db8",
+      "raw_bytes": 1075
+    },
+    {
+      "path": "swarm-receipt-schema-baseline-532.log.gz",
+      "stored_sha256": "d178b043f469e16f7b5da66e535875b11bfa328bd005772a40ccdedecaa73551",
+      "stored_bytes": 235,
+      "raw_sha256": "b6b7acf46842b1ee1384064adfd087a0beadf31ab649a3445c6fc3a416d6c137",
+      "raw_bytes": 345
+    },
+    {
+      "path": "swarm-receipt-schema-baseline-pins.json.gz",
+      "stored_sha256": "05481d6bd75529b5d33a4caafffe0884cacf2bfe71fb7649197ca0f8b7d6762c",
+      "stored_bytes": 340,
+      "raw_sha256": "113f18d096cc20b1800af244bd5150d6d8489c85b1c07f5f72ff84a3ddecfd36",
+      "raw_bytes": 504
+    },
+    {
+      "path": "swarm-receipt-schema-green-1084.log.gz",
+      "stored_sha256": "d1785c9edf3d4893be3fa073653b67333f68ba27ecf1a639a23c10b1b635d081",
+      "stored_bytes": 478,
+      "raw_sha256": "141914dfd8a737b40f2577f7594b8d23047a3831239c74078138796d03930006",
+      "raw_bytes": 1075
+    },
+    {
+      "path": "swarm-receipt-schema-green532.log.gz",
+      "stored_sha256": "f6268675e8bee86012881e92f03b5dac08ce51351e0e838a7dca2e515ff341e0",
+      "stored_bytes": 237,
+      "raw_sha256": "292d7b278c15e957288badbad81eafab1f86fc0028f2485289d19b593c7858ca",
+      "raw_bytes": 345
+    },
+    {
+      "path": "swarm-receipt-schema-policy-unit.log.gz",
+      "stored_sha256": "d59120d5c0dff9b05fc368a1924d108d81dbfe2fdb8b2d431179632db939ef9c",
+      "stored_bytes": 249,
+      "raw_sha256": "3e3e8fd3cb01ac2e5ecd57b000ddfe41dda6cdc29d4fe71eaf77d420ba633fa7",
+      "raw_bytes": 442
+    },
+    {
+      "path": "swarm-receipt-schema-clippy.log.gz",
+      "stored_sha256": "6e3ec880a363ffac6ef60c956f40f78eb3a60ea352ca40bf6cb6623e01f1f7a3",
+      "stored_bytes": 375,
+      "raw_sha256": "013da964fd3f95794f796525dee505927d1a5343339a08cc0f50087831fd21a6",
+      "raw_bytes": 2286
+    },
+    {
+      "path": "swarm-receipt-schema-owned.log.gz",
+      "stored_sha256": "6585b0f89351db74fc63197e23d0438158c244b505eee0f4eaaa35b0478ff1b2",
+      "stored_bytes": 188,
+      "raw_sha256": "8180662ed98fcc4ac7992416eccb8e791de5389c9bd81837f634e466d6a0dcc6",
+      "raw_bytes": 305
+    },
+    {
+      "path": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stdout.gz",
+      "stored_sha256": "0a2640b3d8c35bc84cfe3897e657b65e3d5869a43c4a729ace57d9bef4281200",
+      "stored_bytes": 327,
+      "raw_sha256": "36fc9893ce408b7cdedd171b7013878892dec19da292f1a598493635fbb3c81f",
+      "raw_bytes": 921
+    },
+    {
+      "path": "typed_cedar_history_mismatches_refuse_rebuild_without_projection_writes.stderr.gz",
+      "stored_sha256": "addca816ff76cbc95adda81b4e45908d80828f1b3289f3a98220c34cbe08125e",
+      "stored_bytes": 282,
+      "raw_sha256": "e13a1c1d92f3ce5eef515b4450520c41255419f2c8a40cdf877ac7b8a8c265b3",
+      "raw_bytes": 737
+    },
+    {
+      "path": "operator_profile_is_append_once_and_rebuild_preserves_it.stdout.gz",
+      "stored_sha256": "c743621c01b32feb82de39dc195d8c0c9cb52a38ab3b7ca8a01aecb1b89a4a6e",
+      "stored_bytes": 148,
+      "raw_sha256": "b212e2ff64ab4e3ad5f4342979ab7edd7ba98f0f4b4dc8a0027b3145d7e1be82",
+      "raw_bytes": 182
+    },
+    {
+      "path": "operator_profile_is_append_once_and_rebuild_preserves_it.stderr.gz",
+      "stored_sha256": "8399cdcf5413ae063fa16ea580ab1d9de224ae693183d3dfad8874cf83169788",
+      "stored_bytes": 315,
+      "raw_sha256": "5bd57c7e5d344b0e8103ff79f9690357cef3b3780ed4fcaab5c11efe77dbdff6",
+      "raw_bytes": 945
+    },
+    {
+      "path": "retained_profile_rechecks_current_manifest_authority.stdout.gz",
+      "stored_sha256": "d210c7b58b02b86b87972e89387446aa7e3c294c23bf7736b59f0ee486c0006d",
+      "stored_bytes": 146,
+      "raw_sha256": "4f499e57e46b5e708efa14149cbba4c2d19b18c1a9d16c0548890432761a2938",
+      "raw_bytes": 178
+    },
+    {
+      "path": "retained_profile_rechecks_current_manifest_authority.stderr.gz",
+      "stored_sha256": "fb7d3e57450e238943b6ea8d045e2321642faeba7919a54526954f49e7c860f3",
+      "stored_bytes": 282,
+      "raw_sha256": "4e4234048fa4545af201a282811b6cdf17b124b3eebf44fb7da323f04276e079",
+      "raw_bytes": 737
+    },
+    {
+      "path": "cleanup-owner-check.stdout.gz",
+      "stored_sha256": "9d3b1dbb54c8d7d03870065b291d0ce65a9b5bacc4eafb4554054d126a79e9d6",
+      "stored_bytes": 97,
+      "raw_sha256": "d74ac73a76e631d820e878e088bcee632c8f9b7c64194de911ef6707e5a8e4f7",
+      "raw_bytes": 102
+    },
+    {
+      "path": "cleanup-owner-check.stderr.gz",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    },
+    {
+      "path": "cleanup.stdout.gz",
+      "stored_sha256": "5453c5e58365962e1e67299d49dc758b3bffe622e7971a407a23007434a8b230",
+      "stored_bytes": 74,
+      "raw_sha256": "3cb394137df936e6c62c47478262bd76c0a7051a2157f008b610db7fed7230aa",
+      "raw_bytes": 65
+    },
+    {
+      "path": "cleanup.stderr.gz",
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "stored_bytes": 20,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0
+    }
+  ],
+  "development_failure": "Initial history-version mutation was checked only in semantic replay, not through mutated envelope schema admission; test assertion failed and was corrected to policy epoch. Production validation unchanged.",
+  "root_gates": "Combined integration fmt/lint/test pending; narrow Rust fmt/Clippy and Python checks passed.",
+  "acceptance": "No new canonical parent, floor, fullgoal or LIVE acceptance. Latest17/24 and prior23/24 remain original separate negatives."
+}
