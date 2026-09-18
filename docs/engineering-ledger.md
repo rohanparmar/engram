@@ -18682,3 +18682,10 @@ Carrier imported-scene correction: actual bootstrap refused raw/prettified
 manifest hash; exact importer canonical bytes now bound. Real import/validation
 RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
 Original failures retained; actual canonical handoff remains pending.
+
+### 2026-09-18 — SW-15 actual carrier partial canonical proof
+
+Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
+then stops at native admission. Both failed attempts, 1,677 Events, exact source
+and binary snapshots, public originals and owned cleanup are retained. No parent
+or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
