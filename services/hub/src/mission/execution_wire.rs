@@ -8,6 +8,10 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
+#[cfg(test)]
+#[path = "execution_replay_tests.rs"]
+mod replay_tests;
+
 pub(super) const EVENT_TYPE: &str = "engram.swarm.execution.changed";
 pub(super) const TYPE_URL: &str = "type.googleapis.com/engram.demo.v1.MissionExecutionEvent";
 pub(super) const VERSION: &str = "swarm-mission-execution-v1";
@@ -735,6 +739,9 @@ pub(super) struct ExecutionReplay {
     pub custody: super::custody::CustodyReplay,
     pub stages: Option<engram_mission::stages::StageState>,
     pub(super) profile: Option<demo::SimulationExecutionProfile>,
+    // Configured is append-once. This digest lives only in this fresh history
+    // replay, alongside its exact decoded profile; it is never an authority cache.
+    profile_sha256: Option<[u8; 32]>,
     pub consents: super::execution_cooperative::Consents,
     pub(super) policy: Option<demo::SimulationCedarPolicy>,
     requests: std::collections::BTreeMap<uuid::Uuid, demo::SimulationExecutionRequested>,
@@ -794,14 +801,16 @@ pub(super) fn replay(
                 .insert(record.binding_sha256.clone(), (event_id, record.clone()));
         }
         Operation::PolicyConfigured(bundle) => {
-            let profile = profile.as_ref().ok_or(MissionError::InvalidStoredState)?;
+            let profile_sha256 = replay
+                .profile_sha256
+                .ok_or(MissionError::InvalidStoredState)?;
             if event.actor_id != current.definition.operator_actor_id.as_bytes()
                 || replay
                     .policy
                     .as_ref()
                     .map_or(Some(1), |p| p.policy_epoch.checked_add(1))
                     != Some(bundle.policy_epoch)
-                || bundle.execution_profile_sha256 != digest(profile)
+                || bundle.execution_profile_sha256 != profile_sha256
                 || event.request_sha256
                     != super::execution_policy_owner::request_hash(bundle, bundle.policy_epoch - 1)
             {
@@ -818,11 +827,15 @@ pub(super) fn replay(
                 return Err(MissionError::InvalidStoredState);
             }
             replay.stages = super::execution_construction::stages(configured)?;
+            replay.profile_sha256 = Some(digest(configured));
             *profile = Some(configured.clone());
             current.mission_sequence = event.mission_sequence;
         }
         Operation::Requested(requested) => {
             let profile = profile.as_ref().ok_or(MissionError::InvalidStoredState)?;
+            let profile_sha256 = replay
+                .profile_sha256
+                .ok_or(MissionError::InvalidStoredState)?;
             let (skill, assignment) = super::execution_decision::request(
                 requested
                     .intent
@@ -850,6 +863,7 @@ pub(super) fn replay(
                 wire::id(&event.actor_id)?,
                 snapshot,
                 bundle,
+                &profile_sha256,
             )?;
             let decision = requested
                 .decision
@@ -873,7 +887,7 @@ pub(super) fn replay(
                 .workers
                 .iter()
                 .any(|w| w.actor_id == event.actor_id && w.robot_id == skill.robot_id)
-                || snapshot.execution_profile_sha256 != digest(profile)
+                || snapshot.execution_profile_sha256 != profile_sha256
                 || snapshot.participants
                     != super::execution_construction::participants(
                         current,
