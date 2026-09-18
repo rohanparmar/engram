@@ -1,0 +1,76 @@
+{
+  "archive": {
+    "bytes": 735448,
+    "decoded_bytes": 3901440,
+    "decoded_sha256": "1fc8f4eacdd43716f6f2cde5af7a8b90bccc58291557eb41772e98ff5eeda813",
+    "path": "bounded-driver-sweep.tar.gz",
+    "payload_count": 1282,
+    "sha256": "15915a27b2bbe7e90c70a39c6fc2803d2d3c492178c7435a8bb09b5d9cefa357"
+  },
+  "base_commit": "40c4546232a68edfcccebd51ece2de3242fdb856",
+  "canonical_original_events": 273,
+  "checks": {
+    "focused_clippy": "PASS_10.42_SECONDS",
+    "owned_cleanup": "PASS",
+    "release_build": "PASS_115_SECONDS",
+    "root_fmt": "PENDING_COMBINED_INTEGRATION",
+    "root_lint": "PENDING_COMBINED_INTEGRATION",
+    "root_test": "PENDING_COMBINED_INTEGRATION",
+    "rustfmt": "PASS"
+  },
+  "final_binary": {
+    "binary": "/Users/rohanparmar/Desktop/engram-swarm-release-qualification/.cache/swarm-cargo-target/release/deps/swarm_native_manipulation-30895a135604309c",
+    "binary_sha256": "d6a89b8dbcdaffb0b532b9160f1569b415ca92ae23accf3e5dc4c4ed8d68270e",
+    "sources": {
+      "services/inspector-api/src/swarm/driver.rs": "b9626043286585413fe2850c8acc7afdd6115e4b697fe40f1df770c6cab8939a",
+      "services/inspector-api/src/swarm/launch_runtime.rs": "5f6f2664d963a00c6a12a7ce2c37116c66a109c379ef0e9aa7285b2abf147c41",
+      "tests/swarm/manipulation/driver_sweep.rs": "fa10975310a6797dc33ef0bd779ea116fe21dbceff3fccadb69643e2c8b3a013",
+      "tests/swarm/manipulation/native.rs": "1a09da839ae315e40b9da219a3a6a89aae48171d372ca309e361dc58d5572b99"
+    }
+  },
+  "final_cases": {
+    "latency": {
+      "seconds": 74.5,
+      "status": "PASS"
+    },
+    "legacy_v3": {
+      "seconds": 72.83,
+      "status": "PASS"
+    },
+    "lost_cut": {
+      "seconds": 33.02,
+      "status": "PASS"
+    }
+  },
+  "latency": {
+    "delayed_original_replies": 2,
+    "http_elapsed_us": 1281817,
+    "http_timeout": false,
+    "injected_delay_ms": 1200,
+    "page_lock_hold_us": [1260354, 1272806],
+    "response_bytes_changed": false,
+    "whole_poll_us": 2554675
+  },
+  "recorded_at": "2026-09-18T02:04:33.747279+00:00",
+  "schema": "swarm-bounded-driver-sweep-evidence.v1",
+  "scope": {
+    "full_demo": "NOT_ACCEPTED",
+    "live_provider_runs": 0,
+    "native_checkpoint_state": "EXCLUDED",
+    "operative_policy_activated": false,
+    "original_24_stage_parent": "PENDING",
+    "private_database_configuration": "EXCLUDED",
+    "red_canonical_export": "NOT_REACHED_BEFORE_EXPECTED_FAILURE"
+  },
+  "secret_scan": {
+    "binary_payloads": "hashed; existing binary-skip semantics",
+    "findings": 0,
+    "text_payloads": 498
+  },
+  "source_sha256": {
+    "services/inspector-api/src/swarm/driver.rs": "b9626043286585413fe2850c8acc7afdd6115e4b697fe40f1df770c6cab8939a",
+    "services/inspector-api/src/swarm/launch_runtime.rs": "5f6f2664d963a00c6a12a7ce2c37116c66a109c379ef0e9aa7285b2abf147c41",
+    "tests/swarm/manipulation/driver_sweep.rs": "fa10975310a6797dc33ef0bd779ea116fe21dbceff3fccadb69643e2c8b3a013",
+    "tests/swarm/manipulation/native.rs": "1a09da839ae315e40b9da219a3a6a89aae48171d372ca309e361dc58d5572b99"
+  }
+}

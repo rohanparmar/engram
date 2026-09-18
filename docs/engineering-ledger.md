@@ -18589,3 +18589,14 @@ private-input cases ignored, 107.369 seconds; 16 doc tests included. The owning
 manifest refreshes exactly three of 740 source pins. Original root and focused
 failures remain archived; final integrated root gates and review are pending.
 See [the report](task-reports/SW-35-homewalk-native-fixture-order-20260918.md).
+
+### 2026-09-18 — SW-18 bounded native reconciliation pages
+
+Released the shared runtime owner lock between complete one-execution driver
+pages while retaining every historical cut Reconcile and all current authority
+checks. An actual authenticated HTTP regression timed out behind the original
+2.541-second sweep, then returned in 1.282 seconds with unchanged two-second
+bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
+legacy cases passed; strict focused Clippy and Rust formatting passed.
+Original 24-stage construction, combined root gates and full demo remain pending.
+See `SW-18-bounded-driver-sweep-20260918.md`.

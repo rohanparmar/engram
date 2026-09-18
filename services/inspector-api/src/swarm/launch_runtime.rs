@@ -579,11 +579,22 @@ pub async fn serve_json(
             // Each complete owner operation rechecks its own canonical authority.
             // Release the shared store between operations so authenticated HTTP
             // requests do not wait behind the entire growing delivery sweep.
-            let delivered = {
-                let mut store = owner.lock().await;
-                driver.poll(&mut store).await?
-            };
-            if let Some((_, refusal)) = delivered.dispatch_refusals.into_iter().next() {
+            let mut after = 0;
+            let mut first_refusal = None;
+            loop {
+                let page = {
+                    let mut store = owner.lock().await;
+                    driver.poll_page(&mut store, after).await?
+                };
+                if first_refusal.is_none() {
+                    first_refusal = page.progress.dispatch_refusals.into_iter().next();
+                }
+                let Some(next) = page.next_after_request_sequence else {
+                    break;
+                };
+                after = next;
+            }
+            if let Some((_, refusal)) = first_refusal {
                 return Err(BootstrapError::Mission(refusal));
             }
             let mut after = 0;
