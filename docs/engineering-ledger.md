@@ -19219,3 +19219,11 @@ Clean `2270` root fmt in 5.820s and lint in 147.182s pass; the earlier full root
 known discovery ERROR and final combined test remains pending. The handoff
 preserves the seven-parent/second-mast failure and 4/96 canonical requirement
 boundary. See `docs/task-reports/SW-18-qualified-progress-20260918.md`.
+
+## 2026-09-18 — Carrier energy qualification correction
+
+Fresh clean f2ad reproduces the native-root v2 handoff failure in 189.391 test
+seconds. The test now requires the original bounded v2 failure and retained
+cargo; the existing registered-v3 installed-energy positive stays unchanged.
+Paired qualification and final root checks are pending. See
+`docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
