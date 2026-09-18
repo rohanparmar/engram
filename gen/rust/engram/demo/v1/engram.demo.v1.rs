@@ -782,6 +782,113 @@ pub mod mission_execution_event {
         CooperativeConsent(super::SimulationCooperativeConsent),
     }
 }
+/// Separately registered, unreleased resting-restore history. Existing mission,
+/// execution, policy and Outcome bytes remain immutable. Only the trusted owner
+/// writes this Event; it is never a model/HTTP intent. BEGIN closes new dispatch
+/// and advances the coordinator fence. COMMIT follows an exact native PREPARE.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MissionRestoreEvent {
+    /// swarm-mission-restore-v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(bytes="vec", tag="3")]
+    pub actor_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="4")]
+    pub coordinator_generation: u64,
+    #[prost(string, tag="5")]
+    pub idempotency_key: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="6")]
+    pub request_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="7")]
+    pub mission_sequence: u64,
+    #[prost(oneof="mission_restore_event::Operation", tags="8, 9, 10")]
+    pub operation: ::core::option::Option<mission_restore_event::Operation>,
+}
+/// Nested message and enum types in `MissionRestoreEvent`.
+pub mod mission_restore_event {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag="8")]
+        Begun(super::SimulationRestoreBinding),
+        #[prost(message, tag="9")]
+        Committed(super::SimulationRestoreCommitted),
+        #[prost(message, tag="10")]
+        Activated(super::SimulationRestoreActivated),
+    }
+}
+/// Immutable agreement for one resting cut, not permission by itself. UUIDs are
+/// raw UUIDv7; digests exactly 32 bytes. Frozen cut/report identities retain their
+/// original boot. Scope/run/epoch/configuration/profile/source remain unchanged.
+/// Both owners reject unresolved effects, held/supported cargo and active
+/// service/controllers; this version does not adopt an in-flight execution.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationRestoreBinding {
+    /// engram.swarm-demo/resting-restore.v1
+    #[prost(string, tag="1")]
+    pub schema_version: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub transition_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="3")]
+    pub scope: ::core::option::Option<Scope>,
+    #[prost(message, optional, tag="4")]
+    pub frozen_cut: ::core::option::Option<GatewayFrozenCut>,
+    #[prost(bytes="vec", tag="5")]
+    pub seal_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="6")]
+    pub canonical_mission_sequence: u64,
+    #[prost(bytes="vec", tag="7")]
+    pub canonical_watermark_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint64, tag="8")]
+    pub expected_generation: u64,
+    /// Exactly expected_generation + 1.
+    #[prost(uint64, tag="9")]
+    pub next_generation: u64,
+    /// Distinct fresh authenticated transport boot.
+    #[prost(bytes="vec", tag="10")]
+    pub replacement_boot_id: ::prost::alloc::vec::Vec<u8>,
+    /// Original append-once Configured bytes.
+    #[prost(bytes="vec", tag="11")]
+    pub execution_profile_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Cedar bundle epoch, not native authority.
+    #[prost(uint64, tag="12")]
+    pub expected_policy_epoch: u64,
+    /// Cedar only; exactly expected_policy_epoch + 1.
+    #[prost(uint64, tag="13")]
+    pub next_policy_epoch: u64,
+    /// Separately validated new bundle bytes.
+    #[prost(bytes="vec", tag="14")]
+    pub replacement_policy_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Existing admitted source policy, unchanged.
+    #[prost(bytes="vec", tag="15")]
+    pub source_policy_sha256: ::prost::alloc::vec::Vec<u8>,
+    /// Original profile.authority_epoch / native configuration.policy_epoch.
+    /// Preserved across restore; new boot and coordinator generation fence grants.
+    #[prost(uint64, tag="16")]
+    pub authority_epoch: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SimulationRestoreCommitted {
+    /// Byte-exact retained BEGIN binding.
+    #[prost(message, optional, tag="1")]
+    pub binding: ::core::option::Option<SimulationRestoreBinding>,
+    #[prost(message, optional, tag="2")]
+    pub replacement_policy: ::core::option::Option<SimulationCedarPolicy>,
+    /// Exact authenticated native PREPARE receipt.
+    #[prost(message, optional, tag="3")]
+    pub prepared: ::core::option::Option<GatewayRestoreState>,
+}
+/// Canonical fresh requests/dispatch remain blocked after COMMIT until this
+/// exact authenticated ACTIVATE receipt is durably admitted. No second epoch or
+/// generation is created. Native activation alone cannot fabricate a new lease.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimulationRestoreActivated {
+    #[prost(bytes="vec", tag="1")]
+    pub transition_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="2")]
+    pub activated: ::core::option::Option<GatewayRestoreState>,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SimulationWorkerBinding {
     #[prost(bytes="vec", tag="1")]
@@ -1474,7 +1581,7 @@ pub struct GatewayFrame {
     pub session_nonce: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes="vec", tag="7")]
     pub authentication_tag: ::prost::alloc::vec::Vec<u8>,
-    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22")]
+    #[prost(oneof="gateway_frame::Payload", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23")]
     pub payload: ::core::option::Option<gateway_frame::Payload>,
 }
 /// Nested message and enum types in `GatewayFrame`.
@@ -1507,6 +1614,8 @@ pub mod gateway_frame {
         GenerationTransition(super::GatewayGenerationTransition),
         #[prost(message, tag="22")]
         Freeze(super::GatewayFreeze),
+        #[prost(message, tag="23")]
+        RestoreTransition(super::GatewayRestoreTransition),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1684,6 +1793,36 @@ pub struct GatewayFrozenCut {
     pub report_cursor: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GatewayRestoreTransition {
+    #[prost(message, optional, tag="1")]
+    pub binding: ::core::option::Option<SimulationRestoreBinding>,
+    #[prost(enumeration="GatewayRestorePhase", tag="2")]
+    pub phase: i32,
+    /// Empty for PREPARE. ACTIVATE binds the exact admitted signed Event bytes.
+    #[prost(bytes="vec", tag="3")]
+    pub canonical_commit_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="4")]
+    pub canonical_commit_event_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GatewayRestoreState {
+    #[prost(bytes="vec", tag="1")]
+    pub transition_id: ::prost::alloc::vec::Vec<u8>,
+    /// SHA-256 of deterministic canonical SimulationRestoreBinding bytes.
+    #[prost(bytes="vec", tag="2")]
+    pub binding_sha256: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration="GatewayRestorePhase", tag="3")]
+    pub phase: i32,
+    /// True for PREPARE; false only after durable ACTIVATE.
+    #[prost(bool, tag="4")]
+    pub dispatch_blocked: bool,
+    /// Empty for PREPARE; exact accepted ACTIVATE identity thereafter.
+    #[prost(bytes="vec", tag="5")]
+    pub canonical_commit_event_id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="6")]
+    pub canonical_commit_event_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GatewayReply {
     #[prost(uint64, tag="1")]
     pub gateway_monotonic_ns: u64,
@@ -1691,7 +1830,7 @@ pub struct GatewayReply {
     /// unavailable/pre-restore state omit it. Absence never means safe to dispatch.
     #[prost(message, optional, tag="10")]
     pub status: ::core::option::Option<GatewayStatus>,
-    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
+    #[prost(oneof="gateway_reply::Result", tags="2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13")]
     pub result: ::core::option::Option<gateway_reply::Result>,
 }
 /// Nested message and enum types in `GatewayReply`.
@@ -1718,6 +1857,8 @@ pub mod gateway_reply {
         Generation(super::GatewayGenerationState),
         #[prost(message, tag="12")]
         FrozenCut(super::GatewayFrozenCut),
+        #[prost(message, tag="13")]
+        Restored(super::GatewayRestoreState),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2709,6 +2850,45 @@ impl GatewayGenerationPhase {
             "GATEWAY_GENERATION_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
             "GATEWAY_GENERATION_PHASE_BEGIN" => Some(Self::Begin),
             "GATEWAY_GENERATION_PHASE_ACTIVATE" => Some(Self::Activate),
+            _ => None,
+        }
+    }
+}
+/// Operator-only resting restore on a separately authenticated replacement host.
+/// PREPARE durably retains the exact binding and remains frozen. ACTIVATE is
+/// sent only after the trusted owner has admitted the corresponding canonical
+/// COMMIT Event; its identity/digest are retained, not independently interpreted
+/// as a signature or arbitrary caller-supplied authority. No lease is renewed.
+/// Lost replies/API restart may retry on the same replacement process. Another
+/// native restart has a different boot and refuses this pending transition;
+/// dead-process boot reuse or automatic successor adoption is not supported.
+/// Exact PREPARE after ACTIVATE returns the retained ACTIVATE state, never a
+/// false frozen assertion. Changed ACTIVATE commit identity always conflicts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum GatewayRestorePhase {
+    Unspecified = 0,
+    Prepare = 1,
+    Activate = 2,
+}
+impl GatewayRestorePhase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "GATEWAY_RESTORE_PHASE_UNSPECIFIED",
+            Self::Prepare => "GATEWAY_RESTORE_PHASE_PREPARE",
+            Self::Activate => "GATEWAY_RESTORE_PHASE_ACTIVATE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "GATEWAY_RESTORE_PHASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "GATEWAY_RESTORE_PHASE_PREPARE" => Some(Self::Prepare),
+            "GATEWAY_RESTORE_PHASE_ACTIVATE" => Some(Self::Activate),
             _ => None,
         }
     }
