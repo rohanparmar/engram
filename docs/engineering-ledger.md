@@ -18757,3 +18757,8 @@ Carrier imported-scene correction: actual bootstrap refused raw/prettified
 manifest hash; exact importer canonical bytes now bound. Real import/validation
 RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
 Original failures retained; actual canonical handoff remains pending.
+SW-18 headed negatives retained: original31ad1/24 andexperimental82c17/24
+verified beforeunchangeddeadline UNKNOWN;646originalEvents,791/792fixedpins,
+actualUI screenshots. Newv14 legacy21PASS, rootfmt/lintPASS; rootfulltest and
+requested-profile scene correction remainpending. See headed-parent-negatives
+and navigation-settle reports; nofullgoal/LIVE advancement.
