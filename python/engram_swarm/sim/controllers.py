@@ -13,6 +13,7 @@ from .profiles import (
     RACK_BALANCED_PROFILE_SHA256,
     SECOND_RACK_BALANCED_PROFILE_SHA256,
     SOLAR_BASE_BALANCED_PROFILE_SHA256,
+    NORTH_LOADED_PROFILE_SHA256,
     WorldProfile,
     Zone,
 )
@@ -92,6 +93,7 @@ class DriveController:
                 RACK_BALANCED_PROFILE_SHA256,
                 SECOND_RACK_BALANCED_PROFILE_SHA256,
                 SOLAR_BASE_BALANCED_PROFILE_SHA256,
+                NORTH_LOADED_PROFILE_SHA256,
                 FULL_CARRIER_PROFILE_SHA256,
                 FULL_CARRIER_V2_PROFILE_SHA256,
             }:
