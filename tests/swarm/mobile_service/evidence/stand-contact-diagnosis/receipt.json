@@ -10,8 +10,8 @@
     "support_force_at_loss_n": 0,
     "actual_stand_contacts_at_loss": 0,
     "latch_active": true,
-    "recipient_position_error_m": 2.8813623441503633e-07,
-    "recipient_speed_m_s": 2.795823136687834e-06,
+    "recipient_position_error_m": 2.8813623441503633e-7,
+    "recipient_speed_m_s": 2.795823136687834e-6,
     "unknown_tick": 33104,
     "phase_before": "PLACE_NEW",
     "reason": "INVALID_BATTERY_SERVICE.SERVICE_STAND_LOST",
@@ -72,6 +72,36 @@
       "bytes": 738,
       "sha256": "8ad34346a6cf403b85e30190899635a0fe05cdb95a273d84cfbcc93a9204284c",
       "uncompressed_sha256": "95dcfc3da41c75c60df90332a39e18f670d9c229621316f0c3de4823aed30ce4"
+    },
+    "engram-service-worker-scope-full-pipeline.py": {
+      "path": "full-pipeline.py.gz",
+      "bytes": 2749,
+      "sha256": "5778f31ae326134c317de6ce2e7bbbf82512fddd6b625dba131a98d3261af4a1",
+      "uncompressed_sha256": "cff99d830704c3ca4f306052ff405a4cda632b9d9614fa0847bc9ea6d795bb16"
+    },
+    "engram-service-worker-scope-full-pipeline.log": {
+      "path": "full-pipeline.log.gz",
+      "bytes": 0,
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "uncompressed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "engram-service-worker-scope-full-pipeline-v2.py": {
+      "path": "full-pipeline-v2.py.gz",
+      "bytes": 2752,
+      "sha256": "7f4a9486c61870cc8a4a71e30dabb5dba1b298c8558ae7553d3260065f79e7fe",
+      "uncompressed_sha256": "efeb8e478cc2d42c56570a20cafd1fb588628de3db903b316f1f826e0899604e"
+    },
+    "engram-service-worker-scope-full-pipeline-v2.json": {
+      "path": "full-pipeline-v2.json.gz",
+      "bytes": 610151,
+      "sha256": "522102a5b22f3ad04a6a04a3cfc728fbe02795acd36f6b3d68638c48151380a8",
+      "uncompressed_sha256": "14e78f0ee433f6dc90c095ecdb4a385e6ceafbb2befa299fdd7b0e85d597b242"
+    },
+    "engram-service-worker-scope-full-pipeline-v2.log": {
+      "path": "full-pipeline-v2.log.gz",
+      "bytes": 749,
+      "sha256": "b8cff17b67472eb8f397dbe89a821ed99bd0466284e0a41b0c52e22d76ebd354",
+      "uncompressed_sha256": "7935b5d1ed1abc13ae6adf026902a28b94ac721456d074b911d5a3eef68c047d"
     }
   },
   "fine_phase_confirmation": {
@@ -80,9 +110,18 @@
     "stand_target_command_m": 0.0034000000000000566,
     "declared_stand_target_m": 0.0036,
     "stand_position_m": 0.0020002759582465426,
-    "stand_velocity_m_s": -2.6259686969847802e-05,
+    "stand_velocity_m_s": -2.6259686969847802e-5,
     "stand_actuator_force_n": 699.888280563727,
     "wall_seconds_after_admission": 94.8636076249968,
     "conclusion": "No release transition at loss; actual separation appears during LOWER."
+  },
+  "pipeline_differential": {
+    "mechanism": "no-op native control callback after World compilation forces existing full-pipeline fallback",
+    "source": "same scoped-attachment source; no target fix",
+    "result": "exact terminal status and all80 retained contact/stand/public sensor records equal cached pipeline",
+    "first_contact_loss_tick": 33103,
+    "unknown_tick": 33104,
+    "seconds_after_admission": 143.26922433300206,
+    "initial_setup_failure": "callback registered before compilation caused MjModel.from_xml_string ValueError: Error: engine error: Python exception raised; observed in tool output, empty stdout and script retained"
   }
 }

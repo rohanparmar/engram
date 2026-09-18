@@ -5,11 +5,7 @@
   "script_sha256": "bb8de85e1ec2bf10d2b4f67f93697e808976fa637ad454fac195b13533c49bbc",
   "profile_sha256": "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f",
   "start": "original full-v11 stock and robot poses; no resets",
-  "completed_parents": [
-    "rack-01.base",
-    "rack-02.base",
-    "solar-01.base"
-  ],
+  "completed_parents": ["rack-01.base", "rack-02.base", "solar-01.base"],
   "completed_stage_count": 85,
   "service_admission_tick": 443100,
   "stop_observed_tick": 477900,
