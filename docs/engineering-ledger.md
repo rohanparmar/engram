@@ -19053,3 +19053,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   parents. Separate actual finite battery exchange440200→478000 completed with
   original old-pack residual/postcheck/departure; no canonical/full-goal credit.
   Eight pure and nine service lossless artifact pairs retain671/682 source pins.
+
+- 2026-09-18 SW-06: Diagnosed repeated pre-dispatch Initialize timeouts to
+  eager CAD/VTK loading through runtime value imports. Lazy public Design
+  preserves geometry/authority and startup bounds; import regression RED/GREEN,
+  actual native+DB and28-part CAD inventory development checks pass. Clean
+  combined qualification and full demo acceptance remain separate.
