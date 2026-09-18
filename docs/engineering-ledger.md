@@ -19039,3 +19039,7 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
   retained. Cold trusted-codec preload preserves startup caps. Fixed clean
   qualification and coordinated authority remain pending.
+
+- 2026-09-18 SW-30: Clean4c33691b passed25 actual standalone/terminal/storage/
+  generation cases in450.596s;987 equal before/after/Git pins and26 lossless pairs
+  retained. Original reports/guards preserved; whole-stack authority pending.

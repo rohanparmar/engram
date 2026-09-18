@@ -51,3 +51,16 @@ packaging failed because the temporary scanner loader had not registered its
 module for dataclasses; the corrected packaging completed before publication.
 This did not alter native source. Fixed qualification uses the final committed
 source and records complete before/after inventories separately.
+
+## Clean source qualification
+
+Clean4c33691b passed all25 actual cases in450.596 seconds: nine standalone,
+six terminal continuation and ten storage/generation checks. All987 before/after
+source pins match exact Git bytes; HEAD and working tree stayed unchanged. The
+26-pair scanned lossless packet includes the original runner and full inventories.
+Active service, held/resting state, expired original leases, corrupted/changed
+cuts, pending shutdown/barrier, retained reports and legacy storage behavior are
+covered. Independent source Standards review is closed; final Spec/evidence
+closure is coordinated separately. Combined root lint/test, coherent canonical
+sealing and admitted replacement authority still remain pending. This does not
+complete SW-30 or the full demo.
