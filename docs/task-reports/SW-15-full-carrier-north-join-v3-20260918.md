@@ -39,3 +39,32 @@ stages and all nine C2 approach commands, without preceding placement credit.
 The separate v19 whole-prefix/service run is not modified or assigned to this
 carrier tuple. Canonical complete-parent, full-goal, LIVE and coordinator-owned
 combined root fmt/lint/test gates remain pending.
+
+## Clean original-start component proof
+
+Frozen `ec78e8190fec7ace29ecb90015215aeadcb625b0` now completes all 32
+solar04 parent stages, plus the original nine C2 approach commands and explicit
+public A1 entry, in 1073.683 s. The final original floor placement reaches
+PLACED at tick295031 and is observed at tick295100. All 3,412 captured source
+files remain identical before/after and match exact Git ec78. Six scanned
+lossless artifact pairs, including the full original log and public presentation,
+are retained at `tests/swarm/carrier/evidence/north-join-v3-native/receipt.json`.
+No production or fixture source changed during this qualification.
+
+The actual sequence includes A1 pickup, physical C2 fork support after A1
+release, C2 loaded carry, A1 retrieval, the existing bypass, the revised north
+join and original final floor placement. The former post-obstacle leg s14
+completes at tick252490 within its original bound. A read-only final public
+observation, with no physics advance, measures 64.478 N floor support and
+36.86 micrometres position residual, with released grasp. A1 and C2 retain
+installed energy telemetry at SOC 0.591395 and 0.591602. These are final measured
+values, not a separate initial/final energy accounting proof. Native observations
+still carry `physical_effect_verified=false`.
+
+This component starts with the original robot poses and stock, executes its
+explicit public entry and leaves the preceding five construction placements
+**NOT_EXECUTED**. It therefore does not prove clearance with those installed
+bases or canonical parent completion. The completed World remains paused.
+The separate original-start occupied full mission, canonical/full-goal/LIVE
+acceptance and combined root gates remain pending. The source-freeze pending
+statement above retains its original point-in-time meaning.

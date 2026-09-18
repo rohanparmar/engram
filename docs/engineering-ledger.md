@@ -19141,3 +19141,12 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   and 10 original Events each. Consumer5PASS, rootfmt6.87s and isolated rootlint
   241.77s pass; both source reviews closed. No new-boot activation or physical
   continuation; combined root test remains pending.
+
+
+- 2026-09-18 — SW-15 frozen full-carrier-v3 native component ec78:
+  32 original solar04 stages plus nine C2 approach commands and public A1 entry
+  complete at295100, 1073.683 s; 3,412 exact before/after/Git pins and six
+  lossless scanned pairs. Real handoff/carry/retrieval/floor support measured.
+  Prior parents NOT_EXECUTED, occupied full-prefix/canonical/full-goal and root
+  gates remain pending. See
+  `docs/task-reports/SW-15-full-carrier-north-join-v3-20260918.md`.
