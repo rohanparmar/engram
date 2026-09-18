@@ -13,6 +13,7 @@ pub(super) fn input() -> InstalledMissionInput {
     let peer = source.robots[1].worker.robot_id.clone();
     let mut skills = Vec::new();
     for (index, (stage, kind)) in [
+        ("initial-pickup", "pickup"),
         ("handoff", "place"),
         ("carry", "loaded_transport"),
         ("retrieve", "pickup"),
@@ -33,7 +34,7 @@ pub(super) fn input() -> InstalledMissionInput {
         });
         b.max_duration_ticks = 30_000;
         b.max_speed_m_s = 0.03;
-        let destination = if index == 3 {
+        let destination = if index == 4 {
             "solar-04.base.floor-goal"
         } else {
             "C2-base-support"
@@ -54,9 +55,9 @@ pub(super) fn input() -> InstalledMissionInput {
             ..Default::default()
         });
         b.manipulation = Some(manipulation(kind, destination));
-        if index < 3 {
+        if (1..=3).contains(&index) {
             b.carrier = Some(carrier(&peer, destination));
-        } else {
+        } else if index == 4 {
             let q = b.manipulation.as_mut().unwrap();
             q.support_target_name = destination.into();
             q.support_target_pose = Some(demo::Pose {
@@ -78,7 +79,7 @@ pub(super) fn input() -> InstalledMissionInput {
                 _ => "simulation.part-carried-stopped",
             }
             .into(),
-            completes_task: index == 3,
+            completes_task: index == 4,
         });
         skills.push(b);
     }
