@@ -244,6 +244,13 @@ fn carrier_place_and_pickup_do_not_require_a_fictitious_peer_arm_capability() {
     for pickup in [false, true] {
         let mut input = carrier_input();
         let operation = if pickup { "pickup" } else { "place" };
+        if !pickup {
+            input.skills[0]
+                .manipulation
+                .as_mut()
+                .unwrap()
+                .destination_name = "carrier-c2".into();
+        }
         input.skills[0].request.as_mut().unwrap().operation = Some(if pickup {
             demo::skill_request::Operation::Pickup(demo::Pickup {
                 part_name: "solar-04.base".into(),
@@ -276,6 +283,31 @@ fn carrier_place_and_pickup_do_not_require_a_fictitious_peer_arm_capability() {
             )
         };
         assert!(prepare(&input).is_ok());
+        if !pickup {
+            input.skills[0]
+                .manipulation
+                .as_mut()
+                .unwrap()
+                .destination_name = "wrong-support".into();
+            assert!(prepare(&input).is_err());
+            input.skills[0]
+                .manipulation
+                .as_mut()
+                .unwrap()
+                .destination_name = "carrier-c2".into();
+            input.skills[0]
+                .manipulation
+                .as_mut()
+                .unwrap()
+                .support_target_name = "carrier-c2".into();
+            assert!(prepare(&input).is_err());
+            input.skills[0]
+                .manipulation
+                .as_mut()
+                .unwrap()
+                .support_target_name
+                .clear();
+        }
         input.skills[0].stage.as_mut().unwrap().completes_task = true;
         assert!(prepare(&input).is_err());
     }
