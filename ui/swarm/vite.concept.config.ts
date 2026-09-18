@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         concept: fileURLToPath(new URL("./concept.html", import.meta.url)),
         film: fileURLToPath(new URL("./film.html", import.meta.url)),
+        factory: fileURLToPath(new URL("./factory.html", import.meta.url)),
       },
     },
   },

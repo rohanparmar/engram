@@ -1,0 +1,550 @@
+{
+  "acceptance": {
+    "accepted_at_s": 53,
+    "authority": "authored-concept-only",
+    "changed_object_ids": ["cable-service-corridor", "corridor-junction"],
+    "event_id": "concept-revision-accepted-231122ec2885f959fda55c80",
+    "feedback_event_id": "synthetic-obstacle-008c12534ad30ead71711d80-footing-existing-01",
+    "geometry_check": {
+      "frame": "factory-world",
+      "freecad_version": ["1", "1", "3"],
+      "inspection_target": {
+        "center_m": [-42.0, 2.0, 67.0],
+        "id": "inspection-bracket-01",
+        "passes": true,
+        "scope": "Registered final CAD target dimensions and position only; renderer initial offset is not a CAD revision.",
+        "size_m": [1.2, 0.18, 0.5]
+      },
+      "kernel": "FreeCAD/OCC",
+      "minimum_clearance_m": 2.5,
+      "obstacles": {
+        "footing-existing-01": {
+          "minimum_clearance_m": 7.0,
+          "overlap_m3": 0.0,
+          "passes": true
+        },
+        "staging-occluder-01": {
+          "minimum_clearance_m": 2.5,
+          "overlap_m3": 0.0,
+          "passes": true
+        }
+      },
+      "occ_version": "7.8.1",
+      "overlap_m3": 0.0,
+      "passes": true,
+      "required_clearance_m": 2,
+      "revision_id": "factory-v2",
+      "scope": "Static corridor and junction solids versus registered authored footing and staging occluder; not all-site, trajectory or physical acceptance."
+    },
+    "observation_sha256": "008c12534ad30ead71711d80a2ab39c3562b0c95da85c4d96a9dc53acb1fbf79",
+    "revision_id": "factory-v2",
+    "schema": "engram.concept-revision-accepted.v1",
+    "source_world_sha256": "9e070da2d47228ff0529345eaf3dafc66e0ca903501630c14a07c17a43fad74b",
+    "supersedes_revision_id": "factory-v1"
+  },
+  "axes": "right-handed X-right Y-up Z-front",
+  "cad_from_world": {
+    "mapping": "(X,Y,Z)=(worldX,-worldZ,worldY)*1000",
+    "units": "millimetres"
+  },
+  "corridor": {
+    "height_m": 0.16,
+    "id": "cable-service-corridor",
+    "path_xz_m": [
+      [-130, 80],
+      [-31, 80],
+      [-31, 92],
+      [1, 92],
+      [1, 80],
+      [130, 80]
+    ],
+    "width_m": 4
+  },
+  "disclosure": "Authored concept geometry; temporary world, not World Labs output or physical acceptance.",
+  "feedback_event_id": "synthetic-obstacle-008c12534ad30ead71711d80-footing-existing-01",
+  "footing": {
+    "center_m": [-12, 1.2, 80],
+    "geometry_source": "known authored world solid, separate from partial sensor observations",
+    "id": "footing-existing-01",
+    "size_m": [6, 2.4, 6]
+  },
+  "frame": "factory-world",
+  "ground": {
+    "center_m": [0, -0.1, 80],
+    "id": "site-ground",
+    "size_m": [600, 0.2, 440]
+  },
+  "halls": [
+    {
+      "center_m": [-84, 7.0, -42],
+      "id": "hall-01",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [-28, 7.0, -42],
+      "id": "hall-02",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [28, 7.0, -42],
+      "id": "hall-03",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [84, 7.0, -42],
+      "id": "hall-04",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [-84, 7.0, 35],
+      "id": "hall-05",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [-28, 7.0, 35],
+      "id": "hall-06",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [28, 7.0, 35],
+      "id": "hall-07",
+      "size_m": [40, 14, 48]
+    },
+    {
+      "center_m": [84, 7.0, 35],
+      "id": "hall-08",
+      "size_m": [40, 14, 48]
+    }
+  ],
+  "inspection": {
+    "center_m": [-42, 2, 67],
+    "id": "inspection-bracket-01",
+    "size_m": [1.2, 0.18, 0.5]
+  },
+  "junction": {
+    "id": "corridor-junction",
+    "position_xz_m": [1, 80],
+    "size_m": [6, 0.16, 6]
+  },
+  "material_staging": {
+    "center_xz_m": [-110, 100],
+    "id": "material-staging",
+    "size_xz_m": [36, 16]
+  },
+  "revision": "V2",
+  "revision_id": "factory-v2",
+  "schema": "engram.concept-factory.plan.v1",
+  "service_yard": {
+    "center_xz_m": [-110, 125],
+    "id": "service-yard",
+    "size_xz_m": [36, 24]
+  },
+  "solar": [
+    {
+      "center_m": [145.0, 3.5, -82],
+      "id": "solar-01-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, -82],
+      "id": "solar-01-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, -82],
+      "id": "solar-01-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, -82],
+      "id": "solar-01-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, -82],
+      "id": "solar-01-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, -82],
+      "id": "solar-01-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, -82],
+      "id": "solar-01-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, -82],
+      "id": "solar-01-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, -82],
+      "id": "solar-01-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, -82],
+      "id": "solar-01-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, -62],
+      "id": "solar-02-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, -62],
+      "id": "solar-02-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, -62],
+      "id": "solar-02-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, -62],
+      "id": "solar-02-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, -62],
+      "id": "solar-02-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, -62],
+      "id": "solar-02-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, -62],
+      "id": "solar-02-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, -62],
+      "id": "solar-02-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, -62],
+      "id": "solar-02-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, -62],
+      "id": "solar-02-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, -42],
+      "id": "solar-03-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, -42],
+      "id": "solar-03-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, -42],
+      "id": "solar-03-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, -42],
+      "id": "solar-03-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, -42],
+      "id": "solar-03-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, -42],
+      "id": "solar-03-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, -42],
+      "id": "solar-03-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, -42],
+      "id": "solar-03-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, -42],
+      "id": "solar-03-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, -42],
+      "id": "solar-03-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, -22],
+      "id": "solar-04-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, -22],
+      "id": "solar-04-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, -22],
+      "id": "solar-04-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, -22],
+      "id": "solar-04-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, -22],
+      "id": "solar-04-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, -22],
+      "id": "solar-04-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, -22],
+      "id": "solar-04-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, -22],
+      "id": "solar-04-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, -22],
+      "id": "solar-04-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, -22],
+      "id": "solar-04-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, -2],
+      "id": "solar-05-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, -2],
+      "id": "solar-05-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, -2],
+      "id": "solar-05-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, -2],
+      "id": "solar-05-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, -2],
+      "id": "solar-05-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, -2],
+      "id": "solar-05-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, -2],
+      "id": "solar-05-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, -2],
+      "id": "solar-05-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, -2],
+      "id": "solar-05-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, -2],
+      "id": "solar-05-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, 18],
+      "id": "solar-06-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, 18],
+      "id": "solar-06-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, 18],
+      "id": "solar-06-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, 18],
+      "id": "solar-06-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, 18],
+      "id": "solar-06-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, 18],
+      "id": "solar-06-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, 18],
+      "id": "solar-06-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, 18],
+      "id": "solar-06-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, 18],
+      "id": "solar-06-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, 18],
+      "id": "solar-06-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, 38],
+      "id": "solar-07-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, 38],
+      "id": "solar-07-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, 38],
+      "id": "solar-07-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, 38],
+      "id": "solar-07-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, 38],
+      "id": "solar-07-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, 38],
+      "id": "solar-07-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, 38],
+      "id": "solar-07-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, 38],
+      "id": "solar-07-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, 38],
+      "id": "solar-07-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, 38],
+      "id": "solar-07-10",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [145.0, 3.5, 58],
+      "id": "solar-08-01",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [152.5, 3.5, 58],
+      "id": "solar-08-02",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [160.0, 3.5, 58],
+      "id": "solar-08-03",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [167.5, 3.5, 58],
+      "id": "solar-08-04",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [175.0, 3.5, 58],
+      "id": "solar-08-05",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [182.5, 3.5, 58],
+      "id": "solar-08-06",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [190.0, 3.5, 58],
+      "id": "solar-08-07",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [197.5, 3.5, 58],
+      "id": "solar-08-08",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [205.0, 3.5, 58],
+      "id": "solar-08-09",
+      "size_m": [6.5, 0.2, 10]
+    },
+    {
+      "center_m": [212.5, 3.5, 58],
+      "id": "solar-08-10",
+      "size_m": [6.5, 0.2, 10]
+    }
+  ],
+  "staging": {
+    "center_m": [-23, 1.5, 78],
+    "id": "staging-occluder-01",
+    "size_m": [7, 3, 9]
+  },
+  "units": "metres"
+}

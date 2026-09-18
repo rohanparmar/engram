@@ -19390,3 +19390,24 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   reproduction archive. The full local project preserves prior previews. World
   Labs import is prepared; its user-world asset remains absent. No original
   engineering campaign acceptance or LIVE/model budget is advanced.
+
+### 2026-09-19 — Dimensional factory film, WIP checkpoint
+
+- User assigned a separate 90-second master and purposeful 30-second concept
+  cut, with no editorial captions/narration; unavailable generated world and
+  approved mark are deferred. Earlier projects and canonical campaign status
+  are preserved.
+- Added actual local FreeCAD V1/V2 geometry, synthetic calibrated first-surface
+  observations/maps, a 2,048-ID authored fleet and revised-corridor construction.
+  The registry count is not an autonomous-session or physical acceptance claim.
+- Source tests, root gates and exact WIP evidence are recorded in
+  `docs/task-reports/SW-32-dimensional-film.md`. Native Resolve project creation
+  succeeded; initial import hit restricted Lua's missing `io`, now removed from
+  the helper. Native retry, final master/cut exports and listening remain pending.
+- Pinned WIP rerun passes 31 factory TypeScript and six editorial tests. Root
+  lint exits 1 in 68.677683s and test exits 1 in 78.463626s on the unchanged
+  10,544,071-byte source ZIP scanner limit; later root checks are NOT_RUN.
+  Root fmt first misses PATH's clang-format, then with locked 23.1.0 reaches
+  pnpm's refusal to purge shared linked modules without a TTY. No shared modules,
+  archive or scanner policy were altered; fmt is not claimed passed. Source/plan
+  hashes and exact logs are retained under the new film's `validation/root-gates`.
