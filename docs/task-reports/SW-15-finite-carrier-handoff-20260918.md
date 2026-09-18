@@ -90,15 +90,57 @@ retained the original held part and carrier exclusion, and returned unchanged
 results for exact retry and cancellation. This is a native fault injection;
 the positive path uses no force, pose, velocity or contact injection.
 
-## Qualification boundary
+## Actual component qualification
 
-Final source qualification is still in progress. The fixed original solid-base
-load/carry/retrieve and historical-retry regression, permanent moving-recipient
-test, three measured load-fault cases, independent review and root gates are not
-yet complete. Scoped Ruff formatting/lint and diff checks pass before source
-freeze. Earlier native results above remain explicitly tied to their prior
-source and do not replace these pending checks. No task-graph DONE status or
-full-demo acceptance is inferred from this report.
+Implementation `d39ec714` is unchanged through the final qualification. The
+fixed native sequence placed at tick 39,654 with 32.132 N and 32.221 N measured
+on the two forks. C2 carried the original part 0.23877 m, completing at tick
+44,730. The empty A1 followed, retrieved the same part to HELD at tick 49,235,
+and the historical placement retry left the now-empty carrier unoccupied.
+
+| Actual check | Cases | Test seconds | Result |
+| --- | ---: | ---: | --- |
+| Original load/carry/retrieve and historical retry | 1 | 241.533 | PASS |
+| Moving recipient during handoff | 1 | 129.918 | PASS |
+| Upward-force support loss | 1 | 174.980 | PASS |
+| Measured overload | 1 | 164.382 | PASS |
+| Binding refusal | 2 | 4.654 | PASS |
+| Existing nonfinite, overspeed and joint-range guards | 3 | 1.816 | PASS |
+| Supported sliding after settled fault preload | 1 | 173.515 | PASS |
+
+All physical faults preserve UNKNOWN, conservative occupancy and original
+retry/cancel results. Loaded faults zero wheel controls and refuse ordinary
+drive. Overload measured 417.148 N. The first two sliding fixtures applied an
+abrupt lateral force and safely encountered support loss before the intended
+slip predicate; their failures remain retained. The corrected test settles a
+100 N downward fault load for 100 ticks, then ramps the lateral force to 180 N
+over 50 ticks. It reaches CARRIER_CARGO_SLIP with 182.523 N support and measured
+relative speed 0.041372 m/s. Only the fault fixture changed; no production,
+profile, geometry, friction, force limit or acceptance threshold changed.
+
+The seven component tests are included in `tests/swarm/native/run.py`.
+Reproduce them with `python -B -m unittest tests.swarm.carrier.test_handoff -v`
+and the checkout's root, `python` and `gen/python` on PYTHONPATH. The receipt at
+`tests/swarm/carrier/evidence/receipt.json` contains exact qualified commands,
+source hashes, all 67 lossless original archive/raw pairs and all failed
+attempts. Public payloads passed the unchanged secret-scanner rules before
+compression. The final test-only formatter change has identical Python AST;
+both byte hashes and the pre-format test source are retained. Scoped Ruff
+formatting/lint and diff checks pass.
+
+## Independent review and remaining acceptance
+
+Standards review of `d950dc42...d39ec714` found no hard violation or actionable
+baseline smell. It checked finite contact/load, separate stopped and relative
+motion units, unchanged dwell, conservative occupancy, historical retries,
+control exclusion, source identity and DCO. Spec review of the same range found
+no blocking source finding against SW-15/SW-18 and simulation section 3. Neither
+review inferred canonical custody or full mission acceptance. Final test and
+evidence delta review is requested separately.
+
+Root `just fmt`, `just lint` and `just test` are coordinator-owned integration
+checks and remain required; they were not repeated in this older isolated
+component worktree. No task-graph DONE status or full-demo acceptance is inferred.
 
 This commissioning fixture does not install the mission energy/battery layout;
 qualification with those unchanged physical loads belongs to installed-route

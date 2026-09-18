@@ -273,7 +273,7 @@ class CarrierHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CARRIER_CARGO_OR_HANDOFF_ACTIVE"):
             world.submit(MotionCommand("escape-handoff", "C2", "hold", None, 1000, 0))
 
-    def _force_fault(self, force, reason):
+    def _force_fault(self, force, reason, *, preload_ticks=0, ramp_ticks=1):
         import numpy as np
 
         world = self._loaded_world()
@@ -286,8 +286,15 @@ class CarrierHandoffTests(unittest.TestCase):
         # Explicit native fault: external force changes actual dynamics, rather
         # than changing observed support, poses, contacts, or controller results.
         body = world._model.body("part." + PART).id
-        world._data.xfrc_applied[body, :3] = force
-        for _ in range(200):
+        if preload_ticks:
+            world._data.xfrc_applied[body, :3] = (0, 0, force[2])
+            world.advance(preload_ticks)
+            self.assertEqual(world.transport_status(command.execution_id).phase, "STARTED")
+            self.assertTrue(world.carrier_observation("C2")["supported"])
+            print("actual settled fault preload", world.carrier_observation("C2"), flush=True)
+        for index in range(200):
+            ratio = min(1, (index + 1) / ramp_ticks)
+            world._data.xfrc_applied[body, :3] = (force[0] * ratio, force[1] * ratio, force[2])
             world.advance()
             status = world.transport_status(command.execution_id)
             if status.phase == "UNKNOWN":
@@ -314,7 +321,9 @@ class CarrierHandoffTests(unittest.TestCase):
         self._force_fault((0, 0, 300), "CARRIER_SUPPORT_LOST")
 
     def test_actual_lateral_force_slips_cargo_and_stops_the_drive(self):
-        self._force_fault((180, 0, 0), "CARRIER_CARGO_SLIP")
+        # Abrupt lateral impulses unload the forks first. Settle a downward
+        # fault preload, then ramp lateral force to isolate supported sliding.
+        self._force_fault((180, 0, -100), "CARRIER_CARGO_SLIP", preload_ticks=100, ramp_ticks=50)
 
     def test_actual_downward_force_exceeds_measured_carrier_capacity(self):
         self._force_fault((0, 0, -350), "CARRIER_OVERLOAD")
