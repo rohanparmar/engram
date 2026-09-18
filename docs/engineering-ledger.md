@@ -18697,3 +18697,12 @@ commands, retaining full owner reservations/fences and exact old history. Actual
 original-history regression RED→GREEN; nine focused and158 Hub tests pass.
 Fresh canonical carrier and combined root gates remain pending. See
 [resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
+
+### 2026-09-18 — SW-15 complete actual canonical carrier component
+
+Fresh clean414 source passes all eight authenticated native/owned-DB carrier
+operations in521.493 seconds, retaining1,107 original Events and796 unchanged
+source pins. Original keys/Outcomes retry exactly; three unavailable reads
+recover within existing bounds. Parent remains RUNNING and floor READY, with
+zero goal credit and no LIVE/provider/full-goal claim. See
+[carrier proof](task-reports/SW-15-carrier-canonical-complete-20260918.md).
