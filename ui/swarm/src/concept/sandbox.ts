@@ -214,7 +214,7 @@ export class Sandbox {
           ? "Choose a scenario and start."
           : phaseIndex === 3
             ? "A task is holding. Other work can continue."
-            : "Your scenario is running.",
+            : "Work follows your scenario.",
       description:
         "Interactive concept simulation. Robot motion and coordination messages are illustrative.",
       progress: placed / this.jobs.length,
