@@ -83,7 +83,7 @@ pack had lateral moment-2.6865kg m. Only the right wheel had floor contacts,
 existing finite balance trajectory for rack-02 in a separate experiment, not
 changing controller tolerances or claiming a completed correction.
 
-Nine lossless/scanned public artifacts preserve the full continuation script,
+Eight lossless/scanned public artifacts preserve the full continuation script,
 original logs, presentation/odometry, source inventories and read-only diagnostic
 at evidence/rack-balance-v16/second-parent-negative/receipt.json. The first-parent
 boundary packet is unchanged. The failed World remains paused; no state restore,
