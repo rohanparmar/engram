@@ -18752,3 +18752,8 @@ reproduced boundary oscillation; explicit new full-v14 inner acquisition passed
 bothcommands and full743binding admission. All oldprofilecontrol paths and final
 bounds remain; actual headed24stage/full acceptance is stillpending. See
 [report](task-reports/SW-18-navigation-settle-20260918.md).
+
+Carrier imported-scene correction: actual bootstrap refused raw/prettified
+manifest hash; exact importer canonical bytes now bound. Real import/validation
+RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
+Original failures retained; actual canonical handoff remains pending.
