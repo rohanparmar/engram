@@ -62,3 +62,33 @@ pins source, binaries, raw logs and lossless compressed copies. Both review axes
 are requested against the frozen slice. Root fmt/lint/test and a new actual
 parent qualification belong to the integrated source; they remain required.
 No lease, timeout, retry, evidence, policy or physical bound changed.
+
+## Integrated original-parent attempt
+
+Clean `c02e006e5cb416734e30c754d366e8dc7fdd0d20` combines the reviewed
+replay change with the generation/storage/proximity source at `38ef76c7`.
+Both composition review axes found no blocker. Combined native storage and
+generation checks passed all ten cases in 24.376 seconds after an unchanged
+rerun: the first run had one transport BrokenPipe, which also passed alone.
+Its exact timing cause was not established. Seventeen related Rust tests and
+the exact-capture semantic benchmark (22.385 ms median) passed.
+
+The actual full-v11 first-parent fixture verified 23 of 24 original stages:
+15 navigation stages, pickup and seven loaded moves. Each retained the original
+execution and Outcome through the exact-retry tool. Final placement was
+admitted, then the backend exited with `InvalidStoredState`; the parent remains
+NOT_VERIFIED with no final requirement credit. Test time was 885.179 seconds
+(889.472 seconds including its process wrapper), inside the original 1,800
+second session. Nineteen transient HTTP failures had recovered under the
+unchanged retry limit. No provider calls or operative policy activation ran.
+
+All 1,084 admitted Events were exported and the owned database cleanup passed.
+The 23 actual compressed cuts occupy 8,206,871 stored bytes and decode to
+85,861,605 bytes; each passes the production `read_cut` integrity checks. This
+is observed prefix capacity, not proof of full-mission capacity or restore.
+Two live owner stack samples and the exact original negative remain in
+`tests/swarm/full_material/evidence/v11-integrated-first-parent/receipt.json`.
+The 5,894,032-byte archive is retained as two ordered byte-exact chunks, with
+23,293 payload hashes verified and 132 complete text members secret-scanned.
+Private credentials/configuration, binary, database state and cut arrays are
+excluded. This run does not establish parent or full-goal acceptance.

@@ -49,3 +49,25 @@ Exact compressed RED/GREEN/legacy/static logs and source hashes are retained in
 The coordinator owns full integration `just fmt`, `just lint`, `just test`;
 those gates are not claimed by this narrow packet. Preliminary independent
 Standards review found no blocker; final frozen Spec/Standards closure follows.
+
+The fresh original full-v11 run at `e2048425` reached 22 of 24 canonical VERIFIED
+stages in 857.086 seconds: all 15 approach stages, real pickup and six loaded
+carries. Every completed carry passed original-execution odometry/manipulation
+verification, closing the observed identity defect. The final carry request then
+exhausted the unchanged eight exact operation retries with HTTP_UNAVAILABLE.
+The complete test failed in 885.756 seconds (887.574-second harness command).
+Parent status remains NOT_VERIFIED with no final goal-requirement credit.
+
+The exact release artifact was
+`afb8d18bc30131c0d14b83074043110cecf9d8fa5a7bb59cc01a650418113f98`.
+All 1,042 admitted Events, public native originals, complete same-key retry
+transcript, live stage-21 owner sample, capacity probes and owned cleanup receipts
+are retained in `tests/swarm/full_material/evidence/v11-terminal-identity/receipt.json`.
+Its 20,912 payload hashes were verified. The 5,300,594-byte archive is stored in
+two ordered chunks below the unchanged repository file limit; reassembly SHA256
+is `6a374ee219375d9104a1f3368c5bba6e2003f8db532d200535fecbe541488214`.
+All complete UTF-8 non-NUL archive members, including the manifest, were checked
+with the unchanged secret scanner before splitting; no findings. Export and
+owned database cleanup passed. This negative is not relabeled by the subsequent
+checkpoint-storage change; repeated history/replay latency is the next measured
+integration problem, with no timeout or retry-limit increase authorized.
