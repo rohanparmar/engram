@@ -35,3 +35,25 @@ constructor failure and experimental positive are retained; the initial physical
 run captured production pins during execution, not a complete prelaunch snapshot.
 Focused Ruff and diff checks pass; fixed reviews and root fmt/lint/test remain
 pending. This branch does not incorporate the failed drift-recovery experiment.
+
+The registered-v3 invocation finished with all3cases PASS in241.785s. The same
+full original-part physical sequence completed with both navigation bounds at
+5,000ticks. Actual SOC changed A1:0.6→0.598365015842226 and
+C2:0.6→0.5984024886200217. It was launched before the pending source commit;
+13 captured production/test pins match5b415637 exactly and stayed unchanged,
+but this was not a complete prelaunch inventory. The original three-case test
+source is retained separately rather than silently replacing its provenance.
+
+A clean5b publicWorld cancellation probe interrupted PICKUP_BALANCE, restored
+original support, reached STOPPED at8656 and returned the same status for the
+original key. The permanent regression then passed in29.397s with production
+unchanged. Five existing World mechanism cases passed in28.712s. Fixed source
+review axes closed at5b; this test/evidence followup needs its own narrow review.
+
+Root justfmt passed in6.968s after two retained pnpm dependency-bootstrap
+failures (4.918s/2.077s). Both automatic workspace edits were retained then
+restored to committed bytes; qualified existing dependencies were copied locally.
+No dependency/lockfile changes remain. Root lint/test are not run for this slice
+and await the combined source freeze; native/canonical/full-mission acceptance
+must not be inferred from component tests. Nineteen exact compressed artifact
+pairs include the original failures, source snapshots and public measurements.

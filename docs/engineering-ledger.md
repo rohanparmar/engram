@@ -18707,3 +18707,8 @@ task added. Offline material and compiled launcher checks PASS2; original
 floor finish alone completes the parent. Commissioned v3 starts and all
 failed attempts retained. No canonical/LIVE claim; combined root gates pending.
 See SW-18-carrier-full-material-20260918 report and full-material receipt.
+
+2026-09-18 — Exact registeredcarrier-v3 native3PASS241.785s with actual A1/C2
+SOC decrease; permanent mid-lateral cancellation1PASS29.397s and legacymechanism
+5PASS28.712s. justfmtPASS6.968s after retained dependency bootstrap failures.
+No production delta after5b415637; canonical handoff and combinedroot gates open.
