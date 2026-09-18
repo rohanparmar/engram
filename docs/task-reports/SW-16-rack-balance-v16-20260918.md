@@ -43,3 +43,24 @@ registered-v16 acceptance. Root fmt/lint/test, canonical, provider/LIVE, complet
 construction and final-goal acceptance remain pending. Public/scanned lossless
 artifacts and exact provenance are under evidence/rack-balance-v16/receipt.json;
 private native arrays are excluded.
+
+## Frozen registered first-parent result
+
+Fresh original-start World at clean fixed 5922fe49 completed all24 rack-01.base
+native stages in580.525 wall seconds under concurrent local load. All610 source
+pins match before/after and were also checked against that exact commit.
+The original turn again completed65270 and final Place accepted133400 reached
+PLACED140089, observed140100. Public sensing reports no grasp attachment,
+59.33088 N floor support,41.258 um support-position residual and9.42e-10 m/s part
+speed; physical_effect_verified remains false. No constructor overrides or state
+setters were used. This registered result is separate from the earlier experiment.
+
+The original raw boundary log, script, public presentation/diagnostic streams and
+before/after receipt were copied and hashed before any continuation. Seven scanned
+lossless artifacts and all610 source pins are retained under
+`evidence/rack-balance-v16/registered-first-parent/receipt.json`. Both independent
+Spec and Standards source reviews of acdfd2b0...5922fe49 found no blocker. The same
+untouched World now continues through remaining original authored parents under
+unchanged limits, stopping at the first actual failure; that separate run is not
+claimed complete here. Canonical, provider/LIVE, combined root gates and full-goal
+acceptance remain separate and pending.

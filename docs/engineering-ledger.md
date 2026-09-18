@@ -18824,3 +18824,8 @@ original commands, energy/wear and bounded native numerics. Ten actual tests PAS
 energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
 remain unsupported; fixed reviews and combined root gates pending. See
 [native continuation report](task-reports/SW-30-native-continuation-20260918.md).
+
+- 2026-09-18 SW-16: Registered full-v16 first original rack parent passed24 native
+  stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
+  floor support59.33088N; no canonical/final-goal credit. Immutable boundary
+  archived before same-World remaining-parent continuation. Both source axes closed.
