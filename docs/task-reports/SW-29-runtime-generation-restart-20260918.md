@@ -128,3 +128,33 @@ The cumulative-deadline fault regression and corrected final-source lint/full-ro
 gates remain pending. Database restart, installed service restart, complete World restoration,
 fresh provider conversation and full mission acceptance remain open. No new
 LIVE call, operative policy activation or budget change occurred in this slice.
+
+## Same-volume database and API replacement
+
+Clean `85f4b31f5ee992126c82e0181dccb6e52e5db054` passed the actual
+combined G1 process/database restart case: 15.210 test seconds, 52.120 wrapper
+seconds. The fixture kills the API after native acceptance, restarts only the
+inspected fixture-owned PostgreSQL container by its immutable ID, and verifies
+that its container, image and volume description are unchanged. The actual
+`docker restart --time 5` completed in 0.376 seconds and `pg_isready` succeeded.
+The same native World stayed live. The replacement reached generation 2, the
+single original execution became canonically VERIFIED, its generation-1 tool key
+returned the identical execution, and a fresh process retrying the exact
+transition remained at generation 2 with one native transition.
+
+The public packet is
+`tests/swarm/g1/evidence/runtime-database-restart/receipt.json`: 313 public
+payloads, 72 original canonical Events, command/cleanup logs and 115 captured
+source paths. Before/after snapshots agree and every captured file was checked
+against `85f4b31f`. All payload, compressed archive and decoded-tar hashes and
+lengths are retained; original text was secret-scanned before compression.
+Private credentials, database files and checkpoint state bytes are excluded.
+
+The three-file fixture change has an independent Standards review with no
+blocker. It uses per-command timeouts and finite readiness attempts, without
+claiming the older service fixture's separate 30-second restart budget. This is
+actual G1 API/database recovery while physics remains alive. The cumulative
+terminal-timeout fault regression, final combined root gates, installed full
+service recovery, fresh provider conversation, whole-World restoration and full
+mission acceptance remain separate. Earlier failures and the API-only pass are
+retained at their original sources. No LIVE or operative approval changed.

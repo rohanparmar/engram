@@ -18558,3 +18558,14 @@ source evidence. The original `ea71d46c` lint failure is retained; delayed-gap
 negative, final root gates, database restart and full SW-29 acceptance remain
 pending. See the
 [runtime restart report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+
+### 2026-09-18 — SW-29 same-volume database and API replacement
+
+The exact clean `85f4b31f` G1 fixture passed after killing the API and restarting
+its inspected owned database container with unchanged image and volume. The live
+original native World and single execution survived; generation 2 verified that
+execution and recovered its original operation key and transition. The 313-file
+public packet preserves 72 Events, 115 exact source hashes and cleanup. Final
+root gates, cumulative-deadline negative and full SW-29 restoration/provider
+acceptance remain separate. See the
+[runtime report](task-reports/SW-29-runtime-generation-restart-20260918.md).
