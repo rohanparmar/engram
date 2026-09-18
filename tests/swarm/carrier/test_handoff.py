@@ -159,6 +159,7 @@ class CarrierBindingTests(unittest.TestCase):
 
 class CarrierHandoffTests(unittest.TestCase):
     make_world = staticmethod(carrier_world)
+    navigation_max_ticks = 15000
 
     def _handoff_world(self):
         world = self.make_world()
@@ -174,9 +175,16 @@ class CarrierHandoffTests(unittest.TestCase):
                 world, LoadedTransportCommand(zone, ("A1",), PART, zone, 30000, speed, reverse)
             )
         world.submit(
-            MotionCommand("carrier-approach", "C2", "navigate", "carrier-load", 15000, 0.15)
+            MotionCommand(
+                "carrier-approach",
+                "C2",
+                "navigate",
+                "carrier-load",
+                self.navigation_max_ticks,
+                0.15,
+            )
         )
-        for _ in range(150):
+        for _ in range(self.navigation_max_ticks // 100):
             world.advance(100)
             approach = world.command_status("carrier-approach")
             if approach.phase in {"COMPLETED", "FAILED", "UNKNOWN", "STOPPED"}:
@@ -244,8 +252,12 @@ class CarrierHandoffTests(unittest.TestCase):
         self.assertEqual(world.submit_transport(command), status)
         # The carrier departs away from the supplying arm. The empty arm then
         # follows through actual bounded base motion to retrieve the same part.
-        world.submit(MotionCommand("arm-follow", "A1", "navigate", "arm-retrieve", 15000, 0.12))
-        for _ in range(150):
+        world.submit(
+            MotionCommand(
+                "arm-follow", "A1", "navigate", "arm-retrieve", self.navigation_max_ticks, 0.12
+            )
+        )
+        for _ in range(self.navigation_max_ticks // 100):
             world.advance(100)
             follow = world.command_status("arm-follow")
             if follow.phase in {"COMPLETED", "FAILED", "UNKNOWN", "STOPPED"}:

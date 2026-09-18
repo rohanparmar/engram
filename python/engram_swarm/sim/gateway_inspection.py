@@ -10,7 +10,7 @@ from .profiles import PhysicsError
 def qualify(config, construction, binding, robots, require):
     from .composition import (
         FULL_PROFILE_SHA256,
-        CARRIER_PROFILE_SHA256,
+        CARRIER_PROFILES,
         CARRIER_BASE_PROFILE_SHA256,
         installed_full_routes,
     )
@@ -20,7 +20,7 @@ def qualify(config, construction, binding, robots, require):
         (config.execution_profile_version, config.source_profile_sha256.hex())
         in {
             ("engram.swarm-demo/execution-profile.v6", FULL_PROFILE_SHA256),
-            ("engram.swarm-demo/execution-profile.v7", CARRIER_PROFILE_SHA256),
+            *(("engram.swarm-demo/execution-profile.v7", digest) for digest in CARRIER_PROFILES),
         }
         and binding.HasField("inspection")
         and binding.HasField("stage")
@@ -33,7 +33,7 @@ def qualify(config, construction, binding, robots, require):
     )
     parents = installed_full_routes(
         CARRIER_BASE_PROFILE_SHA256
-        if config.source_profile_sha256.hex() == CARRIER_PROFILE_SHA256
+        if config.source_profile_sha256.hex() in CARRIER_PROFILES
         else FULL_PROFILE_SHA256
     )["parents"]
     target = next(

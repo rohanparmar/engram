@@ -15,18 +15,21 @@ DIRECTORY = ROOT / "demo/swarm/physics/construction-carrier-v2"
 SCENE_DIRECTORY = ROOT / "demo/swarm/assets/construction-carrier-worksite-v2"
 
 
-def export_scene():
+def export_scene(*, version=2):
     """Cook metadata from the exact registered native tuple at tick zero."""
     from engram_swarm.sim import World
-    from engram_swarm.sim.composition import CARRIER_PROFILE_SHA256, construction_service_components
+    from engram_swarm.sim.composition import construction_service_components
 
-    components = construction_service_components(bytes.fromhex(CARRIER_PROFILE_SHA256))
+    directory = ROOT / f"demo/swarm/physics/construction-carrier-v{version}"
+    scene_directory = ROOT / f"demo/swarm/assets/construction-carrier-worksite-v{version}"
+    digest = load_profile_bytes((directory / "profile.json").read_bytes()).sha256
+    components = construction_service_components(bytes.fromhex(digest))
     world = World("offline-carrier-scene", **components)
     source = ROOT / "demo/swarm/assets/construction-full-worksite-v12"
-    SCENE_DIRECTORY.mkdir(exist_ok=True)
+    scene_directory.mkdir(exist_ok=True)
     for path in source.iterdir():
         if path.is_file():
-            shutil.copyfile(path, SCENE_DIRECTORY / path.name)
+            shutil.copyfile(path, scene_directory / path.name)
     geometries = {row.name: asdict(row) for row in world.visual_geometry()}
     meshes = {row.name: asdict(row) for row in world.visual_meshes()}
     for name, glb in (
@@ -45,7 +48,7 @@ def export_scene():
             source_stock_sha256=components["construction"].stock_sha256,
             source_construction_code_sha256=components["construction"].source_sha256,
         )
-        target = SCENE_DIRECTORY / name
+        target = scene_directory / name
         target.write_text(
             json.dumps(prior, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
         )
@@ -54,25 +57,28 @@ def export_scene():
                 "node",
                 str(ROOT / "ui/swarm/tools/export-robot-visuals.mjs"),
                 str(target),
-                str(SCENE_DIRECTORY / glb),
+                str(scene_directory / glb),
             ],
             check=True,
         )
     package = json.loads((source / "scene-package.json").read_bytes())
-    package["scene_id"] = SCENE_DIRECTORY.name
+    package["scene_id"] = scene_directory.name
     for entry in package["assets"]:
-        data = (SCENE_DIRECTORY / entry["path"]).read_bytes()
+        data = (scene_directory / entry["path"]).read_bytes()
         entry.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data))
     raw = (json.dumps(package, indent=2) + "\n").encode()
-    (SCENE_DIRECTORY / "scene-package.json").write_bytes(raw)
+    (scene_directory / "scene-package.json").write_bytes(raw)
     print("scene", hashlib.sha256(raw).hexdigest(), "model", world.model_sha256)
 
 
-def generate():
+def generate(*, version=2):
+    if version not in (2, 3):
+        raise ValueError("unsupported carrier tuple version")
+    directory = ROOT / f"demo/swarm/physics/construction-carrier-v{version}"
     original = ROOT / "demo/swarm/physics/construction-v1"
     service = ROOT / "demo/swarm/physics/construction-full-v12"
     profile = json.loads((service / "profile.json").read_bytes())
-    profile["profile_id"] = "engram.swarm.original-stock-carrier-commissioning.v2"
+    profile["profile_id"] = f"engram.swarm.original-stock-carrier-commissioning.v{version}"
     starts = {"A1": (-9.7, 8.7, -math.pi / 2), "C2": (-6.9, 9.8, math.pi)}
     for robot in profile["robots"]:
         if robot["name"] in starts:
@@ -128,18 +134,28 @@ def generate():
         }
     )
     manifest = json.loads((service / "manifest.json").read_bytes())
-    manifest["schema_version"] = "engram.swarm.carrier-commissioning-tuple.v2"
+    manifest["schema_version"] = f"engram.swarm.carrier-commissioning-tuple.v{version}"
+    if version == 3:
+        raw["pickup-trajectory.json"] = encode({"solar-04.base": 0.35})
     manifest["qualification"] = (
         "Commissioned A1/C2 starts; unchanged original28 CAD/stock; no original-start/full-goal acceptance"
     )
     manifest["files"] = {name: hashlib.sha256(data).hexdigest() for name, data in raw.items()}
     raw["manifest.json"] = encode(manifest)
-    DIRECTORY.mkdir(exist_ok=True)
+    directory.mkdir(exist_ok=True)
     for name, data in raw.items():
-        (DIRECTORY / name).write_bytes(data)
+        (directory / name).write_bytes(data)
     print(physics.sha256, hashlib.sha256(raw["manifest.json"]).hexdigest())
 
 
 if __name__ == "__main__":
-    generate()
-    export_scene()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--balanced", action="store_true", help="author explicit carrier-v3 trajectory"
+    )
+    args = parser.parse_args()
+    version = 3 if args.balanced else 2
+    generate(version=version)
+    export_scene(version=version)

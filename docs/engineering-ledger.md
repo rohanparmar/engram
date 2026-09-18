@@ -18681,6 +18681,7 @@ mate initialization REDs retained, then all three paired old-version-refusal and
 v7-admission cases PASS21.109s. Original inspection targets remain pinned to
 full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
 
+<<<<<<< HEAD
 ### 2026-09-18 — SW-15 carrier canonical authority negatives
 
 Fresh owned-DB v7 qualification passes two checks: exact setup and current
@@ -18695,3 +18696,9 @@ The existing participant lookup now serves both projections; current consent
 remains owner-validated and false without approval. Earlier setup failure is
 retained. Native carrier Outcomes and combined root gates remain pending. See
 SW-18-carrier-stage-context-20260918 report and stage-context-v7 receipt.
+=======
+2026-09-18 — SW15 carrier-v3 finite lateral pickup: experimental installed-energy
+full native handoff PASS250.745s; explicit immutablev3 registered rerun pending.
+Originalgeometry, energy, limits andv2 bytes retained. Canonical/root/fullmission
+acceptance remains open; no operative activation.
+>>>>>>> 5b415637 (feat(swarm): qualify finite carrier pickup balance in explicit v3)
