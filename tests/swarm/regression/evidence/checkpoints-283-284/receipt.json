@@ -59,10 +59,7 @@
       "finished_at": "2026-09-18T06:31:52.258975+00:00"
     },
     "checkpoint284-fmt": {
-      "command": [
-        "just",
-        "fmt"
-      ],
+      "command": ["just", "fmt"],
       "source_head": "89f799dcda10fa32938caf773b0128ef88b28216",
       "working_tree": false,
       "started_at": "2026-09-18T06:10:29.703014+00:00",
@@ -71,10 +68,7 @@
       "finished_at": "2026-09-18T06:10:35.847648+00:00"
     },
     "checkpoint284-lint": {
-      "command": [
-        "just",
-        "lint"
-      ],
+      "command": ["just", "lint"],
       "source_head": "89f799dcda10fa32938caf773b0128ef88b28216",
       "working_tree": false,
       "started_at": "2026-09-18T06:11:33.787296+00:00",
@@ -83,10 +77,7 @@
       "finished_at": "2026-09-18T06:13:07.476624+00:00"
     },
     "checkpoint284-test": {
-      "command": [
-        "just",
-        "test"
-      ],
+      "command": ["just", "test"],
       "source_head": "89f799dcda10fa32938caf773b0128ef88b28216",
       "working_tree": false,
       "started_at": "2026-09-18T06:14:35.267494+00:00",
@@ -95,11 +86,7 @@
       "finished_at": "2026-09-18T06:22:29.669596+00:00"
     },
     "checkpoint284-migration-diagnosis": {
-      "command": [
-        "bash",
-        "scripts/db.sh",
-        "verify-source"
-      ],
+      "command": ["bash", "scripts/db.sh", "verify-source"],
       "source_head": "89f799dcda10fa32938caf773b0128ef88b28216",
       "working_tree": false,
       "started_at": "2026-09-18T06:29:36.864823+00:00",

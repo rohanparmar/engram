@@ -18965,3 +18965,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   in261.524s with986 equal/Git pins. Retained this positive before fixing an
   observed oversized-column preflight gap; exact SQLite RED/GREEN and aggregate
   refusal retained. Final hardening qualification and coordinated authority open.
+
+- 2026-09-18 SW-35: Integrated reviewed v17/v18 construction candidates,
+  original native two-rack proof and retained solar/carrier negatives, exact
+  canonical watermark, frozen gateway continuation and property byte-order fix.
+  Updated RESUME with actual PR283/284 full-gate failures; scope remains partial.
+  Formatted the new gate receipt without changing parsed metadata. Final combined
+  root gates run in the independent clone; no LIVE/held-out acceptance claimed.
