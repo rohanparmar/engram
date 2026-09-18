@@ -18641,3 +18641,8 @@ full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
 full native handoff PASS250.745s; explicit immutablev3 registered rerun pending.
 Originalgeometry, energy, limits andv2 bytes retained. Canonical/root/fullmission
 acceptance remains open; no operative activation.
+
+2026-09-18 — Exact registeredcarrier-v3 native3PASS241.785s with actual A1/C2
+SOC decrease; permanent mid-lateral cancellation1PASS29.397s and legacymechanism
+5PASS28.712s. justfmtPASS6.968s after retained dependency bootstrap failures.
+No production delta after5b415637; canonical handoff and combinedroot gates open.

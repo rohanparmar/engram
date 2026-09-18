@@ -32,6 +32,35 @@ class CarrierBalanceTests(unittest.TestCase):
             self.assertGreater(after, 0)
             self.assertLess(after, before)
 
+    def test_cancelling_lateral_pickup_restores_support_and_exact_retry(self):
+        from engram_swarm.controllers.manipulation import ManipulationCommand
+
+        world = World(
+            "carrier-v3-cancel",
+            **construction_service_components(bytes.fromhex(CARRIER_BALANCED_PROFILE_SHA256)),
+        )
+        world.advance(500)
+        command = ManipulationCommand(
+            "cancel-balanced-pickup", "A1", "pickup", "solar-04.base", 0, None, 15000
+        )
+        world.submit_mechanism(command)
+        for _ in range(150):
+            world.advance(100)
+            if world.mechanism_status(command.execution_id).phase == "PICKUP_BALANCE":
+                break
+        self.assertEqual(world.mechanism_status(command.execution_id).phase, "PICKUP_BALANCE")
+        world.advance(500)
+        world.cancel_mechanism(command.execution_id)
+        for _ in range(60):
+            world.advance(100)
+            status = world.mechanism_status(command.execution_id)
+            if status.phase in {"STOPPED", "UNKNOWN", "FAILED"}:
+                break
+        print("cancelled finite pickup", world.tick, status, flush=True)
+        self.assertEqual(status.phase, "STOPPED", status)
+        self.assertIsNone(world.mechanism_observation("A1").attached_part_name)
+        self.assertEqual(world.submit_mechanism(command), status)
+
 
 class CarrierBalanceBindingTests(unittest.TestCase):
     def test_v2_preserved_and_v3_lateral_target_rejects_invalid_values(self):

@@ -2,7 +2,7 @@
   "scope": "Finite original solar04-base lateral pickup, explicit carrier-v3; actual experimental complete handoff passed, registered rerun pending",
   "experimental_result": "PASS1/250.745s; prior v2 failure remains retained separately",
   "experimental_provenance": "Source captured during run, not prelaunch; original test hash recorded but its former source bytes were not separately retained. Production diff retained. No clean-source claim.",
-  "registered_result": "RUNNING; same physical source, explicit v3 tuple, navigation bound reduced to canonical5000ticks, installedSOC assertions added",
+  "registered_result": "PASS3/241.785s; actual registeredv3 originalpart carry/retrieval, canonical5000ticknavcaps, measuredA1/C2energyconsumption",
   "artifacts": [
     {
       "path": "tests/swarm/carrier/evidence/balance-v3/01-interface-red.log.gz",
@@ -31,6 +31,111 @@
       "sha256": "02a40d0bc85faed74fef879f5425abb468ec7926669d2474f5ef437ef19b37ac",
       "raw_bytes": 6035,
       "raw_sha256": "07699f5316b9182c6ee986591c64bde45bcb217a0d6b6549295e1927d19a3249"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/03-registered-v3.log.gz",
+      "bytes": 1184,
+      "sha256": "9ddc637417eeefb42bbb4fbf0d7f6a8f40dd9c403c826d60e0470ed32599eb06",
+      "raw_bytes": 3148,
+      "raw_sha256": "bb03af37a05fbed7807988774bb4dd2bd942e139967757107a674bac07111449"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/03-source.json.gz",
+      "bytes": 855,
+      "sha256": "1eb609123490246050c690e62584ff6658264045d68462ec50bc33dd36ea7cf2",
+      "raw_bytes": 2115,
+      "raw_sha256": "5b212dd2a67f8454c128e5defeebe7592bbad9f012fe9741c303475fb576fd65"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/03-test-balance.py.gz",
+      "bytes": 1137,
+      "sha256": "19899ad6dbabee7f372a7118c4cbde92e50f7f08d7e86d8ad6c3ad9ebcb21085",
+      "raw_bytes": 3090,
+      "raw_sha256": "7e07eefe6947c936e1646a3e3a2b5851fd688eaa0ff1124f5b3c5e86d1f7e4e7"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/04-cancel-probe.py.gz",
+      "bytes": 527,
+      "sha256": "eae9a95cd76347a3c519ae8e3005fe20cdc5a8355029f9ed1e6dc451173367c7",
+      "raw_bytes": 1161,
+      "raw_sha256": "903efee00ba313bbc3cf680fc0bd9b4e3d5791df9406733bb971723c58960404"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/04-cancel.log.gz",
+      "bytes": 1143,
+      "sha256": "8d53e1ab9d47401e675ab80e97f71d746517747c74c6fc35414718c25a57ca72",
+      "raw_bytes": 2248,
+      "raw_sha256": "281697ed72cd7e7efb413e26667ebd65f8af502b27e2e6afb1b15708f7460036"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/05-legacy-mechanisms.log.gz",
+      "bytes": 293,
+      "sha256": "85259c4a52addfb21560ee9fb852def1cdcff5bfc127c3a7c4865e84cf4ed293",
+      "raw_bytes": 1089,
+      "raw_sha256": "0b3dd42d6bf6b28e7102b0e84b9a51ae8a6d6b172606b3d56485069fc11a385a"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/06-fmt-pnpm-auto-edit.diff.gz",
+      "bytes": 196,
+      "sha256": "bfd779f4bb0fa32fab6ff8c155b81afeb90916b68b309513f2f4548f99b4cf0e",
+      "raw_bytes": 289,
+      "raw_sha256": "2ba93d580d9f9ca630ef3c002b3f9cbc89edbdaf030f674a979ef09497864727"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/07-fmt-pnpm-auto-edit.diff.gz",
+      "bytes": 196,
+      "sha256": "bfd779f4bb0fa32fab6ff8c155b81afeb90916b68b309513f2f4548f99b4cf0e",
+      "raw_bytes": 289,
+      "raw_sha256": "2ba93d580d9f9ca630ef3c002b3f9cbc89edbdaf030f674a979ef09497864727"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/08-cancel-regression.log.gz",
+      "bytes": 263,
+      "sha256": "f0fd16381dddd946266362e59112e1da36fae0969f05d3290da5919dd1ef7115",
+      "raw_bytes": 462,
+      "raw_sha256": "6c3717557a61bcea8e8770a577063a4f7e3c9eb187d56ee768c383915ba2340f"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt-qualified.json.gz",
+      "bytes": 342,
+      "sha256": "1156a071bb2595bd6b59a9e2cbce523decea144063d791b772f09abb50ed144a",
+      "raw_bytes": 504,
+      "raw_sha256": "1e5b1592282d40d301b05ae4a1a8eb9a52753e8b06ac8e05123d7520367fb239"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt-qualified.log.gz",
+      "bytes": 1169,
+      "sha256": "1f46a67f6edc36b72fd5ca62005f163aa7747a05b76814e11a10a52495ce9be7",
+      "raw_bytes": 6188,
+      "raw_sha256": "e8f772636609e1486fa147862b8e6ffc7bf9c8552d30694d652daae365e7485d"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt-ready.json.gz",
+      "bytes": 339,
+      "sha256": "a894f06949e04c5071573a883ceb04511ab8f9056884a8a24849065a95414ced",
+      "raw_bytes": 500,
+      "raw_sha256": "350134c81516a854a0b9ca3219bcd6b8dac3726575cbf3670c5ceb2c3461eaf7"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt-ready.log.gz",
+      "bytes": 638,
+      "sha256": "e14f8218708a803a37c3a71b6483fc46ed133d9d34d240749af976d402e8faac",
+      "raw_bytes": 2272,
+      "raw_sha256": "c5dcf340e8cf1fa927b785eac48c64d98b64de8c95750c864003e53946751c4f"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt.json.gz",
+      "bytes": 333,
+      "sha256": "ebd277fb76e4c79ae823a4ef3c0a1efc62b428a5fc4ab889d12aea9730176ea0",
+      "raw_bytes": 494,
+      "raw_sha256": "fe2b76b4d6ecc55b0ea36d27af842b956b54438fc4a0af56572b9d84d73f10d4"
+    },
+    {
+      "path": "tests/swarm/carrier/evidence/balance-v3/carrier-v3-fmt.log.gz",
+      "bytes": 888,
+      "sha256": "683484ffab9be695c8eac0adfbefff7b9e0ce3784385f1c356b902f6549bd9fe",
+      "raw_bytes": 2914,
+      "raw_sha256": "04c5cbc483bc0a2bccd61f1bfcd12fb2001ce44e0b5c32a9044788d245119015"
     }
   ],
   "source_pins": [
@@ -86,5 +191,21 @@
       "path": "tests/swarm/carrier/test_balance.py",
       "sha256": "7e07eefe6947c936e1646a3e3a2b5851fd688eaa0ff1124f5b3c5e86d1f7e4e7"
     }
-  ]
+  ],
+  "registered_provenance": "Launched on dirtyadff before source was committed as5b415637;13 captured source pins match5b exactly and were unchanged through the run. Captured during run, not a full prelaunch inventory. Exact originaltest source retained separately.",
+  "cancellation": "Actual clean5b probe STOPPED8656 with exactretry; permanent samepublicseam test PASS1/29.397s aftertestonlyaddition, productionunchanged",
+  "legacy": "5 actual Worldmechanism cases PASS28.712s",
+  "energy_soc": {
+    "A1": [
+      0.6,
+      0.598365015842226
+    ],
+    "C2": [
+      0.6,
+      0.5984024886200217
+    ]
+  },
+  "root_fmt": "PASS6.967665s aftertwo retainedpnpmdependencybootstrap failures4.917539/2.076531s and restoredautoeditedworkspace; dependencycopiesonly",
+  "root_lint_test": "NOT_RUN for thisslice; pendingintegratedsourcefreeze, no coldduplicateRustbuild",
+  "final_test_sha256": "1701dac33280f7029a2a55239648cee44a43764051faba2ef2c75fc91a5383fd"
 }
