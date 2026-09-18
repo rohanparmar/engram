@@ -408,3 +408,55 @@ the loader disables them for the authored ivory enamel only.
 The user has now signed into Higgsfield and explicitly requested its MCP. The
 connection and bounded realism experiment are in progress; no generated output
 has yet been accepted or inserted into the film.
+
+### Final 11 native delivery and realism pilot
+
+The corrected source at `ed4c0f6193056184ad13b34f9fb32a8fd41e352f`
+was captured for all 2,700 master frames and a fresh 360-frame study. Native
+Resolve 21.1 loaded the separate `Engram Dimensional Final 11` clone, replaced
+all ten intended picture/audio sources, and retained the existing timelines,
+CAD inserts and edit. All six native jobs completed at 100%: 90s, 30s and 12s
+in ProRes 422 HQ/PCM and H.264/AAC. The previous Final 10 edit and media remain
+preserved. Native job IDs/timings and the editable DRP are retained in the local
+`Desktop/videos/engram-dimensional/delivery-11/` package.
+
+Both fixed-delta reviews (`ba0ead50...ed4c0f61`) reported no new material source
+findings. The independent Spec reviewer also reran 11 state/asset tests, all
+passing. These reviews do not waive the failed root gates above. The new physical
+scene is still an authored concept, with synthetic observations and known poses;
+the deferred World Labs terrain and approved Engram mark have not been invented.
+
+The signed-in account was connected to the genuine Higgsfield MCP endpoint using
+normal OAuth/PKCE. Authenticated tool discovery, media upload/confirmation and a
+cost-only generation request preceded one Seedance 2.5 video-edit submission:
+job `4165f608-f16c-49a3-b28e-d48af5ab0fca`, corrected 65–72s reference, 1080p,
+high bitrate, no generated audio, count one, quoted cost 84 existing credits.
+This is the user-requested bounded experiment; no purchase or publishing occurred.
+Credentials remain outside the repository and delivery. A generated result is
+not a rigged 3D model, CAD artifact or execution evidence, and requires its own
+motion/identity review before editorial incorporation.
+
+All six native exports passed full audio/video decoding and exact video-frame
+checks (2,700/900/360 at 1920×1080, 30 fps). Three muted 480-pixel previews and
+the corrected seven-second service excerpt also decode. Native AAC tails extend
+container duration by under 0.1s; ProRes PCM durations are exact. No black intervals
+were detected. Encoded temporal review covers the service sequence at 2 fps,
+the causal sequence at 1 fps, and the full master/cut at wider intervals. It shows
+the chassis turning before translation and the retained pack/receiver identities.
+The CAD bypass and changed set-out remain legible at phone width; the distant
+initial observation and fine sensing marks are weaker. This is partial small-screen
+acceptance, not uninterrupted human-equivalent viewing. Subjective audio listening
+and full artistic approval remain unperformed.
+
+The Seedance pilot completed, downloaded and fully decoded. Actual output is
+161 frames of 1080p HEVC at 24 fps, lasting 6.708333s despite the seven-second
+source. SHA-256 is
+`603c987ca793c9ada76218f1b145f3edeabdc83ec486deb517b6c4c37b4feccc`.
+The account balance changed from 1,800 to 1,716 credits, confirming the quoted
+84-credit spend. Surface finish improves in the reviewed samples, but battery-top
+and body details change and frame correspondence is not preserved. It remains a
+separate appearance experiment, **not adopted into the main film**. The original
+output, exact MCP request/receipts and a diagnostic side-by-side comparison are
+retained under `delivery-11/higgsfield/`. Only the comparison normalizes its right
+pane to seven seconds/30 fps; the provider output remains untouched. No second
+generation or 3D model job was submitted.
