@@ -19135,3 +19135,9 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   before native owner thread. Original-goal RED/GREEN, actual native/DB restart
   and all5 compiled carrier material checks pass on development correction.
   Bounds and accepted goal unchanged; fixed qualification/root gates follow.
+
+- 2026-09-18 SW-30: Clean54 replacement frozen-host recheck passes actual
+  native/owned-DB5.70s and separate original-host5.86s, with 251 exact Git pins
+  and 10 original Events each. Consumer5PASS, rootfmt6.87s and isolated rootlint
+  241.77s pass; both source reviews closed. No new-boot activation or physical
+  continuation; combined root test remains pending.

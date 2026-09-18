@@ -35,3 +35,27 @@ No native runtime or transport schema changed. Clean fixed-source qualification,
 archive verification, both independent review axes and root gates follow this
 source freeze. Full restoration activation/new fences, physical continuation,
 LIVE and full-goal acceptance remain pending.
+
+## Clean fixed qualification
+
+Frozen `54a249c6def65a3ca8314421d3dfe4748c2a559d` passes the actual replacement-host
+case in 5.70 seconds and the separate original-host case in 5.86 seconds. Each
+run retains 10 original Events and 251 equal before/after source hashes checked
+against that exact Git revision. The five public consumer cases also pass; the
+two owned-DB cases are explicitly ignored in that unit invocation and qualified
+separately above. Native and database cleanup completes.
+
+Root `just fmt` passes in 6.87 seconds on the final source before commit. Root
+`just lint` passes in 241.77 seconds on clean54 in an independent clone with its
+literal `origin/main` and all four baseline variables pinned to
+`95f16aa19f3e67957cb82798ecc836dfbbf6b5f6`. Both independent fixed-source review
+axes closed with no blocker. Root `just test` remains the coordinator's combined
+gate; no full-regression result is inferred here.
+
+The public packet is
+`tests/swarm/restart_full/evidence/replacement-seal-recheck/receipt.json`.
+It retains the initial import failure, intended actual RED, development positives,
+test-only lint findings and clean results with lossless hashes. Private native
+capsules, credentials and database connection records are excluded. Existing
+post-rename fsync failure behavior is source-reviewed; no new Rust OS fsync fault
+injection is claimed by this recheck slice. Evidence review follows this packet.
