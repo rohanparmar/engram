@@ -79,3 +79,34 @@ service schedule. Canonical Outcomes, full-goal/provider/LIVE acceptance and
 coordinator-owned combined root gates remain pending. The initial source-freeze
 pending statement above records its earlier state; this append supplies only
 the now-observed component result.
+
+## Original-start occupied prefix through solar03
+
+The separate unchanged `8450c7bb` World has now completed the first five original
+construction parents and all 110 prefix stages at tick672900: both racks and
+solar01 through solar03. Unlike the commissioned components above, all earlier
+bases were actually picked, transported and placed in this same World. Solar03's
+formerly blocked s14 now completes at tick636670; its original floor release
+finishes with 64.478 N measured contact and 27.67 micrometres position residual.
+This parent costs 442.061 wall seconds and 247.4 simulation seconds. Original
+starts, stock, routes outside the explicit v19 targets, speed/deadline/energy
+bounds and all 34 parents remain unchanged.
+
+The predeclared battery exchange begins after the third original parent at
+tick440200 and reaches COMPLETED at478000, overlapping solar02's actual
+pickup/carry. It retains the original 100000-tick, 600-wall-second and 0.15 m/s
+limits, real S1/C1 mechanisms and finite existing spare. This is native physical
+concurrency evidence, not a canonical service Outcome or model-driven schedule.
+
+Thirteen lossless scanned pairs retain five exact boundary records, 481
+unmodified public event lines, the log/presentation prefix, source inventories
+and pinned external runner at
+`tests/swarm/full_material/evidence/north-loaded-v19-prefix05/receipt.json`.
+All 724 before/capture source hashes match exact845 Git. Three whole event
+records containing private native accounting are omitted from the public
+selection; private diagnostic files are not published. The initial wrong-head
+launcher assertion is retained separately and happened before World creation.
+The running World continues into solar04 unchanged. Native final observations
+retain `physical_effect_verified=false`; remaining parents, independent final
+evaluator, canonical/full-goal/LIVE acceptance and combined root gates remain
+open. This five-parent boundary is neither a complete mission nor a restore cut.
