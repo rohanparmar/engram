@@ -18717,3 +18717,30 @@ SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
 v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
 initial fixture errors retained. No native/canonical carrier acceptance or
 combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.
+## SW-16 mast clearance candidate — 2026-09-18
+
+Base2d50a49c: isolated full-v13 adds exact four-mast finite empty clearance,
+held lateral centering, reachable post-release stow and15mm loaded alignment
+entry. Original limits/final acceptance/stock preserved; first-mast authored
+west headings and.05m/s clearance cap follow actual negatives.65 lossless
+scanned artifacts preserve approach contacts, old alignment/traction failures,
+actual latch/release then unreachable-stow UNKNOWN and harness failures.
+Fresh complete commissioned component, root gates and both reviews pending;
+no original-start full goal/canonical/LIVE acceptance. See SW-16-mast-clearance-v13 report.
+
+SW-16 frozen671 fresh mast component: original final-heading deadline failure
+retained; no placement reached. Cancel negativePASS and2 legacy/support cases
+PASS; sourcebefore/after equal. Independentreviews closed; isolatedfmtPASS,
+initiallint refused movingorigin; pinnedclone retrypending. See fixed-component-negative receipt.
+
+SW-16 v15 candidate: exactv13 physicaltrace proves internal settling missed
+already-acceptable stopped target; originaldeadline/failure retained. Newopt-in
+braking requiresalloriginalfinalpose+stopped predicates beforeunchangeddwell;
+oldprofiles/limits preserved. Freshwholecomponent/reviews/gates pending.
+
+- 2026-09-18 SW-16: frozen ab50706a complete commissioned original mast
+  pickup/carry/mate/release/stow plus clearance cancellation PASS 2 in 477.786s;
+ 61 before/after source hashes equal. PLACED 126171 within original place bound;
+ actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
+ Component-only, not original-start/canonical/full-goal acceptance; root gates
+ pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.

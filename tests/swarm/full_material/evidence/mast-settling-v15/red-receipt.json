@@ -1,0 +1,385 @@
+{
+  "source": "6712083c production; e16de3ce evidence-only HEAD",
+  "scope": "Exact50tick-boundary physical reproduction; sparse500tick public trace. Originaldeadline retained, noWorldresetorresume.",
+  "actual": "DEADLINE_EXCEEDED114650,paused114750",
+  "sampled_original_final_bounds_met": [
+    {
+      "tick": 99500,
+      "position_error_m": 0.017416584175325787,
+      "heading_error_rad": 0.013049086446965676,
+      "speed_m_s": 0.0013716792611094565,
+      "yaw_rate_rad_s": -0.00914968826456509,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.004086054275308018,
+      "angular": -0.019858849115759303
+    },
+    {
+      "tick": 100000,
+      "position_error_m": 0.01685377909340821,
+      "heading_error_rad": 0.007187320056507352,
+      "speed_m_s": 0.001207231669426132,
+      "yaw_rate_rad_s": -0.004388884831764482,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0033907637162300342,
+      "angular": -0.010916293547287181
+    },
+    {
+      "tick": 100500,
+      "position_error_m": 0.01644338521836987,
+      "heading_error_rad": 0.0048355020781079006,
+      "speed_m_s": 0.001056691011894989,
+      "yaw_rate_rad_s": -0.0012927348694639822,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0028292756555347684,
+      "angular": -0.0072911097833187055
+    },
+    {
+      "tick": 101000,
+      "position_error_m": 0.016295174408417115,
+      "heading_error_rad": 0.004503629601794845,
+      "speed_m_s": 0.00016133926165986316,
+      "yaw_rate_rad_s": -0.000575353600042686,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0025826033522240326,
+      "angular": -0.006775062392040954
+    },
+    {
+      "tick": 101500,
+      "position_error_m": 0.01616653125396886,
+      "heading_error_rad": 0.00408351492151704,
+      "speed_m_s": 0.00041059750729716756,
+      "yaw_rate_rad_s": -0.0010003129548092683,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.002371216187077837,
+      "angular": -0.006159069389419458
+    },
+    {
+      "tick": 102000,
+      "position_error_m": 0.015987109115899463,
+      "heading_error_rad": 0.003372184752809426,
+      "speed_m_s": 0.0013590295338619467,
+      "yaw_rate_rad_s": -0.0009210386281245531,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0020762354175606437,
+      "angular": -0.005083066388775537
+    },
+    {
+      "tick": 102500,
+      "position_error_m": 0.015888382839647414,
+      "heading_error_rad": 0.0029105679016165897,
+      "speed_m_s": 0.00012289187638700734,
+      "yaw_rate_rad_s": 0.0003815268564079997,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.001836889469381091,
+      "angular": -0.004355786043037546
+    },
+    {
+      "tick": 103000,
+      "position_error_m": 0.015795701309399342,
+      "heading_error_rad": 0.002653611319973992,
+      "speed_m_s": 0.0002588240956670845,
+      "yaw_rate_rad_s": -0.0006627483651236579,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0016368105029931997,
+      "angular": -0.00400134390284923
+    },
+    {
+      "tick": 103500,
+      "position_error_m": 0.015718927732931976,
+      "heading_error_rad": 0.0024443066533583746,
+      "speed_m_s": 0.0013082917809662123,
+      "yaw_rate_rad_s": -0.00022374070579240444,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.001491963037821458,
+      "angular": -0.003658868787074665
+    },
+    {
+      "tick": 104000,
+      "position_error_m": 0.015689231844789923,
+      "heading_error_rad": 0.0022393919375507387,
+      "speed_m_s": 4.952020729412859e-05,
+      "yaw_rate_rad_s": -0.0001657527856009649,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.001355070441398903,
+      "angular": -0.0033652435461146712
+    },
+    {
+      "tick": 104500,
+      "position_error_m": 0.015637128251730314,
+      "heading_error_rad": 0.0021078380880528162,
+      "speed_m_s": 0.0007362278090224146,
+      "yaw_rate_rad_s": 5.546631102977591e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0012543817768793657,
+      "angular": -0.0031505827906067605
+    },
+    {
+      "tick": 105000,
+      "position_error_m": 0.015632182728362594,
+      "heading_error_rad": 0.00207328824767794,
+      "speed_m_s": 0.005182011220699624,
+      "yaw_rate_rad_s": -0.004438177156628433,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0012032377543554611,
+      "angular": -0.003121806324892119
+    },
+    {
+      "tick": 105500,
+      "position_error_m": 0.0155937517584096,
+      "heading_error_rad": 0.001955187808812875,
+      "speed_m_s": 0.003990322440958458,
+      "yaw_rate_rad_s": -0.003946109263801528,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0011385111660394513,
+      "angular": -0.0029841627102570314
+    },
+    {
+      "tick": 106000,
+      "position_error_m": 0.015569035550476304,
+      "heading_error_rad": 0.0018317715054754213,
+      "speed_m_s": 0.0005866926570282543,
+      "yaw_rate_rad_s": -8.433547900136327e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0010580949614198522,
+      "angular": -0.002756570658168589
+    },
+    {
+      "tick": 106500,
+      "position_error_m": 0.015554761155068155,
+      "heading_error_rad": 0.0017363931103688834,
+      "speed_m_s": 0.0002809536028357365,
+      "yaw_rate_rad_s": 9.26116193951045e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.001002638431921489,
+      "angular": -0.0026026072004788903
+    },
+    {
+      "tick": 107000,
+      "position_error_m": 0.015514489910558975,
+      "heading_error_rad": 0.0016675802155934338,
+      "speed_m_s": 0.0010624760928530969,
+      "yaw_rate_rad_s": 0.0005490196460198607,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0009515115119932735,
+      "angular": -0.0024840425562173696
+    },
+    {
+      "tick": 107500,
+      "position_error_m": 0.015504999762182371,
+      "heading_error_rad": 0.0015599891708786286,
+      "speed_m_s": 0.0005695718755049316,
+      "yaw_rate_rad_s": 0.000940466761835716,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0008910978983895993,
+      "angular": -0.002371344123198949
+    },
+    {
+      "tick": 108000,
+      "position_error_m": 0.015497872203515813,
+      "heading_error_rad": 0.001510009764914999,
+      "speed_m_s": 0.00039238543086697885,
+      "yaw_rate_rad_s": 7.841519703074052e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0008350024246336893,
+      "angular": -0.0022592177316590467
+    },
+    {
+      "tick": 108500,
+      "position_error_m": 0.015485777807571247,
+      "heading_error_rad": 0.0014316467813719758,
+      "speed_m_s": 0.0003323683646785097,
+      "yaw_rate_rad_s": 1.9237054548925553e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007868470217771447,
+      "angular": -0.0021454833557754682
+    },
+    {
+      "tick": 109000,
+      "position_error_m": 0.015477648034898712,
+      "heading_error_rad": 0.0013564016121037081,
+      "speed_m_s": 0.00019495352809585157,
+      "yaw_rate_rad_s": 3.0298440590132547e-05,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007509352996255269,
+      "angular": -0.0020320741563899514
+    },
+    {
+      "tick": 109500,
+      "position_error_m": 0.015480463001939919,
+      "heading_error_rad": 0.001360236726261732,
+      "speed_m_s": 1.1147258567337828e-06,
+      "yaw_rate_rad_s": 4.083987982593235e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007486272350944235,
+      "angular": -0.002040231916784485
+    },
+    {
+      "tick": 110000,
+      "position_error_m": 0.01548035738164546,
+      "heading_error_rad": 0.001364249562745723,
+      "speed_m_s": 1.0756976637481023e-06,
+      "yaw_rate_rad_s": 3.934383418167216e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007481104235994666,
+      "angular": -0.0020462561250813582
+    },
+    {
+      "tick": 110500,
+      "position_error_m": 0.015480255625922625,
+      "heading_error_rad": 0.0013681189860199616,
+      "speed_m_s": 1.0375500137435847e-06,
+      "yaw_rate_rad_s": 3.796096295813164e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007476121027347704,
+      "angular": -0.002052064394204356
+    },
+    {
+      "tick": 111000,
+      "position_error_m": 0.015480157556900218,
+      "heading_error_rad": 0.0013718498055224069,
+      "speed_m_s": 1.0002915976827275e-06,
+      "yaw_rate_rad_s": 3.6374901070957746e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007471316113893213,
+      "angular": -0.002057664785104718
+    },
+    {
+      "tick": 111500,
+      "position_error_m": 0.015480063073237868,
+      "heading_error_rad": 0.0013754469878646258,
+      "speed_m_s": 9.625952385189718e-07,
+      "yaw_rate_rad_s": 3.5280187913081853e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007466683146181823,
+      "angular": -0.0020630640955091595
+    },
+    {
+      "tick": 112000,
+      "position_error_m": 0.015479972017176177,
+      "heading_error_rad": 0.0013789155965520106,
+      "speed_m_s": 9.281239815125633e-07,
+      "yaw_rate_rad_s": 3.40625173717693e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007462215966500709,
+      "angular": -0.0020682707908570297
+    },
+    {
+      "tick": 112500,
+      "position_error_m": 0.015479884273004521,
+      "heading_error_rad": 0.0013822599104904576,
+      "speed_m_s": 8.96416111212607e-07,
+      "yaw_rate_rad_s": 3.2844449412029725e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007457908754346602,
+      "angular": -0.0020732909569958218
+    },
+    {
+      "tick": 113000,
+      "position_error_m": 0.015479799715547454,
+      "heading_error_rad": 0.0013854846640704022,
+      "speed_m_s": 8.645821815203943e-07,
+      "yaw_rate_rad_s": 3.1533516111977645e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007453755769874738,
+      "angular": -0.0020781319308299517
+    },
+    {
+      "tick": 113500,
+      "position_error_m": 0.01547971823657515,
+      "heading_error_rad": 0.0013885936331796689,
+      "speed_m_s": 8.344409115266426e-07,
+      "yaw_rate_rad_s": 3.058452843240865e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007449751300032759,
+      "angular": -0.002082798853393353
+    },
+    {
+      "tick": 114000,
+      "position_error_m": 0.015479639708906258,
+      "heading_error_rad": 0.0013915917497560049,
+      "speed_m_s": 8.028400815263111e-07,
+      "yaw_rate_rad_s": 2.9406824650871494e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007445890222093284,
+      "angular": -0.002087299311945512
+    },
+    {
+      "tick": 114500,
+      "position_error_m": 0.015479564039949975,
+      "heading_error_rad": 0.0013944827146514793,
+      "speed_m_s": 7.739436967430081e-07,
+      "yaw_rate_rad_s": 2.8507100765941536e-06,
+      "aligning": true,
+      "settling": false,
+      "linear": 0.0007442167232573443,
+      "angular": -0.002091638182774136
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "engram-v13-fresh-heading-diagnostic.log.gz",
+      "stored_bytes": 29463,
+      "stored_sha256": "567f01906dcda0e442d48dd2f7ae56a40ad4f654335dd1c7ec3ab8c2d832b846",
+      "raw_bytes": 218002,
+      "raw_sha256": "ca90f2bc75b1a939eb0b00193213531391afd421193ddee0f445958d27be27e9"
+    },
+    {
+      "file": "engram-v13-fresh-heading-diagnostic.py.gz",
+      "stored_bytes": 888,
+      "stored_sha256": "472cc2b2c97275608634d974e9954f562891ce4b5b3204a857e254d9f3ca8ab9",
+      "raw_bytes": 1672,
+      "raw_sha256": "b00e620c57f96c96f4e6dd9a9cd85150bbe50e1d1f785c0a865311a2205a76de"
+    },
+    {
+      "file": "engram-v13-fresh-heading-source.json.gz",
+      "stored_bytes": 2857,
+      "stored_sha256": "293968a4393bc151430e5063e3de484f9742cb94090ee56cbb903fbeb30a108d",
+      "raw_bytes": 6577,
+      "raw_sha256": "e488c8af973bb7dd95780a300bb8d44b34bd5aef40a81f27e186361f8b2bcce6"
+    },
+    {
+      "file": "engram-v13-heading-cut.py.gz",
+      "stored_bytes": 454,
+      "stored_sha256": "782c975434200f3f7e16aedb5cd0bd36f52db733089332c6a5f9a36fe238983b",
+      "raw_bytes": 695,
+      "raw_sha256": "85f260fe473fd161002a0d0d840c6877b325ee6a49da20fcf506758489b37231"
+    },
+    {
+      "file": "engram-v13-heading-cut-metadata.json.gz",
+      "stored_bytes": 317,
+      "stored_sha256": "121dace99b771e420a9e869873be9c8d2908e5b0a47ef610ff79e691235bdd8b",
+      "raw_bytes": 503,
+      "raw_sha256": "bd37e2ba6fcd0052fff2f662265386df9a8f0b0f4d1ad2646279ab7e85a74b38"
+    }
+  ]
+}

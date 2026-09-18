@@ -407,7 +407,10 @@ class World:
         support_targets: tuple[SupportTarget, ...] = (),
         carrier_supports: tuple[CarrierSupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
+        loaded_settle_band_alignment: bool = False,
+        loaded_stopped_target_settling: bool = False,
         stow_after_release: bool = False,
+        pickup_clearance_part_names: tuple[str, ...] = (),
         release_stow_part_names: tuple[str, ...] | None = None,
         pickup_lateral_targets: tuple[tuple[str, float], ...] = (),
         proximity_self_filter: bool = False,
@@ -416,6 +419,12 @@ class World:
         self.profile.validate()
         if type(proximity_self_filter) is not bool:
             raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_PROXIMITY_SELF_FILTER")
+        if type(loaded_settle_band_alignment) is not bool:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_ALIGNMENT_PROFILE")
+        self._loaded_settle_band_alignment = loaded_settle_band_alignment
+        if type(loaded_stopped_target_settling) is not bool:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_SETTLING_PROFILE")
+        self._loaded_stopped_target_settling = loaded_stopped_target_settling
         self._proximity_self_filter = proximity_self_filter
         self.sensor_profile_id = (
             "engram.swarm.ideal-own-subtree-rays-contact.v2"
@@ -575,6 +584,7 @@ class World:
                 carrier_supports=carrier_supports,
                 world_profile=self.profile,
                 stow_after_release=stow_after_release,
+                pickup_clearance_part_names=pickup_clearance_part_names,
                 release_stow_part_names=release_stow_part_names,
                 pickup_lateral_targets=pickup_lateral_targets,
             )
@@ -635,7 +645,12 @@ class World:
 
         self._require_healthy()
         if self._transport is None:
-            self._transport = LoadedTransport(self, self._loaded_single_yaw_rate_rad_s)
+            self._transport = LoadedTransport(
+                self,
+                self._loaded_single_yaw_rate_rad_s,
+                settle_band_alignment=self._loaded_settle_band_alignment,
+                stopped_target_settling=self._loaded_stopped_target_settling,
+            )
         return self._transport.submit(command)
 
     def transport_status(self, execution_id):

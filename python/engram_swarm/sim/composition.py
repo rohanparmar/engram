@@ -25,9 +25,11 @@ FULL_V8_PROFILE_SHA256 = "95c5e020ac6ed0d23a0d4f4ca4cd79bdba31b27c139071a55968ef
 FULL_V9_PROFILE_SHA256 = "60d19ac0aaf30c65e77c5437336756a5efa9c6cfb819c78a8466bc2444ae2ca9"
 FULL_V10_PROFILE_SHA256 = "7efd4e7ed24536a7709468f37df0a8c385abe9c23675e7ac9e7b7a7ba3cad162"
 FULL_V11_PROFILE_SHA256 = "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f"
-FULL_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
-FULL_MANIFEST_SHA256 = "9336465ef42173a7ed7f0f64e84c5ae965e92573c1a280996d54e8776b888e2c"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v12"
+FULL_V12_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
+FULL_V13_PROFILE_SHA256 = "975f92296ea89d1ca49c2ca97c4c9fbf8c6ee2ac18fb9bff3d5f93781df3b6b8"
+FULL_PROFILE_SHA256 = "0e507a3c2b21cb79a603874db23873262fe0121b8cabec449b27d9c6bf019f30"
+FULL_MANIFEST_SHA256 = "7a60be7400ef675d99f8a6da87ea0c4b0058f1869a8154777423d5918afcd5db"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v15"
 CARRIER_PROFILE_SHA256 = "f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488"
 CARRIER_BASE_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
 CARRIER_MANIFEST_SHA256 = "7adec51d279348d53393b81f06a72d491351cce253e3884b6d9c5b129d2d2ded"
@@ -45,6 +47,8 @@ FULL_PROFILES = {
     FULL_V9_PROFILE_SHA256,
     FULL_V10_PROFILE_SHA256,
     FULL_V11_PROFILE_SHA256,
+    FULL_V12_PROFILE_SHA256,
+    FULL_V13_PROFILE_SHA256,
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
@@ -100,6 +104,14 @@ INSTALLED_TUPLES = {
     FULL_V11_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v11",
         "4e14df22ef981ca13dd7e4e1608a751cc4beb4d01844eba4dc9296fefc824907",
+    ),
+    FULL_V12_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v12",
+        "9336465ef42173a7ed7f0f64e84c5ae965e92573c1a280996d54e8776b888e2c",
+    ),
+    FULL_V13_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v13",
+        "08cdf605b47f44f7edc489e7a238fccac85b072abaea6abe189a09e91d1bb385",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }
@@ -211,8 +223,19 @@ def construction_service_components(profile_digest: bytes):
         components["loaded_single_yaw_rate_rad_s"] = routes.get(
             "loaded_single_yaw_rate_rad_s", 0.15
         )
+        components["loaded_settle_band_alignment"] = routes.get(
+            "loaded_settle_band_alignment", False
+        )
+        components["loaded_stopped_target_settling"] = routes.get(
+            "loaded_stopped_target_settling", False
+        )
         components["stow_after_release"] = routes.get("stow_after_release", False)
         components["proximity_self_filter"] = routes.get("proximity_self_filter", False)
+        if "pickup_clearance_part_names" in routes:
+            names = routes["pickup_clearance_part_names"]
+            if names != ["solar-01.mast", "solar-02.mast", "solar-03.mast", "solar-04.mast"]:
+                raise PhysicsError("UNSUPPORTED_PROFILE", "CONSTRUCTION_PICKUP_SCOPE")
+            components["pickup_clearance_part_names"] = tuple(names)
         if "release_stow_part_names" in routes:
             names = routes["release_stow_part_names"]
             expected = sorted(part.part.part_name for part in construction.parts)
