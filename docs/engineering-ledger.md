@@ -18921,3 +18921,8 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   freeze PASS25.751s with no dispatch. Setup/interrupted discovery failures
   preserved. Actual route/canonical/full-goal and combined root gates pending.
   See SW-15-original-carrier-clearance-v2-20260918.md.
+
+- 2026-09-18 SW-15: Clean full-carrier-v2 component passed27/32 solar04 stages
+  and9 C2 moves, then original s14 obstacle249250. Exact3,098 source pins
+  retained. Launcher omitted PTY and World exited after saved receipt; no exact
+  obstacle geometry/capsule available. Floor/canonical/full-goal remain open.

@@ -1,0 +1,66 @@
+{
+  "source_head": "1eeb89f37380138a535cf467415e9b3074d86e96",
+  "source_status": "",
+  "classification": "ORIGINAL_START_COMPONENT_WITH_PUBLIC_ENTRY_AND_WITHOUT_PRECEDING_PLACEMENTS",
+  "result": "FAILED",
+  "final_tick": 249300,
+  "wall_seconds": 897.4344974580017,
+  "completed": [
+    "s00-A1-navigate",
+    "s01-A1-navigate",
+    "s02-A1-navigate",
+    "s03-A1-navigate",
+    "s04-A1-navigate",
+    "s05-A1-navigate",
+    "s06-A1-navigate",
+    "s07-A1-navigate",
+    "s08-A1-navigate",
+    "s09-A1-navigate",
+    "pickup",
+    "s11-A1-carry",
+    "s12-A1-carry",
+    "fork-place",
+    "fork-carry",
+    "arm-follow",
+    "fork-retrieve",
+    "exit-retreat",
+    "exit-south-turn",
+    "exit-south-leg",
+    "exit-south-east",
+    "exit-east",
+    "exit-north-turn",
+    "exit-north-leg",
+    "exit-east-turn",
+    "exit-original-join",
+    "s13-A1-carry"
+  ],
+  "source_pin_count": 3098,
+  "source_before_after_git_equal": true,
+  "archive": {
+    "parts": [
+      {
+        "path": "tests/swarm/carrier/evidence/original-clearance-v2-negative/qualification.tar.gz.part00",
+        "bytes": 424797,
+        "sha256": "a2547a7f1ec0d0a4291fec299883fc8213fb4f72ab95f300a0a13125b58f4316"
+      }
+    ],
+    "bytes": 424797,
+    "sha256": "a2547a7f1ec0d0a4291fec299883fc8213fb4f72ab95f300a0a13125b58f4316",
+    "raw_bytes": 1413120,
+    "raw_sha256": "d78481bbd871894235b9e46c2efb8d3a8a5fe2b03d5cd2994b98ec10ecca2ad8",
+    "payload_count": 7
+  },
+  "scan": {
+    "complete_texts": 7,
+    "findings": 0
+  },
+  "canonical": "NOT_RUN",
+  "preceding_placements": "NOT_EXECUTED",
+  "full_goal": "NOT_COMPLETE",
+  "root_test": "PENDING_COORDINATOR_COMBINED_GATE",
+  "retained_world": false,
+  "exact_obstacle_pair": "NOT_CAPTURED",
+  "launcher_failure": "No PTY; interactive stdin closed after saved terminal receipt",
+  "error_type": "AssertionError",
+  "error": "LoadedTransportStatus(execution_id='solar-04.base-s14-A1-carry', robot_names=('A1',), part_name='solar-04.base', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=239700, updated_tick=249250)"
+}
