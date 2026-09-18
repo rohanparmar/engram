@@ -1,4 +1,5 @@
 """Reproduce the public synthetic Python wire used by Rust canonical encoding."""
+
 from pathlib import Path
 
 from engram.demo.v1 import swarm_pb2 as pb
@@ -20,18 +21,18 @@ def build() -> bytes:
         session_nonce=b"N" * 32,
         reply=pb.GatewayReply(
             gateway_monotonic_ns=9007199254740993,
-            status=pb.GatewayStatus(
-                time=time, dispatch_fault=True, configuration_sha256=b"C" * 32
-            ),
+            status=pb.GatewayStatus(time=time, dispatch_fault=True, configuration_sha256=b"C" * 32),
             frozen_cut=pb.GatewayFrozenCut(
                 checkpoint_id=identity(4),
                 cut_sha256=b"D" * 32,
                 original_boot_id=identity(2),
                 configuration_sha256=b"C" * 32,
                 time=time,
-                reports=[pb.GatewayExecutionReconciliation(
-                    execution_id=identity(5), report_cursor=9, report_sha256=b"R" * 32
-                )],
+                reports=[
+                    pb.GatewayExecutionReconciliation(
+                        execution_id=identity(5), report_cursor=9, report_sha256=b"R" * 32
+                    )
+                ],
                 report_cursor=9,
             ),
         ),

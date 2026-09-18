@@ -18994,3 +18994,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
   retained. Cold trusted-codec preload preserves startup caps. Fixed clean
   qualification and coordinated authority remain pending.
+
+- 2026-09-18 SW-30: Private native/canonical seal consumes exact authenticated
+  frozen references, admits original reports and atomically persists a bounded
+  owner watermark. Actual native/DB RED and development GREEN retained; original
+  host recheck only, no restore authority. Clean qualification/reviews/root gates
+  pending; see SW-30-canonical-native-seal-20260918.md.
