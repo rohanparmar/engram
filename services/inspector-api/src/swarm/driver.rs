@@ -6,6 +6,9 @@ mod journal;
 #[path = "driver_observations.rs"]
 mod observations;
 
+#[path = "driver_generation.rs"]
+mod generation;
+
 pub use observations::{
     NativeOdometryCollector, ObservationModality, OdometrySource, OdometryWindow,
 };

@@ -1,5 +1,8 @@
 //! Private authenticated connection to the one native simulation host.
 
+#[path = "gateway_encoding.rs"]
+mod encoding;
+
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -378,12 +381,12 @@ impl GatewayClient {
             .map_err(|_| GatewayError::Unavailable)?;
         let mut decoded = demo::GatewayFrame::decode(response.as_slice())
             .map_err(|_| GatewayError::InvalidReply)?;
-        if decoded.encode_to_vec() != response {
+        if encoding::canonical(&decoded) != response {
             return Err(GatewayError::InvalidReply);
         }
         let tag = std::mem::take(&mut decoded.authentication_tag);
         let mut authenticated = DOMAIN.to_vec();
-        authenticated.extend(decoded.encode_to_vec());
+        authenticated.extend(encoding::canonical(&decoded));
         hmac::verify(&self.key, &authenticated, &tag).map_err(|_| GatewayError::Authentication)?;
         let boot =
             Uuid::from_slice(&decoded.gateway_boot_id).map_err(|_| GatewayError::InvalidReply)?;

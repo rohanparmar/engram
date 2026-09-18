@@ -114,6 +114,12 @@ pub struct AuthenticatedActor {
 }
 
 impl AuthenticatedActor {
+    /// Generation bound by the trusted session; reading it grants no authority.
+    #[must_use]
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+
     /// Bind an already authenticated session. This constructor authenticates
     /// no credentials; the loopback/process adapter is responsible for that.
     ///
