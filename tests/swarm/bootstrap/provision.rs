@@ -24,6 +24,9 @@ pub(super) fn registry() -> Vec<EventSchemaRegistration<'static>> {
     registry
 }
 pub(super) fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
+    operator_at(candidate, 1)
+}
+fn operator_at(candidate: &G1BootstrapCandidate, generation: u64) -> AuthenticatedActor {
     let d = candidate.definition();
     let s = &d.scope;
     AuthenticatedActor::from_authenticated_session(
@@ -32,7 +35,7 @@ pub(super) fn operator(candidate: &G1BootstrapCandidate) -> AuthenticatedActor {
         s.purpose.clone(),
         d.operator_actor_id,
         demo::ProcessRole::Operator,
-        1,
+        generation,
     )
     .unwrap()
 }
@@ -68,15 +71,7 @@ async fn replaced_generation_reopens_only_exact_retained_candidate_without_write
     drop(first);
     let before = counts(&admin, scope.tenant_id).await;
     let mut reopened = candidate.reopen(&url, &registry, 2, false).await.unwrap();
-    let current = AuthenticatedActor::from_authenticated_session(
-        scope.tenant_id,
-        scope.site_id,
-        scope.purpose.clone(),
-        definition.operator_actor_id,
-        demo::ProcessRole::Operator,
-        2,
-    )
-    .unwrap();
+    let current = operator_at(&candidate, 2);
     let snapshot = reopened.read(&current, scope.mission_id).await.unwrap();
     assert_eq!(snapshot.coordinator_generation, 2);
     assert_eq!(snapshot.mission_sequence, 3);
@@ -111,17 +106,7 @@ async fn fenced_replacement_retries_exact_transition_without_advancing_again() {
         .unwrap();
     let d = candidate.definition();
     let s = &d.scope;
-    let current = |generation| {
-        AuthenticatedActor::from_authenticated_session(
-            s.tenant_id,
-            s.site_id,
-            s.purpose.clone(),
-            d.operator_actor_id,
-            demo::ProcessRole::Operator,
-            generation,
-        )
-        .unwrap()
-    };
+    let current = |generation| operator_at(&candidate, generation);
     let receipt = original
         .store
         .replace_supervisor_at(
