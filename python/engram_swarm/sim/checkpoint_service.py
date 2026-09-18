@@ -6,6 +6,7 @@ import math
 from engram_swarm.controllers.battery_service import ExchangeCommand, MobileBatteryService
 from engram_swarm.controllers.manipulation import LiftCommand, ManipulationCommand
 from .energy import PackState
+from .mechanisms import connector_name
 from .profiles import PhysicsError
 
 
@@ -78,6 +79,43 @@ def _pack_snapshot(snapshot, pack, custody):
             if name not in {"pack_id", "custody"}
         ),
         "SERVICE_PACK_SNAPSHOT",
+    )
+
+
+def _references(world, state, expected):
+    mechanism = world._manipulation
+    prefix = state.mobile_command.execution_id + ":"
+    active = [
+        (execution.command.robot_name, key)
+        for key, execution in mechanism.executions.items()
+        if key.startswith(prefix)
+        and execution.phase not in {"COMPLETED", "HELD", "PLACED", "STOPPED", "FAILED"}
+    ]
+    require(
+        len(dict(active)) == len(active)
+        and mechanism.active == dict(active)
+        and all(
+            key in {state.current, state.fork_key}
+            and key in expected
+            and expected[key].robot_name == name
+            for name, key in active
+        ),
+        "SERVICE_ACTIVE_MANIPULATION",
+    )
+    for name in ("C1", "S1"):
+        history = [e for e in mechanism.executions.values() if e.command.robot_name == name]
+        if history:
+            latest = max(history, key=lambda e: e.accepted_tick)
+            require(mechanism.latest.get(name) == latest.command.execution_id, "SERVICE_LATEST")
+    attached = []
+    for pack, suffix in (("pack-C1", "old-pick"), ("pack-spare-1", "new-pick")):
+        identity = world._model.equality(connector_name("S1", pack, 0)).id
+        if world._data.eq_active[identity]:
+            attached.append(prefix + suffix)
+    held = mechanism.attachments.get("S1")
+    require(
+        len(attached) <= 1 and attached == ([] if held is None else [held.command.execution_id]),
+        "SERVICE_ATTACHMENT",
     )
 
 
@@ -210,6 +248,11 @@ def validate(world, state):
     connected = state.phase in {"CONNECTED_POSTCHECK", "POSTCHECK_RETURN", "COMPLETED"}
     require(not (connected or measurements) or "start_tick" in measurements, "SERVICE_POSTCHECK")
     require(
+        (state.phase not in {"POSTCHECK_RETURN", "COMPLETED"} or "peak_tick" in measurements)
+        and (state.phase != "COMPLETED" or "return_tick" in measurements),
+        "SERVICE_POSTCHECK",
+    )
+    require(
         all(
             type(measurements[name]) in (int, float) and math.isfinite(measurements[name])
             for name in ("peak_position_m", "return_position_m")
@@ -279,15 +322,7 @@ def validate(world, state):
         isolated == ({"C1": (command.execution_id, 500.0)} if isolation_required else {}),
         "SERVICE_ISOLATION",
     )
-    require(
-        all(
-            key in {state.current, state.fork_key}
-            and key in expected
-            and expected[key].robot_name == name
-            for name, key in world._manipulation.active.items()
-        ),
-        "SERVICE_ACTIVE_MANIPULATION",
-    )
+    _references(world, state, expected)
 
 
 def rebind(world, state):

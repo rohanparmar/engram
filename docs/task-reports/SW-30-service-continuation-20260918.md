@@ -74,3 +74,28 @@ effect checkpoint publication ordering, new boot/fences and rollback-behind-
 Outcome protection. Docking/module servicing and full mission restart remain
 open. No authority is created, no database Events are written, and no LIVE or
 provider call occurs in this component.
+
+## Review-driven completeness correction
+
+Clean `232a6e72` passed all 15 native cases in 189.064 seconds (191.112-second
+wrapper), with 592 unchanged before/after source pins. Independent review then
+reproduced admission of a servicing cut with its active mechanism map removed.
+This passing run is retained as pre-fix evidence, not final closure. Further
+actual negatives exposed omitted attachment/latest maps and omitted completed
+postcheck peak/return pairs: five refusal assertions failed in 49.306 seconds.
+An earlier test-edit error repeated active-map deletion under attachment/latest
+labels; that attempt is retained separately and does not establish their coverage.
+
+The correction requires the exact active set implied by nonterminal service
+histories, retains each participant's latest accepted mechanism identity, and
+matches S1 attachment identity to actual native pack grasp latches. Existing
+terminal phases remain terminal. POSTCHECK_RETURN requires retained peak evidence;
+COMPLETED requires both peak and return measurements. The actual four-case suite
+passes in 50.007 seconds, including all 14 phase re-cuts, preserved cancellation
+UNKNOWN and each independent omission refusal. A clean final full rerun remains
+pending. The common v1 codec/dynamics remain unchanged by this correction.
+
+The second root formatter initially refused a shortened baseline environment
+value after 3.040 seconds; its corrected full-SHA run passed in 5.295 seconds.
+All original logs, the independent review probe and clean232 source inventories
+are losslessly archived. No private checkpoint payloads are included.

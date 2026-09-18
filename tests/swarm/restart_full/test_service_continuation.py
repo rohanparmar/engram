@@ -111,12 +111,17 @@ class ServiceContinuationTests(unittest.TestCase):
             ("accepted_tick", None),
             ("current", "retained-service:approach-clearance"),
             ("energy_isolation", {}),
+            ("active", {}),
+            ("attachments", {}),
+            ("latest", {}),
         ):
             manifest = json.loads(raw[32 : 32 + size])
             runtime = dict(manifest["runtime"]["value"])
             state = runtime["mobile_service"]["value"]
             if field == "energy_isolation":
                 runtime[field]["value"] = []
+            elif field in {"active", "attachments", "latest"}:
+                dict(runtime["mechanisms"]["value"])[field]["value"] = []
             else:
                 state[field] = {"type": "list", "value": value} if value == [] else value
             encoded = json.dumps(
@@ -198,7 +203,19 @@ class ServiceContinuationTests(unittest.TestCase):
             measurements = runtime["mobile_service"]["value"]["postcheck_measurements"]["value"]
             next(row for row in measurements if row[0] == "peak_position_m")[1] = "invalid"
 
-        for mutate in (drop_postcheck, mistype_measurement):
+        def drop_peak(runtime):
+            measurements = runtime["mobile_service"]["value"]["postcheck_measurements"]
+            measurements["value"] = [
+                row for row in measurements["value"] if not row[0].startswith("peak_")
+            ]
+
+        def drop_return(runtime):
+            measurements = runtime["mobile_service"]["value"]["postcheck_measurements"]
+            measurements["value"] = [
+                row for row in measurements["value"] if not row[0].startswith("return_")
+            ]
+
+        for mutate in (drop_postcheck, mistype_measurement, drop_peak, drop_return):
             altered = self.altered_cut(raw, mutate)
             with (
                 self.subTest(mutate=mutate.__name__),
