@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "status": "WIP_PARTIAL_ACCEPTANCE",
+  "runs": [
+    {
+      "receipt": {
+        "command": [
+          "./scripts/mise.sh",
+          "exec",
+          "--",
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "-p",
+          "engram-hub",
+          "-p",
+          "engram-inspector-api",
+          "--lib"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "4c377edda26db92b42efa29f8d49dc8eebd94ff2",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:34:17.136533+00:00",
+        "status": "FINISHED",
+        "pid": 41680,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-libraries.log",
+        "exit_code": 0,
+        "elapsed_seconds": 47.13848591699934,
+        "finished_at": "2026-09-18T03:35:04.275744+00:00"
+      },
+      "log": "carrier-combined-libraries.log.gz",
+      "raw_sha256": "aa39a40281eb9f459245c97efc822ea14bd4bee0a30ce4e03acd96c5149eccab",
+      "stored_sha256": "f7ea21d14c885ad74c9299859f806676edd6d23f9fa61f42807833f005098489"
+    },
+    {
+      "receipt": {
+        "command": [
+          "env",
+          "PYTHONPATH=.:python:gen/python",
+          "/Users/rohanparmar/Desktop/engram/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.carrier.test_readings",
+          "tests.swarm.carrier.test_material",
+          "tests.swarm.carrier.test_gateway",
+          "tests.swarm.carrier.test_compatibility",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "d3b8a7c95fb0e9fe054f3f1b47e9a86b939d8d49",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:42:12.644311+00:00",
+        "status": "FINISHED",
+        "pid": 68503,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-native.log",
+        "exit_code": 0,
+        "elapsed_seconds": 71.0789472089964,
+        "finished_at": "2026-09-18T03:43:23.724250+00:00"
+      },
+      "log": "carrier-combined-native.log.gz",
+      "raw_sha256": "f34410e535006c127c8d59a599b057e6ebbcca30ff4c43f5bd72cfd19d163560",
+      "stored_sha256": "8d79293085421cec17cb9fd6d1bf73dccf5e0aca8d3235e64a42f5f55e704509"
+    },
+    {
+      "receipt": {
+        "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "d3b8a7c95fb0e9fe054f3f1b47e9a86b939d8d49",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:42:13.796907+00:00",
+        "status": "FINISHED",
+        "pid": 68565,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-fmt.log",
+        "exit_code": 1,
+        "elapsed_seconds": 3.622171041999536,
+        "finished_at": "2026-09-18T03:42:17.419605+00:00"
+      },
+      "log": "carrier-combined-fmt.log.gz",
+      "raw_sha256": "850810171d80987850f518dae7f00e39fb21f2b18943edb861081eb4c90f2eb2",
+      "stored_sha256": "20853b6fbceb4ea0159589b6ba1ca1a736d835cfb220af2807e7646a2d328223"
+    },
+    {
+      "receipt": {
+        "command": [
+          "./scripts/mise.sh",
+          "exec",
+          "--",
+          "pnpm",
+          "install",
+          "--frozen-lockfile",
+          "--ignore-scripts"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "d3b8a7c95fb0e9fe054f3f1b47e9a86b939d8d49",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:43:08.397262+00:00",
+        "status": "FINISHED",
+        "pid": 69360,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-deps.log",
+        "exit_code": 0,
+        "elapsed_seconds": 0.4454862089987728,
+        "finished_at": "2026-09-18T03:43:08.843220+00:00"
+      },
+      "log": "carrier-combined-deps.log.gz",
+      "raw_sha256": "120921fe17238e321fe0aa05c490fe3c4e63c41d6c16231314f352361762627d",
+      "stored_sha256": "9651080215d86edab5503a2c7500013b39d3a6701b785a172a91a81757813739"
+    },
+    {
+      "receipt": {
+        "command": ["./scripts/mise.sh", "exec", "--", "just", "fmt"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "d3b8a7c95fb0e9fe054f3f1b47e9a86b939d8d49",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:43:31.599045+00:00",
+        "status": "FINISHED",
+        "pid": 69664,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-fmt-ready.log",
+        "exit_code": 0,
+        "elapsed_seconds": 7.651635082998837,
+        "finished_at": "2026-09-18T03:43:39.251139+00:00"
+      },
+      "log": "carrier-combined-fmt-ready.log.gz",
+      "raw_sha256": "377f7acce829d1e6fbcb0e7e18248ec555bca34e4e11190037f339fe7b2ee113",
+      "stored_sha256": "94b4d48aeea92d788b6afd09b6af4c5ec398cadc662e655f5c6b91e0e2ccddaa"
+    },
+    {
+      "receipt": {
+        "command": [
+          "env",
+          "DCO_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+          "ENGRAM_PROTO_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+          "ENGRAM_CI_BASE_REF=2063ac996d2171eb8f60b5bd451cc99172bbbd1e",
+          "./scripts/mise.sh",
+          "exec",
+          "--",
+          "just",
+          "lint"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "d3b8a7c95fb0e9fe054f3f1b47e9a86b939d8d49",
+        "working_tree": false,
+        "started_at": "2026-09-18T03:45:50.198674+00:00",
+        "status": "FINISHED",
+        "pid": 93153,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-combined-lint.log",
+        "exit_code": 2,
+        "elapsed_seconds": 192.05783766700188,
+        "finished_at": "2026-09-18T03:49:02.258535+00:00"
+      },
+      "log": "carrier-combined-lint.log.gz",
+      "raw_sha256": "9a4a1caae90f4e264492ace21680c747760ff5dab74e4a91461048f4b9836cca",
+      "stored_sha256": "4792faff6d70abd7f4fa5db15bbef4878d978eb0eb97a60c3eb217a34a8018f0",
+      "qualification": "INVALIDATED: root integrated documentation while gate ran; conflict markers caused failure; original failure preserved; clean bfa rerun supersedes this qualification attempt only"
+    },
+    {
+      "receipt": {
+        "command": ["just", "fmt"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "f59aadfc82642e5f7a4320d1f702387768903233",
+        "working_tree": false,
+        "started_at": "2026-09-18T04:09:22.532593+00:00",
+        "status": "FINISHED",
+        "pid": 7326,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-final-fmt.log",
+        "exit_code": 0,
+        "elapsed_seconds": 5.567185667001468,
+        "finished_at": "2026-09-18T04:09:28.100101+00:00"
+      },
+      "log": "carrier-final-fmt.log.gz",
+      "raw_sha256": "ad88b56ebf516dff400dfc4cdeb922bcb651f447c8e172887ced5eb5d377e8ce",
+      "stored_sha256": "4a461ffd3bbf3fa366d51cafc111f2a52f42c78cb8705af1d153a2fb9b8471ce"
+    },
+    {
+      "receipt": {
+        "command": ["just", "fmt"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "38915947396f09d2628025645e7cd795e1dcfa0c",
+        "working_tree": false,
+        "started_at": "2026-09-18T04:12:27.890668+00:00",
+        "status": "FINISHED",
+        "pid": 76434,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-final-fmt-launcher.log",
+        "exit_code": 0,
+        "elapsed_seconds": 6.25230841699522,
+        "finished_at": "2026-09-18T04:12:34.143386+00:00"
+      },
+      "log": "carrier-final-fmt-launcher.log.gz",
+      "raw_sha256": "06745c63df9b053a4fd37d0967a12775156c60df20e41a12d6719ba1ab2a5408",
+      "stored_sha256": "85762360eec6154d89b60af1d43c76884684a2d6499d5a70b00132620dc8522e"
+    },
+    {
+      "receipt": {
+        "command": ["just", "fmt"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "bfa3c8657d4e4d819b3091f27519bac469a8ef74",
+        "working_tree": false,
+        "started_at": "2026-09-18T04:16:36.739347+00:00",
+        "status": "FINISHED",
+        "pid": 80058,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-import-fmt.log",
+        "exit_code": 0,
+        "elapsed_seconds": 5.224956541998836,
+        "finished_at": "2026-09-18T04:16:41.964600+00:00"
+      },
+      "log": "carrier-import-fmt.log.gz",
+      "raw_sha256": "f1f07c8a8e7d93b3dce7ff62ae3c10b5e9a89ceb623da651bfe8f7b524f825ec",
+      "stored_sha256": "c92ac841ae5505743dee00430b97cef177cc597545f170e6461d230dc22e35f4"
+    },
+    {
+      "receipt": {
+        "command": ["just", "lint"],
+        "cwd": "/Users/rohanparmar/Desktop/eg-carrier-bootstrap",
+        "source_head": "bfa3c8657d4e4d819b3091f27519bac469a8ef74",
+        "working_tree": false,
+        "started_at": "2026-09-18T04:17:25.643970+00:00",
+        "status": "FINISHED",
+        "pid": 80993,
+        "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/carrier-import-lint.log",
+        "exit_code": 0,
+        "elapsed_seconds": 88.91917991700029,
+        "finished_at": "2026-09-18T04:18:54.564077+00:00"
+      },
+      "log": "carrier-import-lint.log.gz",
+      "raw_sha256": "82480dc113b28f60c3ba458b3a781d20308c9d74025a73ec139ec45fef37fc81",
+      "stored_sha256": "87d8a1a5f2f672f9fa92316cfc92296cec1ea03109a9f728d30e8f1c27b81cbf"
+    }
+  ],
+  "source_code_freeze": "bfa3c8657d4e4d819b3091f27519bac469a8ef74",
+  "final_root_fmt": "PASS5.224956542",
+  "final_root_lint": "PASS88.919179917",
+  "root_test": "Pending combined-final revision; earlier5e fullroot failed inspector key-order fixture and that test was fixed/merged280",
+  "canonical_carrier": "Fresh owned-DB run underway; no complete handoff claimed",
+  "full_live": "0/3",
+  "held_out": "0/5"
+}

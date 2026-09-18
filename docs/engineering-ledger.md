@@ -18768,3 +18768,12 @@ and navigation-settle reports; nofullgoal/LIVE advancement.
   selection RED v12/v14 -> GREEN; combined material/native admission 11 PASS,
   1 compiled-launcher skip in 71.661s. No physical acceptance transfer; final
   root gates/reviews pending. See SW-18-combined-native-profiles-20260918.
+
+## Carrier combined delivery checkpoint — 2026-09-18
+
+Reviewed additive v7/native v3/owner/context/tool/material slices integrated.
+Clean bfa rootfmt PASS5.225s/rootlint PASS88.919s; earlier overlapping-docs lint
+failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
+owned-DB refusal/registered component evidence remain separately sourced.
+Full root test awaits final composition; canonical positive still running.
+No original full-goal, LIVE or held-out acceptance claim.
