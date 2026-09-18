@@ -6,6 +6,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass, replace
 import base64
 import hashlib
+import importlib
 import math
 import os
 from pathlib import Path
@@ -97,6 +98,7 @@ class NativeOwner:
         self.directory, self.boot_id, self.clock = directory, boot_id, clock
         self.continuation_cuts, self.restoration = continuation_cuts, restore
         self.frozen = restore is not None
+        self.freeze_request = self.frozen_cut = None
         self.requests = queue.Queue(maxsize=32)
         self.quit = threading.Event()
         self.stopping = threading.Event()
@@ -108,6 +110,9 @@ class NativeOwner:
         self.dispatch_fault = False
         self.fault_stops_requested = False
         self.implementation = implementation_identity()
+        if restore is not None:
+            # Prepare trusted codec imports before the bounded owner startup.
+            importlib.import_module(".gateway_continuation", __package__)
         self.thread = threading.Thread(target=self.run, name="swarm-native-owner", daemon=True)
         self.thread.start()
         if not self.ready.wait(5) or self.failure:
@@ -309,13 +314,20 @@ class NativeOwner:
     def apply(self, role, actor, request):
         operation = request.WhichOneof("payload")
         allowed = {
-            "OPERATOR": {"initialize", "grant", "revoke", "shutdown", "generation_transition"},
+            "OPERATOR": {
+                "initialize",
+                "grant",
+                "revoke",
+                "shutdown",
+                "generation_transition",
+                "freeze",
+            },
             "DRIVER": {"observe", "execute", "cancel", "reconcile"},
             "PRESENTATION": {"presentation"},
         }
         require(operation in allowed[role], "ROLE_METHOD_DENIED", wire.ERROR_CODE_SCOPE_DENIED)
         require(
-            not self.frozen or operation in {"reconcile", "presentation", "initialize"},
+            not self.frozen or operation in {"reconcile", "presentation", "initialize", "freeze"},
             "RESTORE_FROZEN",
             wire.ERROR_CODE_SCOPE_DENIED,
         )
@@ -341,6 +353,11 @@ class NativeOwner:
             return self.generation.retained(self, request.generation_transition, actor)
         require(self.world is not None, "INITIALIZE_REQUIRED", wire.ERROR_CODE_DEPENDENCY_FAILED)
         require(self.failure is None, "PHYSICS_UNAVAILABLE", wire.ERROR_CODE_PHYSICS_UNAVAILABLE)
+        if operation == "freeze":
+            from .gateway_continuation import freeze
+
+            require(not self.stopping.is_set(), "HOST_SHUTTING_DOWN", wire.ERROR_CODE_SCOPE_DENIED)
+            return freeze(self, request.freeze, actor, require)
         if operation == "generation_transition":
             require(not self.stopping.is_set(), "HOST_SHUTTING_DOWN", wire.ERROR_CODE_SCOPE_DENIED)
             return self.generation.transition(self, request.generation_transition, actor)

@@ -18909,3 +18909,9 @@ Full SW-32 and combined root gates remain open.
   complete proto gate pass; no existing field semantics or authority changed.
   Native/consumer implementation, coherent sealing and acceptance remain pending.
   See SW-30-freeze-contract-20260918.md.
+
+- 2026-09-18 SW-30: Added standalone operator native freeze/capture with exact
+  original report references and frozen new-boot attachment. Actual boot and
+  pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
+  retained. Cold trusted-codec preload preserves startup caps. Fixed clean
+  qualification and coordinated authority remain pending.
