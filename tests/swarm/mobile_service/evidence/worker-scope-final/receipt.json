@@ -70,6 +70,30 @@
       "bytes": 6186,
       "sha256": "a9298f9de8177dcfaf3b72e7c041fdddaf30188db075fba7b9b11046398bf043",
       "uncompressed_sha256": "50cfa6ed6a67845f9bfd88b95efa1fc0485ef56e38d11179f697699ef86b4942"
+    },
+    "source-identity-red.log": {
+      "path": "source-identity-red.log.gz",
+      "bytes": 2594,
+      "sha256": "9645665b38a19f18a8d727393bab718ea00ad78352b953ebc3c1ad30406982af",
+      "uncompressed_sha256": "df061ab2852398b87a66c90519aa16a64853b83898f998c099c98b73c0862f9c"
+    },
+    "source-identity-green.log": {
+      "path": "source-identity-green.log.gz",
+      "bytes": 313,
+      "sha256": "5492970d5c270277d3e3983ad0046ce62d75ee67feb6cc70d315715a6395d03f",
+      "uncompressed_sha256": "c2bdfd53b3887d4cabd5a7b078ecb703c6000ee4ac9246e7fb33f5103a8e7a9d"
+    },
+    "source-identity-green-formatted.log": {
+      "path": "source-identity-green-formatted.log.gz",
+      "bytes": 313,
+      "sha256": "5492970d5c270277d3e3983ad0046ce62d75ee67feb6cc70d315715a6395d03f",
+      "uncompressed_sha256": "c2bdfd53b3887d4cabd5a7b078ecb703c6000ee4ac9246e7fb33f5103a8e7a9d"
+    },
+    "source-identity-final.log": {
+      "path": "source-identity-final.log.gz",
+      "bytes": 313,
+      "sha256": "5492970d5c270277d3e3983ad0046ce62d75ee67feb6cc70d315715a6395d03f",
+      "uncompressed_sha256": "c2bdfd53b3887d4cabd5a7b078ecb703c6000ee4ac9246e7fb33f5103a8e7a9d"
     }
   },
   "compatibility": {
@@ -90,5 +114,15 @@
   },
   "root_fmt": "PASS",
   "root_lint": "PENDING_INTEGRATION",
-  "root_test": "PENDING_INTEGRATION"
+  "root_test": "PENDING_INTEGRATION",
+  "source_identity": {
+    "red": "missing battery_service.py",
+    "green": true,
+    "individual_mutated_sources": [
+      "controllers/battery_service.py",
+      "sim/batteries.py"
+    ],
+    "prior_source_cut_compatibility": "NOT_CLAIMED",
+    "checkpoint_helper_sha256": "72e88112b0315501a705fdb590f2c67b086f4db31114b78e3b932349ce97c479"
+  }
 }
