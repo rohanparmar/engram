@@ -26,7 +26,7 @@ original SW-32 campaign or any canonical/physical acceptance task.
   its README. HyperFrames 0.8.47 is pinned; a first CLI install needs network.
 - [Contact sheet from the encoded MP4](../campaigns/swarm-demo/evidence/concept-film-contact-sheet-20260918.jpg).
 - Source ZIP SHA-256:
-  `ae3557db09927cc020f8864bf53113a826555725da049c32fc1579651aab7223`.
+  `1a4bbf6751e8883af6090bbf869354ea42f31ccca8cd0738311ff1a6e4589bed`.
 - MP4 SHA-256:
   `7af27718c20e647b27023f267bb14d74079728864d9d2f4bafeeffe6fbfe3476`.
 
