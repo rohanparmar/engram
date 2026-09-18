@@ -18722,3 +18722,12 @@ Carrier imported-scene correction: actual bootstrap refused raw/prettified
 manifest hash; exact importer canonical bytes now bound. Real import/validation
 RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
 Original failures retained; actual canonical handoff remains pending.
+
+## Carrier combined delivery checkpoint — 2026-09-18
+
+Reviewed additive v7/native v3/owner/context/tool/material slices integrated.
+Clean bfa rootfmt PASS5.225s/rootlint PASS88.919s; earlier overlapping-docs lint
+failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
+owned-DB refusal/registered component evidence remain separately sourced.
+Full root test awaits final composition; canonical positive still running.
+No original full-goal, LIVE or held-out acceptance claim.
