@@ -114,3 +114,13 @@ establish it. Original stock, controller guards and limits remain unchanged.
 This is a six-base native prefix with successful concurrent service and a real
 seventh-parent failure, not full construction or canonical acceptance. The
 previous five-parent snapshot and earlier v11 negatives remain unchanged.
+
+## Full root gate result
+
+The unchanged v12 source `2d50a49c` completed `just test` with exit 101 after
+3,279.14 seconds. The terminal Homewalk native-consent suite passed ten cases
+and failed two independent document-hash cases. The exact original log is
+retained in `v12-root-consent-failure/receipt.json`; this is a root-gate failure,
+not a new physics conclusion. The separately reviewed fixture correction in
+the combined release is not retroactively attributed to this run. Earlier
+format/lint passes and the six-base native prefix keep their original scope.
