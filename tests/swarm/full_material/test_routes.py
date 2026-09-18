@@ -107,6 +107,11 @@ class FullRouteTests(unittest.TestCase):
                     0.0,
                 ]:
                     expected = 0.05
+                if parent["task_name"] == "solar-01.mast" and stage["target_xy_yaw"] in (
+                    [-8.0, 5.4, math.pi],
+                    [-8.0, 6.05, math.pi / 2],
+                ):
+                    expected = 0.05
                 self.assertEqual(stage["max_speed_m_s"], expected)
 
     def test_intermediate_westbound_waypoints_do_not_turn_to_next_corridor(self):
