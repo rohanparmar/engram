@@ -132,3 +132,17 @@ attributed to that revision. API-only standalone rerun was not repeated because
 the executed case covers both API replacement and the additional database
 restart through the same callback. Full mission/LIVE/held-out acceptance, fresh
 provider conversation and complete native World restoration remain open.
+
+### Generation-recovery review and repository gates
+
+Both independent evidence review axes closed on `627c9905...c3a604a5`; all
+1,987 payload hashes and clean source inventories were checked. Root formatting
+passed in 8.250 seconds. The first root lint at clean `c3a604a5` failed after
+63.958 seconds because its unpinned migration baseline resolved to non-ancestor
+`e2202062`. This original failure is retained. After merging reviewed main and
+pinning all four baseline variables, root lint at clean `b7a401a1` passed in
+108.527 seconds. `evidence/installed-service-generation/gates/` retains original
+metadata plus raw-log hashes and compressed logs for all three commands.
+The merge resolved only appended ledgers; the three qualified fixture files
+remain identical to `627c9905`. The full repository test is still running on
+frozen `5e5e7de2`; it does not cover this subsequent fixture follow-up.
