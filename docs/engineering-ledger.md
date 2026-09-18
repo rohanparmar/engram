@@ -18619,3 +18619,12 @@ recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
 `31ad` fmt/lint
 passed; new final integrated root gates remain pending. See the
 [fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
+
+### 2026-09-18 — SW-18 original first construction parent qualified
+
+Clean `31ad92cb` completed all 24 original `rack-01.base` stages through authenticated
+tools and canonical VERIFIED Outcomes, including actual floor placement. The
+original 34-parent/96-requirement goal remains; this parent contributes two exact
+requirements. Retained 1,052 Events, source/binary pins and owned cleanup; two
+transient reads recovered within unchanged limits. Full mission/root gates
+remain separate. See `SW-18-first-construction-parent-20260918.md`.
