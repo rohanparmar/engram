@@ -62,3 +62,26 @@ is not an installed canonical binding, and fixture scheduling of C2 after the A1
 handoff point is not autonomous cross-parent scheduling. Root lint/test await
 coordinator integration; current aggregate gates exercise an earlier frozen
 source. No LIVE/provider call, requirement credit or whole-stack restore claim.
+
+## Fresh exact-source physical negative
+
+Clean `1eeb89f3` ran the committed `--v2` original-start component in897.434497s.
+All nine separate C2 approach commands and27/32 solar04 parent stages completed,
+including physical fork placement/carry/retrieval, corrected north leg211560,
+east turn224390 and original join239420. Original tail s13 completed239600;
+s14 refused `LOADED_OBSTACLE_DETECTED` at249250. Last measured tick249300.
+Final floor installation was not reached; prior construction parents were absent,
+canonical execution was NOT_RUN and no goal requirements are credited.
+
+The launcher omitted `tty=True`. It saved the complete final receipt, printed
+`PAUSED249300`, then Python's interactive prompt received EOF. No live paused
+World or capsule remains. A subsequent `write_stdin` failed with closed stdin
+before the proposed read-only geometry script ran. The exact obstacle pair is
+therefore NOT_CAPTURED; no geometric inference is presented as observed truth.
+A separate fresh same-source diagnostic is being run with a persistent terminal.
+
+The negative packet retains seven complete scanned text payloads and3,098 source
+paths whose before/after hashes all equal exact1e Git. Its archive/decoded/payload
+hashes are in `tests/swarm/carrier/evidence/original-clearance-v2-negative/receipt.json`.
+No production source changes or new physics results occur in this evidence commit.
+Root gates remain the coordinator's separately pinned combined qualification.

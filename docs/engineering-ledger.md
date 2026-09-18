@@ -19028,3 +19028,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   tick549200, reaching91 native stages/four parents. Parent cost395.628 wall
   seconds/218 simulated seconds; seven exact prefix pairs and671 pins retained.
   Original limits and earlier packets unchanged; no canonical/full-goal credit.
+
+- 2026-09-18 SW-15: Clean full-carrier-v2 component passed27/32 solar04 stages
+  and9 C2 moves, then original s14 obstacle249250. Exact3,098 source pins
+  retained. Launcher omitted PTY and World exited after saved receipt; no exact
+  obstacle geometry/capsule available. Floor/canonical/full-goal remain open.
