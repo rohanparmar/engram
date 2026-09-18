@@ -42,3 +42,64 @@ existing authoritative viewer is unchanged.
   their CAD targets.
 - UI interaction, import-reset regression, independent Standards/Spec review and
   frozen root gates are pending. No final pass is inferred from the focused checks.
+
+## Frozen delivery results
+
+Implementation: `3af93b5d551cc907336ac6110e7dd4976ed0131f`, based on main
+`ac42e38fb3e5a45173485c818ce8c39f966e8312`. Evidence/handoff additions are in the
+separate delivery branch; no source tree under qualification was mutated.
+
+| Check | Observed result |
+| --- | --- |
+| `pnpm --dir ui/swarm test` | PASS, 22/22 |
+| `pnpm --dir ui/swarm run concept:build` | PASS, TypeScript/Vite |
+| `just fmt` | PASS, 7.240156s |
+| `just lint` | PASS, 100.440343s |
+| `just test` | FAIL, exit1, 246.636712s |
+| `python3 tests/swarm/scope_guard.py` | FAIL, protected Homewalk path mismatch |
+
+The full test's 250-case Python group has249 passes and the existing generated
+manifest digest failure at `test_c02_contract.ImportContractTest.test_contract_manifest_and_binary_http_projection`.
+Actual digest960bcab20383d8c9ea277e22cf0fa86698303fbfef59f155747d9432fee1ee99 differs
+from expectedc1d488b7cc0e16d4a3cafcb9764baa3155d2f9b7d6f30a9656e6c79b392b21b1
+for `gen/manifest.sha256`. The same nine-case narrow reproduction fails on clean
+main ac42e38f. Scope guard fails on the same base at
+`crates/engram-core/tests/homewalk_bounded_manifest.rs`. Neither protected input
+changed here. Remaining fail-fast root commands are NOT_RUN; no full pass claimed.
+Earlier clean56d243ff fmt/lint passed; its full test failed at the same baseline.
+All attempts are retained rather than overwritten.
+
+Headed browser interaction passes: paused default;16/16 solar,12/12 racks and28/28
+full completion; swap + blocked west assignment independent of courier identity;
+all six availability controls; detour release; live4x playback; guided seeking;
+independent mode state; desktop and390px mobile without horizontal overflow.
+Private cached RAD+GLB import, all alignment controls, scenario reset and mode
+changes preserve the imported world with zero external requests and zero page
+errors. The future user asset remains NOT_RUN. Reference assets/screenshots are
+excluded from the delivery packet. A separate renderer harness emitted Spark's
+Worker terminate at teardown; all its pose assertions passed. Public UI/import
+checks emitted no errors, with the existing Three.Clock deprecation warning.
+
+### Standards
+
+Independent frozen review: zero hard or blocking findings. Two low-priority
+heuristics remain: main infers task holds from English worker status strings, and
+the panel duplicates small Config/Route/Worker type definitions. The source stays
+within the concept boundary and every contribution commit carries DCO sign-off.
+
+### Spec
+
+Review found one low-severity discrepancy: paused/stepped scenes retained the
+caption Your scenario is running. Final3af93b5d uses Work follows your scenario;
+the reviewer rechecked the actual paused UI at00:08/2parts and closed the finding.
+No remaining missing requirements, scope creep or incorrect behavior was found.
+The Spec reviewer authored the isolated panel, and independently inspected the
+model/main/world integration; that authorship limitation is disclosed.
+
+Standards:0 hard findings,2 low-priority heuristics. Spec:0 remaining findings.
+
+The [retained evidence packet](../campaigns/swarm-demo/evidence/sandbox-20260918.tar.gz)
+contains scripts/results, original-grid screenshots, both frozen gate rounds,
+baseline reproduction and per-file hashes. SHA-256: `20dd11a4a64606a8dc9441fdaf0060c9e77c7c1e42de1330e562d9d2f93fba37`.
+This is the user's authorized concept delivery with baseline failures disclosed;
+it does not complete physical/LIVE or full Engram acceptance.

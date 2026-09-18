@@ -1,10 +1,11 @@
 # Next agent: resume the current Engram demo objective
 
 For the current presentation task, start with the newer
-[scripted concept handoff](CONCEPT-HANDOFF-20260918.md). The user explicitly
+[interactive concept handoff](CONCEPT-HANDOFF-20260918.md). The user explicitly
 changed the immediate objective to a simulation of the intended product before
-the full backend is finished. Complete the World Labs import/alignment and
-presentation follow-through described there.
+the full backend is finished, then selected interactive scenario controls. The
+world is not downloaded yet; import is prepared. Follow the current sandbox
+contract and handoff, and align the world only when the user supplies it.
 
 The sections below preserve the earlier engineering campaign. Use them when the
 user returns to full canonical/physical acceptance. Read

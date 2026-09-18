@@ -19335,3 +19335,14 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - Nine new behavior tests and all 22 viewer checks pass; root gates and two-axis
   review remain pending at this implementation checkpoint. The sandbox report
   records observed evidence without changing full campaign acceptance.
+
+- Final3af93b5d passes22 viewer tests, TypeScript/Vite, fmt7.240156s and
+  lint100.440343s. Root test exits1 at246.636712s on the unchanged generated
+  manifest mismatch reproduced on cleanac42e38f; later root commands NOT_RUN.
+  Scope guard likewise reproduces the protected Homewalk baseline mismatch.
+- Browser passes all scopes/incidents/modes, rendered-pose holds, mobile and local
+  import retention. One paused-caption Spec finding fixed/rechecked; Standards
+  has0 hard findings and2 low-priority heuristics. Packet is in sandbox report.
+- User additionally requested a companion video in the style of the linked Exa
+  launch clip. Video production is separate from this app checkpoint; no physical
+  or LIVE acceptance is claimed by footage of the concept.
