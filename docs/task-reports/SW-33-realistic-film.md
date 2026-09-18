@@ -141,7 +141,8 @@ kinematic study, not payload or contact-dynamics qualification.
 
 Fresh CAD V1/V2 and editable native documents were generated from observation
 `9a1134691df27f90bb5d63ddc81d4489adae6e7717d3f8f53a93c06aaa4cccc4`.
-V1 overlaps the footing by 10.24 cubic metres. V2 has zero interference, 7-metre
+V1 overlaps the footing by 5.76 cubic metres and staging by 4.48 cubic metres
+(10.24 cubic metres total). V2 has zero interference, 7-metre
 footing clearance and 2.5-metre staging clearance. All eight halls remain fixed.
 The renderer now uses the generator's current acceptance metadata; V1 bytes
 remain unchanged. Final13 acceptance is
@@ -168,3 +169,48 @@ The verified post-submit balance is 1,276 credits; generation review and adoptio
 remain pending. The earlier thirteen unsubmitted jobs remain paused. Full-source
 capture, native Resolve exports, final visual acceptance and approved end mark
 are still pending. This source checkpoint does not claim a finished realistic film.
+
+## Corridor contact corrections and final source checkpoint
+
+Independent SPEC review found that the wider lift intersected completed corridor
+slabs. The first corner approach cleared those slabs but introduced sideways wheel
+motion. The final pose uses a cardinal chassis heading aligned with its transfer
+direction and reaches the slab corner with the actual pinned UR5e fingers. Only
+the 57–60.4-second corridor handling interval changes. CAD, survey evidence,
+unrelated construction, the accepted V2 and all 2,048 identities remain fixed.
+
+The final 65 factory/mechanism tests and TypeScript pass. Independent reproduction
+finds zero completed-slab intersections and lateral wheel velocity below
+1.3e-15 m/s at the reported regression poses. Across 303 actual arm solves, maximum
+target error is 1.865 mm and minimum inner-finger overlap is 6.095 mm. These are
+authored geometric checks, not contact-dynamics or payload qualification.
+Standards and Spec reviews both finish with zero open findings for this bounded
+source checkpoint; original findings and reproductions remain in local
+`delivery-13/validation/source-review/`.
+
+Required root gates ran on source commit
+`5b85b24d716a8fddd19d4d479e720f7dd936374e`, frozen tracked-tree SHA-256
+`79c27df323ee0fb22c0327b6246bbeba61ec6422aeeba92ad1548e21d9096927`.
+`just fmt` exited 1 in 6.050759 seconds at the existing pnpm no-TTY guard;
+`just lint` exited 1 in 28.564244 seconds at the preserved oversized source ZIP;
+`just test` exited 1 in 74.905607 seconds when that ZIP preempted the denied-license
+fixture diagnostic. Later recipe checks are NOT_RUN. Tracked bytes and dependency
+symlinks remained unchanged. Full logs are in local
+`engram-dimensional/validation/root-gates-final-13e/`. Earlier 13b/13c snapshots
+precede these pose fixes. This documentation append receives separate scoped
+formatting and whitespace checks.
+
+The first 48-credit pilot decoded successfully but preserved the CG appearance,
+so it is rejected. A separately generated three-credit photographic material
+reference improves surface detail while changing small proportions; it is an
+appearance concept only. A single dual-reference four-second Seedance 2.5 pilot
+was then submitted for 48 credits through genuine Higgsfield MCP, job
+`53de5a86-1c1c-4e33-bdab-8cc013e022af`, leaving 1,225 verified credits. Its adoption
+is pending. No rejected full-batch job was resumed and no generated appearance
+is treated as sensing or execution evidence.
+
+A fresh continuous 2,700-frame source capture and native Resolve Final 13 exports
+are in progress. Repeated captures can differ slightly in SSAO sampling; the
+delivery therefore uses one fresh full capture rather than splicing a partial
+correction into the earlier capture. Final moving, muted phone-width and
+photorealism acceptance remain open. The approved mark remains user-deferred.

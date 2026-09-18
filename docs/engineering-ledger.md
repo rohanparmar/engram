@@ -19514,3 +19514,18 @@ Final native re-export and independent source review are still pending here.
   checks are in the SW-33 task report. No baseline safeguard was weakened.
 - One new 48-credit carrier pilot is pending review; the rejected full batch stays
   paused. Source review, final native exports and film acceptance remain pending.
+
+### 2026-09-19 — SW-33 corridor contact review closure
+
+- Independent review caught completed-slab collisions and a sideways wheel
+  approach. A corner grip and wheel-aligned chassis pose close both findings;
+  65 focused tests and TypeScript pass, with actual UR5e engagement retained.
+- Standards and Spec finish with zero open source findings. Required root
+  fmt/lint/test reran on `5b85b24d`, failing only at the retained baseline
+  dependency/archive blockers; exact logs, durations and downstream NOT_RUN
+  results are recorded in the SW-33 report. This is not a passing root suite.
+- The first new carrier pilot is rejected for retaining the CG appearance. A
+  three-credit photographic reference informs one further 48-credit test;
+  verified balance is 1,225. Prior full-batch generation remains paused.
+- Full corrected capture and native Final 13 exports are in progress. Source
+  checkpoint review does not constitute photorealism, film or LIVE acceptance.
