@@ -19203,3 +19203,11 @@ interval overlaps and exact old-key Execution/Outcome retained. Test1932.640s,
 wrapper1934.486s,2987 exact before/after/Git pins,2226 Events/30890 public payloads.
 Only4/96 requirements; model0/LIVEfalse/fullgoalNOT_RUN. Prior policy negative
 unchanged; see SW-18-canonical-two-parents-service-20260918.md.
+
+
+- 2026-09-18 — SW-16 original v19/service run stops at second mast final
+  approach: LOADED_OBSTACLE_DETECTED1088300, paused1088400, seven parents /170
+  completed native stages. Read-only closest held-mast/installed-base gap
+  0.158255494m; nine lossless pairs/724 unchanged845 pins preserve failure.
+  No source/state correction or full-goal credit; original World retained.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
