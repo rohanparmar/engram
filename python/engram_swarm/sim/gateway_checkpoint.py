@@ -117,6 +117,7 @@ def implementation_identity() -> dict:
             "gateway_generation.py",
             "gateway_checkpoint.py",
             "gateway_continuation.py",
+            "gateway_restore.py",
             "transport.py",
         )
     ]

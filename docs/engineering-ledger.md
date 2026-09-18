@@ -19155,3 +19155,11 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   material6cases/replacement native+DB with3,039 exact source pins. Rootlint
   82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
   Fullroot remains running on earlierf857, with fullconstruction/LIVE open.
+
+## 2026-09-18 — SW-30 native resting transition
+
+Added the private operator PREPARE/ACTIVATE native seam with durable exact-cut
+and prepared-database checks, preserved authority epoch/history, fresh boot and
+generation fences, and explicit nonresting/crash refusal. Seven real-process
+development tests pass; clean qualification/review and canonical activation
+remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
