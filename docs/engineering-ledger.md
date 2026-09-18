@@ -19040,3 +19040,12 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   handoff/bypass; only the carrier join lowers to Y9.2. All original limits,
   32 stages/98 tasks/766 bindings and earlier tuples remain. Seven checks pass
   in41.132s; CI13PASS0.886s. Physical/canonical/combined gates remain pending.
+
+
+- 2026-09-18 — SW-15 frozen full-carrier-v3 native component ec78:
+  32 original solar04 stages plus nine C2 approach commands and public A1 entry
+  complete at295100, 1073.683 s; 3,412 exact before/after/Git pins and six
+  lossless scanned pairs. Real handoff/carry/retrieval/floor support measured.
+  Prior parents NOT_EXECUTED, occupied full-prefix/canonical/full-goal and root
+  gates remain pending. See
+  `docs/task-reports/SW-15-full-carrier-north-join-v3-20260918.md`.
