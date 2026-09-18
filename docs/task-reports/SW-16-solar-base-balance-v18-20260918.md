@@ -75,3 +75,24 @@ pairs retain this exact original prefix and 671 unchanged before/after/Git sourc
 pins. The earlier first-parent packet is unchanged. Solar01 follows in the same
 World; no result for its corrected path, later parents, canonical Outcomes or
 full goal is inferred from these two rack boundaries.
+
+## Registered original-start solar01 completion
+
+The same unchanged original-start v18 World completes all 26 solar01 stages and
+releases the original base on its floor goal at tick 440200. This is
+75 cumulative native stages and three completed parents. The solar parent costs
+124500 physics ticks (249.0 simulated seconds) and
+445.681 wall seconds. Its formerly failing loaded turn accepts at
+378700 and completes at 391090, within the unchanged 30000-tick bound. Final
+public floor contact is 64.478059 N; support-position residual
+is 0.000002286704 m, with grasp released and
+`physical_effect_verified` false.
+
+Seven more scanned lossless pairs preserve the exact prefix, boundary and 671
+unchanged source pins. Earlier packets remain byte-identical. The World proceeds
+into solar02 with no edits or reset. This establishes native feasibility of the
+registered solar01 correction after its original rack prerequisites; it does not
+award canonical Outcomes, remaining-parent completion or full-goal acceptance.
+A separate clean original-start fixture is concurrently qualifying the existing
+finite battery service admission after this three-parent boundary. Its service
+or later results are not assigned to this construction-only run.

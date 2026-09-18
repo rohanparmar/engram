@@ -19002,3 +19002,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   GREEN retained; boot/set/cursor/hash/role and stale-outcome refusals pass.
   No authority or Events added. Combined sealing, clean qualification and root
   gates pending; see SW-30-native-report-match-20260918.md.
+
+- 2026-09-18 SW-16: Registered v18 original-start solar01 completes all26 native
+  stages at440200:75 cumulative stages/three parents. Original failed turn now
+  completes391090 under unchanged30k bound; final floor64.478059N/2.287µm.
+  Seven further exact prefix pairs671 pins retained; no canonical/full-goal credit.
