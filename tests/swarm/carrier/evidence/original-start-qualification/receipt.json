@@ -1,0 +1,82 @@
+{
+  "source_head": "9bc2919ad53551343f7452012726d21705ba1501",
+  "source_status": "",
+  "classification": "ORIGINAL_START_COMPONENT_WITH_PUBLIC_ENTRY_AND_WITHOUT_PRECEDING_PLACEMENTS",
+  "result": "FAILED",
+  "final_tick": 212600,
+  "wall_seconds": 777.9112787500053,
+  "completed": [
+    "s00-A1-navigate",
+    "s01-A1-navigate",
+    "s02-A1-navigate",
+    "s03-A1-navigate",
+    "s04-A1-navigate",
+    "s05-A1-navigate",
+    "s06-A1-navigate",
+    "s07-A1-navigate",
+    "s08-A1-navigate",
+    "s09-A1-navigate",
+    "pickup",
+    "s11-A1-carry",
+    "s12-A1-carry",
+    "fork-place",
+    "fork-carry",
+    "arm-follow",
+    "fork-retrieve",
+    "exit-retreat",
+    "exit-south-turn",
+    "exit-south-leg",
+    "exit-south-east",
+    "exit-east",
+    "exit-north-turn"
+  ],
+  "source_pin_count": 2801,
+  "source_before_after_git_equal": true,
+  "archive": {
+    "parts": [
+      {
+        "path": "tests/swarm/carrier/evidence/original-start-qualification/qualification.tar.gz.part00",
+        "bytes": 404781,
+        "sha256": "01106c233bbc468419b65294bfa819f03a8fc9ab2cd712cddd3ece0319a02cec"
+      }
+    ],
+    "bytes": 404781,
+    "sha256": "01106c233bbc468419b65294bfa819f03a8fc9ab2cd712cddd3ece0319a02cec",
+    "raw_bytes": 1351680,
+    "raw_sha256": "a183c1e6f227121fe988676be16fa3c39a4b8e865328aaae19ed7ae1ac622ba2",
+    "payload_count": 9
+  },
+  "scan": {
+    "complete_texts": 9,
+    "findings": 0
+  },
+  "canonical": "NOT_RUN",
+  "preceding_placements": "NOT_EXECUTED",
+  "full_goal": "NOT_COMPLETE",
+  "root_test": "PENDING_COORDINATOR_COMBINED_GATE",
+  "error_type": "AssertionError",
+  "error": "LoadedTransportStatus(execution_id='solar-04.base-exit-north-leg', robot_names=('A1',), part_name='solar-04.base', phase='FAILED', reason='LOADED_OBSTACLE_DETECTED', accepted_tick=205000, updated_tick=212550)",
+  "root_lint": {
+    "result": "PASS",
+    "exit_code": 0,
+    "source": "9bc2919ad53551343f7452012726d21705ba1501",
+    "baseline": "3bd6c00829974cd61240f5755292ccf048e836df",
+    "baseline_variables": [
+      "DCO_BASE_REF",
+      "ENGRAM_PROTO_BASE_REF",
+      "ENGRAM_CI_BASE_REF",
+      "ENGRAM_MIGRATION_BASE_REF"
+    ],
+    "target": "OWNED_ISOLATED_APFS_COPY",
+    "initial_attempt": "MISE_CONFIG_NOT_TRUSTED_REFUSAL_RETAINED",
+    "elapsed_seconds": "NOT_RECORDED"
+  },
+  "paused_geometry": {
+    "fault_tick": 212550,
+    "inspection_tick": 212600,
+    "nearest": "solar-04.base versus north-wall",
+    "distance_m": 0.039813227805206346,
+    "classification": "READ_ONLY_LATER_PAUSED_CUT_NOT_EXACT_FAULT_TICK",
+    "world_advanced": false
+  }
+}

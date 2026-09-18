@@ -8,7 +8,12 @@ from .batteries import MobileBatteryLayout
 from .chargers import load_charging_layout
 from .energy import load_energy_profile
 from .mechanisms import Mechanisms
-from .profiles import NAVIGATION_PROFILE_SHA256, PhysicsError, load_profile_bytes
+from .profiles import (
+    FULL_CARRIER_PROFILE_SHA256,
+    NAVIGATION_PROFILE_SHA256,
+    PhysicsError,
+    load_profile_bytes,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
@@ -28,15 +33,22 @@ FULL_V11_PROFILE_SHA256 = "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c1
 FULL_V12_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
 FULL_V13_PROFILE_SHA256 = "975f92296ea89d1ca49c2ca97c4c9fbf8c6ee2ac18fb9bff3d5f93781df3b6b8"
 FULL_V15_PROFILE_SHA256 = "0e507a3c2b21cb79a603874db23873262fe0121b8cabec449b27d9c6bf019f30"
-FULL_PROFILE_SHA256 = "0b6c7e296700cb90b4d36103a30e194751dffbf17fb031ebed21e5de9acb59d8"
-FULL_MANIFEST_SHA256 = "d46597afe2d47b4aeb82ffeb6b5f0d467acdd3554455519bd27a906bdef2258f"
-FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v16"
+FULL_V16_PROFILE_SHA256 = "0b6c7e296700cb90b4d36103a30e194751dffbf17fb031ebed21e5de9acb59d8"
+FULL_V17_PROFILE_SHA256 = "e1257505aba3632ee8f2d3f943c4e796eebf9aae60d2a946bc6d32025f067311"
+FULL_PROFILE_SHA256 = "20f2c49637fdb16f1041fc307fbee57e14935ccc287675e602af01d4ac698416"
+FULL_MANIFEST_SHA256 = "8bf91c5263667501f51e2ef4ad455dc4a37bd3fba5d8be332be84fa922136205"
+FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v18"
 CARRIER_PROFILE_SHA256 = "f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488"
 CARRIER_BASE_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
 CARRIER_MANIFEST_SHA256 = "7adec51d279348d53393b81f06a72d491351cce253e3884b6d9c5b129d2d2ded"
 CARRIER_BALANCED_PROFILE_SHA256 = "a8a3ff9641fc7648cfd4e9d7f5c573e70927c37509e2a1b08837ebfe6c37adb8"
-CARRIER_PROFILES = {CARRIER_PROFILE_SHA256, CARRIER_BALANCED_PROFILE_SHA256}
+CARRIER_PROFILES = {
+    CARRIER_PROFILE_SHA256,
+    CARRIER_BALANCED_PROFILE_SHA256,
+    FULL_CARRIER_PROFILE_SHA256,
+}
 FULL_PROFILES = {
+    FULL_CARRIER_PROFILE_SHA256,
     NAVIGATION_PROFILE_SHA256,
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -52,9 +64,15 @@ FULL_PROFILES = {
     FULL_V12_PROFILE_SHA256,
     FULL_V13_PROFILE_SHA256,
     FULL_V15_PROFILE_SHA256,
+    FULL_V16_PROFILE_SHA256,
+    FULL_V17_PROFILE_SHA256,
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
+    FULL_CARRIER_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-carrier-v1",
+        "f6deeb4f41937358a8a53ffa1e1e67c0eedf4b41c086e68df087390220fcf650",
+    ),
     CARRIER_BALANCED_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-carrier-v3",
         "e5bc8caab3fd0ebe9fc4c540e21995bdb79191a3b4d7c3abaa7abcfd58a40974",
@@ -123,6 +141,14 @@ INSTALLED_TUPLES = {
     FULL_V15_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v15",
         "7a60be7400ef675d99f8a6da87ea0c4b0058f1869a8154777423d5918afcd5db",
+    ),
+    FULL_V16_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v16",
+        "d46597afe2d47b4aeb82ffeb6b5f0d467acdd3554455519bd27a906bdef2258f",
+    ),
+    FULL_V17_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v17",
+        "4481f60117e7948dace8730db95f59de8e436bf1f24d3c11f67be869e65fc938",
     ),
     FULL_PROFILE_SHA256: (FULL_DIRECTORY, FULL_MANIFEST_SHA256),
 }

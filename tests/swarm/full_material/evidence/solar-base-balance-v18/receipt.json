@@ -1,0 +1,150 @@
+{
+  "scope": "Explicit full-v18 solar-base balance registration; registered physical and canonical proof pending",
+  "base": "75601af7b99a305a008d765708757a96260bf7b4",
+  "profile_sha256": "20f2c49637fdb16f1041fc307fbee57e14935ccc287675e602af01d4ac698416",
+  "manifest_sha256": "8bf91c5263667501f51e2ef4ad455dc4a37bd3fba5d8be332be84fa922136205",
+  "observed": {
+    "red": "1 FAIL1.040s before implementation",
+    "material": "15 PASS16.084s",
+    "native_admission": "2 passed within retained 3-test/23.713s failed invocation; third name was invalid",
+    "compiled": "2 PASS1.615s",
+    "ci_selftests": "13 PASS0.600s",
+    "older_immutable_files_unchanged": 471,
+    "root_fmt": "PASS",
+    "root_lint": "PENDING_COORDINATOR_COMBINED",
+    "root_test": "PENDING_COORDINATOR_COMBINED",
+    "registered_original_start": "PENDING",
+    "canonical": "PENDING"
+  },
+  "provenance": "Development checks before source freeze, after-only source pins; root formatter followed checks without semantic edits. Both invalid unittest class names retained, not counted passed.",
+  "compiled_binary": {
+    "source": "d6ae0aa2",
+    "sha256": "cfb3538e51d415a8f3e0151ee48a87c7464ee4dbb5bd6f1a54cd9733086e6728",
+    "path": "/Users/rohanparmar/Desktop/eg-canonical-journal/.cache/swarm-cargo-target/debug/engram-swarm",
+    "compatibility": "Root independently compared Rust production/proto/gen byte-identical to75601af7; no Rust delta here"
+  },
+  "implementation_source_after": {
+    "demo/swarm/assets/author_construction.py": "80745158c657c7bcab09f73da001aadbd76f66a6ad101c2dcf23de3a1bf8790a",
+    "demo/swarm/assets/construction-full-worksite-v18/CAD-RIGHTS.txt": "8b5c2b5c1ee374db4cbae94c380d51f2fd8d2cd9d5fd8643d56fb0dae80f06c9",
+    "demo/swarm/assets/construction-full-worksite-v18/RIGHTS.txt": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+    "demo/swarm/assets/construction-full-worksite-v18/collider.glb": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+    "demo/swarm/assets/construction-full-worksite-v18/fixed-visuals.glb": "20986cbcbfdf5ab9e8aaabf3b6e8b27cf27f6cd7c60f242876c58a4c3223e2b4",
+    "demo/swarm/assets/construction-full-worksite-v18/light-probes.json": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+    "demo/swarm/assets/construction-full-worksite-v18/native-fixed-visuals.json": "f3945a25a881283d6214f4900008639bdde8ccfe8f2a2ea0868828b67b428dcd",
+    "demo/swarm/assets/construction-full-worksite-v18/native-visuals.json": "2526ee5e7edc7614986e29da0a3496d765f1eeda2c51700d3ef4238932ec9e2c",
+    "demo/swarm/assets/construction-full-worksite-v18/navigation.json": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+    "demo/swarm/assets/construction-full-worksite-v18/robot-visuals.glb": "0e7d2fdff1bd1d50229f332ceef29086b459706f3a1def37e97e0b1af9112469",
+    "demo/swarm/assets/construction-full-worksite-v18/scene-package.json": "6527b47d4b907170a54f1e555359e2b6eaddb85d0fd16cace2bafbf07ffb463a",
+    "demo/swarm/assets/construction-full-worksite-v18/scene.xml": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+    "demo/swarm/assets/construction-full-worksite-v18/world.rad": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740",
+    "demo/swarm/physics/construction-full-v18/battery.json": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+    "demo/swarm/physics/construction-full-v18/charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "demo/swarm/physics/construction-full-v18/energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "demo/swarm/physics/construction-full-v18/manifest.json": "8bf91c5263667501f51e2ef4ad455dc4a37bd3fba5d8be332be84fa922136205",
+    "demo/swarm/physics/construction-full-v18/profile.json": "2645bcaad8586cd5aa2beda60c454b51665c7e8563e50c30ea7598246a924b52",
+    "demo/swarm/physics/construction-full-v18/routes.json": "e6e232e876bcfb88d7f805b828cbff0e64c2e9177f174c3d8360cff2c5a64371",
+    "demo/swarm/physics/construction-full-v18/stock.json": "4732d6e5a3bfd18eda9a568f7e29cffaa94df1e52aa232c830e908f630681549",
+    "python/engram_swarm/sim/composition.py": "861dd74ea1a6127d81a9845e8f4138bcdaa165c0e760d02b6839efcaf9de7c64",
+    "python/engram_swarm/sim/controllers.py": "968397d056d9f9e6daa12f8449dfe60514cd72c994c124758c9f168e14978770",
+    "python/engram_swarm/sim/gateway_inspection.py": "71048d2dcd46a2570f80fac97da885777f6d80aa73f7b3def12d993fc61f7143",
+    "python/engram_swarm/sim/gateway_manipulation.py": "e7b69a1cfdaf4946ed0c0ba7991bc2280bf20a5d568e06c6cf6abf601a693083",
+    "python/engram_swarm/sim/gateway_state.py": "dbeca986b52723371b702b8fc0d677a457d3691c0053672a87f8007c8306e9d7",
+    "python/engram_swarm/sim/profiles.py": "b25d0030380ec87aceae09148ca52c197c2a4d1de7dcd656c925f329bf5288fe",
+    "scripts/ci_format.py": "7c90aef4721072f607136d2c2f42bd8be4b5e925f28bd5c11dabbe6b2d7e5648",
+    "tests/ci_acceptance_selftest.py": "1d721abfff7949de864adb2e5a828618c6f0434aa147bd2f904788ad6cccf5ab",
+    "tests/swarm/full_material/test_canonical_first_parent.py": "92fe6c5883b459e62e8845b131421144a6d933822b114a01d1594f284e4f02b4",
+    "tests/swarm/full_material/test_canonical_service.py": "fbb24e93eb653320147956ff52573520221df8d8a0bdf43e118aa33c80e1ce5e",
+    "tests/swarm/full_material/test_launch.py": "08e9683c7f94b78d4ff627d85bcf9c571706e8aa2372548e365d468485cb673a",
+    "tests/swarm/full_material/test_profile_scene_selection.py": "5d7235bd9fb76e52089e89f825071fa37e13fdb31ae3ade79ab4dd8815a41f71",
+    "tests/swarm/full_material/test_scene.py": "4379215f4d672ae5dff317b6d5e1c204f4be43f8719a8d7013aa80a834018eef",
+    "tests/swarm/full_material/test_second_rack_balance.py": "1c864258a2cedde86a4b2c505825af054ea51223d22f95067fc061865b70eae7",
+    "tests/swarm/full_material/test_solar_balance.py": "f1f1299f32bf9d976b2554806c5ec6b3121075afb7f11de08ebba0cd74bfb4dd",
+    "tools/swarm/construction_routes.py": "367961492b57d4187e56cfffb9d845d671dbd615ff6b41f6d6009de6f0d9c22a"
+  },
+  "artifacts": [
+    {
+      "path": "solar-v18-admission.log.gz",
+      "stored_bytes": 313,
+      "stored_sha256": "1a4e4446d2d3ea75ea3ab45e201ff402d5c5b75fcbca527da1d95e8cc4117691",
+      "raw_bytes": 928,
+      "raw_sha256": "766a806b4c730430842a7c107bf00726c35abe132a7e691c2978b81a0fd2f2eb"
+    },
+    {
+      "path": "solar-v18-assets.log.gz",
+      "stored_bytes": 775,
+      "stored_sha256": "98cb81a2253ea2e7d45128fe1c5267ed1a5b791d7d480c5b2fb6961f4bbbb1b5",
+      "raw_bytes": 1544,
+      "raw_sha256": "a22b8da943beaf6a02abb14caf8836b0c9406905b15b18b0541c19e71d93404e"
+    },
+    {
+      "path": "solar-v18-ci.log.gz",
+      "stored_bytes": 132,
+      "stored_sha256": "432be8d70ab09f9cbd205686438ad4c91f4434a10d643666a4ee78fc1536cdd1",
+      "raw_bytes": 188,
+      "raw_sha256": "03c84c1699d12b24d39040174d30a45697a3d187f2102e4825f348318b5761ee"
+    },
+    {
+      "path": "solar-v18-compiled-qualified.log.gz",
+      "stored_bytes": 212,
+      "stored_sha256": "a42837d8fbb30ff2b2c4a28be7064a6e943ed7aa32e7f5782006e4cbb826f578",
+      "raw_bytes": 536,
+      "raw_sha256": "33b3e7d78cea10ca0fcfbd3d1e984f3f18a6eeb5a5d40efdc456f56395a6d2c3"
+    },
+    {
+      "path": "solar-v18-compiled.log.gz",
+      "stored_bytes": 194,
+      "stored_sha256": "c18525d250e8115020312652889f4ea95b7c7fc720a0aec10041944f0690bcdd",
+      "raw_bytes": 544,
+      "raw_sha256": "fa73dbd03097a1bbfab40d76b8bfb85d290e51d4f73b5c8fd6e0f3145f2843bb"
+    },
+    {
+      "path": "solar-v18-final-fmt.log.gz",
+      "stored_bytes": 1084,
+      "stored_sha256": "4a94d76806e8ea592b63f981c63ef7239eebfc153101f765a38814301013c25d",
+      "raw_bytes": 5938,
+      "raw_sha256": "4dc79c339a45e73ccfc980c51ce8b81b15269615f5118ea75bafe075f58fa91f"
+    },
+    {
+      "path": "solar-v18-fmt.log.gz",
+      "stored_bytes": 1152,
+      "stored_sha256": "844df532eabd7e213100020f08427bbb699fbf2251349843150225a9e5b4d4a2",
+      "raw_bytes": 6093,
+      "raw_sha256": "961ab0878e830e638929a0310c66303e66b862c2dbfd7d4858cb8466f42f7247"
+    },
+    {
+      "path": "solar-v18-generate.log.gz",
+      "stored_bytes": 107,
+      "stored_sha256": "407cc8f8e2cc945aeb88bda43cf9060bf5cbab25f63da024de0222c9846d8940",
+      "raw_bytes": 130,
+      "raw_sha256": "536da2a25d06759630d45676d7a57a5a7faebb0fdcaa79729eadb55909743073"
+    },
+    {
+      "path": "solar-v18-green.log.gz",
+      "stored_bytes": 713,
+      "stored_sha256": "908a28065cf60c0b4e0e50665554d3929118271bffa53a2e90c83eb0906e4d48",
+      "raw_bytes": 2988,
+      "raw_sha256": "85181146ab4c6b2af9d4de0093d429b461a3b3067c8df20f8ea0967c3ef548de"
+    },
+    {
+      "path": "solar-v18-red.log.gz",
+      "stored_bytes": 424,
+      "stored_sha256": "6d63583212b7f8334c395c8745771e687f7c1bad9f3c0f2c77f69722d0d9c775",
+      "raw_bytes": 1216,
+      "raw_sha256": "5d4fd392cfa00c079945f4d7a47b55bcf44a4e866aad1a6309ae9a036ff7d80d"
+    },
+    {
+      "path": "solar-v18-invariants.json.gz",
+      "stored_bytes": 146,
+      "stored_sha256": "b921bb4cf29e3853ef623c367208cc3139fabb1de4e5f1314bbe8a21f53ee29b",
+      "raw_bytes": 161,
+      "raw_sha256": "dc460e5ebfb4d8135aebad36a7b7fdc9abb4dba4ac7a7891987c484c646b2978"
+    },
+    {
+      "path": "build-solar-v18.py.gz",
+      "stored_bytes": 620,
+      "stored_sha256": "26143f078b57662d302172118d523534760a16659acb715139e9a9860f5889b2",
+      "raw_bytes": 1315,
+      "raw_sha256": "0ca0fd4306592efbe7cd9d1e646f0544163c6e6af85f115bbfdca31bfda26ac1"
+    }
+  ]
+}

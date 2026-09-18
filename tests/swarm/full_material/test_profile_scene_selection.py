@@ -13,6 +13,8 @@ from engram_swarm.sim.composition import (
     FULL_PROFILE_SHA256,
     FULL_V12_PROFILE_SHA256,
     FULL_V15_PROFILE_SHA256,
+    FULL_V16_PROFILE_SHA256,
+    FULL_V17_PROFILE_SHA256,
     INSTALLED_TUPLES,
     NAVIGATION_PROFILE_SHA256,
 )
@@ -27,6 +29,8 @@ class RequestedProfileSceneTests(unittest.TestCase):
             FULL_V12_PROFILE_SHA256,
             NAVIGATION_PROFILE_SHA256,
             FULL_V15_PROFILE_SHA256,
+            FULL_V16_PROFILE_SHA256,
+            FULL_V17_PROFILE_SHA256,
             FULL_PROFILE_SHA256,
         ):
             with self.subTest(profile=digest), tempfile.TemporaryDirectory() as temporary:

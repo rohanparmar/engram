@@ -1,0 +1,278 @@
+{
+  "scope": "Operator-only read/recheck of complete admitted canonical mission history; not a complete World or database restore cut",
+  "development_source": "WIP on f1660460; clean qualification pending",
+  "observed": {
+    "database_ahead": "behavioral RED then owned database GREEN",
+    "owned_mission_coverage": "PASS25.299wrapper",
+    "actual_native_outcome": "PASS1 actual gateway/effect case17.940wrapper",
+    "strict_clippy": "PASS24.690wrapper",
+    "cargo_format": "PASS3.451wrapper"
+  },
+  "setup_failure": "One direct formatter call omitted ENGRAM_TOOL_CACHE_DIR and refused Pinned mise is not cached, exit1. Correct wrapper supplies the existing pinned tool cache.",
+  "pending": [
+    "independent reviews",
+    "combined root fmt/lint/test",
+    "native/coordinator sealing and recheck",
+    "new-boot/fence/lease authority transition"
+  ],
+  "artifacts": [
+    {
+      "path": "watermark-dbahead-red.json.gz",
+      "stored_bytes": 350,
+      "stored_sha256": "9413cd57b72cbb9f0c53f29f8075b9d0ee3d91201da44d841a231e4d51b419f4",
+      "raw_bytes": 518,
+      "raw_sha256": "29b63fd5ab04188a509b45ca94404bfa8819035432e835d81934032a5cdd8bcc"
+    },
+    {
+      "path": "watermark-dbahead-red.log.gz",
+      "stored_bytes": 319,
+      "stored_sha256": "e609ae8a94a66978b9d00c6b442587ad419d72a7637a7ac533a17161bf0b560f",
+      "raw_bytes": 707,
+      "raw_sha256": "243eb235fce5563ffdb6d0a167250df9120dd9c936158b5cb654d31f9a6c9483"
+    },
+    {
+      "path": "watermark-dbahead-green.json.gz",
+      "stored_bytes": 349,
+      "stored_sha256": "30c5290f5b625f123c5d8060b70760cd6c6538e097a31c292b9d55c1388cdadf",
+      "raw_bytes": 521,
+      "raw_sha256": "3287c68e491fe00270c09aae3cd843f7fca6264d02edb1f297337c6f84f27d45"
+    },
+    {
+      "path": "watermark-dbahead-green.log.gz",
+      "stored_bytes": 227,
+      "stored_sha256": "cc47eb4d5a6871631a8a5b90ef5403bbe2c98a5b713671b63b1af0e74843dd5c",
+      "raw_bytes": 357,
+      "raw_sha256": "31e7e79c24a00202f96653e0f20b40dda10ae3b4feb98109d2ce4657b37343a4"
+    },
+    {
+      "path": "watermark-cargo-format.json.gz",
+      "stored_bytes": 360,
+      "stored_sha256": "a045c79c7645ff15d84317787ff61ae09149a9c8d1b846e6bf2a1fa1e8168106",
+      "raw_bytes": 553,
+      "raw_sha256": "eb5e50b073e8901bde4b080fde19b750a4b50ce90efd353a21b888597b2aad67"
+    },
+    {
+      "path": "watermark-cargo-format.log.gz",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "watermark-owned-coverage.json.gz",
+      "stored_bytes": 354,
+      "stored_sha256": "766ce2ee98b7a12f7a2dc80d96234f2ce283f1f53ee4803b8d2b5b70636cf638",
+      "raw_bytes": 522,
+      "raw_sha256": "1f7f7157b6ae98e53e057cdd4f96c682beb7f107da8dbebcca059832b3fa0686"
+    },
+    {
+      "path": "watermark-owned-coverage.log.gz",
+      "stored_bytes": 230,
+      "stored_sha256": "8fb0a00ce917ffe5220fc3758cf15e2e96f0a3ac28d8c6d7d5bf686205641a0b",
+      "raw_bytes": 360,
+      "raw_sha256": "c04b5cdcaed44635bf3ccfdb7025c8086c4d14d37a11a8f38cbf52d353c4f429"
+    },
+    {
+      "path": "watermark-native-outcome.json.gz",
+      "stored_bytes": 416,
+      "stored_sha256": "96e35aae1f4446c8614668780a38e2e32765ad5b403fdc9b54abb34d829755b1",
+      "raw_bytes": 627,
+      "raw_sha256": "119a68dadffb19955ae21b5d20c826f20a173e4a266a12b8c2d967c5ae05ea46"
+    },
+    {
+      "path": "watermark-native-outcome.log.gz",
+      "stored_bytes": 79,
+      "stored_sha256": "2caedc53586b7ec209c891222fb27efd60327aafcf94be773d707213ec4483a7",
+      "raw_bytes": 113,
+      "raw_sha256": "fa632a1eb46aa1eaea4aa2fd284541aac3667fb5037f9b684b5066b893e9a7a2"
+    },
+    {
+      "path": "watermark-strict-clippy.json.gz",
+      "stored_bytes": 404,
+      "stored_sha256": "e61ce9657ab8e4d9efb00dab102853e7958cf52d34ef150302fbe0c404600bae",
+      "raw_bytes": 668,
+      "raw_sha256": "0265c27fcbe4ea52610bacf3152136579c5cefdab719c51c085f83ca55d45cb8"
+    },
+    {
+      "path": "watermark-strict-clippy.log.gz",
+      "stored_bytes": 475,
+      "stored_sha256": "22767ce43489dbd6ce9525f23d5e8921ab128716772f289afc289665d65b54f8",
+      "raw_bytes": 2175,
+      "raw_sha256": "86c59eb66c2868ec509d2b2459ec7e6d3a83ec4a7941b40070f06f8d95397a21"
+    },
+    {
+      "path": "watermark-red-postgres-process.stdout.gz",
+      "stored_bytes": 154,
+      "stored_sha256": "cb0138f3b408fabeb193fc5af034bec94a33a5010a8a1069956d6df7f3fa5f5b",
+      "raw_bytes": 218,
+      "raw_sha256": "2ff2fadef89e2362437460384fa15d718a741e00a1756abc36f5610cafb55883"
+    },
+    {
+      "path": "watermark-red-postgres-process.stderr.gz",
+      "stored_bytes": 568,
+      "stored_sha256": "6ac2af91d4d72d8e18a722de3aaf816aa79099c591e5e69312d6b7b357c7dc71",
+      "raw_bytes": 1190,
+      "raw_sha256": "903a408e87e58e5a38d85ce1f6a5058c51d4a440193dfcb5d81975cf110d047a"
+    },
+    {
+      "path": "watermark-coverage-postgres-process.stdout.gz",
+      "stored_bytes": 204,
+      "stored_sha256": "1135f48a8825a661c5d00fe616d34f7f500ecbef170c0b93404abf95b883b472",
+      "raw_bytes": 267,
+      "raw_sha256": "ab76cf0e22f2fb6aadea9cc6e508d96312a7ffcf99113b5ef9241c24f0a08720"
+    },
+    {
+      "path": "watermark-coverage-postgres-process.stderr.gz",
+      "stored_bytes": 264,
+      "stored_sha256": "6def57ecab23537586983eae889558515177e87c91b0e2441395ae424825523d",
+      "raw_bytes": 583,
+      "raw_sha256": "aa085e9ff5048ece608607073a110677377db04df73ffd56aba6473e5af100ac"
+    },
+    {
+      "path": "watermark-coverage-paged-history.stdout.gz",
+      "stored_bytes": 135,
+      "stored_sha256": "755f7801138ef69d112ddd0198eb1667af280145fda8b97018609027cf99c84d",
+      "raw_bytes": 159,
+      "raw_sha256": "8810bd76010638aa2e292d63a2543d7aa8c3a3c60abfc63485665f306c168454"
+    },
+    {
+      "path": "watermark-coverage-paged-history.stderr.gz",
+      "stored_bytes": 264,
+      "stored_sha256": "bb9c9a963db8a32e1cfeced56608ddaf47cee096730a6239469df9c6c5a78b37",
+      "raw_bytes": 583,
+      "raw_sha256": "ba6fbcdaa6b89fac0dc970f463cb4d18badc468ed0e961df410b8d1d6f78cd72"
+    },
+    {
+      "path": "watermark-native-outcome-owner.stdout.gz",
+      "stored_bytes": 164,
+      "stored_sha256": "3015f8c5777ed528f0b1c442b57bbf01ede5b2d87bec12ee9d4fa09076e8bdaf",
+      "raw_bytes": 201,
+      "raw_sha256": "24708bb3f06f7c4493ecd24c5ecb3e0a462decfab0169c66c7a2b39086aacf3e"
+    },
+    {
+      "path": "watermark-native-outcome-owner.stderr.gz",
+      "stored_bytes": 265,
+      "stored_sha256": "c8f9ef17a9ad2c475165340aab0f2072f61ad3d0af111bff70c1c1100a4d74f3",
+      "raw_bytes": 587,
+      "raw_sha256": "05696b85583dcd420a6a501455c8a28b1ee36280ae5af8355634b749c08101a6"
+    },
+    {
+      "path": "watermark-fixed-mission.json.gz",
+      "stored_bytes": 353,
+      "stored_sha256": "080f4ba27db3f4a6bbe88f62446644c9e3fa97a31c8f3bee2cf94922320ffb9b",
+      "raw_bytes": 522,
+      "raw_sha256": "af2a1d20478d12cd95e423a5bbbdce5eebd0b1285cb3fea67fbb7f3b952af850"
+    },
+    {
+      "path": "watermark-fixed-mission.log.gz",
+      "stored_bytes": 232,
+      "stored_sha256": "27a724518be8ae1a784438dac2c573d2c8e7f0cea21d7615bc819c2baaca8ab9",
+      "raw_bytes": 365,
+      "raw_sha256": "fe4bcacd12ee9111fe03200895b89717d485b35357bc239801297162f03ed277"
+    },
+    {
+      "path": "watermark-fixed-native-outcome.json.gz",
+      "stored_bytes": 421,
+      "stored_sha256": "c558064cdf27ae1200a867ee0c6ef4a0e11680394762e374c859d81cd1d9070f",
+      "raw_bytes": 635,
+      "raw_sha256": "48439ab14fd373328e3bd195716b50340d7923a12063a06fd1a77569ea7e3a38"
+    },
+    {
+      "path": "watermark-fixed-native-outcome.log.gz",
+      "stored_bytes": 79,
+      "stored_sha256": "2caedc53586b7ec209c891222fb27efd60327aafcf94be773d707213ec4483a7",
+      "raw_bytes": 113,
+      "raw_sha256": "fa632a1eb46aa1eaea4aa2fd284541aac3667fb5037f9b684b5066b893e9a7a2"
+    },
+    {
+      "path": "watermark-fixed-before.json.gz",
+      "stored_bytes": 74836,
+      "stored_sha256": "5625cba3d54ea850002adfa3a5b8501c96c09f7cf1928066ee05eef4967b87ee",
+      "raw_bytes": 189634,
+      "raw_sha256": "35e747ce1ac138659385ade73e21d659867359782fd6e090263574ade3883c8b"
+    },
+    {
+      "path": "watermark-fixed-after.json.gz",
+      "stored_bytes": 74836,
+      "stored_sha256": "5625cba3d54ea850002adfa3a5b8501c96c09f7cf1928066ee05eef4967b87ee",
+      "raw_bytes": 189634,
+      "raw_sha256": "35e747ce1ac138659385ade73e21d659867359782fd6e090263574ade3883c8b"
+    },
+    {
+      "path": "watermark-fixed.json.gz",
+      "stored_bytes": 253,
+      "stored_sha256": "ef0be4e056becfe22e0594d026deab5483d59a35f094cf6071a41d393f0e0b5d",
+      "raw_bytes": 433,
+      "raw_sha256": "6552c00af4249c5260887d65873b0535d5bcc0b552300110aca6fff076170716"
+    },
+    {
+      "path": "qualified-runner.py.gz",
+      "stored_bytes": 1045,
+      "stored_sha256": "224dcc967f6ea7e30d366b4ddcb811b745e08dafab4ad508daff79a7be8a32f7",
+      "raw_bytes": 2276,
+      "raw_sha256": "c11c7e38a1a3d001f62a6fd777ef72fbe841c6b6ea7e6bb5ae263e57284fac22"
+    },
+    {
+      "path": "watermark-fixed-mission-postgres-process.stdout.gz",
+      "stored_bytes": 206,
+      "stored_sha256": "38f0ee5fe15f50e37b2f07c30bd56efeaabe29261bacc6b04951cfe7f9834950",
+      "raw_bytes": 267,
+      "raw_sha256": "050de7eb8a80bc7ebe32e7210478749b6dc442d3772eb37ba8d30e7544285703"
+    },
+    {
+      "path": "watermark-fixed-mission-postgres-process.stderr.gz",
+      "stored_bytes": 263,
+      "stored_sha256": "398dc2ee52af42046e114bbc2ac07cae6c48120969ba0a18f254f3f4b88979c1",
+      "raw_bytes": 583,
+      "raw_sha256": "2457865e36d89baf5c2743cd7d4263925b12984b70b00869d7cd8320ed8537e5"
+    },
+    {
+      "path": "watermark-fixed-mission-paged-history.stdout.gz",
+      "stored_bytes": 135,
+      "stored_sha256": "cae1e6f2f51b04484c13e8cd4feae86eea678e6a1708b5b4a08ec6626b0cb149",
+      "raw_bytes": 159,
+      "raw_sha256": "9291af31fd280f00951d166cd2948f0c70b376f2a221a0570a3d8e02aa9ca87c"
+    },
+    {
+      "path": "watermark-fixed-mission-paged-history.stderr.gz",
+      "stored_bytes": 264,
+      "stored_sha256": "8b2c836b043e25da16b49957e3c6f6ea825c42a69f5e6c4e4d9043e3c888a1ed",
+      "raw_bytes": 583,
+      "raw_sha256": "ba44f6bfc334d9b7133433b720728458f2bfad90b0b85569028f6edec07e868a"
+    },
+    {
+      "path": "watermark-fixed-native-outcome-owner.stdout.gz",
+      "stored_bytes": 164,
+      "stored_sha256": "09324c1edceccd900a8cef4183f8303de052e73eaa59e880658c1267f9ce75b6",
+      "raw_bytes": 201,
+      "raw_sha256": "fb5402e1670c7648bd0e7f1f09b0ced91822b947075a22ea3b98269837266123"
+    },
+    {
+      "path": "watermark-fixed-native-outcome-owner.stderr.gz",
+      "stored_bytes": 265,
+      "stored_sha256": "f196aa3c0213ec7686d69921b3e33a2c02a613439bb7aae64d8dd4aa54d4b44e",
+      "raw_bytes": 587,
+      "raw_sha256": "5a755b6b1a37d63fa2b3cd86c1ae515369e5842ae6502b5af793fa4aea96c80b"
+    }
+  ],
+  "fixed_qualification": {
+    "source_head": "c7ff958cc782c568271d732ec037385f9b9e086a",
+    "source_pin_count": 1579,
+    "before_after_equal": true,
+    "head_unchanged": true,
+    "clean": true,
+    "results": [
+      {
+        "label": "watermark-fixed-mission",
+        "exit_code": 0,
+        "elapsed_seconds": 19.611869334010407
+      },
+      {
+        "label": "watermark-fixed-native-outcome",
+        "exit_code": 0,
+        "elapsed_seconds": 15.233148041006643
+      }
+    ],
+    "source_matches_git": true
+  }
+}

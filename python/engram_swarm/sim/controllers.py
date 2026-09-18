@@ -6,7 +6,15 @@ from dataclasses import dataclass
 import math
 from typing import TYPE_CHECKING
 
-from .profiles import NAVIGATION_PROFILE_SHA256, RACK_BALANCED_PROFILE_SHA256, WorldProfile, Zone
+from .profiles import (
+    FULL_CARRIER_PROFILE_SHA256,
+    NAVIGATION_PROFILE_SHA256,
+    RACK_BALANCED_PROFILE_SHA256,
+    SECOND_RACK_BALANCED_PROFILE_SHA256,
+    SOLAR_BASE_BALANCED_PROFILE_SHA256,
+    WorldProfile,
+    Zone,
+)
 
 if TYPE_CHECKING:
     from .world import RobotSample
@@ -81,6 +89,9 @@ class DriveController:
             if self.command.kind == "park" and profile.sha256 in {
                 NAVIGATION_PROFILE_SHA256,
                 RACK_BALANCED_PROFILE_SHA256,
+                SECOND_RACK_BALANCED_PROFILE_SHA256,
+                SOLAR_BASE_BALANCED_PROFILE_SHA256,
+                FULL_CARRIER_PROFILE_SHA256,
             }:
                 # Leave room for turn-induced drift. Reacquire position if the
                 # original bound is crossed; final acceptance keeps that bound.

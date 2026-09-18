@@ -1867,6 +1867,10 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
         .get(0);
     assert_eq!(after, count);
     admin.batch_execute(&format!("DROP TRIGGER fail_verification_{suffix} ON engram.swarm_execution_verifications; DROP FUNCTION engram.fail_verification_{suffix}();")).await.unwrap();
+    let before_outcome_cut = store
+        .checkpoint_watermark(&operator, mission, None)
+        .await
+        .unwrap();
     let outcome_result = store
         .verify_execution(
             &verifier,
@@ -1882,6 +1886,17 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
     assert_eq!(outcome_result.verdict, demo::EffectVerdict::Verified as i32);
     assert_eq!(
         store
+            .checkpoint_watermark(&operator, mission, Some(&before_outcome_cut))
+            .await,
+        Err(MissionError::StaleRevision)
+    );
+    let finalized_cut = store
+        .checkpoint_watermark(&operator, mission, None)
+        .await
+        .unwrap();
+    assert_ne!(finalized_cut.sha256, before_outcome_cut.sha256);
+    assert_eq!(
+        store
             .verify_execution(
                 &verifier,
                 mission,
@@ -1894,6 +1909,13 @@ async fn actual_gateway_cut_and_public_interval_are_both_required_for_atomic_suc
             .await
             .unwrap(),
         outcome_result
+    );
+    assert_eq!(
+        store
+            .checkpoint_watermark(&operator, mission, Some(&finalized_cut))
+            .await
+            .unwrap(),
+        finalized_cut
     );
     let current = store.read(&operator, mission).await.unwrap();
     assert_eq!(

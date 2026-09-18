@@ -28,7 +28,7 @@ def latest_reports(reports):
 
 
 class NativeHost:
-    def __init__(self, directory: str, *, actor_ids=None):
+    def __init__(self, directory: str, *, actor_ids=None, native_args=()):
         self.directory = Path(directory).resolve()
         self.keys = {
             role: secrets.token_bytes(32) for role in ("operator", "driver", "presentation")
@@ -62,6 +62,7 @@ class NativeHost:
                 "engram_swarm.sim.transport",
                 "--bootstrap-fd",
                 str(read_fd),
+                *native_args,
             ],
             env=environment,
             pass_fds=(read_fd,),

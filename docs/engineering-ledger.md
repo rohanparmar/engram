@@ -18888,3 +18888,92 @@ Full SW-32 and combined root gates remain open.
   15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
   All 36 lossless public evidence pairs retain earlier failed and superseded
   attempts. Combined root gates and gateway/DB/new-boot restoration remain open.
+
+- 2026-09-18 SW-16: New immutable full-v17 scopes existing +0.25 m pickup
+  balance to both rack bases and lowers only rack-02 final corridor/robot Y to
+  2.6 while keeping original floor goal, C3, limits and all old tuple bytes.
+  Former turn passed in an experiment before a later obstacle stop; negative
+  preserved. Material17PASS, native admission1PASS, compiled preparation1PASS.
+  Registered physical/canonical/full-goal/root acceptance pending. See
+  SW-16-two-rack-balance-v17-20260918.md.
+
+## 2026-09-18 — SW-15 original-start carrier candidate
+
+Added explicit full-v16-derived carrier material with original starts/stock/goals,32-stage solar04 chain and nine separate C2 approach tasks (98 total/64 ancillary). Actual9-leg native approach +3 material/admission checks PASS140.931s; authenticated owned-DB full-plan freeze PASS25.730s with zero dispatch. Retained staged/ancillary-bound startup refusals and registered-v3 join/deadline/obstacle negatives. New complete physical route, canonical original-start operation and root gates remain pending. Report: `docs/task-reports/SW-15-original-start-carrier-20260918.md`.
+
+- 2026-09-18 SW-16: Registered v17 clean b71d4f8d completed both original rack
+  parents,49 native stages/1088.084s; 629 exact source pins unchanged.
+  Actual rack02 released floor support and original CAD residual pass; canonical
+  Outcome/full-goal credit remains absent. Boundary copied before continuation;
+  read-only private cut hashes only. Prior deadline/obstacle negatives retained.
+
+## 2026-09-18 — SW-15 original-start carrier frozen negative
+
+Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approach moves; actual handoff/carry/retrieval and6 bypass moves passed before north-leg obstacle fault212550/paused212600. All2801 before/after/Git pins match. Later paused read-only native distance identifies north-wall39.813mm; no advance/restore. Rootlint exit0 in isolated clone, initial mise-trust refusal retained; combined root test, final route/canonical/fullgoal remain pending. Exact packet/report preserve scope.
+
+- 2026-09-18 SW-16: Same untouched registered-v17 World completed20 additional
+  solar01 stages after the49-stage two-rack proof, then s20 hit its original
+  loaded-turn deadline. Paused405000; no third-parent or canonical credit.
+  Eight lossless artifacts and629 equal/Git source pins preserve the negative.
+  Read-only single-wheel support/moment diagnosis motivates separate balance
+  qualification; no reset, restore, guard or bound change.
+
+### 2026-09-18 — SW-35 exact checkpoint root failures
+
+- Recorded clean PR #283 root fmt/lint PASS and full test FAILED3466.330s at property JSON counterexample byte order; fixture remains unchanged.
+- Recorded clean PR #284 root fmt/lint PASS and full test FAILED474.392s after shared origin/main advanced beyond tested HEAD; independent migration call reproduces the ancestry refusal.
+- Clean composed profile/native-admission checks PASS6/34.710s on75601af7. Sixteen complete public gate artifacts retained; no full-suite acceptance. Report: `docs/task-reports/SW-35-checkpoints-283-284-20260918.md`.
+
+### 2026-09-18 — SW-30 canonical watermark component
+
+- Added operator-only read/recheck of complete admitted original mission history in one consistent transaction, with exact state/source identity and database-ahead refusal.
+- Actual owned database RED→GREEN, scope/generation/history-gap coverage and a native VERIFIED Outcome invalidating the earlier cut pass; twenty public evidence pairs retained.
+- Report: `docs/task-reports/SW-30-canonical-watermark-20260918.md`. Native/coordinator sealing, new-boot authority, fixed qualification/review and combined root gates remain open; no full restore or LIVE claim.
+
+### 2026-09-18 — SW-30 fixed canonical watermark qualification
+
+- Clean c7ff958c actual owned mission/history suite PASS19.612s and native VERIFIED Outcome case PASS15.233s; all1579 before/after source pins independently match Git.
+- Retained34 scanned raw/stored artifacts and original runner; no source, scope or authority change. Whole-stack coordinated cut, new-boot reconciliation and combined root gates remain pending.
+
+- 2026-09-18 SW-35/M2-011: Preserved exact property counterexample fixture
+  while closing workspace serde_json preserve_order drift at the shared JSON
+  serialization seam. Original3466.330s root failure and focused RED retained;
+  both feature contexts10PASS, strict Clippy and Rust fmtPASS. No simulation,
+  policy or acceptance change; combined root gates pending. See
+  SW-35-property-canonical-order-20260918.md.
+
+- 2026-09-18 SW-16: Separate solar01 +.35 finite-pickup component completed
+  all9 approach/pickup/carry/floor commands in291.936s on clean75601af7.
+  Both rack floor prerequisites and A1 approach were constructor commissioned;
+  no original-prefix/canonical credit. All29 artifacts retain five failures and
+ 652 equal/Git pins. Four-shape CAD equality motivates explicit immutablev18,
+  whose registered full-prefix and other affected routes remain pending.
+
+- 2026-09-18 SW-16: Explicit full-v18 adds only four original solar-base
+  +0.35 m finite pickup targets; v17 routes/limits/starts and all 471 earlier
+  immutable files preserved. RED1 then material15PASS, native admission2PASS
+  within retained wrong-class invocation, compiled2PASS and CI13PASS.
+  Registered original-start/canonical/full-goal and combined root gates pending.
+  See SW-16-solar-base-balance-v18-20260918.md.
+
+- 2026-09-18 SW-30: Opt-in complete gateway cuts and exact private frozen restore
+  added. Actual resting/held and active PLACE_OLD exchange snapshots reopen
+  without dispatch or clock advancement; malformed/ahead state negatives retained.
+  Fixed-source and combined gates pending; canonical watermark/new authority open.
+
+- 2026-09-18 SW-30: Clean frozen gateway source fefd5720 passed15 native cases
+  in261.524s with986 equal/Git pins. Retained this positive before fixing an
+  observed oversized-column preflight gap; exact SQLite RED/GREEN and aggregate
+  refusal retained. Final hardening qualification and coordinated authority open.
+
+- 2026-09-18 SW-35: Integrated reviewed v17/v18 construction candidates,
+  original native two-rack proof and retained solar/carrier negatives, exact
+  canonical watermark, frozen gateway continuation and property byte-order fix.
+  Updated RESUME with actual PR283/284 full-gate failures; scope remains partial.
+  Formatted the new gate receipt without changing parsed metadata. Final combined
+  root gates run in the independent clone; no LIVE/held-out acceptance claimed.
+
+- 2026-09-18 SW-30: Final clean420f1ba0 native gateway suite passed6 cases
+  in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
+  completed service, held/resting and oversized/corrupt refusals qualified;
+  39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.

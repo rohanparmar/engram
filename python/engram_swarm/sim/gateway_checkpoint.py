@@ -116,6 +116,7 @@ def implementation_identity() -> dict:
             "gateway_state.py",
             "gateway_generation.py",
             "gateway_checkpoint.py",
+            "gateway_continuation.py",
             "transport.py",
         )
     ]
@@ -184,7 +185,7 @@ def encode_cut(native, gateway: dict, implementation: dict, *, compressed=False)
 
 
 def read_cut(directory: Path, digest: bytes) -> bytes:
-    """Verify stored identity and recover one bounded, complete native-cut.v1."""
+    """Verify stored identity and bounded legacy export or frozen continuation."""
     stored = read_cas(directory, digest, ".bin", MAX_CUT_BYTES)
     raw = stored
     if stored[:8] == b"EGSWGZ02":
@@ -206,6 +207,10 @@ def read_cut(directory: Path, digest: bytes) -> bytes:
             or hashlib.sha256(raw).digest() != stored[16:48]
         ):
             raise OSError("INVALID_CUT_ENCODING")
+    if len(raw) >= 24 and raw[:8] == b"EGSWFR01":
+        if 24 + sum(struct.unpack("!QQ", raw[8:24])) != len(raw):
+            raise OSError("INVALID_CUT_ENCODING")
+        return raw
     if len(raw) < 32 or raw[:8] != b"EGSWCUT1":
         raise OSError("INVALID_CUT_ENCODING")
     if 32 + sum(struct.unpack("!QQQ", raw[8:32])) != len(raw):

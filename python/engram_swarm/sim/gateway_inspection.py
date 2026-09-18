@@ -13,9 +13,12 @@ def qualify(config, construction, binding, robots, require):
         FULL_V12_PROFILE_SHA256,
         FULL_V13_PROFILE_SHA256,
         FULL_V15_PROFILE_SHA256,
+        FULL_V16_PROFILE_SHA256,
+        FULL_V17_PROFILE_SHA256,
         NAVIGATION_PROFILE_SHA256,
         CARRIER_PROFILES,
         CARRIER_BASE_PROFILE_SHA256,
+        FULL_CARRIER_PROFILE_SHA256,
         installed_full_routes,
     )
 
@@ -29,6 +32,8 @@ def qualify(config, construction, binding, robots, require):
                     FULL_V12_PROFILE_SHA256,
                     FULL_V13_PROFILE_SHA256,
                     FULL_V15_PROFILE_SHA256,
+                    FULL_V16_PROFILE_SHA256,
+                    FULL_V17_PROFILE_SHA256,
                     FULL_PROFILE_SHA256,
                     NAVIGATION_PROFILE_SHA256,
                 }
@@ -46,7 +51,7 @@ def qualify(config, construction, binding, robots, require):
     )
     parents = installed_full_routes(
         CARRIER_BASE_PROFILE_SHA256
-        if config.source_profile_sha256.hex() in CARRIER_PROFILES
+        if config.source_profile_sha256.hex() in CARRIER_PROFILES - {FULL_CARRIER_PROFILE_SHA256}
         else config.source_profile_sha256.hex()
     )["parents"]
     target = next(
