@@ -1,9 +1,6 @@
 # Exact synthetic HTTP response bytes; provenance and digest are in the SDK README.
 sdk/typescript/native-source/tests/fixtures/measurement-response.json
 
-# Disposable concept build output; source lives in ui/swarm/src/concept.
-ui/swarm/dist-concept/
-
 # Exact delivered terminal receipt; preserve original bytes across branch integration.
 docs/campaigns/persistent-memory/evidence/engram-native-measurement-consumer-delivery-docs-20260911.json
 

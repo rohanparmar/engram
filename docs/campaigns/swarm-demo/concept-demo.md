@@ -45,7 +45,7 @@ From the repository root with the pinned toolchain installed:
 ./scripts/mise.sh exec -- pnpm --dir ui/swarm run concept:build
 ```
 
-The production output is `ui/swarm/dist-concept/`; it contains the concept page,
+The production output is `.cache/swarm-concept-dist/`; it contains the concept page,
 its code, and the existing CAD asset. The existing viewer build is separate.
 For repeatable inspection use `?t=85&autoplay=0`. For a live presentation, start
 at zero, import and align the desired world, close settings, then press play.
