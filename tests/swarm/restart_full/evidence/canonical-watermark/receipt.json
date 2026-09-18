@@ -10,7 +10,6 @@
   },
   "setup_failure": "One direct formatter call omitted ENGRAM_TOOL_CACHE_DIR and refused Pinned mise is not cached, exit1. Correct wrapper supplies the existing pinned tool cache.",
   "pending": [
-    "fixed-source qualification",
     "independent reviews",
     "combined root fmt/lint/test",
     "native/coordinator sealing and recheck",
@@ -156,6 +155,124 @@
       "stored_sha256": "c8f9ef17a9ad2c475165340aab0f2072f61ad3d0af111bff70c1c1100a4d74f3",
       "raw_bytes": 587,
       "raw_sha256": "05696b85583dcd420a6a501455c8a28b1ee36280ae5af8355634b749c08101a6"
+    },
+    {
+      "path": "watermark-fixed-mission.json.gz",
+      "stored_bytes": 353,
+      "stored_sha256": "080f4ba27db3f4a6bbe88f62446644c9e3fa97a31c8f3bee2cf94922320ffb9b",
+      "raw_bytes": 522,
+      "raw_sha256": "af2a1d20478d12cd95e423a5bbbdce5eebd0b1285cb3fea67fbb7f3b952af850"
+    },
+    {
+      "path": "watermark-fixed-mission.log.gz",
+      "stored_bytes": 232,
+      "stored_sha256": "27a724518be8ae1a784438dac2c573d2c8e7f0cea21d7615bc819c2baaca8ab9",
+      "raw_bytes": 365,
+      "raw_sha256": "fe4bcacd12ee9111fe03200895b89717d485b35357bc239801297162f03ed277"
+    },
+    {
+      "path": "watermark-fixed-native-outcome.json.gz",
+      "stored_bytes": 421,
+      "stored_sha256": "c558064cdf27ae1200a867ee0c6ef4a0e11680394762e374c859d81cd1d9070f",
+      "raw_bytes": 635,
+      "raw_sha256": "48439ab14fd373328e3bd195716b50340d7923a12063a06fd1a77569ea7e3a38"
+    },
+    {
+      "path": "watermark-fixed-native-outcome.log.gz",
+      "stored_bytes": 79,
+      "stored_sha256": "2caedc53586b7ec209c891222fb27efd60327aafcf94be773d707213ec4483a7",
+      "raw_bytes": 113,
+      "raw_sha256": "fa632a1eb46aa1eaea4aa2fd284541aac3667fb5037f9b684b5066b893e9a7a2"
+    },
+    {
+      "path": "watermark-fixed-before.json.gz",
+      "stored_bytes": 74836,
+      "stored_sha256": "5625cba3d54ea850002adfa3a5b8501c96c09f7cf1928066ee05eef4967b87ee",
+      "raw_bytes": 189634,
+      "raw_sha256": "35e747ce1ac138659385ade73e21d659867359782fd6e090263574ade3883c8b"
+    },
+    {
+      "path": "watermark-fixed-after.json.gz",
+      "stored_bytes": 74836,
+      "stored_sha256": "5625cba3d54ea850002adfa3a5b8501c96c09f7cf1928066ee05eef4967b87ee",
+      "raw_bytes": 189634,
+      "raw_sha256": "35e747ce1ac138659385ade73e21d659867359782fd6e090263574ade3883c8b"
+    },
+    {
+      "path": "watermark-fixed.json.gz",
+      "stored_bytes": 253,
+      "stored_sha256": "ef0be4e056becfe22e0594d026deab5483d59a35f094cf6071a41d393f0e0b5d",
+      "raw_bytes": 433,
+      "raw_sha256": "6552c00af4249c5260887d65873b0535d5bcc0b552300110aca6fff076170716"
+    },
+    {
+      "path": "qualified-runner.py.gz",
+      "stored_bytes": 1045,
+      "stored_sha256": "224dcc967f6ea7e30d366b4ddcb811b745e08dafab4ad508daff79a7be8a32f7",
+      "raw_bytes": 2276,
+      "raw_sha256": "c11c7e38a1a3d001f62a6fd777ef72fbe841c6b6ea7e6bb5ae263e57284fac22"
+    },
+    {
+      "path": "watermark-fixed-mission-postgres-process.stdout.gz",
+      "stored_bytes": 206,
+      "stored_sha256": "38f0ee5fe15f50e37b2f07c30bd56efeaabe29261bacc6b04951cfe7f9834950",
+      "raw_bytes": 267,
+      "raw_sha256": "050de7eb8a80bc7ebe32e7210478749b6dc442d3772eb37ba8d30e7544285703"
+    },
+    {
+      "path": "watermark-fixed-mission-postgres-process.stderr.gz",
+      "stored_bytes": 263,
+      "stored_sha256": "398dc2ee52af42046e114bbc2ac07cae6c48120969ba0a18f254f3f4b88979c1",
+      "raw_bytes": 583,
+      "raw_sha256": "2457865e36d89baf5c2743cd7d4263925b12984b70b00869d7cd8320ed8537e5"
+    },
+    {
+      "path": "watermark-fixed-mission-paged-history.stdout.gz",
+      "stored_bytes": 135,
+      "stored_sha256": "cae1e6f2f51b04484c13e8cd4feae86eea678e6a1708b5b4a08ec6626b0cb149",
+      "raw_bytes": 159,
+      "raw_sha256": "9291af31fd280f00951d166cd2948f0c70b376f2a221a0570a3d8e02aa9ca87c"
+    },
+    {
+      "path": "watermark-fixed-mission-paged-history.stderr.gz",
+      "stored_bytes": 264,
+      "stored_sha256": "8b2c836b043e25da16b49957e3c6f6ea825c42a69f5e6c4e4d9043e3c888a1ed",
+      "raw_bytes": 583,
+      "raw_sha256": "ba44f6bfc334d9b7133433b720728458f2bfad90b0b85569028f6edec07e868a"
+    },
+    {
+      "path": "watermark-fixed-native-outcome-owner.stdout.gz",
+      "stored_bytes": 164,
+      "stored_sha256": "09324c1edceccd900a8cef4183f8303de052e73eaa59e880658c1267f9ce75b6",
+      "raw_bytes": 201,
+      "raw_sha256": "fb5402e1670c7648bd0e7f1f09b0ced91822b947075a22ea3b98269837266123"
+    },
+    {
+      "path": "watermark-fixed-native-outcome-owner.stderr.gz",
+      "stored_bytes": 265,
+      "stored_sha256": "f196aa3c0213ec7686d69921b3e33a2c02a613439bb7aae64d8dd4aa54d4b44e",
+      "raw_bytes": 587,
+      "raw_sha256": "5a755b6b1a37d63fa2b3cd86c1ae515369e5842ae6502b5af793fa4aea96c80b"
     }
-  ]
+  ],
+  "fixed_qualification": {
+    "source_head": "c7ff958cc782c568271d732ec037385f9b9e086a",
+    "source_pin_count": 1579,
+    "before_after_equal": true,
+    "head_unchanged": true,
+    "clean": true,
+    "results": [
+      {
+        "label": "watermark-fixed-mission",
+        "exit_code": 0,
+        "elapsed_seconds": 19.611869334010407
+      },
+      {
+        "label": "watermark-fixed-native-outcome",
+        "exit_code": 0,
+        "elapsed_seconds": 15.233148041006643
+      }
+    ],
+    "source_matches_git": true
+  }
 }
