@@ -196,14 +196,8 @@
   "cancellation": "Actual clean5b probe STOPPED8656 with exactretry; permanent samepublicseam test PASS1/29.397s aftertestonlyaddition, productionunchanged",
   "legacy": "5 actual Worldmechanism cases PASS28.712s",
   "energy_soc": {
-    "A1": [
-      0.6,
-      0.598365015842226
-    ],
-    "C2": [
-      0.6,
-      0.5984024886200217
-    ]
+    "A1": [0.6, 0.598365015842226],
+    "C2": [0.6, 0.5984024886200217]
   },
   "root_fmt": "PASS6.967665s aftertwo retainedpnpmdependencybootstrap failures4.917539/2.076531s and restoredautoeditedworkspace; dependencycopiesonly",
   "root_lint_test": "NOT_RUN for thisslice; pendingintegratedsourcefreeze, no coldduplicateRustbuild",
