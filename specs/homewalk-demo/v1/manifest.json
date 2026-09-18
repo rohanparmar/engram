@@ -566,11 +566,11 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_consent.rs",
-      "sha256": "7ac36648bf324abe44698374b85246e6af7e10aa067850cb2745aa08f2442b9a"
+      "sha256": "50fdc84792d3f86bd5c674a1519d8a3cea2606eccedfc7777054d5040bfaa414"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_manifest.rs",
-      "sha256": "d6d9ba5b778eb1b9436baf9ad770802a5248c97c26e2f784bf19da33750c08cb"
+      "sha256": "2827339da1740f5f00bc9d212d7f60c47711b09321285dd4ac164171e82c0b40"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_material.rs",
@@ -578,7 +578,7 @@
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_observations.rs",
-      "sha256": "fb9dae38caf444a278bbde2011bf6d03eec19c22d91d9c4b6d77db732c29eecc"
+      "sha256": "292108073924ef6b8795938389225392b5e373c49286122eb268f2b01c0d6fb4"
     },
     {
       "path": "crates/engram-core/tests/homewalk_native_observed_binding.rs",

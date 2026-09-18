@@ -18533,3 +18533,13 @@ workspace serde_json feature set. Refreshed its one owning manifest hash with
 `tests/homewalk_demo/generate_manifest.py --write`. No production behavior,
 physical limit or acceptance assertion changed. Original failures and direct
 7-pass/1-ignored proof remain in the SW-35 report; final root run is pending.
+
+### 2026-09-18 — SW-35 native fixture canonical preimages
+
+Four independent Homewalk test helpers now explicitly sort object keys under
+workspace JSON feature unification. Production and independent expected hashes
+remain unchanged. Full engram-core: 408 passed, zero failed, ten pre-existing
+private-input cases ignored, 107.369 seconds; 16 doc tests included. The owning
+manifest refreshes exactly three of 740 source pins. Original root and focused
+failures remain archived; final integrated root gates and review are pending.
+See [the report](task-reports/SW-35-homewalk-native-fixture-order-20260918.md).
