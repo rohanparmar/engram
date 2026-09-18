@@ -19129,3 +19129,9 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   watermark and Freeze-only reads. Actual kill/reopen RED and development GREEN
   plus identity/history negatives retained. No activation or resumed authority;
   clean qualification/reviews/gates pending. See SW-30-replacement-seal-recheck-20260918.md.
+
+- 2026-09-18 SW-06: Combined material qualification exposed52 CAD-import goal
+  fingerprint regression. Restore exact original CAD package; preload toolchain
+  before native owner thread. Original-goal RED/GREEN, actual native/DB restart
+  and all5 compiled carrier material checks pass on development correction.
+  Bounds and accepted goal unchanged; fixed qualification/root gates follow.
