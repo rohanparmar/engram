@@ -19175,3 +19175,10 @@ remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   SOC measured, preceding constructor poses NOT_EXECUTED. Separate original
   full run and other mast components ongoing; canonical/full goal still pending.
   See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 — SW-16 fixed v20 solar03/04 mast components PASS in 1217.676 s:
+  39 original stages, released original mates and decreasing installed SOC;
+  four lossless pairs and 1,613 exact before/after/Git pins. Constructor poses
+  remain NOT_EXECUTED; derived start-profile digest does not qualify registered
+  empty navigation. Original-start v20 and canonical/full-goal gates remain
+  separate. See SW-16-mast-final-approach-v20-20260918.md.

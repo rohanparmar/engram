@@ -1,0 +1,44 @@
+{
+  "scope": "Clean fixed v20 solar03 and solar04 mast commissioned physical components; preceding poses NOT_EXECUTED; changed robot start derives a separate profile hash and does not qualify exact registered navigation",
+  "source": "bc3ad394e50ec25d7b273901cb698f34dd4ea736",
+  "result": "PASS",
+  "elapsed_seconds": 1217.6764125409973,
+  "source_pins": 1613,
+  "source_before_after_git_equal": true,
+  "artifacts": [
+    {
+      "path": "engram-mast03-04-v20-components-result.json.gz",
+      "stored_bytes": 128438,
+      "stored_sha256": "3b65eca74f210254906f531eea7099b636a5e35bc64e036c7917b2f00aefed71",
+      "raw_bytes": 473997,
+      "raw_sha256": "6d67b41a7ac1369dfc0fbab96f97d4c4ef5e9ef9edfbf146a86ae853f9da3524"
+    },
+    {
+      "path": "engram-mast03-04-v20-components.py.gz",
+      "stored_bytes": 892,
+      "stored_sha256": "31f8e3532938d57e7fd09b31a5c1f4da1a79b0b5974133877f293be35e0977fc",
+      "raw_bytes": 1652,
+      "raw_sha256": "63d73839b65e6a3bead07ec1ee3f752a884c711760f16536aa6027cb2a331596"
+    },
+    {
+      "path": "engram-mast03-04-v20-components.log.gz",
+      "stored_bytes": 24558,
+      "stored_sha256": "933029b1bcdfd67650f41a13613bddeb79f4a08fd443ccea01e60b5aaab65d6e",
+      "raw_bytes": 95778,
+      "raw_sha256": "c3801bc57819579d037228a6d8834cd6eb1ae60a56e4d6071aa9a3d61e643a08"
+    },
+    {
+      "path": "package-mast-v20-other-masts.py.gz",
+      "stored_bytes": 1143,
+      "stored_sha256": "f6186b47f7c15f746a4eec688beca29f9fbc8c9b5354288ee60a5f39d63d374e",
+      "raw_bytes": 2199,
+      "raw_sha256": "67096b50c4ba6aff98cf39becdee8ce58cf1f2e41febdeec92d937a99c3e8b2c"
+    }
+  ],
+  "secret_findings": 0,
+  "canonical": "NOT_RUN",
+  "goal_evaluator": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "original_start": "Separate unchanged bc3 World running with finite service; not inferred from component",
+  "root_gates": "Coordinator-owned combined pending"
+}
