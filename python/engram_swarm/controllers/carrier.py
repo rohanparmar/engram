@@ -134,9 +134,8 @@ class CarrierSupports:
         t = self.for_carrier(name)
         self._require(t is not None, "CARRIER_BINDING_REQUIRED")
         body = self.m.data.body("part." + t.part_name)
-        distance, angle = pose_distance(
-            native_pose(body.xpos, body.xquat), self.target(t.name).pose
-        )
+        part_pose, support_pose = native_pose(body.xpos, body.xquat), self.target(t.name).pose
+        distance, angle = pose_distance(part_pose, support_pose)
         force = self.m._support_force(t.part_name, self.m.model.geom(self.forks[name][0]).name)
         load = self.m._lift_load(self.m.robots[name])
         velocities = []
@@ -165,14 +164,32 @@ class CarrierSupports:
         supported = force >= self.m.parts[t.part_name].mass_kg * 9.81 * 0.5 and all(
             value >= self.m.parts[t.part_name].mass_kg * 9.81 * 0.1 for value in per_fork.values()
         )
+        base_velocity = np.zeros(6)
+        mujoco.mj_objectVelocity(
+            self.m.model,
+            self.m.data,
+            mujoco.mjtObj.mjOBJ_BODY,
+            self.m.model.body(name + ".base").id,
+            base_velocity,
+            0,
+        )
         return dict(
             part_name=t.part_name,
+            support_target_name=t.name,
+            part_pose=part_pose,
+            support_pose=support_pose,
+            fork_contact_force_n=tuple(per_fork.values()),
             supported=supported,
             support_force_n=force,
             lift_load_n=load,
             position_error_m=distance,
             angle_error_rad=angle,
             relative_speed_m_s=float(np.linalg.norm(relative)),
+            relative_angular_speed_rad_s=float(
+                np.linalg.norm(velocities[0][:3] - velocities[1][:3])
+            ),
+            carrier_speed_m_s=float(np.linalg.norm(base_velocity[3:])),
+            carrier_yaw_rate_rad_s=abs(float(base_velocity[2])),
             occupied=name in self.claimed,
             physical_effect_verified=False,
         )

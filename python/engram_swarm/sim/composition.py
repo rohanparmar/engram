@@ -28,6 +28,8 @@ FULL_V11_PROFILE_SHA256 = "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c1
 FULL_PROFILE_SHA256 = "0bfe29fbd1ca6329a5ed5b86acbd3de53c2e88431924c75aa3c262d76addedc0"
 FULL_MANIFEST_SHA256 = "9336465ef42173a7ed7f0f64e84c5ae965e92573c1a280996d54e8776b888e2c"
 FULL_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v12"
+CARRIER_PROFILE_SHA256 = "f6e76b81ad42f9dd39cc0a91ed0cca5f4007612bdb5489c2630a482676dd5488"
+CARRIER_MANIFEST_SHA256 = "7adec51d279348d53393b81f06a72d491351cce253e3884b6d9c5b129d2d2ded"
 FULL_PROFILES = {
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -43,6 +45,10 @@ FULL_PROFILES = {
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
+    CARRIER_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-carrier-v2",
+        CARRIER_MANIFEST_SHA256,
+    ),
     PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
     FULL_V1_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-v1",
@@ -125,7 +131,9 @@ def construction_service_components(profile_digest: bytes):
     )
     mechanism = _read(
         ROOT / "demo/swarm/robots",
-        "mechanisms-v4.json" if profile.sha256 in FULL_PROFILES else "mechanisms-v3.json",
+        "mechanisms-v4.json"
+        if profile.sha256 in FULL_PROFILES | {CARRIER_PROFILE_SHA256}
+        else "mechanisms-v3.json",
         manifest["mechanisms_sha256"],
     )
     from .construction import Construction
@@ -149,6 +157,38 @@ def construction_service_components(profile_digest: bytes):
         charging_layout=load_charging_layout(raw["charging.json"]),
     )
 
+    if profile.sha256 == CARRIER_PROFILE_SHA256:
+        from engram_swarm.cad.types import Pose
+        from engram_swarm.controllers.carrier import CarrierSupportTarget
+
+        target = assets.strict_json(
+            _read(directory, "carrier.json", manifest["files"]["carrier.json"])
+        )
+        components["carrier_supports"] = (
+            CarrierSupportTarget(
+                target["name"],
+                target["carrier_name"],
+                target["part_name"],
+                Pose(tuple(target["pose"]["xyz_m"]), tuple(target["pose"]["quaternion_xyzw"])),
+            ),
+        )
+        from engram_swarm.controllers.manipulation import SupportTarget
+
+        floors = assets.strict_json(
+            _read(directory, "floor-targets.json", manifest["files"]["floor-targets.json"])
+        )
+        components["support_targets"] = tuple(
+            SupportTarget(
+                row["name"],
+                row["part_name"],
+                Pose(tuple(row["pose"]["xyz_m"]), tuple(row["pose"]["quaternion_xyzw"])),
+                "floor",
+            )
+            for row in floors
+        )
+        components["loaded_single_yaw_rate_rad_s"] = 0.08
+        components["stow_after_release"] = True
+        components["release_stow_part_names"] = (target["part_name"],)
     if profile.sha256 in FULL_PROFILES:
         from engram_swarm.cad.types import Pose
         from engram_swarm.controllers.manipulation import SupportTarget

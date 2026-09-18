@@ -18,7 +18,7 @@ from tests.swarm.physics.test_construction import load_stock, PROFILE, SCENE, ST
 PART = "solar-04.base"
 
 
-def carrier_world(*, carrier_name="C2", target_pose=None):
+def carrier_world(*, carrier_name="C2", target_pose=None, installed_energy=False):
     from engram_swarm.controllers.carrier import CarrierSupportTarget
 
     # Declared commissioning worker starts, before compilation. All 28 original
@@ -44,11 +44,25 @@ def carrier_world(*, carrier_name="C2", target_pose=None):
     )
     stock = json.loads(STOCK.read_bytes())
     stock["source_profile_sha256"] = profile.sha256
+    energy = {}
+    mechanisms = mechanism_profile()
+    if installed_energy:
+        from engram_swarm.sim.composition import (
+            FULL_PROFILE_SHA256,
+            construction_service_components,
+        )
+
+        installed = construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))
+        mechanisms = installed["mechanisms"]
+        energy = {
+            key: installed[key] for key in ("battery_layout", "energy_profile", "charging_layout")
+        }
     return World(
         "original-base-carrier-handoff",
         profile=profile,
         construction=load_stock(json.dumps(stock).encode()),
-        mechanisms=mechanism_profile(),
+        mechanisms=mechanisms,
+        **energy,
         loaded_single_yaw_rate_rad_s=0.08,
         stow_after_release=True,
         release_stow_part_names=(PART,),
@@ -115,6 +129,11 @@ def finish_transport(world, command):
                         (float(distance), world._model.geom(a).name, world._model.geom(b).name)
                     )
         print("native nearby pairs", sorted(closest)[:20], flush=True)
+        print(
+            "native transport poses",
+            [world.observe(name) for name in command.robot_names],
+            flush=True,
+        )
         raise AssertionError(status)
     return status
 
@@ -139,8 +158,10 @@ class CarrierBindingTests(unittest.TestCase):
 
 
 class CarrierHandoffTests(unittest.TestCase):
+    make_world = staticmethod(carrier_world)
+
     def _handoff_world(self):
-        world = carrier_world()
+        world = self.make_world()
         world.advance(500)
         finish_mechanism(
             world, ManipulationCommand("load-pickup", "A1", "pickup", PART, 0, None, 15000), "HELD"

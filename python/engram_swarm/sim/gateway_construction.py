@@ -6,13 +6,14 @@ The private operator grant binds those facts to one indivisible native command.
 
 from uuid import UUID
 
-from . import gateway_manipulation
+from . import gateway_manipulation, gateway_carrier
 
 PROFILE = "engram.swarm-demo/execution-profile.v5"
 COMMAND = "engram.swarm-demo/command.v5"
 FULL_PROFILE = "engram.swarm-demo/execution-profile.v6"
 FULL_COMMAND = "engram.swarm-demo/command.v6"
-PROFILES = {PROFILE, FULL_PROFILE}
+FULL_PROFILES = {FULL_PROFILE, gateway_carrier.PROFILE}
+PROFILES = {PROFILE, *FULL_PROFILES}
 MANIPULATION = {"pickup", "place", "cooperative_pickup", "cooperative_place", "loaded_transport"}
 
 
@@ -35,7 +36,7 @@ def qualification(binding, robot_id):
 def qualify(config, construction, mechanisms, binding, robots, require):
     kind = binding.request.WhichOneof("operation")
     if (
-        config.execution_profile_version == FULL_PROFILE
+        config.execution_profile_version in FULL_PROFILES
         and kind == "navigate"
         and not binding.HasField("stage")
     ):
@@ -45,6 +46,11 @@ def qualify(config, construction, mechanisms, binding, robots, require):
     if kind not in MANIPULATION:
         require(not shared(binding), "COOPERATIVE_QUALIFICATION_ON_LEGACY")
         return set()
+    carrier_target, carrier_resources = (
+        gateway_carrier.qualify(config, construction, binding, robots, require)
+        if binding.HasField("carrier")
+        else (None, set())
+    )
     request = getattr(binding.request, kind)
     joint = kind.startswith("cooperative_") or (
         kind == "loaded_transport" and bool(request.partner_robot_id)
@@ -72,7 +78,7 @@ def qualify(config, construction, mechanisms, binding, robots, require):
         members.append((q.partner_robot_id, request.partner_grasp_name))
     else:
         require(binding.HasField("manipulation"), "MANIPULATION_QUALIFICATION_REQUIRED")
-    required = {f"asset.{request.part_name}"}
+    required = {f"asset.{request.part_name}"} | carrier_resources
     for robot_id, grasp in members:
         robot = robots[robot_id].robot_name
         require(robot in {"A1", "L1", "S1"}, "ARM_REQUIRED")
@@ -88,6 +94,7 @@ def qualify(config, construction, mechanisms, binding, robots, require):
             destination,
             require,
             collective=joint,
+            carrier_target=carrier_target,
         )
         required.update({f"robot.{UUID(bytes=robot_id)}", f"mechanism.{robot}.arm"})
         required.update(f"mate.{name}" for name in q.additional_mate_names)
@@ -112,7 +119,11 @@ def qualify(config, construction, mechanisms, binding, robots, require):
     if destination:
         q = qualification(binding, binding.robot_id)
         required.add(
-            f"support.{q.support_target_name}" if q.support_target_name else f"mate.{destination}"
+            f"support.{carrier_target.name}"
+            if carrier_target
+            else f"support.{q.support_target_name}"
+            if q.support_target_name
+            else f"mate.{destination}"
         )
     if kind == "loaded_transport":
         require(binding.max_speed_m_s <= 0.12, "LOADED_SPEED_BOUND")
@@ -124,8 +135,9 @@ def check_authority(owner, command, rule, require, *, advancement):
     require(command.stage_name == rule.binding.stage.stage_name, "STAGE_BINDING_SCOPE")
     binding = rule.binding
     service = binding.HasField("service")
+    carrier = binding.HasField("carrier")
     require(
-        len(command.participants) == (2 if shared(binding) or service else 1),
+        len(command.participants) == (2 if shared(binding) or service or carrier else 1),
         "PARTICIPANT_AUTHORITY_REQUIRED",
     )
     for index, participant in enumerate(command.participants):
@@ -133,7 +145,9 @@ def check_authority(owner, command, rule, require, *, advancement):
             binding.robot_id
             if index == 0
             else (
-                binding.service.recipient_robot_id
+                binding.carrier.carrier_robot_id
+                if carrier
+                else binding.service.recipient_robot_id
                 if service
                 else binding.cooperative.partner_robot_id
             )
@@ -142,7 +156,9 @@ def check_authority(owner, command, rule, require, *, advancement):
             binding.manifest_activation_generation
             if index == 0
             else (
-                binding.service.recipient_manifest_activation_generation
+                binding.carrier.carrier_manifest_activation_generation
+                if carrier
+                else binding.service.recipient_manifest_activation_generation
                 if service
                 else binding.cooperative.partner_manifest_activation_generation
             )
@@ -151,7 +167,9 @@ def check_authority(owner, command, rule, require, *, advancement):
             binding.manifest_sha256
             if index == 0
             else (
-                binding.service.recipient_manifest_sha256
+                binding.carrier.carrier_manifest_sha256
+                if carrier
+                else binding.service.recipient_manifest_sha256
                 if service
                 else binding.cooperative.partner_manifest_sha256
             )
@@ -167,7 +185,7 @@ def check_authority(owner, command, rule, require, *, advancement):
     previous = [
         r.command
         for r in owner.grants.values()
-        if r.command.schema_version in {COMMAND, FULL_COMMAND}
+        if r.command.schema_version in {COMMAND, FULL_COMMAND, gateway_carrier.COMMAND}
     ]
     latest = max(
         [1]
@@ -205,6 +223,8 @@ def submit(owner, command):
         names.append(owner.robots[binding.cooperative.partner_robot_id].robot_name)
     execution = str(UUID(bytes=command.execution_id))
     if kind == "loaded_transport":
+        if binding.HasField("carrier"):
+            names = [binding.carrier.carrier_name]
         return owner.world.submit_transport(
             LoadedTransportCommand(
                 execution,

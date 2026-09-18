@@ -1,0 +1,338 @@
+{
+  "schema_version": "engram.swarm.carrier-native-checkpoint-evidence.v1",
+  "source_base": "3995ab4f",
+  "working_tree": true,
+  "source_limit": "Final boundary tests use the pinned formatted source; earlier physical diagnostics retained only their captured test files, not a complete source snapshot.",
+  "results": {
+    "final_native": "7 passed in 24.519s",
+    "proto_check": "passed after proto commit",
+    "installed_energy_physical": "FAILED before handoff: 55.37mm cross-track residual after turn; no installed carrier physical or canonical qualification",
+    "root_gates": "NOT_RUN for this carrier source"
+  },
+  "sources": {
+    "python/engram_swarm/contracts.py": "23d59764eae001242b1e1eac3011a2f6d1269c59668e8c0413a6b133b0ea3edf",
+    "python/engram_swarm/controllers/carrier.py": "a22b45a63686b0a3d8a2cedee7c1d43658410dd3d7a55784e4c0e97814d2bbea",
+    "python/engram_swarm/sim/composition.py": "514a4ffebb00df0b7f4734207580b6383e961f494f02ce422687ade85bab91fd",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "e2400c7e8596ea4fb53c1ff2e684b576622366ff417102985199dd59ab804781",
+    "python/engram_swarm/sim/gateway_construction.py": "9630ac19df21439ee8b3cd3f689fd38451826a0e47667edea13c34dc8bc31de6",
+    "python/engram_swarm/sim/gateway_manipulation.py": "9d130b9fde6f35199b3092713bfa5d7f59983d6cfaf47929cc5887658e350837",
+    "python/engram_swarm/sim/gateway_state.py": "a8509c1a15b519e948cf728bdbaf35336e16075a1c084ce330e29e060b499615",
+    "python/engram_swarm/sim/gateway_carrier.py": "ce24841d245a96e89bc116ff0f3a2708ac73cec5b5dbb1491bb1dd084aa83064",
+    "python/engram_swarm/sim/manipulation_observations.py": "3c49f80ce1b17ed39c810f1269217f5fd0f059feb2b3b1e23ebfb7123243bf4d",
+    "tools/swarm/prepare_carrier.py": "8b3c1fed4d77439492d1ce4f3fd8de6f7b9f08a12b8036276051711f41f63a7b",
+    "scripts/ci_format.py": "0e7106270acdb8cd949a504ce673c027a686fbf30e4a24e0bbfd207659b73d56",
+    "tests/swarm/carrier/__init__.py": "bdf94c20acc130321ca7835009c17629f2021f563087d24892ffe273065483aa",
+    "tests/swarm/carrier/fixture.py": "e59cc128482e886979a21dd209441a9b0bc6fcc2c6f7cf8fcb771dd52a4995e2",
+    "tests/swarm/carrier/test_energy.py": "89e932736f93d54574a683e62209212e42f56183d21ca7889e4146e3d099289a",
+    "tests/swarm/carrier/test_gateway.py": "134d9f204e9ea59a209a03b33cfd24dddefd4bbcd181d561183f397b0f778879",
+    "tests/swarm/carrier/test_handoff.py": "f7ebe4cdbb94796a4bf54d74b533acd72d6320b3f00cc8c6290a25958863fd13",
+    "tests/swarm/carrier/test_material.py": "62107f2a71a7af4c2b5d017126906e81627f543daf4ec18cbc3547bf9f6d12ab",
+    "tests/swarm/carrier/test_readings.py": "95c7fd68c7271af1e24620f765def65c60565fe65f779bfecfa03fdd0a93d7f0"
+  },
+  "artifacts": [
+    {
+      "source": ".cache/carrier-qualification/01-readings-red.log",
+      "archive": "01-readings-red.log.gz",
+      "raw_sha256": "cbdc2fba063d99c3015fe2e9fb64496235931cc5630a7e6bcc3b757c70e4b12f",
+      "raw_bytes": 957,
+      "stored_sha256": "e3b8fba176df773f861e342a01ca2c78f21950f14845a5eb552ba267a96acfa9",
+      "stored_bytes": 338
+    },
+    {
+      "source": ".cache/carrier-qualification/02-readings-green.log",
+      "archive": "02-readings-green.log.gz",
+      "raw_sha256": "e26f84834d7ec201fd51346b9f2788a896e87499450edce0c1256f770d854ea6",
+      "raw_bytes": 265,
+      "stored_sha256": "afde594c67ead5d6d9b3da5d1a4e2c3a3129278c883921bde3a4f6f216a4588a",
+      "stored_bytes": 145
+    },
+    {
+      "source": ".cache/carrier-qualification/03-proto-generate.log",
+      "archive": "03-proto-generate.log.gz",
+      "raw_sha256": "e15cebf766200efb1b34186cbaed9aa0b1c79705e894d39732394086f396a3f1",
+      "raw_bytes": 139,
+      "stored_sha256": "40c30671b5c57a139a9b5a2bf6979d6db5e3759b2896a979e151e62e33dc310a",
+      "stored_bytes": 83
+    },
+    {
+      "source": ".cache/carrier-qualification/04-proto-generate.log",
+      "archive": "04-proto-generate.log.gz",
+      "raw_sha256": "e15cebf766200efb1b34186cbaed9aa0b1c79705e894d39732394086f396a3f1",
+      "raw_bytes": 139,
+      "stored_sha256": "40c30671b5c57a139a9b5a2bf6979d6db5e3759b2896a979e151e62e33dc310a",
+      "stored_bytes": 83
+    },
+    {
+      "source": ".cache/carrier-qualification/05-descriptor.log",
+      "archive": "05-descriptor.log.gz",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "stored_bytes": 20
+    },
+    {
+      "source": ".cache/carrier-qualification/06-proto-check.log",
+      "archive": "06-proto-check.log.gz",
+      "raw_sha256": "e29643e5619098d7279a76994f1d5c28f262f91f91c24636bd1bd9041f7fa830",
+      "raw_bytes": 1016,
+      "stored_sha256": "d609ca43bb3703a331ed04e5a2604fdf172f7d2c4821dd86dc258c1cfec18ba4",
+      "stored_bytes": 285
+    },
+    {
+      "source": ".cache/carrier-qualification/07-proto-check.log",
+      "archive": "07-proto-check.log.gz",
+      "raw_sha256": "e608cba888fbe18933854b9cdc47ce0a247dfd7784c561724387cd4370aa884e",
+      "raw_bytes": 1908,
+      "stored_sha256": "ec4f55aac84191601949baba25f0f7bf454ba7c5eb09596925136fb1644a426e",
+      "stored_bytes": 494
+    },
+    {
+      "source": ".cache/carrier-qualification/08-installed-energy.log",
+      "archive": "08-installed-energy.log.gz",
+      "raw_sha256": "f5496ea710714912760b5f3b72e4a8af0f378c7125b2a1d25deeafa2c71250b6",
+      "raw_bytes": 2547,
+      "stored_sha256": "248898abd9eae582081656b034a3538eabba82016c767bfd3ed99d77e5190083",
+      "stored_bytes": 735
+    },
+    {
+      "source": ".cache/carrier-qualification/09-material.log",
+      "archive": "09-material.log.gz",
+      "raw_sha256": "c88decddd291d7ace6e0ea227d2d8e8d9cba520619903b9a419feda87035ae95",
+      "raw_bytes": 1375,
+      "stored_sha256": "0a1a403efc876c852133cfa8f90ec158a25c41d1c29fabd00827337c42799c29",
+      "stored_bytes": 532
+    },
+    {
+      "source": ".cache/carrier-qualification/10-material.log",
+      "archive": "10-material.log.gz",
+      "raw_sha256": "908108071abfc061250dd2e5a92df6edd3c9167455f2a912d1177feba8495cfa",
+      "raw_bytes": 130,
+      "stored_sha256": "a0d51834874d63100cd0c61c2f466169b2e08162a317562fc489e3bd62722196",
+      "stored_bytes": 110
+    },
+    {
+      "source": ".cache/carrier-qualification/11-installed-material-red.log",
+      "archive": "11-installed-material-red.log.gz",
+      "raw_sha256": "68afe24c0c334c0ded15eb5d84b3439fc4a39e382a852f68bc8bba0a300b93ec",
+      "raw_bytes": 1387,
+      "stored_sha256": "4287920c430cc25fba83e4879becabf2159a8354a6ff7a8185b7e08f96da5a08",
+      "stored_bytes": 447
+    },
+    {
+      "source": ".cache/carrier-qualification/12-installed-material-green.log",
+      "archive": "12-installed-material-green.log.gz",
+      "raw_sha256": "2b60c61175797dfadb33af18721aa4f7e51eaf2537c307111a1c11bf4b77016c",
+      "raw_bytes": 1053,
+      "stored_sha256": "0576656a1f0d84fb2479f195aaf407ef48d9945c9234ed87a381339c91ad271d",
+      "stored_bytes": 364
+    },
+    {
+      "source": ".cache/carrier-qualification/13-installed-material-green.log",
+      "archive": "13-installed-material-green.log.gz",
+      "raw_sha256": "a94a704ec982be1b6fd226d7374e6b4b88a352b23f73061537faebed26344303",
+      "raw_bytes": 994,
+      "stored_sha256": "9b258231fb6e893ae54843835df7a08ffbd1ecbd285c0dd9363dffb3904ca26c",
+      "stored_bytes": 364
+    },
+    {
+      "source": ".cache/carrier-qualification/14-installed-energy-diagnostic.log",
+      "archive": "14-installed-energy-diagnostic.log.gz",
+      "raw_sha256": "353f88bb4ba5a331d1fea22f4a061eca707164c261d2a52680e8f5c8dd20a8d9",
+      "raw_bytes": 3679,
+      "stored_sha256": "33b19d6a5755897a38555e375ee673c8505c6193cd4e9fd8e0bde315606e48c0",
+      "stored_bytes": 1300
+    },
+    {
+      "source": ".cache/carrier-qualification/15-legacy-carrier-red.log",
+      "archive": "15-legacy-carrier-red.log.gz",
+      "raw_sha256": "edd4b40a57e31780e19a5ae343d503c60417b247b15da36378bea7fecb5bb731",
+      "raw_bytes": 1430,
+      "stored_sha256": "35cc11987adbf0c8a1b46d595a604c7b45bb0f4705531ebae3a1a1e7b5be3708",
+      "stored_bytes": 560
+    },
+    {
+      "source": ".cache/carrier-qualification/16-legacy-carrier-green.log",
+      "archive": "16-legacy-carrier-green.log.gz",
+      "raw_sha256": "766e32f43bf50ee74899e050d94d8d01f09e38ab56692d783f6b7abdd2994304",
+      "raw_bytes": 303,
+      "stored_sha256": "1f6f6d76299ccf0f2f3f7bce7d8c6966684b0b2186a7ac9de50ca7daf9792673",
+      "stored_bytes": 155
+    },
+    {
+      "source": ".cache/carrier-qualification/17-v7-admission-red.log",
+      "archive": "17-v7-admission-red.log.gz",
+      "raw_sha256": "997f1b169e638287182a8ca79ae787c59e86c2bd25fcbcb94abf7d835445e4a8",
+      "raw_bytes": 1197,
+      "stored_sha256": "bb66bc8c5c5e5f49f9e50b956e703af76617c5a4f12a166980c1d3fcea3d8543",
+      "stored_bytes": 480
+    },
+    {
+      "source": ".cache/carrier-qualification/18-v7-admission-green.log",
+      "archive": "18-v7-admission-green.log.gz",
+      "raw_sha256": "936d518ad93c2cc83abede2c34e76ff7e72f1e14c3bf7cf5ee71466db5d42ac3",
+      "raw_bytes": 1221,
+      "stored_sha256": "56c34c000fe4c34f4aa49be4217c5e221eceb7e7349d59973ea6f641897156c0",
+      "stored_bytes": 511
+    },
+    {
+      "source": ".cache/carrier-qualification/19-v7-admission-green.log",
+      "archive": "19-v7-admission-green.log.gz",
+      "raw_sha256": "d7749f97875bbf09e5ad87307034ed7804c9a97b18ebc9588f98a2752afbe622",
+      "raw_bytes": 705,
+      "stored_sha256": "15ea80fb1a04b12b371a8c7cef0ac3f7e01f5b33858dd47924f3ea488d97f76b",
+      "stored_bytes": 254
+    },
+    {
+      "source": ".cache/carrier-qualification/20-v7-grant-red.log",
+      "archive": "20-v7-grant-red.log.gz",
+      "raw_sha256": "dc8df347ce170104de6be7bcaecec253939194e8ff0060b896d79b96125a999e",
+      "raw_bytes": 1513,
+      "stored_sha256": "2f9748ec293e36edcb53ffd2fc443dd9560836807c45edde0235a904116eb8a5",
+      "stored_bytes": 644
+    },
+    {
+      "source": ".cache/carrier-qualification/21-v7-grant-green.log",
+      "archive": "21-v7-grant-green.log.gz",
+      "raw_sha256": "7b7cfba460ccfd686132377ab0451dc8482ba13d7d95ad5227488cf09abef2f0",
+      "raw_bytes": 1518,
+      "stored_sha256": "26915e93c9f3bc6d1b3c8d1ebb86c994956ee4582c833d90dcc4f1a977fa5e54",
+      "stored_bytes": 642
+    },
+    {
+      "source": ".cache/carrier-qualification/22-support-observer-red.log",
+      "archive": "22-support-observer-red.log.gz",
+      "raw_sha256": "f974de3971b1fba8d3d859e962762d5d246d3997941afe95501f79782b011e0f",
+      "raw_bytes": 1543,
+      "stored_sha256": "35b3ebb5bd808956a88f0319a400d2bbbc81cd99399bf9acf7df845b7cf25542",
+      "stored_bytes": 478
+    },
+    {
+      "source": ".cache/carrier-qualification/23-floor-material.log",
+      "archive": "23-floor-material.log.gz",
+      "raw_sha256": "18a60b305a841cdb2512c7a22dfedd70fc9011f20a75ca11544147082a55d223",
+      "raw_bytes": 130,
+      "stored_sha256": "6833b26442365b78c6450a675e55a5eb8f3b8b070578f0b9aa25f5c236cb1486",
+      "stored_bytes": 108
+    },
+    {
+      "source": ".cache/carrier-qualification/24-material-v2.log",
+      "archive": "24-material-v2.log.gz",
+      "raw_sha256": "2b8d4d1904950159d32dc2272eef4fb90586b9a9fd5f6c6f37df3c1ab27abdcc",
+      "raw_bytes": 130,
+      "stored_sha256": "47e0611de69733dc8976572d51954f8ad489a5bb31fa3f7c86fffc38a9d469a9",
+      "stored_bytes": 110
+    },
+    {
+      "source": ".cache/carrier-qualification/25-v2-native-gateway.log",
+      "archive": "25-v2-native-gateway.log.gz",
+      "raw_sha256": "2561b3f7ecfdab1ea306c2ea72400e0776d805886edd36dc36111db0853a1fa9",
+      "raw_bytes": 1281,
+      "stored_sha256": "043f47e8a742f3a5993b24e6a5f0167f38594c79d560a22ceec296ee34c6d53b",
+      "stored_bytes": 359
+    },
+    {
+      "source": ".cache/carrier-qualification/26-material-scene-v2.log",
+      "archive": "26-material-scene-v2.log.gz",
+      "raw_sha256": "076a0632487382cc7bea8612bd3df22b8044802d7e8f9d1b52ddaae6990542b2",
+      "raw_bytes": 943,
+      "stored_sha256": "bd8bbef2bde654b861df608cb66964635569adf5e5bd0c7ff3d3b5a099d5ae55",
+      "stored_bytes": 459
+    },
+    {
+      "source": ".cache/carrier-qualification/27-final-native.log",
+      "archive": "27-final-native.log.gz",
+      "raw_sha256": "08b80dc196044afc7fbb1491c5a74678859bc7ce99b3d0488b160aa6eee30489",
+      "raw_bytes": 2184,
+      "stored_sha256": "4c6b3f6c0b2dd7e1d2b4226a1875d0e3a5938d983fc487e0023e62c1c662db95",
+      "stored_bytes": 589
+    },
+    {
+      "source": ".cache/carrier-qualification/28-final-native.log",
+      "archive": "28-final-native.log.gz",
+      "raw_sha256": "5b57a251932768df04b24a1ee3de5f84be9c0999cf0763abb1b86e6e804644fa",
+      "raw_bytes": 1479,
+      "stored_sha256": "a49ca3fe09465d41c16df7768306426b4fccb1e233bae79c1ec57525456277bb",
+      "stored_bytes": 398
+    },
+    {
+      "source": ".cache/carrier-qualification/08-test-energy.py",
+      "archive": "08-test-energy.py.gz",
+      "raw_sha256": "4253af12005b9c3c37231e01213655404a02089176fd8414986f1e2aa94766d3",
+      "raw_bytes": 946,
+      "stored_sha256": "75b6390bc078ea1d98a64e19df63a5b05f49ca202912ba8d8b1345c7361390f1",
+      "stored_bytes": 429
+    },
+    {
+      "source": ".cache/carrier-qualification/08-test-handoff.py",
+      "archive": "08-test-handoff.py.gz",
+      "raw_sha256": "620c184dd9541f3f5205e12b6cf33b5ee33fb0f6e72f388455019696bc440a81",
+      "raw_bytes": 15269,
+      "stored_sha256": "74e2241a774ace483ffa1ee086d4412d69bb723ab8369e04e017abfabeed91ba",
+      "stored_bytes": 4047
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/battery.json",
+      "archive": "diagnostic-v1-material--battery.json.gz",
+      "raw_sha256": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+      "raw_bytes": 1278,
+      "stored_sha256": "658da98275cf0fbb4682290cd868a9478f71f6c8ab39b3c22ccaafef17dfd023",
+      "stored_bytes": 630
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/carrier.json",
+      "archive": "diagnostic-v1-material--carrier.json.gz",
+      "raw_sha256": "dbb0a37219ee084824597333a2060c845562ef8889182dcdefe48544bc8a7675",
+      "raw_bytes": 261,
+      "stored_sha256": "72fe8cf17fd074ce99e8950a7f7aeeb1931d6eaab595ca9df8d1abb4866f3af3",
+      "stored_bytes": 166
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/charging.json",
+      "archive": "diagnostic-v1-material--charging.json.gz",
+      "raw_sha256": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+      "raw_bytes": 500,
+      "stored_sha256": "1a14ff3599bc43b2fa3685805887675c57b4b89d4fcef97f20e30799b038d972",
+      "stored_bytes": 213
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/energy.json",
+      "archive": "diagnostic-v1-material--energy.json.gz",
+      "raw_sha256": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+      "raw_bytes": 8888,
+      "stored_sha256": "07bd9b9ff528ddf3203874c1f246dbe257794618c84f1d987a5a48b7a48c2e38",
+      "stored_bytes": 964
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/floor-target.json",
+      "archive": "diagnostic-v1-material--floor-target.json.gz",
+      "raw_sha256": "315d0652f61d3fc2b5f26528816b044db4f21b0435ddcc1a01cf3a836708ef7b",
+      "raw_bytes": 218,
+      "stored_sha256": "7406fc9ae7e9147a3fbe1cd0e9558fba83dcafef8a5df7b626290a44cd66a8f3",
+      "stored_bytes": 137
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/manifest.json",
+      "archive": "diagnostic-v1-material--manifest.json.gz",
+      "raw_sha256": "cb682f5be74ece027f0dd884a7a2949951efbb50c312fff58a203e90a9ebfca2",
+      "raw_bytes": 1352,
+      "stored_sha256": "7b5acfc8878cfc01575a7ce20d8695a0a8ea4d3d3c68fe2186bbe6f463b11bef",
+      "stored_bytes": 809
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/profile.json",
+      "archive": "diagnostic-v1-material--profile.json.gz",
+      "raw_sha256": "7edc4899f9dbf7d06c4f346c5869991800975c1910abfa9a64de24045f04bd81",
+      "raw_bytes": 4861,
+      "stored_sha256": "f920cbe20de541711233437edf6f03b709b07fe346cea47735b9ae96b04adb7f",
+      "stored_bytes": 1002
+    },
+    {
+      "source": ".cache/carrier-qualification/diagnostic-v1-material/stock.json",
+      "archive": "diagnostic-v1-material--stock.json.gz",
+      "raw_sha256": "41b75481ebafefe715fe0635fffe53ad6bc477200a2f0d5b4336f3f7581c3143",
+      "raw_bytes": 7580,
+      "stored_sha256": "acb35bc2f2ae6ca3767f87a7ba9eb80be6110e705fa42f9067c752d1e63415fb",
+      "stored_bytes": 711
+    }
+  ]
+}

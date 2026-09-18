@@ -18636,3 +18636,10 @@ and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
 Signed journal evidence is component-only. Actual native/owned-DB carrier,
 reviews and combined root gates remain pending. See
 [carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
+
+2026-09-18 — SW-15/SW-18 native carrier v7 checkpoint: explicit commissioned
+carrier-v2 tuple/scene, authenticated joint A1/C2 participant admission and raw
+fork observations. Seven native boundary cases pass in 24.519s; original stock,
+limits and floor goals remain. Retained installed-energy physical attempts fail
+before handoff at a 55.37mm turn residual. Canonical handoff, full fleet and root
+gates are open; see the carrier qualification task report and retained evidence.
