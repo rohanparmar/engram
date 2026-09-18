@@ -7037,12 +7037,13 @@ mod tests {
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         let body = json_body(response).await;
-        let keys = body
+        let mut keys = body
             .as_object()
             .unwrap()
             .keys()
             .cloned()
             .collect::<Vec<_>>();
+        keys.sort_unstable();
         assert_eq!(
             keys,
             vec![
