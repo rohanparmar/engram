@@ -1,0 +1,49 @@
+{
+  "source": "3dbbc4ac",
+  "result": "FAILED_FIXTURE_REPORT_PROJECTION",
+  "actual": "One original s00 admitted and STARTED; helper KeyError executionId, no physical success claim",
+  "artifacts": [
+    {
+      "path": "canonical-two-parent-service.stdout.gz",
+      "raw_bytes": 50,
+      "raw_sha256": "d2a167a19ed3342b9836853e4b65038537e0f6c10003d2e366b6cd1b67a8ccbb",
+      "stored_bytes": 70,
+      "stored_sha256": "131e825baf18342f62f403ac166eecc095e8b44cea1fe6c69b10cb911f077c6f"
+    },
+    {
+      "path": "canonical-two-parent-service.stderr.gz",
+      "raw_bytes": 3819,
+      "raw_sha256": "51ada2261af48804d007f9e6b5a6f742b0f2329ef6e2f03b82e6b09b8048490b",
+      "stored_bytes": 814,
+      "stored_sha256": "93f92e2e4e18539d4df90008afc5947a6b8901fb3415b1a05ad594e908663077"
+    },
+    {
+      "path": "source-before.json.gz",
+      "raw_bytes": 367756,
+      "raw_sha256": "e6d303c1ac24df6d9faafe7b7236b4cfba254b6b23d9a50eab027f84fe447dfa",
+      "stored_bytes": 132227,
+      "stored_sha256": "4578688dcae0abbef74a29a427e1f0b47aadb0c8c6f7f0a411bfc3386062fff3"
+    },
+    {
+      "path": "source-after.json.gz",
+      "raw_bytes": 367756,
+      "raw_sha256": "e6d303c1ac24df6d9faafe7b7236b4cfba254b6b23d9a50eab027f84fe447dfa",
+      "stored_bytes": 132227,
+      "stored_sha256": "4578688dcae0abbef74a29a427e1f0b47aadb0c8c6f7f0a411bfc3386062fff3"
+    },
+    {
+      "path": "public-tool-transcript.json.gz",
+      "raw_bytes": 41010,
+      "raw_sha256": "c79c4335c258cb65d0dd6d5137336d6241f2194bf7f3fffd93af22966c2aa7d0",
+      "stored_bytes": 3211,
+      "stored_sha256": "ec6c6ca23dc46041c41188a9d5a58dea978a52c9d70464b60d3b5abe1d3b0933"
+    },
+    {
+      "path": "binary-sha256.txt.gz",
+      "raw_bytes": 65,
+      "raw_sha256": "e01f47c37bc0d9c8b7ebc99101bc845c2b31811a44167e0c9fb1c915fa7d197d",
+      "stored_bytes": 72,
+      "stored_sha256": "471a1432ef76121c6257c7d6188e03f39280e94db73a553f720f8688ceaabfd7"
+    }
+  ]
+}
