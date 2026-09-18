@@ -18900,3 +18900,9 @@ Full SW-32 and combined root gates remain open.
 ## 2026-09-18 — SW-15 original-start carrier candidate
 
 Added explicit full-v16-derived carrier material with original starts/stock/goals,32-stage solar04 chain and nine separate C2 approach tasks (98 total/64 ancillary). Actual9-leg native approach +3 material/admission checks PASS140.931s; authenticated owned-DB full-plan freeze PASS25.730s with zero dispatch. Retained staged/ancillary-bound startup refusals and registered-v3 join/deadline/obstacle negatives. New complete physical route, canonical original-start operation and root gates remain pending. Report: `docs/task-reports/SW-15-original-start-carrier-20260918.md`.
+
+- 2026-09-18 SW-16: Registered v17 clean b71d4f8d completed both original rack
+  parents,49 native stages/1088.084s; 629 exact source pins unchanged.
+  Actual rack02 released floor support and original CAD residual pass; canonical
+  Outcome/full-goal credit remains absent. Boundary copied before continuation;
+  read-only private cut hashes only. Prior deadline/obstacle negatives retained.
