@@ -84,10 +84,19 @@ class LoadedTransport:
     POSITION_TOLERANCE = 0.02
     ANGLE_TOLERANCE = 0.025
 
-    def __init__(self, world, single_yaw_rate_rad_s=0.15, *, settle_band_alignment=False):
+    def __init__(
+        self,
+        world,
+        single_yaw_rate_rad_s=0.15,
+        *,
+        settle_band_alignment=False,
+        stopped_target_settling=False,
+    ):
         self.world = world
         self._require(type(settle_band_alignment) is bool, "INVALID_ALIGNMENT_PROFILE")
         self.settle_band_alignment = settle_band_alignment
+        self._require(type(stopped_target_settling) is bool, "INVALID_SETTLING_PROFILE")
+        self.stopped_target_settling = stopped_target_settling
         self._require(
             type(single_yaw_rate_rad_s) in {int, float}
             and math.isfinite(single_yaw_rate_rad_s)
@@ -415,7 +424,12 @@ class LoadedTransport:
             # Brake inside the acceptance band, then hold while still inside it.
             # Braking exactly at its outer edge chatters under finite traction:
             # a tiny drift restarts motion before the command can reach zero.
-            e.settling = at_target and (e.settling or distance <= 0.015)
+            stopped = all(s.speed_m_s <= 0.02 and abs(s.yaw_rate_rad_s) <= 0.02 for s in samples)
+            e.settling = at_target and (
+                e.settling
+                or distance <= 0.015
+                or (self.stopped_target_settling and e.aligning and stopped)
+            )
             if e.aligning and e.settling:
                 linear = 0.0
                 angular = 0.0
@@ -430,7 +444,6 @@ class LoadedTransport:
             dt = w.profile.dt * w.profile.control_every_ticks
             e.linear = approach(e.linear, linear, self.ACCELERATION * dt)
             e.angular = approach(e.angular, angular, self.YAW_ACCELERATION * dt)
-            stopped = all(s.speed_m_s <= 0.02 and abs(s.yaw_rate_rad_s) <= 0.02 for s in samples)
             if at_target and stopped and abs(e.linear) < 1e-8 and abs(e.angular) < 1e-8:
                 e.stable_since = w.tick if e.stable_since is None else e.stable_since
                 if w.tick - e.stable_since >= w.profile.settle_ticks:
@@ -473,10 +486,13 @@ class LoadedTransport:
 
     def checkpoint_state(self):
         return {
-            "version": "engram.swarm-demo/loaded-transport.v4"
+            "version": "engram.swarm-demo/loaded-transport.v5"
+            if self.stopped_target_settling
+            else "engram.swarm-demo/loaded-transport.v4"
             if self.settle_band_alignment
             else self.VERSION,
             "alignment_entry_m": 0.015 if self.settle_band_alignment else 0.005,
+            "stopped_target_settling": self.stopped_target_settling,
             "sensor_profile_id": "engram.swarm.ideal-loaded-surface-proximity.v1",
             "proximity_range_m": 0.5,
             "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

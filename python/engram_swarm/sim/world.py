@@ -406,6 +406,7 @@ class World:
         support_targets: tuple[SupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
         loaded_settle_band_alignment: bool = False,
+        loaded_stopped_target_settling: bool = False,
         stow_after_release: bool = False,
         pickup_clearance_part_names: tuple[str, ...] = (),
         release_stow_part_names: tuple[str, ...] | None = None,
@@ -418,6 +419,9 @@ class World:
         if type(loaded_settle_band_alignment) is not bool:
             raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_ALIGNMENT_PROFILE")
         self._loaded_settle_band_alignment = loaded_settle_band_alignment
+        if type(loaded_stopped_target_settling) is not bool:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_SETTLING_PROFILE")
+        self._loaded_stopped_target_settling = loaded_stopped_target_settling
         self._proximity_self_filter = proximity_self_filter
         self.sensor_profile_id = (
             "engram.swarm.ideal-own-subtree-rays-contact.v2"
@@ -635,6 +639,7 @@ class World:
                 self,
                 self._loaded_single_yaw_rate_rad_s,
                 settle_band_alignment=self._loaded_settle_band_alignment,
+                stopped_target_settling=self._loaded_stopped_target_settling,
             )
         return self._transport.submit(command)
 

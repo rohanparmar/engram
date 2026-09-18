@@ -31,7 +31,7 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
         ).resolve()
         evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
         (evidence / "private-fixture-path.txt").write_text(str(directory) + "\n")
-        source = ROOT / "demo/swarm/assets/construction-full-worksite-v13"
+        source = ROOT / "demo/swarm/assets/construction-full-worksite-v15"
         settings = directory / "import.json"
         settings.write_text(
             json.dumps(
@@ -293,7 +293,7 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
                         json.dumps(
                             {
                                 "schema": "engram.swarm-demo/canonical-first-parent-progress.v1",
-                                "source_profile": "construction-full-worksite-v13",
+                                "source_profile": "construction-full-worksite-v15",
                                 "candidate_sha256": native.candidate["candidate_sha256"],
                                 "goal_parent_count": len(catalogue.tasks),
                                 "requirement_count": len(catalogue.requirement_names),

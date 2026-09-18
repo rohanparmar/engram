@@ -90,6 +90,7 @@ class MastPickupTests(unittest.TestCase):
                             tick=world.tick,
                             status=asdict(status),
                             mechanism=asdict(world.mechanism_observation("A1")),
+                            public=asdict(world.observe("A1")),
                         )
                     ),
                     flush=True,
