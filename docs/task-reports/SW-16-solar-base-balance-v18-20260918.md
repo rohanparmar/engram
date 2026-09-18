@@ -62,3 +62,16 @@ archiver. The continued route will retain separate boundaries or its first
 actual failure. This prefix supplies no registered solar-path, later-parent,
 canonical, full-goal or LIVE acceptance. Existing negative evidence and pending
 combined root gates remain unchanged.
+
+## Same-World second-rack boundary
+
+The untouched registered v18 World also completes the original second rack,
+ending at tick 315700 with 49 cumulative native stages and two completed
+parents. This parent costs 175600 physics ticks (351.2 simulated
+seconds) and 582.618 wall seconds. Released floor contact is
+59.330880 N with 0.0000425157 m support-position residual;
+`physical_effect_verified` remains false. Seven additional lossless artifact
+pairs retain this exact original prefix and 671 unchanged before/after/Git source
+pins. The earlier first-parent packet is unchanged. Solar01 follows in the same
+World; no result for its corrected path, later parents, canonical Outcomes or
+full goal is inferred from these two rack boundaries.

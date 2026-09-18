@@ -18983,3 +18983,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   473.131 wall seconds/279.2 simulated seconds; 671 exact source pins unchanged.
   Seven lossless artifact pairs archive the exact boundary while the original
   World continues. Later solar paths, canonical/full-goal/LIVE remain pending.
+
+- 2026-09-18 SW-16: Same unchanged registered v18 World completes rack02 at
+  tick315700:49 cumulative native stages/two parents. Second parent582.618 wall
+  seconds/351.2 simulated seconds; seven additional boundary artifacts and671
+  exact source pins retained. Solar01 and all canonical/full-goal claims pending.
