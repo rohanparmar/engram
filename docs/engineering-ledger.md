@@ -18600,3 +18600,12 @@ bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
 legacy cases passed; strict focused Clippy and Rust formatting passed.
 Original 24-stage construction, combined root gates and full demo remain pending.
 See `SW-18-bounded-driver-sweep-20260918.md`.
+
+### 2026-09-18 — SW-18 original first construction parent qualified
+
+Clean `31ad92cb` completed all 24 original `rack-01.base` stages through authenticated
+tools and canonical VERIFIED Outcomes, including actual floor placement. The
+original 34-parent/96-requirement goal remains; this parent contributes two exact
+requirements. Retained 1,052 Events, source/binary pins and owned cleanup; two
+transient reads recovered within unchanged limits. Full mission/root gates
+remain separate. See `SW-18-first-construction-parent-20260918.md`.
