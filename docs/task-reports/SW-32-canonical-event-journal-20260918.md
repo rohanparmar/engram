@@ -35,3 +35,17 @@ energy/health/custody, Inspector links, CAD denominator/overlay, service/inciden
 camera choreography and full-scene performance/visual gates remain. Full LIVE
 and held-out acceptance remain unchanged. No provider or operative policy call
 occurred. Final fixed review and combined root fmt/lint/test are required.
+
+## Clean source qualification
+
+At clean `d6ae0aa2`, both projection tests pass and the launcher is rebuilt from
+that source. The actual headed launcher suite passes all six tests in 19.213
+seconds (24.671 wrapper seconds), with one canonical G1 navigation task VERIFIED.
+The frame contains nine original entries at durable cursor 9, including the
+verified Outcome. The shorter labels are visible in the inspected screenshot.
+All 1,382 recorded source pins are equal before/after and independently match
+that exact Git commit. The owned database is removed after its ownership check.
+Continuous video is now retained locally (864,745 bytes) with its digest in the
+public receipt; final PNG, public snapshot, native terminal reports, source
+inventories and exact gate logs are committed. This qualifies the journal slice,
+not full construction, full HUD, frame-time performance or LIVE acceptance.

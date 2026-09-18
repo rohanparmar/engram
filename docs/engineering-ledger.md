@@ -18862,3 +18862,10 @@ Replace empty launcher events with a read-only authorized 32-entry canonical
 history projection. Actual owned-database and headed G1 checks pass in development;
 full cockpit and final source qualification remain open. Exact evidence and limits:
 `docs/task-reports/SW-32-canonical-event-journal-20260918.md`.
+
+### SW-32 clean headed journal follow-up
+
+Clean d6ae0aa2 passes all six launcher tests, actual canonical G1 completion and
+nine original journal entries, with 1,382 equal exact source pins. Inspected PNG
+and retained continuous local video identities are in the canonical-journal receipt.
+Full SW-32 and combined root gates remain open.
