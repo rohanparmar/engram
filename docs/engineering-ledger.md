@@ -18789,3 +18789,8 @@ Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
 then stops at native admission. Both failed attempts, 1,677 Events, exact source
 and binary snapshots, public originals and owned cleanup are retained. No parent
 or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
+
+- 2026-09-18 SW-16: Corrected only existing v15 fixture expectations for two
+  authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
+  3 GREEN (22.893s), including native admission and compiled preparation;
+  no runtime/tuple change. See SW-16-profile-fixture-counts-20260918.md.
