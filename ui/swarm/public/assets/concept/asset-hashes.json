@@ -5,9 +5,11 @@
     "sha256": "7e2dfda59b98e38d123f539b59ecb637ffd8908d19e09f7765884a309f010d40"
   },
   {
-    "path": "robots/go2.glb",
-    "bytes": 7202012,
-    "sha256": "f269bf0907528566ef0115834324e8c0e82e095a15c2fd6033f354a789a46882"
+    "path": "robots/go2.glb.gz",
+    "bytes": 3687216,
+    "sha256": "e3841d6d6b9ad8166c9eb4a954da981fb4cb8837110639b7835ff5071ebe1add",
+    "decoded_bytes": 7202012,
+    "decoded_sha256": "f269bf0907528566ef0115834324e8c0e82e095a15c2fd6033f354a789a46882"
   },
   {
     "path": "robots/ur5e-LICENSE.txt",
@@ -15,9 +17,11 @@
     "sha256": "5ec71ccf66c8d03261448f2441a586765b97f2248c860a1ae19689fb1c45cee6"
   },
   {
-    "path": "robots/ur5e.glb",
-    "bytes": 9269488,
-    "sha256": "e870d611decee0ef8927b08bcdd8739479c320beed8668dd57af8bffa3fc850a"
+    "path": "robots/ur5e.glb.gz",
+    "bytes": 3118795,
+    "sha256": "92430da764f0b4d9dc0e668215117be342721fbfc41f266fdc76aac9060eb77a",
+    "decoded_bytes": 9269488,
+    "decoded_sha256": "e870d611decee0ef8927b08bcdd8739479c320beed8668dd57af8bffa3fc850a"
   },
   {
     "path": "site/concrete_floor_arm_1k.jpg",

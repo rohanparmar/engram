@@ -10,12 +10,12 @@ The two robot assets come from Google DeepMind's MuJoCo Menagerie, pinned to
 commit `8161bba264d7fa7c99ca301e91e7fb44737676ad`:
 
 - [Unitree Go2 source](https://github.com/google-deepmind/mujoco_menagerie/tree/8161bba264d7fa7c99ca301e91e7fb44737676ad/unitree_go2):
-  `robots/go2.glb`, 7,202,012 bytes. Twelve named revolute joints; 398,432
+  `robots/go2.glb.gz`, 3,687,216 compressed bytes (7,202,012 decoded bytes). Twelve named revolute joints; 398,432
   rendered triangles, with shared geometry. Source copyright Unitree Robotics.
   [Source BSD-3-Clause license](https://github.com/google-deepmind/mujoco_menagerie/blob/8161bba264d7fa7c99ca301e91e7fb44737676ad/unitree_go2/LICENSE)
   is retained verbatim in `robots/go2-LICENSE.txt`.
 - [Universal Robots UR5e source](https://github.com/google-deepmind/mujoco_menagerie/tree/8161bba264d7fa7c99ca301e91e7fb44737676ad/universal_robots_ur5e):
-  `robots/ur5e.glb`, 9,269,488 bytes. Six named revolute joints; 121,783
+  `robots/ur5e.glb.gz`, 3,118,795 compressed bytes (9,269,488 decoded bytes). Six named revolute joints; 121,783
   rendered triangles. Source copyright ROS Industrial Consortium.
   [Source BSD-3-Clause license](https://github.com/google-deepmind/mujoco_menagerie/blob/8161bba264d7fa7c99ca301e91e7fb44737676ad/universal_robots_ur5e/LICENSE)
   is retained verbatim in `robots/ur5e-LICENSE.txt`.
@@ -81,3 +81,10 @@ original geometry for its warehouse, containers, pallets and road markings.
 The concrete floor uses the downloaded normal and roughness maps with a neutral
 base color; its original diffuse map is retained with the asset source but is not
 used in the final rendering. No World Labs environment has been downloaded.
+
+Robot GLBs are losslessly gzip-wrapped with a zero timestamp to stay below the
+repository scanner file-size limit. The browser uses native DecompressionStream
+and checks the decoded size before GLTFLoader parsing. `asset-hashes.json`
+retains compressed and decoded SHA-256 identities; decoded bytes exactly match
+the source used for the recorded film. Unsupported decoding or failed loads
+enter the existing scene initialization error path.

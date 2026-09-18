@@ -52,9 +52,26 @@ function pose(j: Joint, angle: number): void {
 }
 
 export async function loadRobotRig(kind: "ur5e" | "go2"): Promise<RobotRig> {
-  const { scene: model } = await new GLTFLoader().loadAsync(
-    `/assets/concept/robots/${kind}.glb`,
-  );
+  const response = await fetch(`/assets/concept/robots/${kind}.glb.gz`);
+  if (!response.ok)
+    throw new Error(`Could not load local ${kind} model (${response.status}).`);
+  // Some static servers apply Content-Encoding: gzip; fetch already decodes it.
+  // Others serve this file as opaque bytes. Decode only the latter form.
+  let bytes = await response.arrayBuffer();
+  const header = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+  if (header[0] === 0x1f && header[1] === 0x8b) {
+    if (typeof DecompressionStream === "undefined")
+      throw new Error(
+        "This browser cannot decompress the local robot assets. Use a current browser.",
+      );
+    bytes = await new Response(
+      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
+    ).arrayBuffer();
+  }
+  const expectedBytes = kind === "go2" ? 7202012 : 9269488;
+  if (bytes.byteLength !== expectedBytes)
+    throw new Error(`Local ${kind} model has an unexpected decoded size.`);
+  const { scene: model } = await new GLTFLoader().parseAsync(bytes, "");
   const object = new THREE.Group();
   object.name = `${kind}-rig`;
   // GLBs deliberately retain the source MJCF's Z-up axes.

@@ -409,3 +409,10 @@ main {
 .cad-window-bar strong span {
   color: #718263;
 }
+
+.cad-feature-tree .is-current {
+  color: #963f1a;
+}
+.cad-feature-tree .is-ready {
+  color: #3d6548;
+}
