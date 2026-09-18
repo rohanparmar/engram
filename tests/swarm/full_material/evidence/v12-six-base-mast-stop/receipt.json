@@ -1,0 +1,154 @@
+{
+  "schema": "engram.swarm-demo/v12-six-base-mast-stop.v1",
+  "source_commit": "2d50a49c9da4081643a5c7c034942b2734a55587",
+  "source_paths_verified": 106,
+  "parent_completions": [
+    {
+      "completed_prefix": ["rack-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-01.base",
+      "tick": 140100,
+      "wall_seconds": 552.3453677910002
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-02.base",
+      "tick": 322100,
+      "wall_seconds": 1266.4839809580008
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base", "solar-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "solar-01.base",
+      "tick": 443100,
+      "wall_seconds": 1757.0371560410058
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-02.base",
+      "tick": 549700,
+      "wall_seconds": 2218.690850291001
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base",
+        "solar-03.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-03.base",
+      "tick": 671600,
+      "wall_seconds": 2721.01502875
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base",
+        "solar-03.base",
+        "solar-04.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-04.base",
+      "tick": 802200,
+      "wall_seconds": 3167.473658791001
+    }
+  ],
+  "completed_stages": 143,
+  "terminal": {
+    "completed_prefix": [
+      "rack-01.base",
+      "rack-02.base",
+      "solar-01.base",
+      "solar-02.base",
+      "solar-03.base",
+      "solar-04.base"
+    ],
+    "error": "CommandStatus(execution_id='solar-01.mast-s14-A1-navigate', robot_name='A1', phase='FAILED', reason='CONTACT_DETECTED', accepted_tick=837800, updated_tick=839610)",
+    "error_type": "AssertionError",
+    "kind": "qualification_stopped",
+    "tick": 839700,
+    "wall_seconds": 3305.1620032499995
+  },
+  "service_completed": true,
+  "private_cut": "Model/state/metadata arrays preserved locally only; only digests and sizes archived. No restore or resume.",
+  "read_only_diagnosis": "Current post-stop tool is within2mm of original solar01mast; no foreign contact persists at sampled839700. Exact earlier contact pair requires focused reproduction; not inferred from proximity alone.",
+  "artifacts": {
+    "events.jsonl": {
+      "path": "events.jsonl.gz",
+      "sha256": "9257e73c2911ec03ac221528afaacb8e2c307fb71c44ffe21b31bd3e5eb89876",
+      "bytes": 52907,
+      "raw_sha256": "6a4b4ae00c86cb7d9000c38d9b05031507dcfb06e24a0a4f403fcb0d483ac6ff",
+      "raw_bytes": 502417
+    },
+    "route.log": {
+      "path": "route.log.gz",
+      "sha256": "aa2e14477001e968a9e9716de200f08f2222e9bf2988c1746d6ab5d4f597d9fb",
+      "bytes": 36608,
+      "raw_sha256": "94db903ef5ad7814b6697b9e80de6b08625ab93d502ca0fc45320618156d3c81",
+      "raw_bytes": 217531
+    },
+    "presentation.jsonl": {
+      "path": "presentation.jsonl.gz",
+      "sha256": "593ce8e6969343b8e33d2c5b7d0e50f8b82eac5563672e75a6a3a08b60b8f880",
+      "bytes": 29662,
+      "raw_sha256": "6640a63e1449a0d14881f23a794fff57f29a1a33f8ec07d935125c731b867fc0",
+      "raw_bytes": 144198
+    },
+    "source.json": {
+      "path": "source.json.gz",
+      "sha256": "9a44534742acaa157af34da206e08046c977a887f35224aee1e9c8781db4323a",
+      "bytes": 5145,
+      "raw_sha256": "029b52226e8f4232c7ba67252476078e3065898ddcba2034891b0037e5790ce9",
+      "raw_bytes": 13093
+    },
+    "qualification.py": {
+      "path": "qualification.py.gz",
+      "sha256": "a32c0785926a3ab5d4957855b36b152945fbc1400551e4986631f96ca1d03a41",
+      "bytes": 1875,
+      "raw_sha256": "4ce73426ab4ed3ab808d7acb2925282172f513e6c73baae5af32bcacaf1d5e07",
+      "raw_bytes": 4590
+    },
+    "readonly-contact.py": {
+      "path": "readonly-contact.py.gz",
+      "sha256": "874667094a3abfd56c9a72984e0590ebb84a6ac8c3c33d5ad7bf4df08f6482cf",
+      "bytes": 715,
+      "raw_sha256": "40185299e052e73e9d01208f9919caabc42c0f4eeaf49f41210b216d3bcb896e",
+      "raw_bytes": 1424
+    },
+    "readonly-contact.json": {
+      "path": "readonly-contact.json.gz",
+      "sha256": "50d1bd061be2a0386290c1fce0792e8a6017738b294cdc27129d852f61228f60",
+      "bytes": 2607,
+      "raw_sha256": "b8ffcab15dd17ff2fac631a35bc738aa42361b1a0e98003eed1bd40fba8a9026",
+      "raw_bytes": 14195
+    },
+    "private-cut-metadata-only.json": {
+      "path": "private-cut-metadata-only.json.gz",
+      "sha256": "6d2b69de884aa42a552fde0b4a1189f509b2fa71b8eddfbff75c452fa2a5387e",
+      "bytes": 666,
+      "raw_sha256": "8903cd2536e86cb99bdc9234f5309cc7fb4ee9b922b97e168570e650149f1cee",
+      "raw_bytes": 1244
+    },
+    "preserve-cut.py": {
+      "path": "preserve-cut.py.gz",
+      "sha256": "322340a5b5f8db7ae8ebe878d9fe19dc16623cd5f1d64819a23fcfd166338460",
+      "bytes": 577,
+      "raw_sha256": "2417a15818f7edb3012db5342469dd244f6822c2c1f0f3a65f65cecb34d7efbd",
+      "raw_bytes": 975
+    }
+  },
+  "canonical": "NOT_RUN",
+  "final_goal": "NOT_EVALUATED",
+  "live": false
+}

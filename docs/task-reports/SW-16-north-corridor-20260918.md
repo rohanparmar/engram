@@ -92,3 +92,25 @@ inventory; all 106 source hashes still match the frozen checkout. This confirms
 native prefix and concurrent service feasibility only. Canonical execution,
 provider/LIVE participation, later route stages, final evaluator and full root
 gates remain unqualified here.
+
+## Completed six-base prefix and first mast stop
+
+The same original-start v12 run then completed all six original base parents;
+`solar-04.base` finished at tick 802,200. The run completed 143 stages before
+`solar-01.mast-s14-A1-navigate` failed with `CONTACT_DETECTED` at tick 839,610.
+The World was observed and left paused at 839,700 after 3,305.162 wall seconds.
+The concurrent battery exchange remained complete. No later motion or physics
+advance is claimed.
+
+`tests/swarm/full_material/evidence/v12-six-base-mast-stop/receipt.json` preserves
+the full event/log prefix, presentation frames, unchanged 106-source inventory,
+qualification script and read-only contact inspection. A complete private native
+cut was saved locally; only its hashes/sizes are archived, not private state
+arrays. Post-stop inspection found the low empty tool within 2 mm of the original
+mast but no remaining foreign contact at that later tick. The exact earlier
+contact pair remains a focused-reproduction question; proximity alone does not
+establish it. Original stock, controller guards and limits remain unchanged.
+
+This is a six-base native prefix with successful concurrent service and a real
+seventh-parent failure, not full construction or canonical acceptance. The
+previous five-parent snapshot and earlier v11 negatives remain unchanged.
