@@ -116,7 +116,7 @@ impl MissionStore<'_> {
     }
 }
 
-async fn history_digest(
+pub(super) async fn history_digest(
     tx: &Transaction<'_>,
     state: &MissionSnapshot,
     candidate: &SourceAdmissionPolicySnapshot,

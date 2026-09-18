@@ -5,6 +5,7 @@ use engram_mission::{
     Assignment, MissionError, MissionSnapshot, Resource, Scope, Task, TaskStatus,
 };
 use prost::Message;
+use sha2::Digest;
 use tokio_postgres::Transaction;
 use uuid::Uuid;
 
@@ -337,6 +338,12 @@ pub(super) async fn history_with_execution(
                 .map_err(|_| MissionError::InvalidStoredState)?;
             let envelope = validated.event();
             let original_event_id = wire::id(&envelope.event_id)?;
+            if execution_profile.restore.blocked()
+                && envelope.event_type != super::restore_wire::EVENT_TYPE
+            {
+                return Err(MissionError::InvalidStoredState);
+            }
+
             if envelope.tenant_id != s.tenant_id.as_bytes()
                 || envelope.site_id != s.site_id.as_bytes()
                 || envelope.source_actor_id != source.as_bytes()
@@ -344,6 +351,7 @@ pub(super) async fn history_with_execution(
                     wire::EVENT_TYPE,
                     super::execution_wire::EVENT_TYPE,
                     super::plan_wire::EVENT_TYPE,
+                    super::restore_wire::EVENT_TYPE,
                 ]
                 .contains(&envelope.event_type.as_str())
             {
@@ -377,6 +385,35 @@ pub(super) async fn history_with_execution(
                     )?;
                 }
                 wire::replay_event(&mut state, &event)?;
+            } else if envelope.event_type == super::restore_wire::EVENT_TYPE {
+                let event = demo::MissionRestoreEvent::decode(payload.value.as_slice())
+                    .map_err(|_| MissionError::InvalidStoredState)?;
+                if event.mission_sequence != sequence
+                    || event.scope.as_ref() != Some(&wire::scope_proto(s))
+                {
+                    return Err(MissionError::InvalidStoredState);
+                }
+                let current = state.as_mut().ok_or(MissionError::InvalidStoredState)?;
+                if let Some(demo::mission_restore_event::Operation::Begun(binding)) =
+                    &event.operation
+                {
+                    if binding.source_policy_sha256 != candidate.sha256()
+                        || binding.canonical_watermark_sha256
+                            != super::checkpoint::history_digest(tx, current, candidate, source)
+                                .await?
+                    {
+                        return Err(MissionError::InvalidStoredState);
+                    }
+                }
+                candidate
+                    .evaluate(validated)
+                    .map_err(|_| MissionError::AdmissionDenied)?;
+                super::restore::replay(
+                    current,
+                    &mut execution_profile,
+                    &event,
+                    Some((original_event_id, sha2::Sha256::digest(&bytes).into())),
+                )?;
             } else if envelope.event_type == super::plan_wire::EVENT_TYPE {
                 let event = demo::MissionPlanHistoryEvent::decode(payload.value.as_slice())
                     .map_err(|_| MissionError::InvalidStoredState)?;

@@ -360,6 +360,7 @@ fn carrier_prepared(
         current,
         &actor,
         profile,
+        &profile.gateway_boot_id,
         binding,
         intent,
         &gateway,

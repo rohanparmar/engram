@@ -90,3 +90,44 @@ the same production bytes. Eighteen complete scanned raw/gzip log pairs and all
 tree was clean before/after the clean repeat. Root lint/test are pending the
 combined implementation; these wire checks establish no native or canonical
 restore activation.
+
+## Canonical owner implementation checkpoint
+
+The owner now admits BEGIN, COMMIT and Activated through the existing signed
+mission Event transaction. BEGIN advances the existing coordinator fence and
+preserves reservations. COMMIT validates the exact prepared receipt and new
+Cedar bundle, changes the admitted current boot without rewriting the original
+profile, and keeps dispatch blocked until the exact activation receipt arrives.
+Every new canonical append and history replay enforce that phase barrier.
+Historical reports and observations bind to each original command's lease boot;
+new commands bind to the admitted active boot. Ambient observations use fresh
+history, and execution observations use their admitted original request. No
+process-local authority cache or parallel boot table is introduced.
+
+The public owner seam has observed owned-database RED/GREEN for missing BEGIN
+and COMMIT behavior, an intervening supervisor mutation, new-boot report and
+observation admission, and verification lineage. An independently signed,
+schema-valid interleaved history Event also reproduced a replay gap; the fixed
+reducer refuses it without rewriting any original Event. Expanded checks cover
+changed bindings, current source/profile/epochs, stale actors, changed prepare
+and activation receipts, exact retries after later coordinator replacement,
+old-boot requests/evidence, and refusal behind UNKNOWN. Synthetic unavailable
+sensor data remains UNKNOWN; this is not physical effect evidence. Initial
+fixture-clock, missing test argument and Clippy failures are retained separately.
+
+This checkpoint is canonical owner/component work. Actual native kill/reopen,
+verified resting effect followed by a verified new-boot effect, mixed-boot
+resealing, coordinator integration, clean-source repetition and combined root
+gates remain pending. Held/service adoption, complete database restoration,
+new LIVE authority and full SW-30 acceptance are not claimed.
+
+The final development owner run passes both cases in 1.40 seconds. The Hub
+library passes 160 tests with 22 existing explicit ignores in 0.47 seconds;
+its initial missing legacy test-call argument failure is retained. Strict
+Clippy passes in 4.80 seconds before that test-only call adjustment, and root
+`just fmt` passes afterward. Development logs, original owner Events and
+available before/after source snapshots are losslessly retained at
+`tests/swarm/restart_full/evidence/resting-owner-development/receipt.json`.
+These runs used uncommitted development source; exact final source hashes are
+recorded and clean repetition remains separate. Root lint/test will run on the
+coordinated integrated source, rather than being inferred from these checks.

@@ -19161,3 +19161,10 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   Actual numeric-wire RED then three reply checks PASS; clean full proto gate
   and strict Clippy PASS. No owner/native activation or full restore acceptance.
   See `docs/task-reports/SW-30-resting-restore-20260918.md`.
+
+- 2026-09-18 SW-30: Canonical resting restore owner admits exact BEGIN/COMMIT/
+  Activated history, preserves reservations and original boot lineage, and holds
+  dispatch until native acknowledgement. Owned-DB RED/GREEN and signed semantic
+  corruption negatives retained; unavailable sensor evidence remains UNKNOWN.
+  Actual native/canonical restore composition and full campaign remain pending.
+  See `docs/task-reports/SW-30-resting-restore-20260918.md`.

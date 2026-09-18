@@ -4,6 +4,10 @@
 //! Assignment is task responsibility and reservation, never an actuator grant.
 
 mod checkpoint;
+mod restore;
+pub use restore::{RestingRestorePhase, RestingRestoreStatus};
+mod restore_wire;
+pub use restore_wire::resting_restore_schema_registration;
 mod context;
 pub use checkpoint::MissionCheckpointWatermark;
 mod context_history;
@@ -836,6 +840,15 @@ async fn append(
     payload: EventPayload,
     previous: Option<Uuid>,
 ) -> Result<Uuid, MissionError> {
+    restore::check_append(
+        transaction,
+        admission,
+        candidate,
+        configuration,
+        previous,
+        payload.event_type,
+    )
+    .await?;
     let now = Utc::now();
     let timestamp = Timestamp {
         seconds: now.timestamp(),
