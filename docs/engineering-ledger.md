@@ -18934,3 +18934,9 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   tick549200, reaching91 native stages/four parents. Parent cost395.628 wall
   seconds/218 simulated seconds; seven exact prefix pairs and671 pins retained.
   Original limits and earlier packets unchanged; no canonical/full-goal credit.
+
+- 2026-09-18 SW-16/SW-21: Exact registered v18 pure and service-inclusive runs
+  both retain solar03 s14 obstacle634610/paused634700 after105 native stages/four
+  parents. Separate actual finite battery exchange440200→478000 completed with
+  original old-pack residual/postcheck/departure; no canonical/full-goal credit.
+  Eight pure and nine service lossless artifact pairs retain671/682 source pins.

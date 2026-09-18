@@ -109,3 +109,39 @@ retain the exact boundary. Earlier packets remain unchanged. The same World
 continues into solar03. This is native feasibility only; canonical Outcomes,
 later parents, full goal and the separate service fixture remain unqualified by
 this packet.
+
+## Preserved solar03 obstacle and separate real service
+
+The pure original-start run completes 14 more solar03 stages, then its original
+s14 loaded carry fails `LOADED_OBSTACLE_DETECTED` at tick634610 after admission 624700. The World remains paused at634700, with 105 completed native stages,
+four complete parents and no reset. Total elapsed wall time is2209.336 seconds.
+All671 source pins remain unchanged. Eight scanned lossless artifacts preserve
+the full negative and a read-only geometry query. At the paused tick, the nearest
+loaded pair is `part.solar-03.base.collision.92` and `north-post--3`, separated by
+0.089568698 m. This is90 ticks after the fault, not an exact fault-time witness.
+The query leaves tick and qpos/qvel/control hashes unchanged; it performs no
+advance, forward pass or restore. Original speed .12m/s and stopping acceleration
+.05m/s² yield a .144m stopping-distance term; positive geometric separation alone
+does not establish permission to continue. No clearance or route correction is
+claimed from this snapshot.
+
+The independent service-inclusive original-start World also uses exact clean
+b4 source, with682 source pins covering its retained launcher/material helpers.
+It admits the unchanged registered S1/C1 exchange after the third parent at
+440200, then advances the original construction commands concurrently. Service
+completes at478000:37800 physics ticks,75.6 simulated seconds and165.622 wall
+seconds. It physically installs finite `pack-spare-1`, leaves `pack-C1` in
+`depleted-1` with5.667004Wh retained, measures a .054911m C1 lift postcheck peak,
+.004926m return and .798599m departure. The replacement's449.867034Wh is below
+its original450Wh inventory. Public service readings and explicitly labeled
+private accounting are retained; these are scripted native qualification, not
+model decisions or canonical Outcomes.
+
+The service World later reaches the same solar03 s14 obstacle at634610 and is
+independently paused634700 after105 stages/four parents, elapsed2285.803 seconds.
+Nine lossless artifacts retain its complete source, command/event/public readings,
+accounting and failure. Its service result does not turn either failed route into
+full success. Existing four parent packets remain unchanged; remaining parents,
+canonical construction/service composition, full goal and LIVE acceptance stay
+open. The separate authenticated two-parent/service scenario is being qualified
+on its own frozen source and does not inherit these native results.
