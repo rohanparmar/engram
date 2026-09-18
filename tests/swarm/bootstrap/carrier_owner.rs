@@ -19,7 +19,7 @@ fn complete_carrier_candidate_uses_exact_v7_mapping_and_peer_provenance() {
         .iter()
         .filter(|b| b.carrier.is_some())
         .all(|b| !b.stage.as_ref().unwrap().completes_task));
-    let q = candidate.execution_profile().skills[0]
+    let q = candidate.execution_profile().skills[1]
         .carrier
         .as_ref()
         .unwrap();
