@@ -18782,3 +18782,10 @@ Combinedacdf rootfmt/lintPASS; fullrootFAIL38.198s at39missingliteral
 formatter-exclusion fixture paths. Exactexpectedpaths corrected, casePASS;
 no production/exclusion-policy changes. Originalrootfailure/setupattempts retained,
 full rerunpending. Canonicalcarrier sixVERIFIED thenRESOURCE_SCOPE remainsopen.
+
+### 2026-09-18 — SW-15 actual carrier partial canonical proof
+
+Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
+then stops at native admission. Both failed attempts, 1,677 Events, exact source
+and binary snapshots, public originals and owned cleanup are retained. No parent
+or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
