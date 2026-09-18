@@ -72,7 +72,7 @@ statement above retains its original point-in-time meaning.
 ## Original occupied six-base prefix with service
 
 The separate unchanged `ec78e8190fec7ace29ecb90015215aeadcb625b0` World
-now completes all six original base parents at tick960300: 142 parent stages,
+now completes all six original base parents at tick 960300: 142 parent stages,
 plus nine actual C2 approach commands. It begins with every original robot and
 stock pose, physically executes the preceding five base placements, and uses
 neither the component's public entry nor constructor placement overrides.
@@ -80,17 +80,17 @@ The same predeclared finite S1/C1 service after three parents completes while
 construction continues. This is the occupied-route proof missing above.
 
 Solar04's 32-stage parent takes 1013.036 wall seconds and 287400 physics ticks.
-Actual A1 fork placement is observed PLACED at768300, C2 loaded carry COMPLETED
-at773300, A1 retrieval HELD at781400, and the original final floor placement at 960300. Public evidence measures64.478 N floor contact and31.548 micrometres
-support-position residual, with the arm released. The larger216 mm tool/part
+Actual A1 fork placement is observed PLACED at 768300, C2 loaded carry COMPLETED
+at 773300, A1 retrieval HELD at 781400, and the original final floor placement at 960300. Public evidence measures 64.478 N floor contact and 31.548 micrometres
+support-position residual, with the arm released. The larger 216 mm tool/part
 residual measures the stowed tool, not floor pose. The actual part observation
 still reports `physical_effect_verified=false`.
 
 `tests/swarm/carrier/evidence/full-carrier-v3-original-prefix06/receipt.json`
 retains 13 scanned lossless pairs: all six immutable parent boundaries, the
 exact external runner, source inventories, public events/presentation and the
-original log prefix. All3278 before/capture source hashes match exact ec78 Git.
-The835 retained event rows are unmodified complete original lines; three whole
+original log prefix. All 3,278 before/capture source hashes match exact ec78 Git.
+The 835 retained event rows are unmodified complete original lines; three whole
 records containing private accounting are explicitly omitted. No private World
 state is published. This is a read-only boundary capture while the same World
 continues into the mast and remaining assembly parents; no source is changed.
@@ -100,3 +100,47 @@ credit. Canonical full-carrier completion, the remaining original parents,
 final evaluator, complete goal, LIVE/provider acceptance and combined root
 checks remain pending. The earlier commissioned packet retains its distinct
 scope and the earlier pending statements retain their point-in-time meaning.
+
+## First mast completion and retained empty-return refusal
+
+The same original-start ec78 World completes solar01's 25-stage mast parent
+at tick 1124200, reaching seven original parents and 167 parent stages plus
+the nine C2 approach commands. Its public released-mate reading measures
+0.305987 N support and 0.570260 micrometres position residual. The original
+finite service remains completed. This extends the earlier six-base prefix
+without reassigning component evidence or changing the running source.
+
+The next parent stops immediately on `solar-02.mast-s00-A1-navigate`: accepted
+at 1124200 with its original 5000-tick/.45 m/s bound, it reaches
+FAILED/DEADLINE_EXCEEDED at 1129550 and is retained paused at 1129600. The run
+ends after 3968.437 wall seconds. No original command is retried with new bytes,
+and the failed World has not been advanced or reset.
+
+The command targets (-8, 6.05, -pi/2), from the actual previous endpoint
+approximately (-7.999883, 6.037209, yaw 1.583920). At tick 1127000, a retained
+public sample is (-8.06210, 6.03919, yaw -1.48457): approximately 63 mm from the
+target, beyond the unchanged 60 mm position tolerance. Subsequent samples turn
+back toward the position target. The existing acquisition controller's reset
+on crossing that tolerance explains this observed sequence; this is a
+source-traced interpretation of sparse samples, not complete fault-tick telemetry.
+Sustained measured yaw distinguishes it from the earlier nearly stalled loaded
+turn, but does not prove the physical source of lateral drift.
+
+A separate read-only diagnostic at the paused tick, 50 ticks after FAILED,
+measures 29.911 mm position error and -1.95658 radians heading error. All three
+proximity readings are 3 m and the arm has no attached part. The physics tick
+and qpos/qvel/control digest remain unchanged by the query; no forward/advance
+or control write occurs. A route correction requires a new immutable profile
+and an actual bounded public-motion proof. V4's three later mast speed caps do
+not address this distinct empty-turn failure.
+
+Eighteen scanned lossless pairs at
+`tests/swarm/carrier/evidence/full-carrier-v3-mast02-empty-negative/receipt.json`
+retain all seven boundaries, 3,278 exact before/after/Git source pins, public
+presentation/log/events, selected final receipt and selected public navigation
+samples, plus the read-only script/result. Earlier six-base event, presentation
+and log prefixes are exact. Four whole event records containing private
+accounting are omitted. The final receipt and diagnostic samples are explicitly
+selected public fields; their original private sources are hashed, not published.
+No private state arrays are included. The original goal remains incomplete;
+canonical Outcomes, final evaluator, remaining parents and LIVE remain open.

@@ -19056,3 +19056,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   and concurrent finite S1/C1 service.13 lossless pairs/3278 exact source pins.
   Remaining parents/canonical/full goal still pending; same World continues.
   See SW-15-full-carrier-north-join-v3-20260918.md.
+
+- 2026-09-18 — SW-15 original carrier World reaches seven parents/167 stages
+  at 1124200, then original empty solar02 s00 fails its 5000-tick lease;
+  paused 1129600, source ec78 unchanged. Eighteen pairs/3,278 exact pins retain
+  the failure and read-only drift diagnosis. No state correction or canonical
+  credit; new route qualification required. See SW-15-full-carrier-north-join-v3-20260918.md.
