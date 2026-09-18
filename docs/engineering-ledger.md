@@ -18777,3 +18777,8 @@ failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
 owned-DB refusal/registered component evidence remain separately sourced.
 Full root test awaits final composition; canonical positive still running.
 No original full-goal, LIVE or held-out acceptance claim.
+
+- 2026-09-18 SW-16: Corrected only existing v15 fixture expectations for two
+  authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
+  3 GREEN (22.893s), including native admission and compiled preparation;
+  no runtime/tuple change. See SW-16-profile-fixture-counts-20260918.md.
