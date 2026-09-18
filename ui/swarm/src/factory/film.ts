@@ -61,9 +61,14 @@ async function boot() {
   ).join("");
   const v1 = JSON.parse(v1Bytes) as FactoryPlan,
     v2 = JSON.parse(v2Bytes) as FactoryPlan;
-  const world = new FactoryWorld(v1, v2, v2Hash);
+  const world = new FactoryWorld(
+    v1,
+    v2,
+    v2Hash,
+    params.get("world") ?? undefined,
+  );
   await world.initialized;
-  function seek(time: number) {
+  async function seek(time: number) {
     const t = study ? studySource(time) : THREE.MathUtils.clamp(time, 0, 90);
     world.update(t >= 6 && t < 11 ? 6 : t >= 43 && t < 47 ? 43 : t);
     world.representation("physical");
@@ -228,7 +233,7 @@ async function boot() {
       fov = 42;
     }
     // Mark is intentionally replaceable: hold the final world until approved artwork arrives.
-    world.render(eye, look, fov);
+    await world.render(eye, look, fov);
   }
   const api = {
     seek,
@@ -259,12 +264,13 @@ async function boot() {
         feedback,
         sourceWorld: v1Bytes,
         registry: world.fleet.registry,
+        worldAsset: world.worldAsset?.evidence,
         sourceWorldSha256,
       };
     },
   };
   Object.assign(window, { engramFactoryFilm: api });
-  seek(Number(params.get("t") ?? 0));
+  await seek(Number(params.get("t") ?? 0));
   document.body.dataset.ready = "true";
   let playing = false,
     last = 0,
@@ -279,10 +285,10 @@ async function boot() {
       seek(0);
     }
   });
-  const tick = (now: number) => {
+  const tick = async (now: number) => {
     if (playing) {
       time = (time + Math.min(0.1, (now - last) / 1000)) % api.duration;
-      seek(time);
+      await seek(time);
     }
     last = now;
     requestAnimationFrame(tick);

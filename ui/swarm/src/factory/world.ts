@@ -5,6 +5,7 @@ import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { Robot } from "../concept/robots.ts";
+import { loadFactoryWorldAsset } from "./world-asset.ts";
 import {
   createCorridorBuild,
   createCorridorJunction,
@@ -60,6 +61,7 @@ export function depthColor(depth: number) {
 }
 
 export class FactoryWorld {
+  worldAsset?: Awaited<ReturnType<typeof loadFactoryWorldAsset>>;
   readonly scene = new THREE.Scene();
   readonly physical = new THREE.Group();
   readonly data = new THREE.Group();
@@ -132,6 +134,7 @@ export class FactoryWorld {
     readonly v1: FactoryPlan,
     readonly v2: FactoryPlan,
     readonly v2Hash: string,
+    readonly worldAssetUrl?: string,
   ) {
     this.scene.background = this.sky.clone();
     this.scene.fog = new THREE.Fog(this.sky, 240, 1050);
@@ -189,7 +192,16 @@ export class FactoryWorld {
       this.soil,
       "site-ground",
     );
-    this.makeLandscape();
+    if (worldAssetUrl) {
+      const backing = new THREE.Mesh(
+        new THREE.PlaneGeometry(1800, 1400),
+        this.soil,
+      );
+      backing.rotation.x = -Math.PI / 2;
+      backing.position.y = -0.22;
+      backing.name = "authored-distant-ground-backing";
+      this.physical.add(backing);
+    } else this.makeLandscape();
     this.makeInfrastructure();
     for (const spec of v1.halls) this.hallRigs.push(hall(this.physical, spec));
     for (const spec of v1.solar) {
@@ -367,6 +379,7 @@ export class FactoryWorld {
     this.sensor.updateMatrixWorld(true);
     this.initialized = Promise.all([
       this.loadEnvironment(),
+      worldAssetUrl ? this.loadWorldAsset(worldAssetUrl) : Promise.resolve(),
       ...Object.values(this.heroes).map((r) => r.initialized),
     ]).then(() => {
       this.update(6);
@@ -608,6 +621,18 @@ export class FactoryWorld {
         "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none";
       document.body.append(this.depthOverlay);
     });
+  }
+
+  private async loadWorldAsset(url: string) {
+    this.worldAsset = await loadFactoryWorldAsset(
+      url,
+      location.href,
+      this.renderer,
+    );
+    this.physical.add(this.worldAsset.frame);
+    this.scene.add(this.worldAsset.spark);
+    // The existing compositor remains; SSAO normal overrides cannot describe splats.
+    this.ssao.enabled = false;
   }
 
   private makeLandscape() {
@@ -1295,6 +1320,7 @@ export class FactoryWorld {
     this.planProjection = false;
     const data = kind === "points" || kind === "occupancy";
     this.physical.visible = kind === "physical" || kind === "depth";
+    if (this.worldAsset) this.worldAsset.spark.visible = this.physical.visible;
     // Instanced fleet lives under scene for efficient batch rendering.
     const fleetGroup = this.scene.getObjectByName("authored-background-fleet");
     if (fleetGroup)
@@ -1319,7 +1345,7 @@ export class FactoryWorld {
       : null;
   }
 
-  render(eye: Vec3, look: Vec3, fov = 42) {
+  async render(eye: Vec3, look: Vec3, fov = 42) {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.near = eye[1] > 50 ? 2 : 0.2;
     this.camera.far = 1100;
@@ -1366,9 +1392,19 @@ export class FactoryWorld {
       this.planCamera.up.set(0, 0.20791169081775934, -0.9781476007338057);
       this.planCamera.lookAt(...look);
       this.planCamera.updateProjectionMatrix();
+      if (this.worldAsset)
+        await this.worldAsset.spark.update({
+          scene: this.scene,
+          camera: this.planCamera,
+        });
       this.renderer.render(this.scene, this.planCamera);
     } else if (this.physical.visible) {
       this.ssao.kernelRadius = eye[1] > 50 ? 2.0 : 0.55;
+      if (this.worldAsset)
+        await this.worldAsset.spark.update({
+          scene: this.scene,
+          camera: this.camera,
+        });
       this.composer.render();
     } else this.renderer.render(this.scene, this.camera);
   }
