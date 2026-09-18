@@ -11,11 +11,13 @@ import struct
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from uuid import UUID
 
 from engram.demo.v1 import swarm_pb2 as wire
 from engram_swarm.sim.gateway_wire import canonical
 from engram_swarm.sim.gateway_wire import uuid7
+from engram_swarm.sim.gateway_state import NativeOwner
 from tests.swarm.gateway.test_transport import NativeHost
 from tests.swarm.gateway import test_checkpoint_storage as storage
 from tests.swarm.manipulation import test_gateway as manipulation
@@ -23,6 +25,52 @@ from tests.swarm.composition import test_service_gateway as service
 
 
 class GatewayContinuationTests(unittest.TestCase):
+    def test_oversized_journal_refuses_before_loading_configuration_or_identifiers(self):
+        with self.captured() as (original, config, _, terminal, _):
+            for table, columns in (
+                ("configuration", ("bytes",)),
+                ("grants", ("actor",)),
+                ("configuration", ("boot", "bytes")),
+            ):
+                with (
+                    self.subTest(table=table, columns=columns),
+                    tempfile.TemporaryDirectory(prefix="sw-size-") as directory,
+                ):
+                    directory = Path(directory).resolve()
+                    shutil.copytree(original, directory, dirs_exist_ok=True)
+                    database = directory / "gateway.sqlite3"
+                    limit = 64 * 1024 * 1024 // len(columns)
+                    connect = sqlite3.connect
+                    with connect(database) as db:
+                        for column in columns:
+                            db.execute(f"UPDATE {table} SET {column}=zeroblob(?)", (limit + 1,))
+                    loaded = []
+
+                    def observe_rows(_, row):
+                        loaded.extend(
+                            len(cell)
+                            for cell in row
+                            if isinstance(cell, (str, bytes)) and len(cell) > limit
+                        )
+                        return row
+
+                    def observed_connection(*args, **kwargs):
+                        db = connect(*args, **kwargs)
+                        db.row_factory = observe_rows
+                        return db
+
+                    with patch(
+                        "engram_swarm.sim.gateway_state.sqlite3.connect", observed_connection
+                    ):
+                        with self.assertRaisesRegex(RuntimeError, "NATIVE_OWNER_START_FAILED"):
+                            NativeOwner(
+                                directory,
+                                uuid7().bytes,
+                                time.monotonic_ns,
+                                restore=(config, terminal.effect_checkpoint_sha256),
+                            )
+                    self.assertEqual(loaded, [], "oversized retained bytes materialized")
+
     @contextmanager
     def captured(
         self,
