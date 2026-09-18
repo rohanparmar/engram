@@ -1959,3 +1959,9 @@ dialog h2 {
     font-size: 9px;
   }
 }
+
+@media (max-width: 580px) {
+  .cad-desktop {
+    display: none;
+  }
+}

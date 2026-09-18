@@ -316,9 +316,7 @@ export class ConceptWorld {
       if (!part) continue;
       const p = clamp((t - job.start) / (job.end - job.start));
       part.ghost.visible =
-        this.ghosts &&
-        t >= Math.min(18, jobs.indexOf(job) * 0.5) &&
-        t < job.end;
+        this.ghosts && t >= Math.min(18, jobs.indexOf(job) * 0.5);
       part.mesh.visible = t >= 20;
       if (t < job.start) {
         part.mesh.position.copy(part.stock);
