@@ -18794,3 +18794,8 @@ No original full-goal, LIVE or held-out acceptance claim.
   stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
   floor support59.33088N; no canonical/final-goal credit. Immutable boundary
   archived before same-World remaining-parent continuation. Both source axes closed.
+
+- 2026-09-18 SW-16: Preserved registered5922 same-World rack-02 loaded-turn
+  deadline at211100, paused211600 after first-parent success. Exact610 pins
+  unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
+  lateral moment. Nine public artifacts; no canonical/full-goal completion.
