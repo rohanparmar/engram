@@ -18799,3 +18799,8 @@ No original full-goal, LIVE or held-out acceptance claim.
   deadline at211100, paused211600 after first-parent success. Exact610 pins
   unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
   lateral moment. Eight public artifacts; no canonical/full-goal completion.
+
+- 2026-09-18 SW-16: Frozen5922 two-rack +.25 experiment passes prior rack02
+  turn but later s22 stops on LOADED_OBSTACLE_DETECTED282080, paused282100.
+  Exact610 pins and11 artifacts retained; C3 wheel proximity and all28-part
+  ideal CAD estimates remain diagnostic. No second-parent/full-goal credit.
