@@ -1,7 +1,7 @@
 # SW-30 native resting transition
 
 This user-assigned bounded slice implements the native half of the shared
-resting-restore contract. INTERFACES section8 requires a mutually consistent cut,
+resting-restore contract. INTERFACES section 8 requires a mutually consistent cut,
 new boot/fences and preservation of accepted effects. Complete carrying/service
 recovery and canonical mission activation remain open.
 
@@ -41,9 +41,9 @@ scene setup; no production timeout was changed.
 
 The new journal table participates in whole-database size bounds and snapshots;
 the restore module participates in native implementation identity. Older source
-capsules are not silently adapted. Focused Ruff checks/format pass. Clean frozen
-source repetition, independent two-axis review, evidence packaging and combined
-root gates are pending.
+capsules are not silently adapted. Focused Ruff checks/format pass. At this initial
+source freeze, clean repetition, independent two-axis review, evidence packaging
+and combined root gates remained pending.
 
 ## Database schema is part of the retained cut
 
@@ -60,4 +60,44 @@ the exact prepared-database comparison. The injected trigger now causes refusal
 before activation, while the actual fresh effect and third-process mixed-boot
 reseal still pass. The two-case development check passes in 12.497 seconds. Old
 source capsules are not upgraded, and the immutable `9b` regression run is retained
-separately. Clean final-source qualification and combined gates remain pending.
+separately. At this schema-fix source freeze, clean final-source qualification and
+combined gates remained pending.
+
+## Clean source qualification
+
+The immutable `9b0830f6` suite passed 18 actual process cases in 212.156 seconds
+(441.078877 seconds including process startup). Its later trigger-injection RED
+remains a real blocker to the rows-only database defense; this earlier passing
+suite is retained as superseded evidence, not final activation qualification.
+
+On clean `9484ae3b`, all 19 actual cases pass in 206.903 seconds (312.851198 seconds
+including process startup): eight resting-restore cases, nine standalone-freeze
+regressions, and the original terminal-cut and bounded-database checks. They cover
+the new trigger refusal, fresh-generation native completion and mixed-boot
+resealing, active motion, held cargo, active service, exact retries, corruption,
+storage failure and oversized journals. Native activation still uses the explicitly
+synthetic trusted-operator COMMIT in this fixture; it does not prove canonical
+mission activation.
+
+Each run has 1,267 tracked source hashes that are equal before and after, match
+its exact Git revision, and include native source, wire bindings, world assets,
+tests and canonical contracts. Both test worktrees stayed clean. Private APFS
+environment clones used Python 3.12.13 and MuJoCo 3.13.0 without shared environment
+changes. The first run's cold CAD/VTK library load was sampled before its first
+case; wrapper durations include startup and are separate from unittest durations.
+The final clone completed during initial Python startup, before its first case,
+and was unchanged throughout the tests.
+
+The receipt at `tests/swarm/restart_full/evidence/native-resting-final/receipt.json`
+retains 45 lossless, fully scanned raw/gzip pairs. These include both clean runs,
+their exact runners and source inventories, and all 16 original development/setup
+gate log/metadata pairs. Missing-import and idle-driver setup failures, the actual
+role/cut/database/schema negatives, and dirty development source metadata remain
+unchanged. No runtime database, credentials, private configuration, native arrays
+or private cut bytes are published.
+
+Clean `9484ae3b` root lint passes in 77.528234667 seconds; root fmt of the exact
+production delta passes in 5.978741042 seconds with its precommit provenance
+retained. Earlier `9b` lint and development fmt remain separate. Both native source
+review axes are closed. Final combined root testing, canonical/native activation
+composition, held/service adoption, LIVE and full-demo acceptance remain open.

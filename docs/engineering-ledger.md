@@ -19234,3 +19234,13 @@ An actual trigger-injection negative exposed a rows-only prepared-cut gap on9b.
 Bounded native snapshots now retain SQLite schema semantics; trigger refusal and
 fresh-effect/mixed-boot reseal both pass. Prior9b evidence is not final activation
 qualification. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+## 2026-09-18 — Clean native resting qualification
+
+Clean `9484ae3b` passes 19 actual process cases in 206.903 test seconds and
+312.851198 wrapper seconds, with 1,267 exact before/after/Git source pins. The
+earlier 18-case `9b` result is retained as superseded for its actual schema-trigger
+gap. Forty-five lossless artifact pairs preserve all failures, clean runs and
+original gate metadata. Clean lint 77.528235 seconds and production-delta fmt
+5.978741 seconds pass; canonical activation and final combined root tests remain
+pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
