@@ -18888,3 +18888,11 @@ Full SW-32 and combined root gates remain open.
   15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
   All 36 lossless public evidence pairs retain earlier failed and superseded
   attempts. Combined root gates and gateway/DB/new-boot restoration remain open.
+
+- 2026-09-18 SW-16: New immutable full-v17 scopes existing +0.25 m pickup
+  balance to both rack bases and lowers only rack-02 final corridor/robot Y to
+  2.6 while keeping original floor goal, C3, limits and all old tuple bytes.
+  Former turn passed in an experiment before a later obstacle stop; negative
+  preserved. Material17PASS, native admission1PASS, compiled preparation1PASS.
+  Registered physical/canonical/full-goal/root acceptance pending. See
+  SW-16-two-rack-balance-v17-20260918.md.
