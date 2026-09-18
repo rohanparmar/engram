@@ -1,0 +1,22 @@
+{
+  "base": "4c33691b5be878c491bd9b205000e0d20f11e360",
+  "scope": "Actual trusted NativeOwner queue and World with directory-fsync failure after CAS publication; no HMAC transport claim for this case",
+  "production_changed": false,
+  "source_after": {
+    "python/engram_swarm/sim/gateway_state.py": "40c5388885e1fda3beb39a02dcebcdc5ec030de09c12a5d8ca378d899af6a016",
+    "python/engram_swarm/sim/gateway_continuation.py": "0050e7d3138b012d9d714dd9e1b2e1a57ac09a0cad24047421ecb4f0f8d07e2b",
+    "tests/swarm/restart_full/test_gateway_freeze_fsync.py": "498338a6808dd14aea55015418d7146e707f318a7dfa975f41b953e33821d016"
+  },
+  "artifacts": [
+    {
+      "path": "fsync.log.gz",
+      "raw_bytes": 345,
+      "raw_sha256": "b15c6838f741081d80c16fb0cdf5f5502662ca170127077cb3859917530eb891",
+      "stored_bytes": 177,
+      "stored_sha256": "172818d18872ee854a89a02141d15a6563ba9fad8b9cb195740d9cd20ad8e876"
+    }
+  ],
+  "result": "PASS1 in2.488s on development test; runtime unchanged. Failure is injected after actual CAS link; old accepted STARTED command, frozen tick, UNKNOWN response, same failed identity, no recapture and dispatch/Observe refusal checked.",
+  "provenance": "Exact final source-after pins; no before-run inventory claimed",
+  "root_gates": "Coordinator pending"
+}

@@ -64,3 +64,16 @@ covered. Independent source Standards review is closed; final Spec/evidence
 closure is coordinated separately. Combined root lint/test, coherent canonical
 sealing and admitted replacement authority still remain pending. This does not
 complete SW-30 or the full demo.
+
+## Post-publication durability failure
+
+A separate test-only follow-up exercises the actual native owner queue and World
+when directory fsync fails after the standalone CAS file has been linked. The
+file has its correct content hash, but Freeze returns UNKNOWN/unavailable and
+retains its failed identity. With the fault removed, an exact retry cannot
+recapture or turn that leftover file into success. Physics time and original
+STARTED reports remain fixed; old Execute and Observe refuse. The focused case
+passes in2.488 seconds with runtime bytes unchanged. This trusted-owner test
+covers the storage boundary; it does not independently claim HMAC transport
+coverage. Its lossless log and exact source-after pins are in
+`tests/swarm/restart_full/evidence/standalone-freeze-fsync/receipt.json`.

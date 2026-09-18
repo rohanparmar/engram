@@ -19043,3 +19043,7 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 - 2026-09-18 SW-30: Clean4c33691b passed25 actual standalone/terminal/storage/
   generation cases in450.596s;987 equal before/after/Git pins and26 lossless pairs
   retained. Original reports/guards preserved; whole-stack authority pending.
+
+- 2026-09-18 SW-30: Actual owner/World post-publication directory-fsync fault
+  returned UNKNOWN, preserved frozen time and failed identity, and refused
+  recapture/old dispatch. Focused test PASS2.488s; runtime unchanged.
