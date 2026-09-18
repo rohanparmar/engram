@@ -18898,3 +18898,8 @@ Full SW-32 and combined root gates remain open.
   in261.524s with986 equal/Git pins. Retained this positive before fixing an
   observed oversized-column preflight gap; exact SQLite RED/GREEN and aggregate
   refusal retained. Final hardening qualification and coordinated authority open.
+
+- 2026-09-18 SW-30: Final clean420f1ba0 native gateway suite passed6 cases
+  in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
+  completed service, held/resting and oversized/corrupt refusals qualified;
+  39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.
