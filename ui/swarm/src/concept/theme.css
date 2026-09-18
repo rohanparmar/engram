@@ -1,0 +1,411 @@
+/* Daylight studio: warm paper, graphite, one safety-orange accent. */
+:root {
+  color: #282c2c;
+  background: #eeece6;
+  --mint: #c25929;
+  --lime: #d9652c;
+  --muted: #6f7470;
+  --line: #d6d5cd;
+}
+.app-header {
+  height: 60px;
+  background: #f5f3edf5;
+  border-color: #d8d7cf;
+  padding: 0 28px;
+  backdrop-filter: blur(12px);
+}
+.brand {
+  color: #252b2a;
+}
+.brand-subtitle,
+.header-context {
+  color: #737972;
+}
+.brand-separator {
+  color: #c5c8bf;
+}
+.concept-badge {
+  color: #8b4b2f;
+  background: #f4e7da;
+  border-color: #ddc0a8;
+  border-radius: 3px;
+  letter-spacing: 1px;
+}
+main {
+  max-width: none;
+  padding: 22px 28px 0;
+}
+.mission-heading {
+  margin-bottom: 18px;
+}
+.mission-heading h1 {
+  font-size: 30px;
+  font-weight: 550;
+  letter-spacing: -1.2px;
+}
+.mission-brief {
+  border-color: #c6c9c1;
+}
+.mission-brief > span,
+.eyebrow {
+  color: #727a73;
+}
+.mission-heading .eyebrow span {
+  color: #a3a99d;
+}
+.workspace {
+  grid-template-columns: minmax(0, 1fr) 286px;
+  gap: 14px;
+}
+.scene-shell {
+  height: clamp(540px, 66vh, 900px);
+  min-height: 540px;
+  border-radius: 4px;
+  border-color: #c5c8bd;
+  background: #d6d7d2;
+}
+.scene-shell::before {
+  display: none;
+}
+.scene-topbar {
+  top: 18px;
+}
+.scene-label {
+  color: #69706a;
+  text-shadow: none;
+  background: #f6f4edee;
+  padding: 9px 10px;
+  border: 1px solid #d7d8ce;
+  border-radius: 3px;
+}
+.scene-label strong {
+  color: #343b36;
+}
+.scene-tools {
+  top: 64px;
+}
+.scene-tool,
+.environment-button {
+  background: #f9f7f0ec;
+  color: #5b665c;
+  border: 1px solid #bdc3b7;
+  backdrop-filter: blur(12px);
+  border-radius: 3px;
+}
+.scene-tool:hover,
+.environment-button:hover {
+  background: #fff;
+  color: #2a312d;
+}
+.scene-tool.is-selected {
+  color: #a44d25;
+  border-color: #d7b7a1;
+}
+.is-selected .toggle-indicator {
+  background: #d16b35;
+}
+.is-selected .toggle-indicator::after {
+  background: #fff3e4;
+}
+.scene-caption {
+  bottom: 70px;
+  left: 24px;
+  text-shadow: none;
+  padding: 16px 20px;
+  background: #f6f3eae8;
+  border-left: 3px solid #d3652b;
+  max-width: 520px;
+  border-radius: 0;
+}
+.caption-step {
+  color: #a8552b;
+}
+.scene-caption h2 {
+  font-size: 27px;
+  color: #303833;
+}
+.scene-caption p {
+  color: #626c62;
+  font-size: 12px;
+}
+.scene-scale {
+  color: #626b61;
+}
+.camera-bar {
+  border-color: #a4aca080;
+  background: #f4f2e8ef;
+  bottom: 12px;
+  left: 14px;
+  right: auto;
+  border: 1px solid #c8cebf;
+  border-radius: 3px;
+  padding: 5px 8px;
+}
+.camera-bar > span {
+  color: #7c8478;
+}
+.camera-bar button {
+  color: #727b70;
+}
+.camera-bar button.is-selected {
+  color: #9f4e25;
+  background: #ead7c5;
+}
+.camera-bar button:hover {
+  background: #e4e6da;
+  color: #2f392f;
+}
+.playback-panel {
+  background: #f8f6ef;
+  border-color: #d3d7c9;
+  border-radius: 4px;
+}
+.play-button {
+  color: #fff;
+  background: #d3632a;
+}
+.play-button:hover {
+  color: #fff;
+  background: #b14d20;
+}
+.playback-time > span:first-child {
+  color: #394338;
+}
+.playback-time > span:last-child,
+.icon-button {
+  color: #788273;
+}
+.speed-control select {
+  background: #e8ebdf;
+  color: #495642;
+  border-color: #c6ceba;
+}
+.chapter {
+  color: #7b8377;
+  border-color: #d4d9cb;
+}
+.chapter.is-current {
+  color: #a7532a;
+}
+.chapter.is-current .chapter-index {
+  color: #b7653e;
+}
+.chapter-index {
+  color: #9aa28f;
+}
+.chapter:hover {
+  color: #95451e;
+  background: #eddfcf;
+}
+.mission-control {
+  background: #f8f6ef;
+  border-color: #d0d5c7;
+  border-radius: 4px;
+}
+.control-heading,
+.mission-summary,
+.activity-section {
+  border-color: #dce0d3;
+}
+.codex-avatar {
+  background: #e4e8dc;
+  border-color: #c4cdbb;
+  color: #596a50;
+  border-radius: 5px;
+}
+.control-heading .eyebrow,
+.section-heading > span {
+  color: #8b9780;
+}
+.control-heading h2 span {
+  color: #809072;
+}
+.summary-label {
+  color: #768469;
+}
+#progress-percent {
+  color: #9e4e28;
+}
+.mission-metrics div > span {
+  color: #87927e;
+}
+.progress-track {
+  background: #e0e3d7;
+}
+.progress-track > span {
+  background: #d86a32;
+}
+.section-heading h3,
+.fleet-heading h2 {
+  color: #4a5843;
+}
+.task-flow strong {
+  color: #76886c;
+}
+.task-flow li > div > span {
+  color: #94a086;
+}
+.task-node {
+  color: #909c82;
+  background: #f4f5ec;
+  border-color: #d1d8c6;
+}
+.task-flow .is-active .task-node {
+  background: #f3e2cf;
+  border-color: #c8956e;
+  color: #9c4c22;
+}
+.task-flow .is-active strong {
+  color: #9f552a;
+}
+.task-flow .is-active .task-state {
+  color: #a95c2e;
+  background: #f4e7d9;
+  border-color: #dcb99b;
+}
+.task-flow .is-active > div > span {
+  color: #ad8663;
+}
+.task-flow .is-complete .task-node,
+.task-flow .is-complete .task-state {
+  color: #637e56;
+}
+.activity-feed p {
+  color: #717f64;
+}
+.activity-kind {
+  color: #9b582f;
+}
+.activity-footnote {
+  color: #939e89;
+}
+.worker-card {
+  background: #f6f4ec;
+  border-color: #d3d9c9;
+  border-radius: 4px;
+}
+.robot-icon {
+  background: #e9ede1;
+  border-color: #cfd8c2;
+}
+.worker-identity h3 {
+  color: #404e36;
+}
+.worker-identity h3 > span,
+.worker-task {
+  color: #7b896e;
+}
+.worker-footer {
+  border-color: #dfe4d4;
+}
+.fleet-heading p,
+.fleet-heading h2 > span {
+  color: #919d84;
+}
+.app-footer {
+  color: #929c87;
+  border-color: #d5dccb;
+}
+.sandbox-panel {
+  background: #f6f4ed;
+  border-color: #d0d5c8;
+  color: #414b3c;
+  border-radius: 4px;
+}
+.sandbox-panel button,
+.sandbox-panel select {
+  background: #e9ecdf;
+  color: #5d6b51;
+  border-color: #c8d0bb;
+}
+.sandbox-panel button:hover {
+  background: #dbdfce;
+  color: #36432b;
+}
+.sandbox-panel input {
+  background: #fffdf5;
+  color: #536246;
+  border-color: #cbd1bf;
+}
+.sandbox-panel label,
+.sandbox-panel p,
+.sandbox-panel small {
+  color: #7d8a70;
+}
+.sandbox-panel strong {
+  color: #4d5b42;
+}
+.cad-workspace {
+  background: #f4f1e7f5;
+  border-color: #bfc9b3;
+  color: #56664a;
+  box-shadow: 0 18px 48px #3c463a22;
+}
+.cad-window-bar,
+.cad-file-tab {
+  background: #e4e8da;
+  border-color: #c9d2bc;
+  color: #4d5f3f;
+}
+.cad-feature-tree {
+  background: #eff0e5;
+  border-color: #cdd5c1;
+  color: #7d8b6d;
+}
+.cad-active-tool,
+.cad-export {
+  border-color: #d4dac9;
+}
+.cad-active-tool strong,
+.cad-export strong {
+  color: #9b532b;
+}
+.cad-active-tool small {
+  color: #758368;
+}
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 265px;
+  }
+  main {
+    padding: 18px 16px 0;
+  }
+  .scene-shell {
+    min-height: 490px;
+  }
+  .scene-caption {
+    max-width: 400px;
+  }
+}
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .scene-shell {
+    height: 62vh;
+    min-height: 460px;
+  }
+  .mission-control {
+    display: flex;
+  }
+  .scene-caption p {
+    display: none;
+  }
+  .scene-caption {
+    padding: 12px;
+  }
+  .app-header {
+    padding: 0 16px;
+  }
+  .header-context {
+    display: none;
+  }
+}
+
+.cad-window-bar strong,
+.cad-window-icon {
+  color: #41513a;
+}
+.cad-window-bar strong span {
+  color: #718263;
+}

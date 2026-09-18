@@ -1,12 +1,14 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { loadRobotRig, type RobotRig } from "./model-rigs.ts";
 
 const metal = new THREE.MeshStandardMaterial({
-  color: 0x465660,
+  color: 0x697178,
   metalness: 0.72,
   roughness: 0.38,
 });
 const dark = new THREE.MeshStandardMaterial({
-  color: 0x192329,
+  color: 0x23282a,
   metalness: 0.3,
   roughness: 0.64,
 });
@@ -15,12 +17,12 @@ const tire = new THREE.MeshStandardMaterial({
   roughness: 0.9,
 });
 export const colors: Record<string, number> = {
-  C1: 0x75d8bf,
-  C2: 0x72bada,
-  A1: 0xf4c978,
-  L1: 0xe69c6e,
-  I1: 0xc6a4e9,
-  S1: 0x7ea0ff,
+  C1: 0xdc662c,
+  C2: 0x416875,
+  A1: 0xdc662c,
+  L1: 0x416875,
+  I1: 0x546355,
+  S1: 0x64747a,
   C3: 0x627078,
 };
 
@@ -72,126 +74,198 @@ export function label(
   return sprite;
 }
 
+/** Authored concept hardware. Models preserve fixed link lengths; no physical control. */
 export class Robot {
   readonly root = new THREE.Group();
   readonly tool = new THREE.Group();
-  readonly arm: THREE.Mesh[] = [];
   readonly wheels: THREE.Mesh[] = [];
   readonly ring: THREE.Mesh;
   readonly text: THREE.Sprite;
+  readonly initialized: Promise<void>;
+  private rig?: RobotRig;
+  private readonly pedestal = new THREE.Group();
+  private readonly lift = new THREE.Group();
+  private pendingAim = new THREE.Vector3(0, 1.1, 0.55);
   constructor(readonly id: string) {
-    const paint = new THREE.MeshStandardMaterial({
-      color: colors[id],
-      metalness: 0.38,
-      roughness: 0.4,
-    });
-    const glow = new THREE.MeshStandardMaterial({
-      color: colors[id],
-      emissive: colors[id],
-      emissiveIntensity: 0.5,
-    });
     const courier = id.startsWith("C");
-    const width = courier ? 0.64 : 0.72;
-    const length = courier ? 0.96 : 0.84;
-    box(this.root, [width, 0.24, length], [0, 0.28, 0], dark);
-    box(this.root, [width - 0.07, 0.13, length - 0.08], [0, 0.46, 0], paint);
-    box(this.root, [width + 0.035, 0.08, 0.07], [0, 0.28, length / 2], metal);
-    for (const x of [-width / 2, width / 2])
-      for (const z of [-length * 0.31, length * 0.31]) {
-        const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.19, 0.19, 0.13, 20),
-          tire,
+    const paint = new THREE.MeshStandardMaterial({
+      color: 0xeb692b,
+      metalness: 0.18,
+      roughness: 0.42,
+    });
+    const enamel = new THREE.MeshStandardMaterial({
+      color: 0xe7e5dc,
+      metalness: 0.2,
+      roughness: 0.38,
+    });
+    if (id !== "I1") {
+      const width = courier ? 0.76 : 0.88;
+      const length = courier ? 1.18 : 1.0;
+      const shell = new THREE.Mesh(
+        new RoundedBoxGeometry(width, 0.28, length, 3, 0.06),
+        enamel,
+      );
+      shell.position.y = 0.34;
+      shell.castShadow = true;
+      shell.receiveShadow = true;
+      this.root.add(shell);
+      box(this.root, [width + 0.04, 0.09, length + 0.04], [0, 0.22, 0], dark);
+      box(this.root, [width - 0.1, 0.055, length - 0.1], [0, 0.505, 0], paint);
+      for (const x of [-width / 2, width / 2])
+        for (const z of [-length * 0.31, length * 0.31]) {
+          const wheel = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.18, 0.12, 32),
+            tire,
+          );
+          wheel.geometry.rotateZ(Math.PI / 2);
+          wheel.position.set(x, 0.18, z);
+          wheel.castShadow = true;
+          this.root.add(wheel);
+          this.wheels.push(wheel);
+          const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.085, 0.085, 0.125, 24),
+            metal,
+          );
+          hub.geometry.rotateZ(Math.PI / 2);
+          wheel.add(hub);
+          for (let i = 0; i < 6; i++) {
+            const spoke = box(wheel, [0.13, 0.018, 0.14], [0, 0, 0], metal);
+            spoke.rotation.x = (i * Math.PI) / 3;
+          }
+        }
+      // Recessed lidar, bumper sensors, ventilation and identification plate.
+      const sensor = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.07, 24),
+        dark,
+      );
+      sensor.position.set(0, 0.565, length * 0.3);
+      this.root.add(sensor);
+      for (const x of [-0.25, 0.25])
+        box(
+          this.root,
+          [0.09, 0.025, 0.018],
+          [x, 0.36, length / 2 + 0.011],
+          new THREE.MeshStandardMaterial({
+            color: 0xffdc83,
+            emissive: 0xffbc61,
+            emissiveIntensity: 0.6,
+          }),
         );
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(x, 0.2, z);
-        wheel.castShadow = true;
-        this.root.add(wheel);
-        this.wheels.push(wheel);
-        const hub = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.075, 0.075, 0.145, 16),
+      for (let i = 0; i < 6; i++)
+        box(
+          this.root,
+          [0.012, 0.065, 0.18],
+          [-0.18 + i * 0.072, 0.405, -length / 2 - 0.002],
+          dark,
+        );
+
+      if (courier) {
+        for (const x of [-0.25, 0.25]) {
+          box(this.root, [0.055, 1.05, 0.075], [x, 0.91, -0.43], metal);
+          box(this.root, [0.018, 0.94, 0.02], [x, 0.92, -0.375], dark);
+          box(this.tool, [0.075, 0.045, 2.1], [x, -0.0225, -0.3], metal);
+        }
+        box(this.root, [0.58, 0.085, 0.09], [0, 1.45, -0.43], paint);
+        box(this.tool, [0.58, 0.15, 0.07], [0, 0.08, -1.5], enamel);
+        this.tool.position.set(0, 0.78, 1.22);
+        this.root.add(this.tool);
+      } else {
+        box(this.root, [0.45, 0.16, 0.45], [0, 0.6, 0], metal);
+        for (const x of [-0.125, 0.125]) {
+          box(this.pedestal, [0.055, 1, 0.12], [x, 0.5, 0], metal);
+          box(this.root, [0.085, 0.22, 0.16], [x, 0.54, 0], dark);
+        }
+        const piston = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.035, 1, 24),
           metal,
         );
-        hub.rotation.z = Math.PI / 2;
-        hub.position.copy(wheel.position);
-        this.root.add(hub);
+        piston.position.set(0, 0.5, 0.04);
+        this.pedestal.add(piston);
+        box(this.lift, [0.38, 0.045, 0.35], [0, -0.0225, 0], dark);
+        this.pedestal.position.y = 0.65;
+        this.root.add(this.pedestal, this.lift);
+        // The gripper is attached to the actual articulated model endpoint below.
+        box(this.tool, [0.14, 0.06, 0.11], [0, 0.035, 0], dark);
+        for (const x of [-0.07, 0.07])
+          box(this.tool, [0.025, 0.1, 0.08], [x, -0.035, 0], metal);
+        this.root.add(this.tool);
       }
-    for (const x of [-0.21, 0.21])
-      box(this.root, [0.08, 0.045, 0.035], [x, 0.43, length / 2], glow);
-    if (courier) {
-      for (const x of [-0.24, 0.24]) {
-        box(this.root, [0.06, 0.82, 0.08], [x, 0.91, -0.29], metal);
-        box(this.tool, [0.07, 0.045, 0.76], [x, 0, 0.2], metal);
-      }
-      box(this.root, [0.54, 0.08, 0.09], [0, 1.33, -0.29], paint);
-      box(this.tool, [0.56, 0.09, 0.08], [0, 0, -0.16], metal);
-      this.tool.position.y = 0.65;
-      this.root.add(this.tool);
-    } else if (id === "I1") {
-      box(this.root, [0.1, 0.76, 0.1], [0, 0.93, 0], metal);
-      box(this.tool, [0.4, 0.18, 0.2], [0, 0, 0], paint);
-      box(this.tool, [0.3, 0.045, 0.03], [0, 0, 0.11], glow);
-      this.tool.position.y = 1.35;
-      this.root.add(this.tool);
-    } else {
-      box(this.root, [0.35, 0.17, 0.35], [0, 0.6, 0], metal);
-      for (let i = 0; i < 2; i++) {
-        const segment = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.075, 0.09, 1, 14),
-          i ? paint : metal,
-        );
-        segment.castShadow = true;
-        this.root.add(segment);
-        this.arm.push(segment);
-      }
-      box(this.tool, [0.2, 0.09, 0.16], [0, 0, 0], dark);
-      for (const x of [-0.12, 0.12])
-        box(this.tool, [0.045, 0.18, 0.12], [x, -0.06, 0], metal);
-      this.root.add(this.tool);
-      this.aim(new THREE.Vector3(0, 1.2, 0.5));
     }
     this.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.61, 0.64, 48),
+      new THREE.RingGeometry(0.68, 0.695, 64),
       new THREE.MeshBasicMaterial({
         color: colors[id],
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.3,
         side: THREE.DoubleSide,
       }),
     );
     this.ring.rotation.x = -Math.PI / 2;
-    this.ring.position.y = 0.018;
+    this.ring.position.y = 0.008;
     this.root.add(this.ring);
-    this.text = label(id, new THREE.Color(colors[id]).getStyle(), 0.85);
-    this.text.position.y = 1.75;
+    this.text = label(id, "#faf7ee", 0.65);
+    this.text.position.y = id === "I1" ? 0.75 : 1.9;
     this.root.add(this.text);
+    this.initialized =
+      id === "I1" || !courier
+        ? this.loadModel(id === "I1" ? "go2" : "ur5e")
+        : Promise.resolve();
+  }
+  private async loadModel(kind: "ur5e" | "go2"): Promise<void> {
+    this.rig = await loadRobotRig(kind);
+    const colorsByMaterial: Record<string, number> =
+      kind === "go2"
+        ? { white: 0x424c50, gray: 0x8a9494, metal: 0x6c7578, black: 0x151b1d }
+        : {
+            urblue: 0x659ab7,
+            linkgray: 0xb2b9b7,
+            jointgray: 0x4c575c,
+            black: 0x20272a,
+          };
+    this.rig.object.traverse((object) => {
+      if (
+        object instanceof THREE.Mesh &&
+        object.material instanceof THREE.MeshStandardMaterial
+      ) {
+        const color = colorsByMaterial[object.material.name];
+        if (color !== undefined) object.material.color.setHex(color);
+        object.material.roughness = 0.4;
+        object.material.metalness =
+          object.material.name === "metal" ? 0.65 : 0.25;
+      }
+    });
+    if (kind === "go2") this.root.add(this.rig.object);
+    else {
+      this.lift.add(this.rig.object);
+      this.aim(this.pendingAim);
+    }
   }
   aim(local: THREE.Vector3): void {
-    if (!this.arm.length) return;
-    const shoulder = new THREE.Vector3(0, 0.68, 0);
-    const elbow = new THREE.Vector3(
-      local.x * 0.3,
-      Math.max(1.35, local.y + 0.3),
-      local.z * 0.25,
-    );
-    for (const [i, from, to] of [
-      [0, shoulder, elbow],
-      [1, elbow, local],
-    ] as const) {
-      const delta = new THREE.Vector3().subVectors(to, from);
-      this.arm[i].position.copy(from).add(to).multiplyScalar(0.5);
-      this.arm[i].scale.y = delta.length();
-      this.arm[i].quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        delta.normalize(),
+    this.pendingAim.copy(local);
+    if (!this.rig?.aim) return;
+    const height = Math.max(0.66, local.y - 0.38);
+    this.lift.position.y = height;
+    this.pedestal.scale.y = Math.max(0.015, height - 0.65);
+    this.root.updateMatrixWorld(true);
+    this.rig.aim(local.clone().sub(this.lift.position));
+    if (this.rig.endEffector) {
+      this.root.updateMatrixWorld(true);
+      this.tool.position.copy(
+        this.root.worldToLocal(
+          this.rig.endEffector.getWorldPosition(new THREE.Vector3()),
+        ),
       );
     }
-    this.tool.position.copy(local);
+    this.text.position.y = Math.max(1.9, height + 0.8);
   }
-  move(position: THREE.Vector3, yaw: number, time: number): void {
+  move(position: THREE.Vector3, yaw: number, _time: number): void {
     this.root.position.copy(position);
     this.root.rotation.y = yaw;
+    // Position-derived phase is seek-safe and remains still when a robot is parked.
+    const phase = position.x + position.z * 1.07;
     this.wheels.forEach((wheel) => {
-      wheel.rotation.x = -time * 3;
+      wheel.rotation.x = -phase / 0.18;
     });
+    this.rig?.gait?.(phase);
   }
 }

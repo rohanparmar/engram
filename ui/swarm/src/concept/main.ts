@@ -4,6 +4,7 @@ import { ConceptWorld } from "./world.ts";
 import { DURATION } from "./scenario.ts";
 import { Sandbox, type SandboxConfig } from "./sandbox.ts";
 import { mountSandboxPanel } from "./sandbox-panel.ts";
+import "./theme.css";
 const chapters = [
   {
     time: 0,
@@ -49,12 +50,12 @@ const chapters = [
   },
 ] as const;
 const workerRoles = [
-  ["C1", "Cargo", "#75d8bf"],
-  ["C2", "Cargo", "#72bada"],
-  ["L1", "Lift", "#e69c6e"],
-  ["A1", "Assembly", "#f4c978"],
-  ["I1", "Inspection", "#c6a4e9"],
-  ["S1", "Service", "#7ea0ff"],
+  ["C1", "Cargo", "#b95025"],
+  ["C2", "Cargo", "#386674"],
+  ["L1", "Lift", "#386674"],
+  ["A1", "Assembly", "#b95025"],
+  ["I1", "Inspection", "#526f55"],
+  ["S1", "Service", "#586c70"],
 ] as const;
 const icons = {
   play: '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="m6 3 11 7-11 7z"/></svg>',

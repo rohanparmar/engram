@@ -19358,3 +19358,12 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   Scene motion and audio levels checked; no subjective audio audition claimed.
 - Presentation-only delivery; no app source changed and no root-suite rerun.
   Existing Homewalk test/scope baseline failures remain disclosed and unchanged.
+
+### 2026-09-18 — Concept visual rebuild, implementation checkpoint
+
+- User rejected the first film's visual quality; preserved its artifacts and
+  rebuilt the local visual surface with articulated licensed robot models,
+  daylight site materials, stronger framing and scene-contact regressions.
+- All22 existing viewer tests pass at this checkpoint. Geometry/browser checks,
+  two-axis review, root gates and replacement film verification remain in
+  progress. No LIVE/model/physical acceptance is claimed.

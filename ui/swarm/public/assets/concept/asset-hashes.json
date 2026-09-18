@@ -1,0 +1,67 @@
+[
+  {
+    "path": "robots/go2-LICENSE.txt",
+    "bytes": 1537,
+    "sha256": "7e2dfda59b98e38d123f539b59ecb637ffd8908d19e09f7765884a309f010d40"
+  },
+  {
+    "path": "robots/go2.glb",
+    "bytes": 7202012,
+    "sha256": "f269bf0907528566ef0115834324e8c0e82e095a15c2fd6033f354a789a46882"
+  },
+  {
+    "path": "robots/ur5e-LICENSE.txt",
+    "bytes": 1470,
+    "sha256": "5ec71ccf66c8d03261448f2441a586765b97f2248c860a1ae19689fb1c45cee6"
+  },
+  {
+    "path": "robots/ur5e.glb",
+    "bytes": 9269488,
+    "sha256": "e870d611decee0ef8927b08bcdd8739479c320beed8668dd57af8bffa3fc850a"
+  },
+  {
+    "path": "site/concrete_floor_arm_1k.jpg",
+    "bytes": 614195,
+    "sha256": "626b3f6bf3e7ac4793b569af87fc7e15cd375a59ff121654a0a4b67d9907878f"
+  },
+  {
+    "path": "site/concrete_floor_diff_1k.jpg",
+    "bytes": 927975,
+    "sha256": "5e06d0fb226f671470f59bf7798954b6965c9ed56dd45084dfd012e15737e444"
+  },
+  {
+    "path": "site/concrete_floor_nor_gl_1k.jpg",
+    "bytes": 883889,
+    "sha256": "5a403c176361193b785198ab363d3dc3755773ca5b023f19e05874e50caea302"
+  },
+  {
+    "path": "site/concrete_road_barrier/concrete_road_barrier.bin",
+    "bytes": 1374016,
+    "sha256": "64a4f9bc6e4af64d714a252c3c13428c430a60569deba3d52ca6b7dd3aa70d8c"
+  },
+  {
+    "path": "site/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+    "bytes": 2868,
+    "sha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061"
+  },
+  {
+    "path": "site/concrete_road_barrier/textures/concrete_road_barrier_arm_1k.jpg",
+    "bytes": 619502,
+    "sha256": "b940847648012f2db8c24b16e07ad1e39b3bd33ea493203364deca209606e4b4"
+  },
+  {
+    "path": "site/concrete_road_barrier/textures/concrete_road_barrier_diff_1k.jpg",
+    "bytes": 792641,
+    "sha256": "88b2d79829ffec7b11ac4d9c8554328f30b665d2c17f634197fde4f1ca8696fe"
+  },
+  {
+    "path": "site/concrete_road_barrier/textures/concrete_road_barrier_nor_gl_1k.jpg",
+    "bytes": 961760,
+    "sha256": "c1072f51ff5c3d7158f0fbb0aa26e82b816b745b9f03639c4816832af2b37c52"
+  },
+  {
+    "path": "site/overcast_industrial_courtyard_1k.hdr",
+    "bytes": 1492745,
+    "sha256": "34dafd32b607256c61113c3c757a99a6d3e6b211953da77e4417d749d001def3"
+  }
+]
