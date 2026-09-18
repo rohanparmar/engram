@@ -149,40 +149,26 @@ async fn fenced_replacement_retries_exact_transition_without_advancing_again() {
             .unwrap(),
         receipt
     );
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(2),
-            s.mission_id,
-            d.supervisor_actor_id,
-            1,
-            "unknown-key"
-        )
-        .await
-        .is_err());
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(1),
-            s.mission_id,
-            d.supervisor_actor_id,
-            1,
-            "restart-one"
-        )
-        .await
-        .is_err());
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(2),
-            s.mission_id,
-            d.supervisor_actor_id,
-            2,
-            "restart-one"
-        )
-        .await
-        .is_err());
-    assert!(reopened
-        .replace_supervisor_at(&current(2), s.mission_id, Uuid::now_v7(), 1, "restart-one")
-        .await
-        .is_err());
+    for (generation, replacement, expected, key) in [
+        (2, d.supervisor_actor_id, 1, "unknown-key"),
+        (1, d.supervisor_actor_id, 1, "restart-one"),
+        (2, d.supervisor_actor_id, 2, "restart-one"),
+        (2, Uuid::now_v7(), 1, "restart-one"),
+    ] {
+        assert!(
+            reopened
+                .replace_supervisor_at(
+                    &current(generation),
+                    s.mission_id,
+                    replacement,
+                    expected,
+                    key
+                )
+                .await
+                .is_err(),
+            "{generation}/{expected}/{key}"
+        );
+    }
     assert_eq!(counts(&admin, s.tenant_id).await, before);
     assert_eq!(
         reopened
@@ -203,36 +189,25 @@ async fn fenced_replacement_retries_exact_transition_without_advancing_again() {
         .await
         .unwrap();
     let after = counts(&admin, s.tenant_id).await;
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(3),
-            s.mission_id,
-            d.supervisor_actor_id,
-            1,
-            "restart-one"
-        )
-        .await
-        .is_err());
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(3),
-            s.mission_id,
-            d.supervisor_actor_id,
-            0,
-            "invalid-zero"
-        )
-        .await
-        .is_err());
-    assert!(reopened
-        .replace_supervisor_at(
-            &current(3),
-            s.mission_id,
-            d.supervisor_actor_id,
-            u64::MAX,
-            "invalid-max"
-        )
-        .await
-        .is_err());
+    for (expected, key) in [
+        (1, "restart-one"),
+        (0, "invalid-zero"),
+        (u64::MAX, "invalid-max"),
+    ] {
+        assert!(
+            reopened
+                .replace_supervisor_at(
+                    &current(3),
+                    s.mission_id,
+                    d.supervisor_actor_id,
+                    expected,
+                    key
+                )
+                .await
+                .is_err(),
+            "{expected}/{key}"
+        );
+    }
     assert_eq!(counts(&admin, s.tenant_id).await, after);
 }
 

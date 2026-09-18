@@ -81,7 +81,7 @@ class GenerationRestartTest(unittest.IsolatedAsyncioTestCase):
                 )
                 assigned = await invoke(original, "worker", "get_worker_context", query)
                 task = assigned["context"]["tasks"][0]
-                await invoke(
+                admitted = await invoke(
                     original,
                     "worker",
                     "request_skill",
@@ -125,6 +125,16 @@ class GenerationRestartTest(unittest.IsolatedAsyncioTestCase):
                         current = await invoke(
                             replacement, "supervisor", "get_mission_context", query
                         )
+                recovered = await invoke(
+                    replacement,
+                    "worker",
+                    "retry_operation",
+                    {"idempotencyKey": admitted["operationKey"]},
+                )
+                self.assertEqual(
+                    recovered["result"]["originalReceipt"]["executionId"],
+                    admitted["receipt"]["executionId"],
+                )
                 self.assertEqual(replacement.ready["coordinator_generation"], 2)
                 self.assertEqual(
                     replacement.ready["candidate_sha256"], native.candidate["candidate_sha256"]
