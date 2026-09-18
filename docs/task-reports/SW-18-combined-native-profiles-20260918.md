@@ -44,3 +44,9 @@ stopped at its request to avoid duplicate heavy gates, with its original log
 and explicit stop record retained locally. The earlier v15 formatting gate
 passed and changed only semantically equal receipt formatting; it is not
 reported as the final combined formatting gate.
+
+The previously skipped compiled preparation check subsequently passed on clean
+cc613eb3 in 2.800 seconds using the existing explicitly supplied release binary;
+its exact hash is retained. No Rust rebuild or physical dispatch occurred. The
+final carrier checkpoint 8771eee3 then merged with only append-only ledger
+conflicts; its canonical scenario remains independently under qualification.

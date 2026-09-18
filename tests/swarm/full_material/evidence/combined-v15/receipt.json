@@ -17,6 +17,13 @@
       "sha256": "f0748654f9f6ebe36c84f426224669c3ca102a4f465d112b450ff8f73a62d762",
       "raw_bytes": 2555,
       "raw_sha256": "9429fa1cb9bd6414f006d92dc825c4f1dab99abde091631705e550591ca76b3f"
+    },
+    {
+      "file": "engram-combined-compiled-prepare.log.gz",
+      "bytes": 160,
+      "sha256": "8e873f5b185afa3785535926254398ef1e6f5cd121d2f1dcd162653f9a05bbd7",
+      "raw_bytes": 316,
+      "raw_sha256": "87df86e60bdfdcd6be0b74b11405ebd545660d7be0fb1d5da41d382fd2150c95"
     }
   ],
   "sources": {
@@ -40,5 +47,11 @@
     "2203761f": 38,
     "e189033a": 19
   },
-  "root_gates": "Pending final combined revision; prior receipts are scoped to their exact source."
+  "root_gates": "Pending final combined revision; prior receipts are scoped to their exact source.",
+  "compiled_followup": {
+    "result": "PASS1/2.800s on clean cc613eb3",
+    "binary_path": "/Users/rohanparmar/Desktop/eg-carrier-native/.cache/native-target/release/engram-swarm",
+    "binary_sha256": "e5b6564f9d317a5cbb6644707523230f38255a9c657087095b5f736acd76554b",
+    "scope": "Existing release binary reused; no cold rebuild and no canonical dispatch"
+  }
 }
