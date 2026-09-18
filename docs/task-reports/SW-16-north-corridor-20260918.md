@@ -65,3 +65,30 @@ This negative is not v12 qualification or a canonical retry. It does not replace
 the original failure. No geometry, pose, controller or profile was reset.
 `v12-north-followup/receipt.json` retains the script, public frames/events, cut
 hashes (not private arrays), setup failure and fixed static gate logs.
+
+## Fresh continuous original-start prefix
+
+The unchanged `2d50a49c` source was started from all original stock and robot
+poses with the exact installed v12 material. The retained snapshot now contains
+five completed original base parents and 121 completed native stages. The fifth
+base finished at tick 671,600, 2,721.015 wall seconds. The sixth parent then
+passed the original north-post failure region along its authored 9.5 m northern
+corridor under the unchanged proximity/contact guards. This is a fresh continuous
+run, independent of the earlier paused v11 diagnostic. The World remains active;
+later assemblies and final goal evaluation are still pending.
+
+S1 also completed the original C1 battery exchange in that same World while A1
+continued the fourth parent. At observed tick 491,600 the old pack was physically
+supported in `depleted-1` with 19.620 N; the installed spare had 71.088 N actual
+bay contact, valid active latch, and 0.000000215 m residual. C1 completed the real
+lift postcheck and departed 0.7986 m. Old pack energy remained 5.62648 Wh and the
+replacement retained 449.71839 Wh after actual draw. Native accounting is labelled
+private evaluator diagnostic and was never provided to an agent.
+
+The append-only snapshot packet is
+`tests/swarm/full_material/evidence/v12-continuous-prefix/receipt.json`. It
+preserves the exact current event/log prefixes, qualification script and source
+inventory; all 106 source hashes still match the frozen checkout. This confirms
+native prefix and concurrent service feasibility only. Canonical execution,
+provider/LIVE participation, later route stages, final evaluator and full root
+gates remain unqualified here.

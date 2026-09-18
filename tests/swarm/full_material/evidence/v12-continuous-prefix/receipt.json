@@ -1,0 +1,296 @@
+{
+  "schema": "engram.swarm-demo/v12-continuous-prefix.v1",
+  "source_commit": "2d50a49c9da4081643a5c7c034942b2734a55587",
+  "source_paths_verified": 106,
+  "scope": "Snapshot of still-running original-start continuous native qualification; source/World never reset or edited",
+  "parent_completions": [
+    {
+      "completed_prefix": ["rack-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-01.base",
+      "tick": 140100,
+      "wall_seconds": 552.3453677910002
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base"],
+      "kind": "parent_native_complete",
+      "parent": "rack-02.base",
+      "tick": 322100,
+      "wall_seconds": 1266.4839809580008
+    },
+    {
+      "completed_prefix": ["rack-01.base", "rack-02.base", "solar-01.base"],
+      "kind": "parent_native_complete",
+      "parent": "solar-01.base",
+      "tick": 443100,
+      "wall_seconds": 1757.0371560410058
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-02.base",
+      "tick": 549700,
+      "wall_seconds": 2218.690850291001
+    },
+    {
+      "completed_prefix": [
+        "rack-01.base",
+        "rack-02.base",
+        "solar-01.base",
+        "solar-02.base",
+        "solar-03.base"
+      ],
+      "kind": "parent_native_complete",
+      "parent": "solar-03.base",
+      "tick": 671600,
+      "wall_seconds": 2721.01502875
+    }
+  ],
+  "finished_stages": 121,
+  "last_event": {
+    "kind": "stage_start",
+    "parent": "solar-04.base",
+    "tick": 699800,
+    "wall_seconds": 2811.541061708005
+  },
+  "service": {
+    "accounting_classification": "private native diagnostic; not an agent input",
+    "kind": "service_completed",
+    "native_accounting_after": {
+      "audience": "PRIVATE_EVALUATOR",
+      "dt_denominator": 500,
+      "dt_numerator": 1,
+      "epoch": 1,
+      "packs": [
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "depleted-1",
+          "draw_wh": 6.373521005059801,
+          "energy_wh": 5.626478994953471,
+          "pack_id": "pack-C1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "C2",
+          "draw_wh": 6.833936104421149,
+          "energy_wh": 293.16606389963124,
+          "pack_id": "pack-C2",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "C3",
+          "draw_wh": 6.8359365228579865,
+          "energy_wh": 293.16406348085263,
+          "pack_id": "pack-C3",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "A1",
+          "draw_wh": 7.595533209575747,
+          "energy_wh": 292.40446679058994,
+          "pack_id": "pack-A1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "L1",
+          "draw_wh": 6.828558623124489,
+          "energy_wh": 293.17144138205845,
+          "pack_id": "pack-L1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "S1",
+          "draw_wh": 6.8381847078684945,
+          "energy_wh": 293.1618152998096,
+          "pack_id": "pack-S1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "I1",
+          "draw_wh": 6.8277777777377375,
+          "energy_wh": 293.17222223014596,
+          "pack_id": "pack-I1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "C1",
+          "draw_wh": 0.2816086035509792,
+          "energy_wh": 449.7183913966536,
+          "pack_id": "pack-spare-1",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 39.299638240981245,
+          "charge_loss_wh": 3.929963824098246,
+          "custody": "cradle-pack-spare-2",
+          "draw_wh": 0.0,
+          "energy_wh": 485.36967441688597,
+          "pack_id": "pack-spare-2",
+          "spill_wh": 0.0,
+          "temperature_c": 26.334255956774722,
+          "unserved_wh": 0.0
+        },
+        {
+          "charge_input_wh": 0.0,
+          "charge_loss_wh": 0.0,
+          "custody": "cradle-pack-spare-3",
+          "draw_wh": 0.0,
+          "energy_wh": 450,
+          "pack_id": "pack-spare-3",
+          "spill_wh": 0.0,
+          "temperature_c": 25.0,
+          "unserved_wh": 0.0
+        }
+      ],
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "run_id": "full-native-route-qualification",
+      "tick": 491600
+    },
+    "phase": "COMPLETED",
+    "reading": {
+      "depleted_cradle_name": "depleted-1",
+      "installed_pack_name": "pack-spare-1",
+      "old_pack_angular_speed_rad_s": 6.563738652869379e-13,
+      "old_pack_at_isolation": {
+        "charge_input_wh": 0.0,
+        "charge_loss_wh": 0.0,
+        "draw_wh": 6.373521005059801,
+        "energy_wh": 5.626478994953471,
+        "pack_name": "pack-C1",
+        "spill_wh": 0.0,
+        "unserved_wh": 0.0
+      },
+      "old_pack_bay_connector_active": false,
+      "old_pack_cradle_binding_valid": true,
+      "old_pack_current": {
+        "charge_input_wh": 0.0,
+        "charge_loss_wh": 0.0,
+        "draw_wh": 6.373521005059801,
+        "energy_wh": 5.626478994953471,
+        "pack_name": "pack-C1",
+        "spill_wh": 0.0,
+        "unserved_wh": 0.0
+      },
+      "old_pack_grasp_connector_active": false,
+      "old_pack_name": "pack-C1",
+      "old_pack_orientation_error_rad": 2.851733447487169e-5,
+      "old_pack_position_error_m": 6.251662106740787e-5,
+      "old_pack_speed_m_s": 9.734728953231462e-13,
+      "old_pack_support_force_n": 19.620000000005035,
+      "postcheck_joint_name": "C1.lift.z",
+      "postcheck_joint_speed_m_s": 2.3677615856208467e-15,
+      "postcheck_peak_position_m": 0.05495143639111253,
+      "postcheck_peak_tick": 472145,
+      "postcheck_return_position_m": 0.004965429922960256,
+      "postcheck_return_tick": 472726,
+      "postcheck_start_tick": 471593,
+      "recipient_angular_speed_rad_s": 1.415889193583714e-9,
+      "recipient_departure_distance_m": 0.798603966172134,
+      "recipient_isolated": false,
+      "recipient_speed_m_s": 3.9372657283159626e-10,
+      "replacement_bay_binding_valid": true,
+      "replacement_bay_latch_active": true,
+      "replacement_before": {
+        "charge_input_wh": 0.0,
+        "charge_loss_wh": 0.0,
+        "draw_wh": 0.0,
+        "energy_wh": 450,
+        "pack_name": "pack-spare-1",
+        "spill_wh": 0.0,
+        "unserved_wh": 0.0
+      },
+      "replacement_contact_force_n": 71.08815928275664,
+      "replacement_current": {
+        "charge_input_wh": 0.0,
+        "charge_loss_wh": 0.0,
+        "draw_wh": 0.2816086035509792,
+        "energy_wh": 449.7183913966536,
+        "pack_name": "pack-spare-1",
+        "spill_wh": 0.0,
+        "unserved_wh": 0.0
+      },
+      "replacement_grasp_connector_active": false,
+      "replacement_orientation_error_rad": 0.0,
+      "replacement_pack_name": "pack-spare-1",
+      "replacement_position_error_m": 2.152303212206284e-7,
+      "replacement_relative_angular_speed_rad_s": 4.339207321800398e-16,
+      "replacement_relative_speed_m_s": 1.1445529808392331e-14,
+      "service_bay_name": "service-bay-1",
+      "stand_latch_active": false
+    },
+    "tick": 491600,
+    "wall_seconds": 1993.5342122500006
+  },
+  "prior_failure_region": "Fresh v12 reached sixth-parent westward north corridor beyond prior v11 north-post collision; original negative remains separately retained",
+  "accounting_visibility": "Synthetic native energy accounting is private evaluator diagnostic, never an agent/tool input",
+  "artifacts": {
+    "events.jsonl": {
+      "path": "events.jsonl.gz",
+      "sha256": "163ea7f0326a456569c6914a9a27aadc015065b37fe6f2a3823d6bc8e657d49b",
+      "bytes": 42982,
+      "raw_sha256": "34388f9c7c58bf33f5238c2c2287688d62af47f4c8610bfab79ca3e0fcdca27f",
+      "raw_bytes": 382092
+    },
+    "route.log": {
+      "path": "route.log.gz",
+      "sha256": "e0ee26d6e550ed548fd4015f99f9afb4f2ab2f452a4849f118b2cf2a0962b6c8",
+      "bytes": 30479,
+      "raw_sha256": "09c80ac9eb76a84d5fec2404d8f7166facb842e9ded33b0743a4b089c1c2e989",
+      "raw_bytes": 180927
+    },
+    "source.json": {
+      "path": "source.json.gz",
+      "sha256": "9a44534742acaa157af34da206e08046c977a887f35224aee1e9c8781db4323a",
+      "bytes": 5145,
+      "raw_sha256": "029b52226e8f4232c7ba67252476078e3065898ddcba2034891b0037e5790ce9",
+      "raw_bytes": 13093
+    },
+    "qualification.py": {
+      "path": "qualification.py.gz",
+      "sha256": "a32c0785926a3ab5d4957855b36b152945fbc1400551e4986631f96ca1d03a41",
+      "bytes": 1875,
+      "raw_sha256": "4ce73426ab4ed3ab808d7acb2925282172f513e6c73baae5af32bcacaf1d5e07",
+      "raw_bytes": 4590
+    }
+  },
+  "canonical": "NOT_RUN",
+  "final_goal": "NOT_EVALUATED",
+  "live": false,
+  "root_test": "PENDING"
+}
