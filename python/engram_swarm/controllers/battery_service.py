@@ -624,7 +624,10 @@ class MobileBatteryService(BatteryService):
                     + self.config["stand_lift_speed_m_s"] * self.world.profile.dt,
                 )
             observation = self.stand_observation()
-            if observation["ready"]:
+            if observation["ready"] and (
+                self.stand_actuator is None
+                or self.data.ctrl[self.stand_actuator] >= self.config["stand_lift_target_m"]
+            ):
                 self.stable_since = self.tick if self.stable_since is None else self.stable_since
                 if self.tick - self.stable_since >= self.config["stand_dwell_ticks"]:
                     self.data.ctrl[list(self.drive)] = 0

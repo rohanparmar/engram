@@ -1,4 +1,11 @@
-# Service worker attachment scope — WIP, not acceptance
+# Service worker scope and authored stand deployment
+
+The native service controller now checks the actual S1 tool and completes the
+existing authored stand command before beginning its contact dwell/latch. The
+public concurrent exchange regression and occupied-S1 refusal pass on this
+correction. Earlier WIP failures below remain part of the record. This is a
+bounded native component correction; independent review, remaining compatibility
+review and integrated root gates are still required.
 
 The original-start native run at `ea470304` completed three base parents and
 85 original construction stages before battery departure became UNKNOWN at
@@ -31,24 +38,23 @@ pose. It performs real single-arm pickup; there are no attachment or pose writes
 after World creation. Its original global condition reproduced
 `SERVICE_TOOL_BUSY` in 76.079 seconds. With the scope correction it reached
 replacement placement but failed `SERVICE_STAND_LOST`, observed at tick 33200,
-in 126.922 seconds. The
-occupied-S1 negative uses the existing public BatteryService component seam,
+in 126.922 seconds. The occupied-S1 negative uses the existing public BatteryService component seam,
 actually picks up a spare with S1, and proves admission still refuses before old
 pack latch or energy changes; it passed in 1.658 seconds.
 
-This checkpoint is explicitly WIP: the full concurrent regression remains RED
-on stand support. A read-only per-tick contact probe is investigating that
-separate physical failure; no bounds or geometry changes are made here. A fresh
-original-start run on this exact scope correction is separately authorized as
+At `6e6835f2` the checkpoint was explicitly WIP: the concurrent regression
+remained RED on stand support. A read-only per-tick contact probe investigated
+that separate physical failure; no bounds or geometry changed. A fresh
+original-start run on that exact scope correction was separately authorized as
 bounded diagnostic evidence. Earlier frozen `ea470304` and `187dac1a` Worlds
 are not patched, reset or reclassified.
 
 The evidence directory `tests/swarm/mobile_service/evidence/worker-scope/`
 retains exact logs and both fixture source versions. Scoped Ruff and diff checks
-are recorded with the checkpoint. Root fmt/lint/test, independent review and a
-complete concurrent physical positive remain pending. This checkpoint is not a
-merge-ready or full-demo acceptance claim, and performs no LIVE/provider call or
-operative activation.
+are recorded with that checkpoint. Root fmt/lint/test, independent review and a
+complete concurrent physical positive were then pending. That checkpoint was
+not merge-ready. No checkpoint here claims full-demo acceptance or performs a
+LIVE/provider call or operative activation.
 
 ## Corrected-source original-start reproduction
 
@@ -93,3 +99,43 @@ still 0.003400 m. The trace is retained beside the earlier diagnostic. A
 separate experimental checkout tests completing the already authored target
 before the stand dwell/latch; it does not modify this frozen source or the
 original-start run and is not yet a correction or qualification claim.
+
+## Authored-target correction and public regression
+
+Completing the already declared 0.003600 m stand command before its existing
+ready dwell/latch resolved the isolated failure: native exchange completed at
+tick 43803, 165.845 seconds after admission. The correction adds only this
+deployment prerequisite. The 0.002 m/s command ramp, 0.004 m travel, 1000 N
+force limit, all contact/support guards, profile bytes and original command
+deadlines are unchanged. It does not tune a physical constant or change a
+declared trajectory contract; source/candidate implementation identity changes.
+
+The original public World regression then passed together with the actual
+occupied-S1 negative: 2 tests in 167.354 seconds. A1 kept the original rack base
+throughout S1's real exchange. The recipient departed 0.798597 m on the
+replacement, the removed pack's accounting remained exactly unchanged, and
+exact command retry retained the final result. Raw logs, diagnostic and source
+pins are in `tests/swarm/mobile_service/evidence/worker-scope-final/`.
+
+The remaining compatibility run passed 3 tests in 214.098 seconds: actual
+postcheck latch/contact and departure stand-contact negatives, plus the original
+full-profile admission-5780 positive. The separate original-start `6e6835f2` diagnostic
+continues on its earlier scoped-attachment source without the deployment change.
+Neither run is relabeled as canonical service or full construction acceptance.
+
+The separate full-pipeline diagnostic reproduced the original failure at tick
+33104 in 143.269 seconds after admission. Its terminal status and all 80
+recorded contact/stand/public-sensor samples are exactly equal to the cached
+pipeline. This rules out the cache in this reproduction. An earlier callback
+installed before model compilation failed setup with a native binding exception;
+its script and empty stdout are retained, and no physics result is inferred.
+
+The existing anchored exchange, service energy and stand energy suite also
+passed 9 tests in 16.410 seconds, for 14 scoped tests across the three runs.
+Root `just fmt` passed; its only additional changes normalize receipt JSON
+layout, preserving all compressed raw logs and their hashes. Production and
+all seven full-v11 profile-file hashes were rechecked unchanged after formatting.
+Scoped Ruff, secret scan and diff checks pass. Independent Spec/Standards review
+is requested on the frozen implementation. Root `just lint` and `just test`
+remain for the integration owner; no integrated or canonical acceptance is
+inferred from these native results.
