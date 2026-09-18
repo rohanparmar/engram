@@ -18688,3 +18688,10 @@ participant/manifest/custody refusals; zero commands or executions admitted.
 Four original Events, all three attempts,413 source pins and cleanup are retained.
 Physical carrier/full acceptance remains pending. See
 [authority report](task-reports/SW-15-carrier-owner-20260918.md).
+
+SW-18 carrier stage context: the exact v7 C2 skill/stage partner mismatch
+reproduced RED, then all four scoped context tests and strict Hub Clippy passed.
+The existing participant lookup now serves both projections; current consent
+remains owner-validated and false without approval. Earlier setup failure is
+retained. Native carrier Outcomes and combined root gates remain pending. See
+SW-18-carrier-stage-context-20260918 report and stage-context-v7 receipt.
