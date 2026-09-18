@@ -29,3 +29,12 @@ Both review axes and combined root fmt/lint/test remain pending. Canonical
 carrier execution, full construction, browser, LIVE and held-out acceptance
 remain separate gates. The earlier combined lint failure was invalidated by
 overlapping documentation integration and will be repeated on a frozen tree.
+
+The actual canonical launch first refused IMPORTED_SCENE_MISMATCH before any
+dispatch: this helper hashed the source pretty JSON, while the importer retains
+sorted compact JSON plus newline. The helper now binds those exact imported
+bytes. A real asset-import plus native bootstrap-validation regression reproduces
+the mismatch and passes after correction. All 28 material/launcher/mission-tool
+cases pass in 11.939 seconds; initial temporary-path and wrong-module setup
+failures are retained in the imported-scene receipt. This correction changes no
+physics, goal or authority. Fixed reviews and combined root gates remain pending.

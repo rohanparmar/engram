@@ -18717,3 +18717,8 @@ SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
 v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
 initial fixture errors retained. No native/canonical carrier acceptance or
 combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.
+
+Carrier imported-scene correction: actual bootstrap refused raw/prettified
+manifest hash; exact importer canonical bytes now bound. Real import/validation
+RED then 28 material/tool checks PASS; no prior physical dispatch occurred.
+Original failures retained; actual canonical handoff remains pending.

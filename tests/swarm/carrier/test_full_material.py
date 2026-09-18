@@ -1,10 +1,13 @@
 """Carrier commissioning preserves the complete canonical goal and unbound authority."""
 
 import base64
+import hashlib
 import json
 import os
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from engram.demo.v1 import swarm_pb2 as wire
 from engram.v1 import robot_manifest_pb2
@@ -13,11 +16,40 @@ from tools.swarm.prepare_carrier_material import (
     A1_STAGES,
     APPROACH_TASK,
     PARENT,
+    SCENE_DIRECTORY,
     prepare_material,
 )
 
 
 class FullCarrierMaterialTests(unittest.TestCase):
+    def test_actual_imported_scene_matches_native_bootstrap_identity(self):
+        from tools.swarm.import_assets import import_assets
+        from engram_swarm.sim.bootstrap import validate_scene
+
+        material = prepare_material(new_identity("carrier-scene-test", valid_for_seconds=1800))
+        config = wire.GatewayInitialize.FromString(base64.b64decode(material["native_initialize"]))
+        with tempfile.TemporaryDirectory(prefix="carrier-scene-", dir="/tmp") as directory:
+            directory = Path(directory).resolve()
+            settings = Path(directory) / "import.json"
+            settings.write_text(
+                json.dumps(
+                    {
+                        "workspace": str(Path(directory) / "cache"),
+                        "scene_root": str(SCENE_DIRECTORY),
+                        "allow_dependency_download": False,
+                        "max_asset_bytes": 16_000_000,
+                        "max_total_asset_bytes": 20_000_000,
+                        "max_scene_extent_m": 100,
+                    }
+                )
+            )
+            imported = import_assets(SCENE_DIRECTORY / "scene-package.json", settings)
+            validate_scene(
+                Path(imported["asset_root"]),
+                config,
+                hashlib.sha256(config.SerializeToString(deterministic=True)).digest(),
+            )
+
     def test_full_goal_has_bounded_carrier_chain_and_original_parent_completion(self):
         material = prepare_material(new_identity("carrier-material-test", valid_for_seconds=1800))
 
