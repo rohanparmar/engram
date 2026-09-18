@@ -19194,3 +19194,12 @@ explicit launcher and original-plan helper import follow its new module name.
 Actual missing-environment RED and real selection239→238 GREEN retained; only
 the dedicated canonical case is removed, still explicitly loadable. No physical
 assertion or production delta. Combined gates pending; see SW-18-carrier-discovery-20260918.md.
+
+### 2026-09-18 — SW-18/SW-29 canonical two-parent service positive
+
+Clean5bd original two rack parents49/49 canonical VERIFIED, finite S1/C1 exchange
+VERIFIED after API kill/fencedgen2 in the same native World;5 actual report
+interval overlaps and exact old-key Execution/Outcome retained. Test1932.640s,
+wrapper1934.486s,2987 exact before/after/Git pins,2226 Events/30890 public payloads.
+Only4/96 requirements; model0/LIVEfalse/fullgoalNOT_RUN. Prior policy negative
+unchanged; see SW-18-canonical-two-parents-service-20260918.md.
