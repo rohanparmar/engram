@@ -208,3 +208,260 @@ fn captured_all_event_schema_validation_and_replay() {
         assert_eq!(replay_capture(&history).unwrap(), expected);
     }
 }
+
+#[test]
+#[ignore = "explicit original carrier Event capture; semantic replay is not fresh source admission"]
+fn captured_carrier_resources_keep_reservations_but_scope_native_command() {
+    let (originals, history) = captured_with_originals();
+    assert_eq!(originals.len(), 1677);
+    let config = demo::GatewayInitialize::decode(
+        std::fs::read(std::env::var("ENGRAM_SWARM_REPLAY_INITIALIZE").unwrap())
+            .unwrap()
+            .as_slice(),
+    )
+    .unwrap();
+    let mut state = None;
+    let mut execution = ExecutionReplay::default();
+    let mut plans = super::super::plans::PlanReplay::default();
+    let mut checked = 0;
+    let originals_history = history.clone();
+    let mut final_prepared = None;
+    for history in history {
+        match history {
+            History::Mission(event) => wire::replay_event(&mut state, &event).unwrap(),
+            History::Plan(event) => plans.replay(&mut state, &event).unwrap(),
+            History::Execution(event, id) => {
+                if let Some(Operation::Requested(original)) = &event.operation {
+                    let current = state.as_ref().unwrap();
+                    let before = current.clone();
+                    let record = carrier_prepared(current, &execution, &event, original);
+                    let command = record.command.as_ref().unwrap();
+                    let rule = config
+                        .skills
+                        .iter()
+                        .find(|r| {
+                            r.binding.as_ref().unwrap().binding_sha256 == command.binding_sha256
+                        })
+                        .unwrap();
+                    assert_eq!(
+                        command.lease.as_ref().unwrap().resources,
+                        rule.resources,
+                        "new command must match unchanged native resource rule for {}",
+                        command.stage_name
+                    );
+                    assert_eq!(
+                        record.input.as_ref().unwrap().resource_fences,
+                        original.input.as_ref().unwrap().resource_fences,
+                        "complete held-resource fences stay in the decision snapshot"
+                    );
+                    assert_eq!(
+                        current, &before,
+                        "projection cannot release parent reservations"
+                    );
+                    let mut event = (*event).clone();
+                    event.operation = Some(Operation::Requested(record));
+                    validate_history(
+                        &event.encode_to_vec(),
+                        engram_core::event::DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+                        &event.schema_version,
+                    )
+                    .unwrap();
+                    carrier_resource_tampering(&event);
+                    if event.mission_sequence == 47 {
+                        final_prepared = Some(event);
+                    }
+                    checked += 1;
+                }
+                // Original full-reservation commands remain readable unchanged,
+                // including the refused arm-follow request. No key is redispatched.
+                validate_history(
+                    &event.encode_to_vec(),
+                    engram_core::event::DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+                    &event.schema_version,
+                )
+                .unwrap();
+                replay(&mut state, &mut execution, &event, id).unwrap();
+            }
+        }
+    }
+    assert_eq!(checked, 7);
+    let prepared = final_prepared.unwrap();
+    replay_carrier_last(&originals_history, &prepared, 0).unwrap();
+    for changed_reservation in 1..=3 {
+        assert!(
+            replay_carrier_last(&originals_history, &prepared, changed_reservation).is_err(),
+            "omitted C2 still requires the original current owner and fence"
+        );
+    }
+    let state = state.unwrap();
+    let profile = execution.profile.as_ref().unwrap();
+    let carrier = profile
+        .skills
+        .iter()
+        .find_map(|b| b.carrier.as_ref())
+        .unwrap();
+    let resource = format!("robot.{}", wire::id(&carrier.carrier_robot_id).unwrap());
+    assert_eq!(
+        state.resources[&resource].owner.as_deref(),
+        Some("solar-04.base")
+    );
+    assert_eq!(state.resources[&resource].fence, 3);
+    assert_eq!(
+        state.tasks["solar-04.base"].status,
+        engram_mission::TaskStatus::Running
+    );
+}
+
+fn carrier_prepared(
+    current: &MissionSnapshot,
+    execution: &ExecutionReplay,
+    event: &demo::MissionExecutionEvent,
+    original: &demo::SimulationExecutionRequested,
+) -> demo::SimulationExecutionRequested {
+    use super::super::{
+        execution, execution_construction, execution_decision, execution_policy, AuthenticatedActor,
+    };
+    let profile = execution.profile.as_ref().unwrap();
+    let intent = original.intent.as_ref().unwrap();
+    let (skill, _) = execution_decision::request(intent).unwrap();
+    let binding = execution_construction::binding(profile, skill).unwrap();
+    let input = original.input.as_ref().unwrap();
+    let gateway = execution::GatewaySession::from_authenticated_driver(
+        wire::id(&profile.gateway_boot_id).unwrap(),
+        profile.run_epoch,
+        input.gateway_monotonic_ns,
+        input.run_tick,
+        false,
+    )
+    .unwrap();
+    let actor = AuthenticatedActor::from_authenticated_session(
+        current.definition.scope.tenant_id,
+        current.definition.scope.site_id,
+        current.definition.scope.purpose.clone(),
+        wire::id(&event.actor_id).unwrap(),
+        demo::ProcessRole::Worker,
+        event.coordinator_generation,
+    )
+    .unwrap();
+    let bundle = execution.policy.as_ref().unwrap();
+    let evaluated = execution_policy::evaluate(
+        bundle,
+        &execution_policy::request(
+            current,
+            profile,
+            binding,
+            wire::id(&event.actor_id).unwrap(),
+            &gateway,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    execution_decision::prepare(
+        current,
+        &actor,
+        profile,
+        binding,
+        intent,
+        &gateway,
+        wire::request_hash("skill", &[&intent.encode_to_vec()]),
+        &evaluated,
+        execution_construction::participants(
+            current,
+            profile,
+            binding,
+            &execution.consents,
+            bundle.policy_epoch,
+        )
+        .unwrap(),
+    )
+    .unwrap()
+    .record
+}
+
+fn replay_carrier_last(
+    history: &[History],
+    replacement: &demo::MissionExecutionEvent,
+    changed_reservation: u8,
+) -> Result<MissionSnapshot, MissionError> {
+    let mut state = None;
+    let mut execution = ExecutionReplay::default();
+    let mut plans = super::super::plans::PlanReplay::default();
+    for item in history {
+        match item {
+            History::Mission(event) => wire::replay_event(&mut state, event)?,
+            History::Plan(event) => plans.replay(&mut state, event)?,
+            History::Execution(event, id) => {
+                let event = if event.mission_sequence == replacement.mission_sequence {
+                    let profile = execution.profile.as_ref().unwrap();
+                    let carrier = profile
+                        .skills
+                        .iter()
+                        .find_map(|b| b.carrier.as_ref())
+                        .unwrap();
+                    let robot = if changed_reservation == 3 {
+                        let Some(Operation::Requested(record)) = &replacement.operation else {
+                            unreachable!()
+                        };
+                        &record.command.as_ref().unwrap().robot_id
+                    } else {
+                        &carrier.carrier_robot_id
+                    };
+                    let resource = format!("robot.{}", wire::id(robot)?);
+                    let held = state
+                        .as_mut()
+                        .unwrap()
+                        .resources
+                        .get_mut(&resource)
+                        .unwrap();
+                    if changed_reservation == 1 || changed_reservation == 3 {
+                        held.fence += 1;
+                    }
+                    if changed_reservation == 2 {
+                        held.owner = None;
+                    }
+                    replacement
+                } else {
+                    event
+                };
+                replay(&mut state, &mut execution, event, *id)?;
+            }
+        }
+    }
+    Ok(state.unwrap())
+}
+
+fn carrier_resource_tampering(event: &demo::MissionExecutionEvent) {
+    for change in 0..4 {
+        let mut bad = event.clone();
+        let Some(Operation::Requested(r)) = &mut bad.operation else {
+            unreachable!()
+        };
+        let primary = format!(
+            "robot.{}",
+            wire::id(&r.command.as_ref().unwrap().robot_id).unwrap()
+        );
+        let resources = &mut r
+            .command
+            .as_mut()
+            .unwrap()
+            .lease
+            .as_mut()
+            .unwrap()
+            .resources;
+        match change {
+            0 => {
+                resources.remove(0);
+            }
+            1 => resources.retain(|name| name != &primary),
+            2 => resources.push("zone.unauthorized".into()),
+            _ => resources.push(format!("robot.{}", uuid::Uuid::now_v7())),
+        }
+        resources.sort();
+        assert!(validate_history(
+            &bad.encode_to_vec(),
+            engram_core::event::DEFAULT_PAYLOAD_RESOURCE_LIMITS,
+            super::super::execution_carrier::VERSION
+        )
+        .is_err());
+    }
+}

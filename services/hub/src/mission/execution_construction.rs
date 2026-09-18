@@ -156,6 +156,38 @@ pub(super) fn ready(
     Ok(())
 }
 
+/// Project only current participant robots into native execution authority.
+/// The complete parent reservation and its fences remain in the decision input.
+pub(super) fn lease_resources(
+    profile: &str,
+    held: &[String],
+    participants: &[demo::SimulationParticipantAuthority],
+) -> Result<Vec<String>, MissionError> {
+    if profile != super::execution_carrier::PROFILE {
+        return Ok(held.to_vec());
+    }
+    let robots = participants
+        .iter()
+        .map(|p| super::wire::id(&p.robot_id).map(|id| format!("robot.{id}")))
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    Ok(held
+        .iter()
+        .filter(|name| !name.starts_with("robot.") || robots.contains(*name))
+        .cloned()
+        .collect())
+}
+
+/// Preserve exact historical full-reservation commands. Their original bytes
+/// still face native binding equality; this does not authorize rewriting a retry.
+pub(super) fn retained_lease_resources(
+    profile: &str,
+    held: &[String],
+    participants: &[demo::SimulationParticipantAuthority],
+    actual: &[String],
+) -> Result<bool, MissionError> {
+    Ok(actual == held || actual == lease_resources(profile, held, participants)?)
+}
+
 pub(super) fn participants(
     state: &engram_mission::MissionSnapshot,
     profile: &demo::SimulationExecutionProfile,
@@ -330,4 +362,56 @@ pub(super) fn valid_participants(
         return Err(MissionError::InvalidArgument);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod resource_tests {
+    use super::*;
+
+    #[test]
+    fn carrier_joint_solo_joint_keeps_exact_participants_and_legacy_full_reservations() {
+        let primary = uuid::Uuid::now_v7();
+        let peer = uuid::Uuid::now_v7();
+        let mut held = vec![
+            "asset.part".into(),
+            "mechanism.C2.lift".into(),
+            format!("robot.{primary}"),
+            format!("robot.{peer}"),
+            "task.parent".into(),
+        ];
+        held.sort();
+        let participants = [primary, peer].map(|id| demo::SimulationParticipantAuthority {
+            robot_id: id.as_bytes().to_vec(),
+            ..Default::default()
+        });
+        for joint in [true, false, true] {
+            let members = &participants[..if joint { 2 } else { 1 }];
+            let projected =
+                lease_resources(super::super::execution_carrier::PROFILE, &held, members).unwrap();
+            assert_eq!(projected.contains(&format!("robot.{peer}")), joint);
+            assert!(projected.contains(&format!("robot.{primary}")));
+            assert!(projected.contains(&"mechanism.C2.lift".into()));
+            assert_eq!(projected.len(), if joint { 5 } else { 4 });
+            assert_eq!(
+                lease_resources(super::super::execution_service::PROFILE, &held, members).unwrap(),
+                held
+            );
+            assert!(retained_lease_resources(
+                super::super::execution_carrier::PROFILE,
+                &held,
+                members,
+                &held
+            )
+            .unwrap());
+            if !joint {
+                assert!(!retained_lease_resources(
+                    super::super::execution_service::PROFILE,
+                    &held,
+                    members,
+                    &projected
+                )
+                .unwrap());
+            }
+        }
+    }
 }

@@ -18689,3 +18689,11 @@ Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
 then stops at native admission. Both failed attempts, 1,677 Events, exact source
 and binary snapshots, public originals and owned cleanup are retained. No parent
 or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
+
+### 2026-09-18 — SW-15 scope native commands to current carrier participants
+
+Explicit v7 projects only current participant robot resources into new native
+commands, retaining full owner reservations/fences and exact old history. Actual
+original-history regression RED→GREEN; nine focused and158 Hub tests pass.
+Fresh canonical carrier and combined root gates remain pending. See
+[resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
