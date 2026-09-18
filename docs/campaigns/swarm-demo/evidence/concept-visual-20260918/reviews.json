@@ -1,0 +1,45 @@
+{
+  "base": "8a8f0ed14fb1e66b94c25111e058dd4366f905dc",
+  "source": "fabe4aaa3c0a5c8d5b061a9e3a0dda334b70921c",
+  "standards": {
+    "reviewer": "next_standards",
+    "unresolved_findings": 0,
+    "closed": [
+      "premature readiness",
+      "manifest mismatch after formatting",
+      "mutable return route pose jump"
+    ],
+    "route_diff_sha256": "906515d0eeae489c4ce7eb6ec0f2da51a74e99f7a018c2ca7e6badd535725230",
+    "camera_diff_sha256": "e111732df26924eb338bbedfb0e42d2e36799ffe2fab50f068c55b873e7e5835"
+  },
+  "spec": {
+    "reviewer": "sandbox_ui (integration Spec review; also world implementation author)",
+    "unresolved_findings": 0,
+    "closed": [
+      "CAD current and ready contrast",
+      "mobile mission-control visibility"
+    ],
+    "contrast": [6.04, 5.79],
+    "source": "840819d27e93d2e00692ade2866b9934adeede07"
+  },
+  "root_visual_review": {
+    "superseded_preview_frames": 108,
+    "interval_seconds": 0.3333333333333333,
+    "findings": ["carrier crosses unpicked panel", "return path clips barrier"],
+    "corrections": "stock ordering and aisles; rear rack loading and perimeter routes; early manipulator waiting poses",
+    "final_encode_review": {
+      "frames": 108,
+      "fps": 3,
+      "seconds": 36,
+      "result": "No remaining visible finding in reviewed final cut; corrected title readable",
+      "video_sha256": "1f17c7196c3fc65367df0fe79e1d09b40048e6a61bee00d309f62972a76c3537",
+      "playback": "local Chrome played continuously to ended=true; visual only, audio muted"
+    },
+    "camera_correction": "establishblockedlane then editorialcut24.2 toloadedC1 source113..115.5; cameratracks toolsocket"
+  },
+  "limits": [
+    "420 sampled source times cover75.65\u201382.5 and105\u2013119 plus exact114.184;287sitepropmeshes",
+    "No continuous collision avoidance or physics qualification",
+    "No subjective audio audition"
+  ]
+}

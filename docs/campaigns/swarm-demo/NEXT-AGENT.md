@@ -6,8 +6,10 @@ changed the immediate objective to a simulation of the intended product before
 the full backend is finished, then selected interactive scenario controls. The
 world is not downloaded yet; import is prepared. Follow the current sandbox
 contract and handoff, and align the world only when the user supplies it.
-The requested companion video is also rendered; the handoff links its portable
-source archive and verification report. Preserve concept disclosure on edits.
+The user rejected the first companion video. The handoff now routes to the
+rebuilt visual source and separate 36-second film, its reproduction archive and
+observed verification. Preserve concept disclosure and review the entire encoded
+cut after edits; successful media checks alone missed earlier world collisions.
 
 The sections below preserve the earlier engineering campaign. Use them when the
 user returns to full canonical/physical acceptance. Read

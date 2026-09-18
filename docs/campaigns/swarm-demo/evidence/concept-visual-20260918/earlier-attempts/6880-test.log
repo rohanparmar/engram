@@ -1,0 +1,62 @@
+./scripts/mise.sh exec -- ./scripts/test.sh
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.052s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.084s
+
+OK
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 10.120s
+
+OK
+Repository structure check passed.
+DCO sign-off test passed for 1 contribution commit(s) against 8a8f0ed14fb1e66b94c25111e058dd4366f905dc.
+License scanner smoke test passed.
+Repository metadata test passed.
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 2.373s
+
+OK
+..........................................
+----------------------------------------------------------------------
+Ran 42 tests in 0.558s
+
+OK
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 10.913s
+
+OK
+----------------------------------------------------------------------
+Ran 27 tests in 10.791s
+
+OK
+........Engram_Agent_Task_Graph_v1.0.yaml:2: trailing whitespace.
++- status: DONE  
+.....
+----------------------------------------------------------------------
+Ran 13 tests in 0.918s
+
+OK
+...F
+======================================================================
+FAIL: test_disallowed_license_branch_reaches_real_policy_gate (__main__.FixtureBranchSelfTest.test_disallowed_license_branch_reaches_real_policy_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/rohanparmar/Desktop/eg-visual-rebuild/tests/ci_fixture_branch_selftest.py", line 159, in test_disallowed_license_branch_reaches_real_policy_gate
+    self.assert_gate_rejects(
+  File "/Users/rohanparmar/Desktop/eg-visual-rebuild/tests/ci_fixture_branch_selftest.py", line 121, in assert_gate_rejects
+    self.assertIn(marker, diagnostic)
+AssertionError: 'denied license token GPL-3.0-only' not found in 'Secret scan failed closed: tracked file exceeds 5242880 byte scan limit: /private/var/folders/1f/gg52xqbs755b3k4spgjxvmgh0000gn/T/tmp636r0hab/ci-fixture-disallowed-license/docs/campaigns/swarm-demo/evidence/concept-film-source-20260918.zip\n'
+
+----------------------------------------------------------------------
+Ran 4 tests in 42.491s
+
+FAILED (failures=1)
+error: recipe `test` failed on line 19 with exit code 1

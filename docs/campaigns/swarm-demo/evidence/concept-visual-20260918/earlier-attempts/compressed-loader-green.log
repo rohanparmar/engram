@@ -1,0 +1,12 @@
+### Result
+{"phase":"contact","stockedParts":28,"evidence":{"contacts":[{"time":27.4,"part":"solar-01.base","error":1.1102230246251565e-16},{"time":77.25,"part":"solar-01.panel","error":0},{"time":113.75,"part":"rack-01.base","error":0},{"time":114.8,"part":"rack-01.base","error":2.220446049250313e-16}],"mastAndHandoffClearance":true,"carrierRelativeRotationError":2.9802322387695312e-8,"jointGripSpan":1.9604819699209097,"gripErrors":[0.0002502978683532097,0.00025029786835558776],"detourAndOfflinePosePreserved":true},"failures":[]}
+### Ran Playwright code
+```js
+await (async page => { await page.waitForFunction(()=>document.querySelector("#world")?.dataset.ready==="true"); await page.screenshot({path:"/tmp/engram-cad-contrast-fixed.png"}); return page.evaluate(async()=>{const {checkWorldGeometry}=await import("/tests/concept-world.browser.ts");return checkWorldGeometry();}); })(page);
+```
+### Page
+- Page URL: http://127.0.0.1:5191/concept.html?mode=presentation&t=10&autoplay=0
+- Page Title: Engram — Solar workcell concept
+- Console: 0 errors, 6 warnings
+### Events
+- New console entries: ../engram/.playwright-cli/console-2026-09-18T15-09-17-161Z.log#L7-L9

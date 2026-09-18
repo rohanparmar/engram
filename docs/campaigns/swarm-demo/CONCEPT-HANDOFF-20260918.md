@@ -13,17 +13,24 @@ extension is frozen at `3af93b5d551cc907336ac6110e7dd4976ed0131f` on pushed
 `task/SW-32-concept-sandbox`; `task/SW-32-sandbox-delivery` adds only evidence and
 handoff updates. That delivery merged in PR291 at main `26d73380`.
 
-The requested companion film is rendered: 24 seconds, 1080p, original concept
-footage and music. Read the [film report](../../task-reports/SW-32-concept-film-20260918.md)
-for the local MP4, portable editable source archive, hashes, and verification.
-Its project is `/Users/rohanparmar/Desktop/videos/engram-swarm`; the local Studio
-uses port3017. Refresh server and Git state when resuming.
+The user rejected the first film's appearance. The replacement visual source is
+`fabe4aaa3c0a5c8d5b061a9e3a0dda334b70921c` on pushed
+`task/SW-32-visual-rebuild`, with licensed articulated robots, daylight yard,
+repaired load handoffs and reviewed courier routes. Read the
+[visual rebuild report](../../task-reports/SW-32-concept-visual-rebuild-20260918.md)
+for final film/merge provenance, evidence and the current root-check failure.
+The separate 36-second project is
+`/Users/rohanparmar/Desktop/videos/engram-swarm-v2`; Studio uses port3018.
+The original project, 24-second film and source archive are preserved. The new
+lean source archive requires footage regeneration and licensed music download;
+it is not a self-contained media bundle. Refresh server and Git state on resume.
 
 ## Present or continue
 
-1. The production preview uses `http://127.0.0.1:5187/concept.html` and the
-   interactive build at `/Users/rohanparmar/Desktop/eg-concept-sandbox/.cache/swarm-concept-dist`.
-   Development uses port5188. Revalidate listeners on a later run.
+1. The rebuilt production preview uses `http://127.0.0.1:5192/concept.html` and
+   `/Users/rohanparmar/Desktop/eg-visual-rebuild/.cache/swarm-concept-dist`.
+   Development uses port5191. The film is served on port5193 at
+   `/renders/engram-swarm-v2.mp4`. Revalidate listeners on a later run.
 2. The default sandbox is paused. Choose scope/preset/courier assignments, Apply &
    reset, then Run scenario or Next task. Block a lane, choose a detour or take a
    worker offline to show the affected work holding while eligible work continues.
@@ -39,9 +46,11 @@ uses port3017. Refresh server and Git state when resuming.
 4. Keep SCRIPTED CONCEPT disclosure. World geometry provides visual depth/shadow
    reference, not collision planning, navmesh navigation or physical acceptance.
    Inspect the actual user's geometry and choose an open workcell when available.
-5. Read the [sandbox report](../../task-reports/SW-32-concept-sandbox-20260918.md)
-   for frozen validation and known repository baseline failures. Preserve failed
-   receipts and distinguish concept interaction from full Engram acceptance.
+5. Read the visual rebuild report for current validation: 22 viewer tests and
+   sampled geometry checks pass; root lint/test stop on the old film ZIP's size
+   limit. Preserve failed receipts and distinguish concept interaction from full
+   Engram acceptance. Review the complete encoded cut after animation edits;
+   technical media checks alone previously missed visible route collisions.
 
 The requested sandbox and importer preparation are the current deliverable.
 A user-world qualification and the underlying full build remain separate work.
