@@ -18,7 +18,7 @@ def qualify(config, construction, binding, robots, require):
         NAVIGATION_PROFILE_SHA256,
         CARRIER_PROFILES,
         CARRIER_BASE_PROFILE_SHA256,
-        FULL_CARRIER_PROFILE_SHA256,
+        FULL_PROFILES,
         installed_full_routes,
     )
 
@@ -51,7 +51,7 @@ def qualify(config, construction, binding, robots, require):
     )
     parents = installed_full_routes(
         CARRIER_BASE_PROFILE_SHA256
-        if config.source_profile_sha256.hex() in CARRIER_PROFILES - {FULL_CARRIER_PROFILE_SHA256}
+        if config.source_profile_sha256.hex() in CARRIER_PROFILES - FULL_PROFILES
         else config.source_profile_sha256.hex()
     )["parents"]
     target = next(

@@ -1,0 +1,249 @@
+{
+  "base": "7e6b92040818a39b388331090632526b5b928bba",
+  "scope": "Explicit full-carrier-v2 based on full-v18 with original goals and bounded north-wall route correction",
+  "profile_sha256": "40314161830194d91b446040f6322a0229076d5c4e08b3a6db6a5cb634bbc37b",
+  "tuple_sha256": "39003640906be3b84ed4c4df717b628322fdd459eb8e0edc55fb75503a2c93be",
+  "physical_red": "Original registered v1 retained23/32 before north-wall212550; packet6b0cc1df",
+  "observed": {
+    "base18_red": "1FAIL2.664s, missing three inherited solar targets in earlier draft",
+    "material_native_legacy": "8PASS38.601s",
+    "owned_plan": "1PASS25.751s;98-task plan accepted,0 dispatch",
+    "root_fmt": "PASS exact full baseline after retained short-ref refusal",
+    "root_lint": "PENDING_COORDINATOR_COMBINED",
+    "root_test": "PENDING_COORDINATOR_COMBINED",
+    "physical_v2": "PENDING",
+    "canonical_v2": "NOT_RUN",
+    "full_goal": "NOT_COMPLETE"
+  },
+  "provenance": "WIP development checks and after-only source pins; formatter followed checks. Pre-v18 draft and setup failures preserved; no source-inventory-before claim.",
+  "setup_failures": [
+    "Incomplete first asset export/dependency path and existing-output refusal retained",
+    "Invalid unittest module retained with six real cases passed",
+    "First owned-plan module discovery also ran imported commissioned CanonicalCarrierTest; controlled SIGINT preserved initial canonical pickup and backend-exited failure, then intended plan test passed; overall2-test run FAILED130.015s. Public Events and original native report/observation CAS retained. Shared transcript/private-fixture pointer was subsequently overwritten by the plan test; original native workspace explicitly retained separately. No v2 physical credit.",
+    "Initial formatter used short baseline and refused; corrected exact full-ref run passed"
+  ],
+  "compiled_binary": {
+    "source": "d6ae0aa2",
+    "sha256": "cfb3538e51d415a8f3e0151ee48a87c7464ee4dbb5bd6f1a54cd9733086e6728",
+    "compatibility": "Material admission used unchanged qualified root debug binary; owned plan used separate APFS target rebuilt normally at this source"
+  },
+  "implementation_source_after": {
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/CAD-RIGHTS.txt": "8b5c2b5c1ee374db4cbae94c380d51f2fd8d2cd9d5fd8643d56fb0dae80f06c9",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/RIGHTS.txt": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/collider.glb": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/fixed-visuals.glb": "acfbf2bbcbc6e7c03b1489f1550cffe2ba41a6bad35a43913f4f8b8ba7ee1c91",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/light-probes.json": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/native-fixed-visuals.json": "add33e6b60b42941003e09eb04cdc3c1e7f58fa08c103919bfef7008f9fb61ec",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/native-visuals.json": "f68f7e6acb7ec50314542eddb851422027ee85db95e604b9bd8dd5a89df654cb",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/navigation.json": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/robot-visuals.glb": "d5de11ab868feb964c93cfb7a5958d850d344d42b7eac52ded3cd482d6f464be",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/scene-package.json": "6a60e60355b89f9bb1104de485461d6f6569675db772f163b5ce5a7656d28273",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/scene.xml": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+    "demo/swarm/assets/construction-full-worksite-carrier-v2/world.rad": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740",
+    "demo/swarm/physics/construction-full-carrier-v2/battery.json": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+    "demo/swarm/physics/construction-full-carrier-v2/carrier.json": "dbb0a37219ee084824597333a2060c845562ef8889182dcdefe48544bc8a7675",
+    "demo/swarm/physics/construction-full-carrier-v2/charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "demo/swarm/physics/construction-full-carrier-v2/energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "demo/swarm/physics/construction-full-carrier-v2/floor-targets.json": "fdde3f2388d7e35380dc0a770b39f0ebabf7a032709b2a5f2cb149a4b60dd6c9",
+    "demo/swarm/physics/construction-full-carrier-v2/manifest.json": "39003640906be3b84ed4c4df717b628322fdd459eb8e0edc55fb75503a2c93be",
+    "demo/swarm/physics/construction-full-carrier-v2/profile.json": "ac1b3ec322f265d1d2e3026a5a5a76e9526c87cb42cac5a3fddb075216dbe2f5",
+    "demo/swarm/physics/construction-full-carrier-v2/routes.json": "239f3fb370c7c758d75ad4f3236438fbdd01bd74f76718cd5452b9bef3d9c5ae",
+    "demo/swarm/physics/construction-full-carrier-v2/stock.json": "bb8ff2585bac0f6f518c9253df9dd60fa6851e8557b3ca61e9ed2596d48b19a5",
+    "python/engram_swarm/sim/composition.py": "7d586bd86c5653942ace47e0273addfc0391479c59a9f43a48ea7030688f9b0a",
+    "python/engram_swarm/sim/controllers.py": "cfdb05562073d5dd6f1257a772f30eb06e164fb8298d1051fedaa752f0d1daa8",
+    "python/engram_swarm/sim/gateway_inspection.py": "29dbc9334c1ad09cc4bd427aa279463a0b470bfb79967680bf71748a8b787421",
+    "python/engram_swarm/sim/profiles.py": "49db6ac40afa6910efe14a334d57ba2e2e0781afaf658865bfe43b8dca092dcd",
+    "scripts/ci_format.py": "311c5df643f17d3cc052511c13c1957198137f48af1de2940d5ad9e68a2c325a",
+    "tests/ci_acceptance_selftest.py": "39b54812bed716f1638996b5e35d11e52fe53a7e399c2d8646716550f122c09c",
+    "tests/swarm/carrier/qualify_original_route.py": "0becc3732c421aef76f56784627502c0956c9584fc26f5f6a7d92056e2286517",
+    "tests/swarm/carrier/test_original_clearance.py": "7cf724ae46c6860c5f26db01acbd0144a338eb1c0d5f23e380d4159bbbba564c",
+    "tests/swarm/carrier/test_original_plan.py": "f58e0a39ac0104c8a81eb918a53ff240603a279510984b21a0b3ad341d949807",
+    "tools/swarm/prepare_full_carrier.py": "23b36c48741aa1f6b12c46e2cf1fe9e485abab0dbfbadfcc8c677ab908e34e36",
+    "tools/swarm/prepare_full_carrier_material.py": "04fe5becb8283a77a7ae4b0daae977015af24589b71312db3d9ea04d6b9a30c3"
+  },
+  "artifacts": [
+    {
+      "path": "carrier-v2-assets-complete.log.gz",
+      "stored_bytes": 772,
+      "stored_sha256": "f5cea2cb41a31809eaadea33ca6fd83e25bcf1dd1d6cc19bc8e52feafe7c0f79",
+      "raw_bytes": 1556,
+      "raw_sha256": "e87989d8a43fd788f4ccb12780c58d1f86d3d261b4d399fc8cc83ee005adb542"
+    },
+    {
+      "path": "carrier-v2-assets-qualified.log.gz",
+      "stored_bytes": 435,
+      "stored_sha256": "871970f241e70b32ecf2a82ec891773a59a7ea7fe95098298954972ea783ab71",
+      "raw_bytes": 835,
+      "raw_sha256": "379561095a45a9c8d697a5c506457f9dd23c960477c1329bfc1ff80d925549d4"
+    },
+    {
+      "path": "carrier-v2-assets.log.gz",
+      "stored_bytes": 854,
+      "stored_sha256": "cff79f42028084304a7804bc9088831fa5b371514b573df1881f7f16787f74d1",
+      "raw_bytes": 2171,
+      "raw_sha256": "28f8bd85a77af57833764e5549cbb4549718e708caab96c8d79faab52a0cef31"
+    },
+    {
+      "path": "carrier-v2-base18-assets.log.gz",
+      "stored_bytes": 772,
+      "stored_sha256": "f5cea2cb41a31809eaadea33ca6fd83e25bcf1dd1d6cc19bc8e52feafe7c0f79",
+      "raw_bytes": 1556,
+      "raw_sha256": "e87989d8a43fd788f4ccb12780c58d1f86d3d261b4d399fc8cc83ee005adb542"
+    },
+    {
+      "path": "carrier-v2-base18-ci-qualified.log.gz",
+      "stored_bytes": 132,
+      "stored_sha256": "69f40f077233be066880ac9d1b4ad2f828c74676d440d81937e4874cd0dba784",
+      "raw_bytes": 188,
+      "raw_sha256": "95cc88d96a50b923331d172aaf37973631d385b51ff54535602a9660e4ff78d6"
+    },
+    {
+      "path": "carrier-v2-base18-ci.log.gz",
+      "stored_bytes": 620,
+      "stored_sha256": "42951c23ed07dc07e2a7f12b7b20a80103d16008d378e063c508500d1c097c03",
+      "raw_bytes": 2713,
+      "raw_sha256": "0aecebbbe31d7dd80e55e3a0a4ac8803150f331df1f7df6151d17b0f9fce9b1e"
+    },
+    {
+      "path": "carrier-v2-base18-final-fmt.log.gz",
+      "stored_bytes": 1074,
+      "stored_sha256": "82c0d2186320fb33a0dca929c04e208bd0d5d71b9f842c6e4e0c70599a78ee00",
+      "raw_bytes": 5935,
+      "raw_sha256": "45113da7636e2010216fe719c0321c4528f806691d5d4740f56569597fc26bc4"
+    },
+    {
+      "path": "carrier-v2-base18-fmt-qualified.log.gz",
+      "stored_bytes": 1044,
+      "stored_sha256": "8264b503af21ef465446fe58f632e5fbf9158af76b70d6a55237e1a9553e37fd",
+      "raw_bytes": 5852,
+      "raw_sha256": "f3c623d056bfdf1de9e7cb1dd9734e8335481f865a0ad873b4fd54739b9b7626"
+    },
+    {
+      "path": "carrier-v2-base18-fmt.log.gz",
+      "stored_bytes": 871,
+      "stored_sha256": "3471195463524ac4ecaa8f6666d08daaa19601bba63631a08c93d23284ae42aa",
+      "raw_bytes": 4414,
+      "raw_sha256": "356df51bd38b5087cbaa93644f5f688cf72ceba2898582c6ef442097bd6d3f1c"
+    },
+    {
+      "path": "carrier-v2-base18-generate.log.gz",
+      "stored_bytes": 109,
+      "stored_sha256": "5d3b29edb92473702c53b248463fe86f22726f36ca438edcc8405d9e79534c7c",
+      "raw_bytes": 130,
+      "raw_sha256": "75f3a243be6dce735c071ecdbb95d95588b67ee4cccd676a4e63905260b03fc8"
+    },
+    {
+      "path": "carrier-v2-base18-green-qualified.log.gz",
+      "stored_bytes": 458,
+      "stored_sha256": "8a812d861924ba05023d25d16ba226e1810ce3ae9217f4f860892b87d6f73a85",
+      "raw_bytes": 1712,
+      "raw_sha256": "4f988a281d9e57eff851d075d818730c0cb06363c2a656633e2c41f45eacd555"
+    },
+    {
+      "path": "carrier-v2-base18-green.log.gz",
+      "stored_bytes": 646,
+      "stored_sha256": "50f10456f2a4c60852c874bd86191b6cf76e5d6f0ffbff4d2416f0c8055b1daf",
+      "raw_bytes": 2033,
+      "raw_sha256": "3676385613acff53a7cafb7b97e01514906d2259a4498e0c54adbfa5361de7dd"
+    },
+    {
+      "path": "carrier-v2-base18-owned-plan-qualified-wrapper.log.gz",
+      "stored_bytes": 115,
+      "stored_sha256": "24018d6a1ab8bb78a1d025ad32371fd7e0f9d07f67ae33abcca66316b0eb5222",
+      "raw_bytes": 174,
+      "raw_sha256": "a33a929ea519e77296f6d5f7502f49706772eced9e96e8697e1d0a7be2a56155"
+    },
+    {
+      "path": "carrier-v2-base18-owned-plan-wrapper.log.gz",
+      "stored_bytes": 294,
+      "stored_sha256": "76daa3d90928a0b91578f28265cb6d5a63149c36754e7ce190df17e3697c4aeb",
+      "raw_bytes": 520,
+      "raw_sha256": "c13265d6f53fb2e031a17d94befd30cf7e0063c05a6822804716a9962e0d7099"
+    },
+    {
+      "path": "carrier-v2-base18-red.log.gz",
+      "stored_bytes": 473,
+      "stored_sha256": "f847bb7c4b7d2b880a9c7566355f4c86d4c9ef49f5f4c800878ab58d058f0f8e",
+      "raw_bytes": 1420,
+      "raw_sha256": "11f93763565d4f57e5240496e7937f75ec07ba7552e93ed68c97722d6c9f4c40"
+    },
+    {
+      "path": "carrier-v2-ci-format-tests.log.gz",
+      "stored_bytes": 132,
+      "stored_sha256": "29fddfb29e15d1d554a366da715ee7444ec6a4ec5dac8ba3b1d5894c8d5a9aa5",
+      "raw_bytes": 188,
+      "raw_sha256": "ee892952aef64e447304bfb6e3c03a6ad7c2af5ff11e80893cff2eb8d3e29cd9"
+    },
+    {
+      "path": "carrier-v2-green-complete.log.gz",
+      "stored_bytes": 192,
+      "stored_sha256": "d3bd76d54e534eb4d35917cc70b01cbe34fcfcf32d3db15be00f2fd7bcd5e18b",
+      "raw_bytes": 483,
+      "raw_sha256": "bbd012167862b6deaa3f20df004211c2c8c690b725aa0d108ed356ab3eef5ea8"
+    },
+    {
+      "path": "carrier-v2-green-qualified.log.gz",
+      "stored_bytes": 707,
+      "stored_sha256": "3d7993c76718df69141dbf03ac82cd01f039fa2cc726391a5e398dc1c2c53c24",
+      "raw_bytes": 2573,
+      "raw_sha256": "d3e5f9ee93f7e00d7d04e8cc4fbb19ac18454760f3a1609ff0e37c89a975e151"
+    },
+    {
+      "path": "carrier-v2-green.log.gz",
+      "stored_bytes": 707,
+      "stored_sha256": "46f3f6ed147949173220a9e390830fb375f9f679b6fd2c0e29dc1e5bf2c5ac8e",
+      "raw_bytes": 2573,
+      "raw_sha256": "7a9f22de35952b466d4374e03413766f6838dd7cc75cdc6732c80c520013b2ff"
+    },
+    {
+      "path": "carrier-v2-initial-fmt.log.gz",
+      "stored_bytes": 1153,
+      "stored_sha256": "0d3d8f453b79d3af5a57076d8dc611fa96b3b2ac8130a1736d144d06162e5ee5",
+      "raw_bytes": 6093,
+      "raw_sha256": "c475066dab3aacae3bd7bf8d7ebaecb12ced82e85b8d15103d0112ee1cdce2fb"
+    },
+    {
+      "path": "carrier-v2-plan-discovery.log.gz",
+      "stored_bytes": 104,
+      "stored_sha256": "896deed685075dc3f121766280f0758bbcf960db06612e19f25255d8a867e2bd",
+      "raw_bytes": 95,
+      "raw_sha256": "3d1a405ef525d18d31ae3923ec1474bdefc29ca1389a8711c450fda8bb308389"
+    },
+    {
+      "path": "carrier-v2-red.log.gz",
+      "stored_bytes": 426,
+      "stored_sha256": "5e0b3723df2da60bdabb8773df4c880b9c13c2576b5133cc601c662571334452",
+      "raw_bytes": 1323,
+      "raw_sha256": "b485724085f11f7bfe6415b5526dc1491c431dfb0eb242c4db4d83862b646d16"
+    }
+  ],
+  "archive": {
+    "chunks": [
+      {
+        "path": "development.tar.gz.part00",
+        "bytes": 2135766,
+        "sha256": "70ca510f2e9fe42194b1678bcfa3e0a1b6604ff75873a842cad9fe68061645ca"
+      }
+    ],
+    "bytes": 2135766,
+    "sha256": "70ca510f2e9fe42194b1678bcfa3e0a1b6604ff75873a842cad9fe68061645ca",
+    "raw_bytes": 15482880,
+    "raw_sha256": "114f2f4a18c826c1c01f680f5268af05f782f89e3a497abacd4827b5c190631b",
+    "payload_count": 1025,
+    "complete_texts_scanned": 270,
+    "findings": 0
+  },
+  "invariants": {
+    "base": "7e6b9204",
+    "prior_immutable_files": 490,
+    "scope": "demo/swarm/assets,physics,missions excluding author_construction.py",
+    "all_unchanged": true,
+    "parents": 34,
+    "requirements": 96,
+    "tasks": 98,
+    "ancillary": 64,
+    "bindings": 766,
+    "solar04_stages": 32,
+    "limits_changed": false
+  }
+}

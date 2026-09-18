@@ -18913,3 +18913,11 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   within retained wrong-class invocation, compiled2PASS and CI13PASS.
   Registered original-start/canonical/full-goal and combined root gates pending.
   See SW-16-solar-base-balance-v18-20260918.md.
+
+- 2026-09-18 SW-15: Explicit full-carrier-v2 composes reviewed full-v18 and
+  lowers only north bypass/turn Y9.5 to9.2 after retained original north-wall
+  failure. Original goal/32-stage/64-ancillary caps and all490 old files remain.
+  Eight native/material/compatibility checks PASS38.601s; owned98-task plan
+  freeze PASS25.751s with no dispatch. Setup/interrupted discovery failures
+  preserved. Actual route/canonical/full-goal and combined root gates pending.
+  See SW-15-original-carrier-clearance-v2-20260918.md.
