@@ -25,6 +25,7 @@ for relative in [
     "services/hub/src/robots/mod.rs",
     "tests/swarm/bootstrap/candidate.rs",
     "tests/swarm/bootstrap/fleet.rs",
+    "tests/swarm/bootstrap/generation_policy.rs",
     "tests/swarm/bootstrap/cold_process.rs",
     "tests/swarm/bootstrap/authored.rs",
     "tests/swarm/bootstrap/native_probe.py",
@@ -100,3 +101,13 @@ try:
     )
 finally:
     cleanup(record)
+    after = [
+        {
+            "path": entry["path"],
+            "sha256": hashlib.sha256((ROOT / entry["path"]).read_bytes()).hexdigest(),
+        }
+        for entry in sources
+    ]
+    (EVIDENCE / "sources-after.json").write_text(json.dumps(after, indent=2) + "\n")
+    if after != sources:
+        raise RuntimeError("bootstrap source changed during qualification")

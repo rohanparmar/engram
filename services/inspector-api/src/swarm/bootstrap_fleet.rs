@@ -585,7 +585,11 @@ pub(super) fn candidate_policy(
             .insert(hex(&binding.binding_sha256));
     }
     let scope = &definition.scope;
-    let fixed = json!({
+    let full = matches!(
+        profile.schema_version.as_str(),
+        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
+    );
+    let mut fixed = json!({
         "tenant_id":scope.tenant_id.to_string(), "site_id":scope.site_id.to_string(),
         "purpose":scope.purpose, "mission_id":scope.mission_id.to_string(), "run_id":scope.run_id.to_string(),
         "profile_sha256":hex(&digest(profile)), "coordinator_generation":"1",
@@ -593,6 +597,15 @@ pub(super) fn candidate_policy(
         "gateway_boot_id":id(&profile.gateway_boot_id)?.to_string(), "run_epoch":profile.run_epoch.to_string(),
         "evidence_class":"SIMULATED", "safety_clear":true
     });
+    if full {
+        // Full missions survive operator-fenced replacement. The owner checks
+        // current generation at request and dispatch; each native lease binds it.
+        // Earlier candidates retain their original generation-one policy.
+        fixed
+            .as_object_mut()
+            .ok_or(invalid("policy context"))?
+            .remove("coordinator_generation");
+    }
     let fields = fixed
         .as_object()
         .ok_or(invalid("policy context"))?
@@ -610,10 +623,6 @@ pub(super) fn candidate_policy(
         let permitted = serde_json::to_string(&bindings).map_err(|_| invalid("policy bindings"))?;
         writeln!(text, "permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{operation}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && {permitted}.contains(context.binding_sha256) }};", id(&worker.actor_id)?, id(&robot)?).map_err(|_|invalid("policy formatting"))?;
     }
-    let full = matches!(
-        profile.schema_version.as_str(),
-        "engram.swarm-demo/execution-profile.v6" | "engram.swarm-demo/execution-profile.v7"
-    );
     let construction_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
     let mut schema: Value = serde_json::from_str(if full {
         engram_hub::mission::SIMULATION_CEDAR_SERVICE_SCHEMA

@@ -1,6 +1,7 @@
 """Bounded public-tool service and fenced session transition for two parents."""
 
 import asyncio
+import base64
 import json
 import time
 
@@ -125,8 +126,11 @@ class ConcurrentService:
                 "request": skill["request"],
             },
         )
+        receipt = self.admitted["receipt"]
+        self.case.assertFalse(receipt.get("error"), receipt)
+        self.case.assertEqual(len(base64.b64decode(receipt["executionId"])), 16)
         self.deadline = time.monotonic() + 660
-        print("concurrent service admitted", self.admitted["receipt"]["executionId"], flush=True)
+        print("concurrent service admitted", receipt["executionId"], flush=True)
         # Retain its original STARTED report before asking for the next parent.
         while not any(
             r["phase"] == "ADAPTER_PHASE_STARTED"
