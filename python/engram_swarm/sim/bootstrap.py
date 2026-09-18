@@ -101,7 +101,14 @@ def validate_scene(scene_root: Path, initialize, expected_sha256: bytes):
 
 
 async def serve_native(
-    bootstrap_fd: int, scene_root: Path, initialize, expected_sha256: bytes, on_ready
+    bootstrap_fd: int,
+    scene_root: Path,
+    initialize,
+    expected_sha256: bytes,
+    on_ready,
+    *,
+    continuation_cuts=False,
+    restore_cut=None,
 ):
     """Consume inherited credentials and serve exactly one initialized native world."""
     try:
@@ -110,7 +117,13 @@ async def serve_native(
     except BaseException:
         os.close(bootstrap_fd)
         raise
-    await serve_gateway(bootstrap_fd, initialize=initialize, on_ready=on_ready)
+    await serve_gateway(
+        bootstrap_fd,
+        initialize=initialize,
+        on_ready=on_ready,
+        continuation_cuts=continuation_cuts,
+        restore_cut=restore_cut,
+    )
 
 
 def main() -> int:
@@ -119,6 +132,8 @@ def main() -> int:
     parser.add_argument("--scene-root", required=True, type=Path)
     parser.add_argument("--initialize", required=True, type=Path)
     parser.add_argument("--configuration-sha256", required=True)
+    parser.add_argument("--continuation-cuts", action="store_true")
+    parser.add_argument("--restore-cut-sha256")
     args = parser.parse_args()
     os.umask(0o077)
     try:
@@ -141,7 +156,19 @@ def main() -> int:
                 flush=True,
             )
 
-        asyncio.run(serve_native(args.bootstrap_fd, args.scene_root, initialize, digest, ready))
+        asyncio.run(
+            serve_native(
+                args.bootstrap_fd,
+                args.scene_root,
+                initialize,
+                digest,
+                ready,
+                continuation_cuts=args.continuation_cuts,
+                restore_cut=None
+                if args.restore_cut_sha256 is None
+                else bytes.fromhex(args.restore_cut_sha256),
+            )
+        )
     except Exception:
         # No native/file/credential parser diagnostics enter public readiness.
         print('{"status":"BLOCKED","reason":"NATIVE_BOOTSTRAP_FAILED"}', flush=True)

@@ -18888,3 +18888,8 @@ Full SW-32 and combined root gates remain open.
   15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
   All 36 lossless public evidence pairs retain earlier failed and superseded
   attempts. Combined root gates and gateway/DB/new-boot restoration remain open.
+
+- 2026-09-18 SW-30: Opt-in complete gateway cuts and exact private frozen restore
+  added. Actual resting/held and active PLACE_OLD exchange snapshots reopen
+  without dispatch or clock advancement; malformed/ahead state negatives retained.
+  Fixed-source and combined gates pending; canonical watermark/new authority open.
