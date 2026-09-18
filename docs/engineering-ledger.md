@@ -19084,3 +19084,7 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Git; 10 original Events and prior failures retained. Both source review axes
   closed. Original-host recheck resyncs files without bytes/history rewrite;
   replacement boot, resumed authority and combined root test remain pending.
+
+- 2026-09-18 SW-18: Added bounded actual two-parent plus concurrent finite battery
+  service qualification, including new dispatch after fenced generation2.
+  Existing session/skill/read bounds retained; actual result and root gates pending.
