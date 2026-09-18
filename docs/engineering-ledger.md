@@ -18536,3 +18536,14 @@ G1 physical verification attempts remain UNKNOWN due to admitted observation
 gaps. The report preserves those failures and the pending fixed qualification.
 No operative policy, original lease deadline, LIVE budget or full-demo acceptance
 changed. See `SW-29-runtime-generation-restart-20260918.md`.
+
+### 2026-09-18 — SW-18 bounded native reconciliation pages
+
+Released the shared runtime owner lock between complete one-execution driver
+pages while retaining every historical cut Reconcile and all current authority
+checks. An actual authenticated HTTP regression timed out behind the original
+2.541-second sweep, then returned in 1.282 seconds with unchanged two-second
+bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
+legacy cases passed; strict focused Clippy and Rust formatting passed.
+Original 24-stage construction, combined root gates and full demo remain pending.
+See `SW-18-bounded-driver-sweep-20260918.md`.
