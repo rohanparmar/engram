@@ -37,7 +37,7 @@
     "SW-29": "IN_PROGRESS",
     "SW-30": "IN_PROGRESS",
     "SW-31": "NOT_IMPLEMENTED",
-    "SW-32": "NOT_IMPLEMENTED",
+    "SW-32": "IN_PROGRESS",
     "SW-33": "IN_PROGRESS",
     "SW-34": "NOT_IMPLEMENTED",
     "SW-35": "IN_PROGRESS",
@@ -93,12 +93,13 @@
     "Registered v16 original rack-01 native route passes 24/24 stages on 5922fe49 with 610 unchanged source pins. Continuation in the same World stopped at the rack-02 s15 loaded-turn deadline; later construction remains unqualified.",
     "Registered v16 headed canonical rack-01 passes 24/24 stages on clean 5922fe49, with 1056 original Events and 1427 equal source pins. Parent VERIFIED credits only 2/96 requirements. Continuous video is retained locally. Earlier headed negatives remain retained.",
     "Actual commissioned mast v15 placement/support/stow and canonical API/owned database restart during service passed as separate components. Whole-stack restore is not accepted.",
-    "Private native continuation passes 11 clean fixed-source cases on f8b97019 with 263 equal source pins. Resting and held-carry support is partial; service/docking, coherent database cut and new-boot authority remain open.",
-    "Root 431ce formatting/lint passed; full test failed after 213.085 seconds at stale shared provenance identities. The existing generator refreshes exactly three shared hashes; the independent consumer passes after correction. Combined root rerun remains required.",
+    "Private native v1/v2 continuation passes 15 clean fixed-source cases on ead49bca with 592 equal source pins, including resting, held carry and 14 service phase re-cuts. Gateway restore, docking, coherent database cut and new-boot authority remain open.",
+    "The bounded canonical journal passes six headed G1 tests on d6ae0aa2 with 1382 equal source pins and nine original history entries through VERIFIED Outcome. Screenshot and continuous video retained; full SW-32 remains open.",
+    "Root 431ce formatting/lint passed; full test failed after 213.085 seconds at stale shared provenance identities. The existing generator refreshes exactly three shared hashes; the independent consumer passes after correction. Clean ed8e1868 root formatting and lint pass; its full root test is running. New journal/service aggregate root gates remain required.",
     "All formal acceptance cases keep their full scope and remain NOT_RUN. No task is promoted to DONE by source presence or component tests."
   ],
-  "checkpoint_source_commit": "559ca4f7",
+  "checkpoint_source_commit": "f1660460",
   "checkpoint_report": "RESUME-20260918.md",
-  "latest_implementation_source_commit": "f5609340",
+  "latest_implementation_source_commit": "6f092aa0",
   "latest_progress_report": "RESUME-20260918.md"
 }
