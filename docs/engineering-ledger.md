@@ -19249,3 +19249,10 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   .12→.05, original bounds/targets/old tuples/default retained. Actual v19
   commissioned s16 obstacle reproduced; v20 material/native4PASS and CI13PASS.
   Physical v20 and combined gates pending. See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 — SW-15 original occupied full-carrier-v3 prefix:
+  same frozenec78 World completes six bases/142 parent stages plus nine C2
+  approach commands at960300, including actual handoff/carry/retrieval/floor
+  and concurrent finite S1/C1 service.13 lossless pairs/3278 exact source pins.
+  Remaining parents/canonical/full goal still pending; same World continues.
+  See SW-15-full-carrier-north-join-v3-20260918.md.
