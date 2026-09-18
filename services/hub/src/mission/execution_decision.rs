@@ -82,6 +82,7 @@ pub(super) fn prepare(
         .ok_or(MissionError::InvalidArgument)?;
     let profile_hash = execution_wire::digest(profile);
     let mut snapshot = demo::SimulationDecisionSnapshot {
+        execution_profile_version: String::new(),
         stage_name: binding
             .stage
             .as_ref()

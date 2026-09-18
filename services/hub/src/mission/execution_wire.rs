@@ -1551,7 +1551,7 @@ fn validate_observation(observed: &demo::RobotObservation) -> Result<(), Mission
                 return Err(invalid);
             }
         }
-        Some(demo::robot_observation::Reading::ConstructionInspection(_)) => return Err(invalid),
+        Some(demo::robot_observation::Reading::ConstructionInspection(_) | demo::robot_observation::Reading::Carrier(_)) => return Err(invalid),
         Some(demo::robot_observation::Reading::Proximity(_)) | None => {}
     }
     Ok(())
