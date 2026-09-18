@@ -1965,3 +1965,13 @@ dialog h2 {
     display: none;
   }
 }
+
+/* Native hidden attributes also win over the chapter flex layout. */
+body[data-mode="sandbox"] .chapter-list,
+body[data-mode="sandbox"] .timeline-ticks {
+  display: none;
+}
+body[data-mode="sandbox"] #timeline {
+  cursor: default;
+  opacity: 0.7;
+}

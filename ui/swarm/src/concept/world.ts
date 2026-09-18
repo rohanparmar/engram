@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { Robot, box, label, colors } from "./robots.ts";
 import { validateLocalGlb } from "./local-glb.ts";
+import type { SandboxJob, SandboxSnapshot } from "./sandbox.ts";
 import {
   jobs,
   sample,
@@ -51,6 +52,7 @@ export class ConceptWorld {
   readonly resize: ResizeObserver;
   readonly spark: SparkRenderer;
   private time = 0;
+  private sandbox?: SandboxSnapshot;
   private ghosts = true;
   readonly initialized: Promise<void>;
   private disposed = false;
@@ -297,12 +299,23 @@ export class ConceptWorld {
   }
 
   setTime(seconds: number): SceneStatus {
+    this.sandbox = undefined;
     this.time = Math.max(
       0,
       Math.min(165, Number.isFinite(seconds) ? seconds : 0),
     );
-    const t = this.time;
-    const status = sample(t);
+    return this.renderScene();
+  }
+
+  setSandbox(snapshot: SandboxSnapshot): SceneStatus {
+    this.sandbox = snapshot;
+    return this.renderScene();
+  }
+
+  private renderScene(): SceneStatus {
+    const frame = this.sandbox;
+    const t = frame?.elapsed ?? this.time;
+    const status = frame?.status ?? sample(t);
     const positions = Object.fromEntries(
       Object.entries(homes).map(([id, value]) => [id, value.clone()]),
     );
@@ -311,20 +324,36 @@ export class ConceptWorld {
     this.paths.forEach((path) => {
       path.visible = false;
     });
-    for (const job of jobs) {
+    // Completed poses provide the starting positions for current reservations.
+    // A held west job can outlive later east jobs, so active poses go last.
+    const visibleJobs = frame
+      ? [...frame.jobs].sort(
+          (a, b) => Number(a.state === "active") - Number(b.state === "active"),
+        )
+      : jobs;
+    if (frame)
+      this.parts.forEach((part) => {
+        part.mesh.visible = false;
+        part.ghost.visible = false;
+      });
+    const motionTime: Record<string, number> = {};
+    for (const job of visibleJobs) {
       const part = this.parts.get(job.part);
       if (!part) continue;
-      const p = clamp((t - job.start) / (job.end - job.start));
+      const live = frame ? (job as SandboxJob) : undefined;
+      const p =
+        live?.progress ?? clamp((t - job.start) / (job.end - job.start));
       part.ghost.visible =
-        this.ghosts && t >= Math.min(18, jobs.indexOf(job) * 0.5);
-      part.mesh.visible = t >= 20;
-      if (t < job.start) {
+        this.ghosts &&
+        (frame !== undefined || t >= Math.min(18, jobs.indexOf(job) * 0.5));
+      part.mesh.visible = frame !== undefined || t >= 20;
+      if (live ? live.state === "waiting" : t < job.start) {
         part.mesh.position.copy(part.stock);
         continue;
       }
       const handoff = V(part.target.x, 0.78, part.target.z + 1.6);
       const work = V(part.target.x - 0.78, 0, part.target.z + 0.7);
-      if (t >= job.end) {
+      if (live ? live.state === "complete" : t >= job.end) {
         part.mesh.position.copy(part.target);
         positions[job.worker] = work;
         headings[job.worker] = Math.PI / 2;
@@ -337,15 +366,30 @@ export class ConceptWorld {
       }
       const lift = part.stock.clone();
       lift.y = 0.78;
+      motionTime[job.courier] = p * (job.end - job.start);
+      motionTime[job.worker] = motionTime[job.courier];
+      if (job.joint) motionTime.L1 = motionTime[job.courier];
       const route = [lift.clone(), handoff.clone()];
-      if (t >= 112 && job.courier === "C1")
+      if (!frame && t >= 112 && job.courier === "C1")
         route.splice(1, 0, V(-9.8, 0.78, -0.8));
-      const curve = new THREE.CatmullRomCurve3(
+      let curve = new THREE.CatmullRomCurve3(
         route.length === 2
           ? [route[0], route[0].clone().lerp(route[1], 0.5), route[1]]
           : route,
       );
-      const delivery = curve.getPoint(smooth((p - 0.14) / 0.34));
+      const detourFrom = live?.detourFrom;
+      if (detourFrom !== undefined) {
+        const anchor = curve.getPoint(smooth((detourFrom - 0.14) / 0.34));
+        curve = new THREE.CatmullRomCurve3([
+          anchor,
+          V(-9.8, 0.78, -0.8),
+          handoff,
+        ]);
+      }
+      const deliveryProgress = clamp(
+        (p - (detourFrom ?? 0.14)) / (0.48 - (detourFrom ?? 0.14)),
+      );
+      const delivery = curve.getPoint(smooth(deliveryProgress));
       const courier = job.courier;
       if (p < 0.14) {
         part.mesh.position.copy(part.stock).lerp(lift, smooth(p / 0.14));
@@ -355,7 +399,7 @@ export class ConceptWorld {
       } else if (p < 0.48) {
         part.mesh.position.copy(delivery);
         positions[courier] = V(delivery.x, 0, delivery.z - 0.15);
-        const tangent = curve.getTangent(clamp((p - 0.14) / 0.34));
+        const tangent = curve.getTangent(smooth(deliveryProgress));
         headings[courier] = Math.atan2(tangent.x, tangent.z);
       } else {
         positions[courier] = V(handoff.x, 0, handoff.z - 0.15).lerp(
@@ -406,9 +450,12 @@ export class ConceptWorld {
       line.computeLineDistances();
       line.visible = true;
     }
-    if (t >= 25) {
-      const elapsed = Math.min(t, 155) - 25;
-      const angle = elapsed * 0.07;
+    if (frame || t >= 25) {
+      const elapsed = frame?.supportTime.S1 ?? Math.min(t, 155) - 25;
+      const inspectionTime = frame?.supportTime.I1 ?? elapsed;
+      const angle = inspectionTime * 0.07;
+      motionTime.I1 = inspectionTime;
+      motionTime.S1 = elapsed;
       positions.I1 = V(Math.sin(angle) * 5.8, 0, -Math.cos(angle) * 3.9 - 0.7);
       headings.I1 = angle + Math.PI / 2;
       positions.S1 = V(
@@ -418,22 +465,32 @@ export class ConceptWorld {
       );
       headings.S1 = -Math.PI / 2;
     }
-    this.barrier.visible = t >= 105 && t < 155;
-    if (t >= 155)
+    this.barrier.visible = frame
+      ? frame.route !== "direct"
+      : t >= 105 && t < 155;
+    if (!frame && t >= 155)
       for (const id of Object.keys(positions))
         positions[id].lerp(homes[id], smooth((t - 155) / 7));
     for (const [id, robot] of this.robots) {
-      robot.move(positions[id], headings[id] ?? 0, t >= 25 && t < 162 ? t : 0);
+      robot.move(
+        positions[id],
+        headings[id] ?? 0,
+        frame ? (motionTime[id] ?? 0) : t >= 25 && t < 162 ? t : 0,
+      );
       const goal = targets.get(id);
       if (goal) {
         robot.root.updateMatrixWorld(true);
         robot.aim(robot.root.worldToLocal(goal));
       } else robot.aim(V(0, 1.2, 0.4));
-      robot.ring.visible = id !== "C3" && t >= 20;
+      robot.ring.visible = id !== "C3" && (frame !== undefined || t >= 20);
     }
-    this.scanner.visible = t >= 25 && t < 155;
+    this.scanner.visible = frame
+      ? t > 0 && !frame.complete && !frame.unavailable.includes("I1")
+      : t >= 25 && t < 155;
     this.scanner.position.copy(positions.I1).add(V(0, 0.027, 0));
-    this.scanner.scale.setScalar(0.5 + ((t * 0.4) % 1) * 0.5);
+    this.scanner.scale.setScalar(
+      0.5 + (((frame?.supportTime.I1 ?? t) * 0.4) % 1) * 0.5,
+    );
     return status;
   }
 
@@ -450,7 +507,7 @@ export class ConceptWorld {
   }
   setGhosts(on: boolean): void {
     this.ghosts = on;
-    this.setTime(this.time);
+    this.renderScene();
   }
 
   async loadWorld(file: File): Promise<void> {
