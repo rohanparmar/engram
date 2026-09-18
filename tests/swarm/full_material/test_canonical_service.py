@@ -6,6 +6,7 @@ No provider, operative policy, private state setter, or evaluator flag is used.
 
 import asyncio
 import base64
+from contextlib import AsyncExitStack
 import itertools
 import json
 import os
@@ -119,13 +120,16 @@ class CanonicalServiceScenario(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(native.candidate["policy_activated"])
             self.assertEqual(native.candidate["model_calls"], 0)
             # Exact synthetic test-only policy in the fresh isolated owned database.
-            async with BackendRun(
-                native,
-                database_url=os.environ["ENGRAM_SWARM_TEST_URL"],
-                setup_url=os.environ["ENGRAM_SWARM_TEST_ADMIN_URL"],
-                approved_policy_sha256=native.candidate["cedar_policy_sha256"],
-                live=False,
-            ) as backend:
+            async with AsyncExitStack() as backends:
+                backend = await backends.enter_async_context(
+                    BackendRun(
+                        native,
+                        database_url=os.environ["ENGRAM_SWARM_TEST_URL"],
+                        setup_url=os.environ["ENGRAM_SWARM_TEST_ADMIN_URL"],
+                        approved_policy_sha256=native.candidate["cedar_policy_sha256"],
+                        live=False,
+                    )
+                )
                 supervisor = backend.mission_tools("supervisor")
                 primary = backend.mission_tools("worker", robot_name="S1")
                 recipient = backend.mission_tools("worker", robot_name="C1")
@@ -208,7 +212,9 @@ class CanonicalServiceScenario(unittest.IsolatedAsyncioTestCase):
                         and restart_receipt is None
                         and summary.get("latestReport", {}).get("phase") == "ADAPTER_PHASE_STARTED"
                     ):
-                        restart_receipt = await restart(backend, result["result"])
+                        restart_receipt, backend = await restart(
+                            backend, result["result"], backends
+                        )
                         supervisor = backend.mission_tools("supervisor")
                         primary = backend.mission_tools("worker", robot_name="S1")
                         continue
