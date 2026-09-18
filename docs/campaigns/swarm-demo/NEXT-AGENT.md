@@ -6,6 +6,8 @@ changed the immediate objective to a simulation of the intended product before
 the full backend is finished, then selected interactive scenario controls. The
 world is not downloaded yet; import is prepared. Follow the current sandbox
 contract and handoff, and align the world only when the user supplies it.
+The requested companion video is also rendered; the handoff links its portable
+source archive and verification report. Preserve concept disclosure on edits.
 
 The sections below preserve the earlier engineering campaign. Use them when the
 user returns to full canonical/physical acceptance. Read

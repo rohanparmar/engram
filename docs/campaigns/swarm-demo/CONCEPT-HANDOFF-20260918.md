@@ -11,7 +11,13 @@ Read [the concept contract](concept-demo.md) and
 The guided concept was merged in PR290 at main `ac42e38f`. The interactive
 extension is frozen at `3af93b5d551cc907336ac6110e7dd4976ed0131f` on pushed
 `task/SW-32-concept-sandbox`; `task/SW-32-sandbox-delivery` adds only evidence and
-handoff updates. Resolve its PR/main merge live when resuming.
+handoff updates. That delivery merged in PR291 at main `26d73380`.
+
+The requested companion film is rendered: 24 seconds, 1080p, original concept
+footage and music. Read the [film report](../../task-reports/SW-32-concept-film-20260918.md)
+for the local MP4, portable editable source archive, hashes, and verification.
+Its project is `/Users/rohanparmar/Desktop/videos/engram-swarm`; the local Studio
+uses port3017. Refresh server and Git state when resuming.
 
 ## Present or continue
 
