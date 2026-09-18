@@ -1,0 +1,170 @@
+{
+  "schema": "engram.swarm-demo/two-parent-service-complete.v1",
+  "source": "5bd4c7017fe819a650735e54e8921e5b83306a9f",
+  "source_pins": 2987,
+  "source_before_after_git_equal": true,
+  "result": "TWO_ORIGINAL_PARENTS_AND_CONCURRENT_SERVICE_CANONICALLY_VERIFIED",
+  "command": {
+    "name": "canonical-two-parent-service",
+    "argv": [
+      "/Users/rohanparmar/Desktop/engram-swarm-physics/.venv/bin/python",
+      "-B",
+      "-m",
+      "unittest",
+      "tests.swarm.full_material.test_canonical_two_parent_service",
+      "-v"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 1934.486,
+    "stdout": "canonical-two-parent-service.stdout",
+    "stderr": "canonical-two-parent-service.stderr",
+    "stdout_sha256": "dc429691c36a4f1ac3dee3b99c0a4a83e86cad152165d563f814e442c24601f7",
+    "stderr_sha256": "8703f7c11ed1e419a6eeb7a89f0e3f15bf819aaa623c02dce41dc2cc62e03c2e"
+  },
+  "canonical_stages": 49,
+  "canonical_parents": 2,
+  "actual_requirement_names": [
+    "part-pose:rack-01.base",
+    "part-present:rack-01.base",
+    "part-pose:rack-02.base",
+    "part-present:rack-02.base"
+  ],
+  "requirements": 4,
+  "goal_requirements": 96,
+  "transition": {
+    "transition": {
+      "transition_id": "01a0b3b7-23ee-742c-8587-dde2045930b9",
+      "expected_generation": 1
+    },
+    "old_pid": 13145,
+    "new_pid": 77637,
+    "old_exit_code": -9,
+    "generation": 2,
+    "candidate_sha256": "6efe5acf78b1bbbcec2a0ea497a93962f678a36b4dcb74331010ac1d2f627a47",
+    "original_execution_id": "AaCztnqXcDOXofFnLoO9Dg==",
+    "original_outcome_id": "AaCztxLKfnK9fRHgxoJMqQ==",
+    "native_restarted": false
+  },
+  "native_restarted": false,
+  "service": {
+    "execution_id": "AaCzt0dhduGUjv6z82P6ZQ==",
+    "outcome": {
+      "outcomeId": "AaCzuX58f8CcPGBNTlbiDw==",
+      "verificationId": "AaCzuX56emORG45ZYwj8Jw==",
+      "status": "ACTION_OUTCOME_STATUS_SUCCEEDED",
+      "verdict": "EFFECT_VERDICT_VERIFIED",
+      "startedAt": "2026-09-18T08:52:09.127952Z",
+      "endedAt": "2026-09-18T08:54:23.711600Z",
+      "observationIds": [
+        "AaCzt09bcoeVN2Z/X0wdHg==",
+        "AaCzt1TielGbStGTszA3ow==",
+        "AaCzt1y7f/OW8rdsWrjs4g==",
+        "AaCzt21jffK/sEyuDhM7Vw==",
+        "AaCzt3aXcuKkIs5rJDHndw==",
+        "AaCzt7sLcA+bjtdc5NMg0w==",
+        "AaCzt9DNf+2iFOTbt+3Zuw==",
+        "AaCzt+Q9f5KrU6hQf3vXuA==",
+        "AaCzt+sceQinspE5yWzt7w==",
+        "AaCzt/hOdMmgI4J+/491BQ==",
+        "AaCzuAUMfwKP7a7wum86tg==",
+        "AaCzuBJqd9KSKErNfrkvlQ==",
+        "AaCzuC6KeZWSQEs6OttSPA==",
+        "AaCzuD6MfHyYDLw6IfTUxQ==",
+        "AaCzuEyIdg6CB1uZLO2a/w==",
+        "AaCzuFqjes69g4WQSbNFbw==",
+        "AaCzuHx8eUKRrsgGWQmksg==",
+        "AaCzuIZXfxGzbtcvEKVu+w==",
+        "AaCzuJcAdzqzoljFfL3+zA==",
+        "AaCzuKYCewOb3uVGKAhWHA==",
+        "AaCzuLSIfUmaaT0o6nGVwg==",
+        "AaCzuMNmcr+EqdMkSSQUZQ==",
+        "AaCzuOXzcaiE2J/uICJxUA==",
+        "AaCzuPJ+eceA3YBM0olG5w==",
+        "AaCzuQTJefm2uDwdMjNmdw==",
+        "AaCzuRRCcsqLP8dOn89jhg==",
+        "AaCzuTwUfQuYmIMZbcsMBA==",
+        "AaCzuUbZeYC10+n/vwK/zg==",
+        "AaCzuVpPc+Gu4OmF4S6Ofg==",
+        "AaCzuWqHc36QtBEGeNIwGA==",
+        "AaCzuWtAfIGApNRmmAqdRA==",
+        "AaCzuWvwf5Kmosb1OmNBQg==",
+        "AaCzuWyldxKnqtHMIwzmrQ==",
+        "AaCzuW1Zes+pxUqEKdncKg==",
+        "AaCzuW4VfD+xE6MhiERk5A==",
+        "AaCzuW69d72sIOcq3YLg0Q==",
+        "AaCzuW9mdFWBUcO5noTQYA==",
+        "AaCzuXANfVyAvb6ZMuIFfQ==",
+        "AaCzuXC0cx+OKh83mI2heQ==",
+        "AaCzuXFceeOo8olRPfjvfA==",
+        "AaCzuXIEfYiX90vkrfXSQQ=="
+      ],
+      "taskRevision": "5",
+      "failureCodes": []
+    },
+    "inventory": "pack-spare-1 / depleted-1, original finite installed inventory"
+  },
+  "overlap": [
+    {
+      "execution_id": "AaCzt9uDeMGwIMHdvlLqfg==",
+      "from_tick": 243660,
+      "to_tick": 246170
+    },
+    {
+      "execution_id": "AaCzuDI0cbCjAHgqFu/5Kg==",
+      "from_tick": 249690,
+      "to_tick": 251390
+    },
+    {
+      "execution_id": "AaCzuIo7efOdY25XLhC55w==",
+      "from_tick": 256060,
+      "to_tick": 259050
+    },
+    {
+      "execution_id": "AaCzuOA8dbGkLQJN73UJTA==",
+      "from_tick": 262530,
+      "to_tick": 264180
+    },
+    {
+      "execution_id": "AaCzuTLXcFGMY/+9YxCv/A==",
+      "from_tick": 268530,
+      "to_tick": 270110
+    }
+  ],
+  "event_count": 2226,
+  "model_calls": 0,
+  "live": false,
+  "full_goal_acceptance": "NOT_RUN",
+  "archive": {
+    "path": "qualification.tar.gz",
+    "path_is_logical_name": true,
+    "storage": "ordered-lossless-byte-chunks-v1",
+    "sha256": "72728dfcece494aac2bb3a2c35ac8db285a542b19b83f87831680b72dcbd29d5",
+    "bytes": 8747037,
+    "payload_count": 30890,
+    "chunks": [
+      {
+        "path": "qualification.tar.gz.part00",
+        "bytes": 4194304,
+        "sha256": "771bf02f035ad8f8e0ec35c98cee6cad7093e120bb8ac6a3606534b42c75a91a"
+      },
+      {
+        "path": "qualification.tar.gz.part01",
+        "bytes": 4194304,
+        "sha256": "2c4fe0f851d55ef8739a770741b85a815044e874d7e1569d561f341f49483f0a"
+      },
+      {
+        "path": "qualification.tar.gz.part02",
+        "bytes": 358429,
+        "sha256": "19dd7a7428c30b8cb6506b6153ec57edb29b019af1aa2e4561ed3c7429babe23"
+      }
+    ],
+    "reassembly": "Concatenate ordered chunks, verify logical SHA256, then decode tar gzip.",
+    "content_validation": {
+      "all_payload_hashes_verified": true,
+      "complete_utf8_text_members_scanned": 129,
+      "binary_public_members_hashed": 30761,
+      "secret_findings": 0
+    }
+  },
+  "excluded": "Credentials, private runtime configs, database bytes and native checkpoint arrays. Public native reports/observations and original signed Events retained."
+}

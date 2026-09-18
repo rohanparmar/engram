@@ -19155,3 +19155,67 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   material6cases/replacement native+DB with3,039 exact source pins. Rootlint
   82.955s and production-delta fmt5.927s pass; earlier984 goal failure retained.
   Fullroot remains running on earlierf857, with fullconstruction/LIVE open.
+
+
+- 2026-09-18 — SW-16 original-start v19 occupied prefix reaches five original
+  parents / 110 native stages at672900, including solar03 beyond the old post
+  refusal. Existing S1/C1 battery exchange completes478000 after440200 admission
+  while solar02 pickup/carry runs. Thirteen scanned lossless pairs / 724 exact
+  Git source pins retain the public prefix; private accounting excluded. Same
+  original World continues; canonical/full-goal/root acceptance remains open.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+
+- 2026-09-18 — SW-16 unchanged original-start v19/service World completes
+  all six base parents / 129 stages at806500, solar04 floor64.478N/7.56µm.
+  Fourteen lossless pairs / 724 exact845 source pins extend the public prefix;
+  prior packets stay unchanged. Same World enters first mast; remaining
+  assembly/inspection, canonical/final evaluator/full-goal and root gates open.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+
+- 2026-09-18 — SW-16 same original-start v19/service World completes the
+  first mast at970500: seven parents / 154 native stages, original mate support
+  0.305984N / 0.570µm and released arm. Fifteen lossless pairs / 724 exact845
+  source pins preserve the public prefix; prior packets unchanged. Remaining
+  assembly/inspection, canonical/evaluator/full-goal and root gates stay open.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+- 2026-09-18 SW-30: Frozen a186 resting-restore draft48 separates original cut,
+  replacement transport, Cedar/native epochs and final activation receipt barrier.
+  Actual numeric-wire RED then three reply checks PASS; clean full proto gate
+  and strict Clippy PASS. No owner/native activation or full restore acceptance.
+  See `docs/task-reports/SW-30-resting-restore-20260918.md`.
+
+### 2026-09-18 — SW-18 carrier discovery boundary
+
+Moved the unchanged owned-DB canonical carrier fixture outside native test glob;
+explicit launcher and original-plan helper import follow its new module name.
+Actual missing-environment RED and real selection239→238 GREEN retained; only
+the dedicated canonical case is removed, still explicitly loadable. No physical
+assertion or production delta. Combined gates pending; see SW-18-carrier-discovery-20260918.md.
+
+### 2026-09-18 — SW-18/SW-29 canonical two-parent service positive
+
+Clean5bd original two rack parents49/49 canonical VERIFIED, finite S1/C1 exchange
+VERIFIED after API kill/fencedgen2 in the same native World;5 actual report
+interval overlaps and exact old-key Execution/Outcome retained. Test1932.640s,
+wrapper1934.486s,2987 exact before/after/Git pins,2226 Events/30890 public payloads.
+Only4/96 requirements; model0/LIVEfalse/fullgoalNOT_RUN. Prior policy negative
+unchanged; see SW-18-canonical-two-parents-service-20260918.md.
+
+
+- 2026-09-18 — SW-16 original v19/service run stops at second mast final
+  approach: LOADED_OBSTACLE_DETECTED1088300, paused1088400, seven parents /170
+  completed native stages. Read-only closest held-mast/installed-base gap
+  0.158255494m; nine lossless pairs/724 unchanged845 pins preserve failure.
+  No source/state correction or full-goal credit; original World retained.
+  See `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
+
+## 2026-09-18 — Reviewed qualified progress checkpoint
+
+Composed exact reviewed wire, discovery and original native/canonical evidence.
+Clean `2270` root fmt in 5.820s and lint in 147.182s pass; the earlier full root test has a
+known discovery ERROR and final combined test remains pending. The handoff
+preserves the seven-parent/second-mast failure and 4/96 canonical requirement
+boundary. See `docs/task-reports/SW-18-qualified-progress-20260918.md`.

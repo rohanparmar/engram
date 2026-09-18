@@ -53,6 +53,6 @@ def snapshot(name):
 if __name__ == "__main__":
     snapshot("before.json")
     try:
-        main("tests.swarm.carrier.test_canonical", "canonical-carrier", release=True)
+        main("tests.swarm.carrier.canonical", "canonical-carrier", release=True)
     finally:
         snapshot("after.json")
