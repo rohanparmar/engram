@@ -18744,3 +18744,11 @@ oldprofiles/limits preserved. Freshwholecomponent/reviews/gates pending.
  actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
  Component-only, not original-start/canonical/full-goal acceptance; root gates
  pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.
+### 2026-09-18 — Versioned navigation acquisition after actual browser failure
+
+The original first-parent browser run verified its first stage, then retained
+UNKNOWN after the second stage reached its5000tick deadline. Public native replay
+reproduced boundary oscillation; explicit new full-v14 inner acquisition passed
+bothcommands and full743binding admission. All oldprofilecontrol paths and final
+bounds remain; actual headed24stage/full acceptance is stillpending. See
+[report](task-reports/SW-18-navigation-settle-20260918.md).

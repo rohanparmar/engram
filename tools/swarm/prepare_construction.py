@@ -257,7 +257,7 @@ def _manifest(identity, robot, operations, procedures, profile, model_digest, me
     return m, artifact, preimage
 
 
-def prepare_material(identity):
+def prepare_material(identity, *, profile_sha256=FULL_PROFILE_SHA256):
     """Create reviewable material from one retained identity and installed files."""
     robots = {r["name"]: r for r in identity["robots"]}
     if set(robots) != {"C1", "C2", "C3", "A1", "L1", "I1", "S1"}:
@@ -265,11 +265,11 @@ def prepare_material(identity):
     ids = {name: UUID(r["robot_id"]).bytes for name, r in robots.items()}
     if any(UUID(bytes=value).version != 7 for value in ids.values()):
         raise ValueError("UUID7_REQUIRED")
-    plan = installed_full_routes()
+    plan = installed_full_routes(profile_sha256)
     design = Design.load_default(accepted_goal_sha256=GOAL_SHA256)
     inspection = design.inspect("design")
     parts = {p.part_name: p for p in inspection.parts}
-    components = construction_service_components(bytes.fromhex(FULL_PROFILE_SHA256))
+    components = construction_service_components(bytes.fromhex(profile_sha256))
     world = World("offline-full-material", **components)
     profile = world.profile
     mechanism_digest = components["mechanisms"].sha256
@@ -673,6 +673,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("identity", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--navigation-v14", action="store_true", help="prepare the explicit v14 navigation tuple"
+    )
     args = parser.parse_args()
     with (
         assets.directory(args.identity.parent) as parent,
@@ -681,7 +684,12 @@ def main():
         raw = source.read(65537)
     if len(raw) > 65536:
         raise ValueError("IDENTITY_BYTE_LIMIT")
-    material = prepare_material(assets.strict_json(raw))
+    from engram_swarm.sim.profiles import NAVIGATION_PROFILE_SHA256
+
+    material = prepare_material(
+        assets.strict_json(raw),
+        profile_sha256=NAVIGATION_PROFILE_SHA256 if args.navigation_v14 else FULL_PROFILE_SHA256,
+    )
     retain(args.output.parent, args.output.name, _json(material))
     print(
         json.dumps(

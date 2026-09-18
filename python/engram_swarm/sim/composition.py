@@ -8,7 +8,7 @@ from .batteries import MobileBatteryLayout
 from .chargers import load_charging_layout
 from .energy import load_energy_profile
 from .mechanisms import Mechanisms
-from .profiles import PhysicsError, load_profile_bytes
+from .profiles import NAVIGATION_PROFILE_SHA256, PhysicsError, load_profile_bytes
 
 ROOT = Path(__file__).resolve().parents[3]
 PROFILE_SHA256 = "8f30e020e28d65dedb31d3f529b4d499faea448dfdc556abe99d53abee1f4e26"
@@ -36,6 +36,7 @@ CARRIER_MANIFEST_SHA256 = "7adec51d279348d53393b81f06a72d491351cce253e3884b6d9c5
 CARRIER_BALANCED_PROFILE_SHA256 = "a8a3ff9641fc7648cfd4e9d7f5c573e70927c37509e2a1b08837ebfe6c37adb8"
 CARRIER_PROFILES = {CARRIER_PROFILE_SHA256, CARRIER_BALANCED_PROFILE_SHA256}
 FULL_PROFILES = {
+    NAVIGATION_PROFILE_SHA256,
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
     FULL_V3_PROFILE_SHA256,
@@ -59,6 +60,10 @@ INSTALLED_TUPLES = {
     CARRIER_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-carrier-v2",
         CARRIER_MANIFEST_SHA256,
+    ),
+    NAVIGATION_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-v14",
+        "0ef7f4b6d20805d951fbb6018fc79d4b1a27f8d5f496a03033af99924f6571a4",
     ),
     PROFILE_SHA256: (DIRECTORY, MANIFEST_SHA256),
     FULL_V1_PROFILE_SHA256: (

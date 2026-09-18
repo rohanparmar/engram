@@ -19,6 +19,7 @@ from engram_swarm.agents.codex import ToolCall
 from tools.swarm.import_assets import import_assets
 from tools.swarm.launch import BackendRun, NativeRun, new_identity
 from tools.swarm.prepare_construction import prepare_material, installed_full_routes
+from engram_swarm.sim.composition import FULL_PROFILE_SHA256, NAVIGATION_PROFILE_SHA256
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -31,7 +32,12 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
         ).resolve()
         evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
         (evidence / "private-fixture-path.txt").write_text(str(directory) + "\n")
-        source = ROOT / "demo/swarm/assets/construction-full-worksite-v15"
+        navigation_v14 = os.environ.get("ENGRAM_SWARM_NAVIGATION_V14", "0") == "1"
+        profile_digest = NAVIGATION_PROFILE_SHA256 if navigation_v14 else FULL_PROFILE_SHA256
+        scene_name = (
+            "construction-full-worksite-v14" if navigation_v14 else "construction-full-worksite-v15"
+        )
+        source = ROOT / "demo/swarm/assets" / scene_name
         settings = directory / "import.json"
         settings.write_text(
             json.dumps(
@@ -48,7 +54,7 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
         imported = import_assets(source / "scene-package.json", settings)
         identity = new_identity("canonical-first-parent-fixture", valid_for_seconds=1800)
         identity["native_variant"] = "construction-full"
-        material = prepare_material(identity)
+        material = prepare_material(identity, profile_sha256=profile_digest)
         identity["installed_material"] = material
         catalogue = wire.ConstructionPlanCatalogue.FromString(
             base64.b64decode(material["catalogue"])
@@ -166,7 +172,9 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
             return tasks[0]
 
         plan = next(
-            p for p in installed_full_routes()["parents"] if p["task_name"] == "rack-01.base"
+            p
+            for p in installed_full_routes(profile_digest)["parents"]
+            if p["task_name"] == "rack-01.base"
         )
         self.assertEqual(plan["required_predecessors"], [])
         self.assertEqual(len(plan["stages"]), 24)
@@ -293,7 +301,7 @@ class CanonicalFirstParentTest(unittest.IsolatedAsyncioTestCase):
                         json.dumps(
                             {
                                 "schema": "engram.swarm-demo/canonical-first-parent-progress.v1",
-                                "source_profile": "construction-full-worksite-v15",
+                                "source_profile": scene_name,
                                 "candidate_sha256": native.candidate["candidate_sha256"],
                                 "goal_parent_count": len(catalogue.tasks),
                                 "requirement_count": len(catalogue.requirement_names),
