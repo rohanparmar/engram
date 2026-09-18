@@ -64,3 +64,9 @@ passes in2.488 seconds with runtime bytes unchanged. This trusted-owner test
 covers the storage boundary; it does not independently claim HMAC transport
 coverage. Its lossless log and exact source-after pins are in
 `tests/swarm/restart_full/evidence/standalone-freeze-fsync/receipt.json`.
+
+Clean fixed692f6572 repeated the post-publication fault case successfully in
+2.216 wrapper seconds with988 equal before/after source pins matched to Git.
+The packet now retains six raw/stored pairs including the complete inventories
+and original runner. Runtime bytes remain identical to4c33691b, whose separate
+25-case physical qualification is still running.
