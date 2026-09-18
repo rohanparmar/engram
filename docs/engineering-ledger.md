@@ -18777,3 +18777,12 @@ failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
 owned-DB refusal/registered component evidence remain separately sourced.
 Full root test awaits final composition; canonical positive still running.
 No original full-goal, LIVE or held-out acceptance claim.
+
+### 2026-09-18 — SW-30 private native continuation component
+
+New exact-source local codec continues actual resting and held-cargo Worlds with
+original commands, energy/wear and bounded native numerics. Ten actual tests PASS
+178.379s; separate actual docking refusal PASS0.775s. Corruption/model/history/
+energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
+remain unsupported; fixed reviews and combined root gates pending. See
+[native continuation report](task-reports/SW-30-native-continuation-20260918.md).
