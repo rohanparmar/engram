@@ -18934,3 +18934,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 
 - Clean c7ff958c actual owned mission/history suite PASS19.612s and native VERIFIED Outcome case PASS15.233s; all1579 before/after source pins independently match Git.
 - Retained34 scanned raw/stored artifacts and original runner; no source, scope or authority change. Whole-stack coordinated cut, new-boot reconciliation and combined root gates remain pending.
+
+- 2026-09-18 SW-35/M2-011: Preserved exact property counterexample fixture
+  while closing workspace serde_json preserve_order drift at the shared JSON
+  serialization seam. Original3466.330s root failure and focused RED retained;
+  both feature contexts10PASS, strict Clippy and Rust fmtPASS. No simulation,
+  policy or acceptance change; combined root gates pending. See
+  SW-35-property-canonical-order-20260918.md.
