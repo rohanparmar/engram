@@ -3,7 +3,13 @@
   "status": "IN_PROGRESS",
   "base_commit": "5d808cbf78b883e404950777531360502812a8f4",
   "source_import_sha256": "16196ec0acf75e59608be94db407a8646bef53cbe4ca653c7658c6de8c9e3160",
-  "implemented_test_suites": ["SW-00", "SW-01", "SW-06", "SW-11", "SW-18"],
+  "implemented_test_suites": [
+    "SW-00",
+    "SW-01",
+    "SW-06",
+    "SW-11",
+    "SW-18"
+  ],
   "tasks": {
     "SW-00": "IN_PROGRESS",
     "SW-01": "IN_PROGRESS",
@@ -91,13 +97,13 @@
     "Full v16 preserves 28 parts, 34 parents, 96 requirements and 89 tasks; its 744 bindings include the reviewed split mast approach. Carrier commissioning adds one ancillary task.",
     "Carrier v3 actual canonical handoff passes 8/8 operations on 414aa6df, including current C2 consent and original-key Outcome retries. Commissioned starts remain separate from original-start full mission integration; the parent is RUNNING, floor placement READY and goal credit zero.",
     "Registered v16 original rack-01 native route passes 24/24 stages on 5922fe49 with 610 unchanged source pins. Continuation in the same World stopped at the rack-02 s15 loaded-turn deadline; later construction remains unqualified.",
-    "Original 31ad canonical first-parent 24/24 without a browser remains separate evidence. Registered v16 headed canonical first-parent qualification is running; earlier headed negatives remain retained.",
+    "Registered v16 headed canonical rack-01 passes 24/24 stages on clean 5922fe49, with 1056 original Events and 1427 equal source pins. Parent VERIFIED credits only 2/96 requirements. Continuous video is retained locally. Earlier headed negatives remain retained.",
     "Actual commissioned mast v15 placement/support/stow and canonical API/owned database restart during service passed as separate components. Whole-stack restore is not accepted.",
-    "Private native continuation covers tested resting and held-carry states with exact source/hash/model bindings. Service/docking, coherent database cut and new-boot authority remain open.",
+    "Private native continuation passes 11 clean fixed-source cases on f8b97019 with 263 equal source pins. Resting and held-carry support is partial; service/docking, coherent database cut and new-boot authority remain open.",
     "Root 431ce formatting/lint passed; full test failed after 213.085 seconds at stale shared provenance identities. The existing generator refreshes exactly three shared hashes; the independent consumer passes after correction. Combined root rerun remains required.",
     "All formal acceptance cases keep their full scope and remain NOT_RUN. No task is promoted to DONE by source presence or component tests."
   ],
-  "checkpoint_source_commit": "f517af2d",
+  "checkpoint_source_commit": "559ca4f7",
   "checkpoint_report": "RESUME-20260918.md",
   "latest_implementation_source_commit": "f5609340",
   "latest_progress_report": "RESUME-20260918.md"

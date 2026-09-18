@@ -18843,3 +18843,10 @@ zero goal credit and no LIVE/provider/full-goal claim. See
   263 before/after source pins equal. Both independent source reviews closed.
   Two local lint ancestry refusals retained; final combined lint/test pending,
   no coordinated DB/service/new-boot restore acceptance.
+
+## 2026-09-18 — SW-18 actual headed canonical rack parent
+
+Clean 5922fe49 passes all 24 original rack-01 canonical stages with actual browser
+and continuous recording, 1,056 Events and 1,427 unchanged exact source pins. Only
+2/96 requirements are credited; full LIVE, later construction, HUD and restore
+remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
