@@ -18680,3 +18680,11 @@ No physical bounds or prior profile behavior changed; installed handoff remains 
 mate initialization REDs retained, then all three paired old-version-refusal and
 v7-admission cases PASS21.109s. Original inspection targets remain pinned to
 full-v12; no execution, geometry, bounds or old profile acceptance was expanded.
+
+### 2026-09-18 — SW-15 carrier canonical authority negatives
+
+Fresh owned-DB v7 qualification passes two checks: exact setup and current
+participant/manifest/custody refusals; zero commands or executions admitted.
+Four original Events, all three attempts,413 source pins and cleanup are retained.
+Physical carrier/full acceptance remains pending. See
+[authority report](task-reports/SW-15-carrier-owner-20260918.md).
