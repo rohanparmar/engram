@@ -18675,3 +18675,8 @@ gates are open; see the carrier qualification task report and retained evidence.
 before ancillary/service/inspection dispatch. Actual malformed Navigate Ready
 RED retained; eight native cases PASS34.712s including ordinary navigation.
 No physical bounds or prior profile behavior changed; installed handoff remains open.
+
+2026-09-18 — Carrier v7 original binding compatibility: service/inspection/multiple
+mate initialization REDs retained, then all three paired old-version-refusal and
+v7-admission cases PASS21.109s. Original inspection targets remain pinned to
+full-v12; no execution, geometry, bounds or old profile acceptance was expanded.

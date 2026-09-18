@@ -75,3 +75,15 @@ corrected eight-case native suite passes in 34.712s. Initial test-only wrong
 message-name and overlong navigation-bound failures are retained. The native
 fixture now uses the existing per-operation predicates; its NativeHost manifest
 and Procedure placeholders remain native-only, not canonical installation proof.
+
+Original full-mission service, inspection and multiple-mate bindings initially
+refused v7 initialization for their explicit older-version gates. Three actual
+RED refusals are retained. The exact carrier-v2 tuple now opts into unchanged
+service and CAD-mate rules; inspection keeps the original full-v12 target set
+through an explicit original profile digest. Older profile gates remain unchanged.
+One test with three actual native operation subcases passes in 21.109s, each
+first refusing v6 on the carrier tuple and then admitting v7. This proves
+initialization compatibility only, not execution or full material acceptance.
+The energy test imports its reusable fixture module instead of exposing another
+TestCase class to unittest discovery; explicit original physical assertions are
+unchanged. Controller drift experiments remain separate from this frozen tuple.

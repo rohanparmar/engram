@@ -365,6 +365,30 @@
       "raw_bytes": 1679,
       "stored_sha256": "f2e6707e2955f8f0bf889c361763bb5fda889970781271884ffceca59e33320d",
       "stored_bytes": 430
+    },
+    {
+      "source": ".cache/carrier-qualification/34-full-compat-red.log",
+      "archive": "34-full-compat-red.log.gz",
+      "raw_sha256": "d9f4e324588b79a9f5ccc15d9e26b18d9f915b6a01ece3d53031fecad0a9440a",
+      "raw_bytes": 3634,
+      "stored_sha256": "2d045612382d14b9cf81a4752c3ae36e78e5ad5d6c4553885b09564b5dbf128e",
+      "stored_bytes": 671
+    },
+    {
+      "source": ".cache/carrier-qualification/35-full-compat-green.log",
+      "archive": "35-full-compat-green.log.gz",
+      "raw_sha256": "856bb819a9450033af65d9aa28cfcb706941f9d6173f9f8bf14ce28e7b590ea9",
+      "raw_bytes": 292,
+      "stored_sha256": "aaf457934f8489bb6aad436ef56de04ea0db613b55d316ddce7a91ecc0783c85",
+      "stored_bytes": 156
+    },
+    {
+      "source": ".cache/carrier-qualification/36-full-compat-final.log",
+      "archive": "36-full-compat-final.log.gz",
+      "raw_sha256": "510443d80eec9dc173b55e03daee969b122449d28c53a1b866c7e52d35771087",
+      "raw_bytes": 292,
+      "stored_sha256": "84ea50ff240c5bbf2c8459bdea7b419d9c76c3291aee1e7c3d01d5077e8489a4",
+      "stored_bytes": 156
     }
   ],
   "followup": {
@@ -377,6 +401,19 @@
       "python/engram_swarm/sim/gateway_state.py": "9ffaa86213d9d323e749a148186c05ad85763bfae6667049e4cda11a978cb10b",
       "tests/swarm/carrier/test_gateway.py": "85cab2b280a413dd664665e04fdf6ad7d0c3758540ea17f8241a086124d62aff",
       "tests/swarm/carrier/fixture.py": "1ca3ae42bd6fd82ea2f741a53af8d22d49f13025d8ec2a61abece32d372c0530"
+    }
+  },
+  "original_binding_compatibility": {
+    "red": "Three actual Initialize refusals for service, inspection and multiple mates under v7.",
+    "green": "One unittest, three operation subcases; each refuses v6 on carrier tuple, then v7 Ready. PASS21.109s.",
+    "scope": "Admission compatibility only; no execution, service, inspection or full carrier mission acceptance.",
+    "sources": {
+      "python/engram_swarm/sim/composition.py": "d67f830ed9bf7e640e169ec1e439e34adc1d2b0abec8a271aadd75b3a7074a96",
+      "python/engram_swarm/sim/gateway_service.py": "9dd9788d29ff7ee96f4c3f7754f983342a25b80576a9680292f1d591ae6ff51d",
+      "python/engram_swarm/sim/gateway_inspection.py": "564d2df24dd4d54e1610edfe9507a4be0992d08782992ac0e71a1cb2dddf9999",
+      "python/engram_swarm/sim/gateway_manipulation.py": "5c348146a22ce425c127fc9ed69c849385eb0423d26d05f60ec308e55e8dcfd4",
+      "tests/swarm/carrier/test_compatibility.py": "e52292796772c4635911c3ff2f92d62d7d2ed7ed553393a5b937e7c02ec02d8a",
+      "tests/swarm/carrier/test_energy.py": "3b2300331ca0c56dbd958b22ed5491147b2351dfedbf2c2ecd45eb4488a66c41"
     }
   }
 }
