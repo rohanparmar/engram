@@ -18600,3 +18600,12 @@ bounds. Final native/owned-database latency, lost-cut Grant/Execute refusal and
 legacy cases passed; strict focused Clippy and Rust formatting passed.
 Original 24-stage construction, combined root gates and full demo remain pending.
 See `SW-18-bounded-driver-sweep-20260918.md`.
+
+### 2026-09-18 — Installed service survives explicit generation replacement
+
+- Clean `627c9905`: installed full-v12 S1/C1 service survives API kill and owned
+  database restart, reaches generation 2 and original canonical VERIFIED Outcome.
+- Actual combined case PASS, 162.930 test / 194.205 wrapper seconds; original
+  operation key resolves to the same execution and Outcome.
+- Baseline generation-1 pass and strengthened assertion RED retained alongside
+  exact source/public Event evidence. Test-only change; full acceptance open.
