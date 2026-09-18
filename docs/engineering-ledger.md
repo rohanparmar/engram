@@ -18860,3 +18860,10 @@ remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
   turn but later s22 stops on LOADED_OBSTACLE_DETECTED282080, paused282100.
   Exact610 pins and11 artifacts retained; C3 wheel proximity and all28-part
   ideal CAD estimates remain diagnostic. No second-parent/full-goal credit.
+
+## 2026-09-18 — SW-32 bounded canonical journal
+
+Replace empty launcher events with a read-only authorized 32-entry canonical
+history projection. Actual owned-database and headed G1 checks pass in development;
+full cockpit and final source qualification remain open. Exact evidence and limits:
+`docs/task-reports/SW-32-canonical-event-journal-20260918.md`.

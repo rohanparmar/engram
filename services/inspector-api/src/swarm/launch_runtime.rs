@@ -104,11 +104,12 @@ fn publish(
     publisher: &PresentationPublisher,
     prepared: &PreparedRun,
     frame: demo::GatewayPresentationFrame,
-    state: &engram_mission::MissionSnapshot,
+    presentation: engram_hub::mission::MissionPresentation,
     live: bool,
     active_calls: u32,
     configuration_sha256: [u8; 32],
 ) -> Result<(), BootstrapError> {
+    let state = &presentation.state;
     let phase = presentation_phase(
         &state
             .tasks
@@ -145,7 +146,7 @@ fn publish(
             source_kind: demo::SourceKind::Authored as i32,
             energy_multiplier: 1.0,
             wear_multiplier: 1.0,
-            events: vec![],
+            events: presentation.events,
             configuration_sha256: configuration_sha256.to_vec(),
             presentation_sequence: 0,
         })
@@ -550,16 +551,16 @@ pub async fn serve_json(
         )
         .map_err(|_| invalid("viewer startup"))?;
         router = router.reset_fallback().merge(viewer);
-        let state = owner
+        let presentation_state = owner
             .lock()
             .await
-            .read(&supervisor, prepared.identity.mission_id)
+            .read_presentation(&supervisor, prepared.identity.mission_id)
             .await?;
         publish(
             &publisher,
             &prepared,
             frame,
-            &state,
+            presentation_state,
             input.live,
             0,
             configuration_sha256,
@@ -809,10 +810,10 @@ pub async fn serve_json(
                 (&input.presentation, &presentation)
             {
                 let frame = presentation_frame(&prepared, &candidate, &config.gateway).await?;
-                let state = owner
+                let presentation_state = owner
                     .lock()
                     .await
-                    .read(&supervisor, prepared.identity.mission_id)
+                    .read_presentation(&supervisor, prepared.identity.mission_id)
                     .await?;
                 let active_calls = if input.live {
                     let root = crate::swarm::assets::root_directory(&input.run_directory)
@@ -832,7 +833,7 @@ pub async fn serve_json(
                     publisher,
                     &prepared,
                     frame,
-                    &state,
+                    presentation_state,
                     input.live,
                     active_calls,
                     *configuration_sha256,
