@@ -19302,3 +19302,11 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   Clippy (36.35s), with 88 exact before/after/Git pins and 129 lossless pairs.
   Both source reviews closed; actual native restoration and combined gates
   remain pending. See `SW-30-resting-restore-20260918.md`.
+
+## 2026-09-18 — Carrier energy qualification correction
+
+Fresh clean f2ad reproduces the native-root v2 handoff failure in 189.391 test
+seconds. The test now requires the original bounded v2 failure and retained
+cargo; the existing registered-v3 installed-energy positive stays unchanged.
+Paired qualification and final root checks are pending. See
+`docs/task-reports/SW-18-carrier-energy-gate-20260918.md`.
