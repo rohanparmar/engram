@@ -19049,3 +19049,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Prior parents NOT_EXECUTED, occupied full-prefix/canonical/full-goal and root
   gates remain pending. See
   `docs/task-reports/SW-15-full-carrier-north-join-v3-20260918.md`.
+
+- 2026-09-18 — SW-15 original occupied full-carrier-v3 prefix:
+  same frozenec78 World completes six bases/142 parent stages plus nine C2
+  approach commands at960300, including actual handoff/carry/retrieval/floor
+  and concurrent finite S1/C1 service.13 lossless pairs/3278 exact source pins.
+  Remaining parents/canonical/full goal still pending; same World continues.
+  See SW-15-full-carrier-north-join-v3-20260918.md.

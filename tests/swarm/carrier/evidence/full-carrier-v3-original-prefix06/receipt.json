@@ -1,0 +1,193 @@
+{
+  "scope": "Original-start registered full-carrier-v3 native occupied construction prefix plus predeclared service; continuing World, not whole-goal acceptance",
+  "source": "ec78e8190fec7ace29ecb90015215aeadcb625b0",
+  "source_before_capture_git_equal": true,
+  "source_pin_count": 3278,
+  "final_prefix_tick": 960300,
+  "completed_parents": [
+    "rack-01.base",
+    "rack-02.base",
+    "solar-01.base",
+    "solar-02.base",
+    "solar-03.base",
+    "solar-04.base"
+  ],
+  "completed_stages": 142,
+  "service_complete": true,
+  "last_service_public": {
+    "c1_energy": {
+      "current_a": 0.5208333333333333,
+      "current_error_a": 0.1,
+      "dt_denominator": 500,
+      "dt_numerator": 1,
+      "epoch": 1,
+      "pack_id": "pack-spare-1",
+      "profile_sha256": "3184fcf42a026d3b248696f5bac263d54429de94a669cbf5b2594c91d294e75d",
+      "robot_name": "C1",
+      "run_id": "registered-original-full-carrier-v3-with-service",
+      "soc_error_fraction": 0.02,
+      "soc_fraction": 0.8863451717185823,
+      "tick": 960000,
+      "usable_capacity_wh": 500,
+      "voltage_error_v": 0.1,
+      "voltage_v": 48.0
+    },
+    "c1_energy_unavailable": null,
+    "kind": "service_observation",
+    "phase": "COMPLETED",
+    "public": {
+      "old_pack": {
+        "aligned_contact": false,
+        "angular_speed_rad_s": 1.415918571805461e-9,
+        "bay_contact_force_n": 0,
+        "contact_force_n": 0.0,
+        "latch_active": false,
+        "orientation_error_rad": 0.0006374987136943527,
+        "pack_id": "pack-C1",
+        "position_error_m": 1.1461352107891714,
+        "shelf_contact_force_n": 0.0,
+        "speed_m_s": 1.0940318274563018e-9,
+        "supported": false,
+        "tick": 960000
+      },
+      "replacement_pack": {
+        "aligned_contact": true,
+        "angular_speed_rad_s": 1.9398982534030294e-16,
+        "bay_contact_force_n": 71.08815928241742,
+        "contact_force_n": 71.08815928241742,
+        "latch_active": true,
+        "orientation_error_rad": 0.0,
+        "pack_id": "pack-spare-1",
+        "position_error_m": 2.1523032091816066e-7,
+        "shelf_contact_force_n": 0.0,
+        "speed_m_s": 1.3391742906535492e-14,
+        "supported": false,
+        "tick": 960000
+      },
+      "stand": {
+        "angular_speed_rad_s": 1.4158892883443454e-9,
+        "latch_active": false,
+        "orientation_error_rad": 0.0006889577599321615,
+        "position_error_m": 0.7986043299865877,
+        "ready": false,
+        "speed_m_s": 3.9372665591128925e-10,
+        "support_force_n": 0,
+        "tick": 960000
+      },
+      "status": {
+        "execution_id": "full-carrier-v3-original-service-after-third-parent",
+        "phase": "COMPLETED",
+        "reason": null,
+        "tick": 960000
+      }
+    },
+    "status": {
+      "execution_id": "full-carrier-v3-original-service-after-third-parent",
+      "phase": "COMPLETED",
+      "reason": null,
+      "tick": 960000
+    },
+    "tick": 960000,
+    "wall_seconds": 3351.3081326250103
+  },
+  "public_events": 835,
+  "excluded_private_accounting_records": 3,
+  "public_selection": "Unmodified complete original event lines through this boundary, omitting whole records with native_accounting; private source file not published",
+  "canonical": "NOT_RUN",
+  "goal_evaluator": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "continuation": "SAME_WORLD_UNCHANGED_SOURCE_ONGOING",
+  "artifacts": [
+    {
+      "path": "00-rack-01.base.json.gz",
+      "raw_bytes": 2353,
+      "raw_sha256": "306516d53c85f01a470fba9e988fb4f30afa31463c5d9ef566e642fec765a30a",
+      "stored_bytes": 954,
+      "stored_sha256": "bcc8ea09c10ffdabf7729dc70be127a17e98aa3362a1307e24b749834eb9d8af"
+    },
+    {
+      "path": "01-rack-02.base.json.gz",
+      "raw_bytes": 2378,
+      "raw_sha256": "b6eea8efeb5aed6657eba044874f704b0c8a9d925ac5aaeda0f5c5ea121f445e",
+      "stored_bytes": 964,
+      "stored_sha256": "5f59ea5fc45e4ecbb0c8fa1850b45ff156f3e7fad9eab31e7448180f5e795ef0"
+    },
+    {
+      "path": "02-solar-01.base.json.gz",
+      "raw_bytes": 2398,
+      "raw_sha256": "907d7de512d98e2142c549b51a2ffd1debcf9ed53af248130570afd532624e9e",
+      "stored_bytes": 970,
+      "stored_sha256": "559fb2faf6e658548362f5b3ea03087635aaecd671dc8d3ad9053f0bb06e374b"
+    },
+    {
+      "path": "03-solar-02.base.json.gz",
+      "raw_bytes": 2421,
+      "raw_sha256": "189734827390f826476d68ece914afb695a891315ae7e7ac198d8d998ff35b9a",
+      "stored_bytes": 982,
+      "stored_sha256": "5da212be07ddfa79edab5a2fe4d72439077c48eb1f95b2e720dd04829b95d9e1"
+    },
+    {
+      "path": "04-solar-03.base.json.gz",
+      "raw_bytes": 2442,
+      "raw_sha256": "0e8e3597b52ea0765db8a9173e6a9fcef4276c12d0f88358c8e7be4d8500b7c4",
+      "stored_bytes": 977,
+      "stored_sha256": "db75c9ef6e32a800a60e4a2b247d321d3b194a01e731d060a582a9cda1bc6dcb"
+    },
+    {
+      "path": "05-solar-04.base.json.gz",
+      "raw_bytes": 2477,
+      "raw_sha256": "5cb4a3d3267405493b6f4ff85df14484fa69c51f7a20862fd1eb8b468f15564d",
+      "stored_bytes": 985,
+      "stored_sha256": "3b64eb5c1be2321b143a1df2970ac3e7b103cc00f469c44c6ad47fef39ba97d6"
+    },
+    {
+      "path": "source-before.json.gz",
+      "raw_bytes": 477746,
+      "raw_sha256": "dd55c111543b79ab8447a6c126eca80d01d05ecdc072bcfe189cf0cf2313b946",
+      "stored_bytes": 143841,
+      "stored_sha256": "03df34ab87b451521d57fa9fca5338186f236c1a1347d4d0e44d8442d18b31e8"
+    },
+    {
+      "path": "source-at-public-prefix-capture.json.gz",
+      "raw_bytes": 469770,
+      "raw_sha256": "6b29dd6dcf1a342a4906b9c6d0c3e5aa94cbfd444cfb42ef4228d08dec0ad4d6",
+      "stored_bytes": 142871,
+      "stored_sha256": "07f9e03e376892c7db301858efe159da067a8d858183a1e57786b1c9233a433d"
+    },
+    {
+      "path": "engram-full-carrier-v3-native-service.py.gz",
+      "raw_bytes": 9892,
+      "raw_sha256": "3325f76d22613e07972d60f5f8e8b9e251eff84c6c15c401ea85cbcac6a1c46c",
+      "stored_bytes": 3666,
+      "stored_sha256": "227a610ca279dbc0aec7f320dae2084f66cc612ec49247a5b3e995ff4307c6a5"
+    },
+    {
+      "path": "capture-carrier-v3-public-prefix.py.gz",
+      "raw_bytes": 3751,
+      "raw_sha256": "c69f59f499a01bfced98432af3c92c15432a0f5517479b1befd9f39ae19cf387",
+      "stored_bytes": 1640,
+      "stored_sha256": "394accda7e0842e67340119d7b5c1439cb18966573bc3db9db61028fe235fd77"
+    },
+    {
+      "path": "public-events-prefix.jsonl.gz",
+      "raw_bytes": 1108435,
+      "raw_sha256": "bd38e9cc324b0bdbc4b9f9f7d8d4f1aa492ecb0432a30e3970d1b7f9a4e8a872",
+      "stored_bytes": 98785,
+      "stored_sha256": "06c95e447e7d9610150ed8f0f309c9d4c703410acaa37ec26ed64cfea89db013"
+    },
+    {
+      "path": "presentation-prefix.jsonl.gz",
+      "raw_bytes": 125196,
+      "raw_sha256": "23194a6ab83063a70ba7c87c5f066a21306cb8189170a03c579b8d9a6af20090",
+      "stored_bytes": 25887,
+      "stored_sha256": "2bc4ce19d783c9858aaff94555ac787cfeedcb2d3578df17ec1989c2cf644539"
+    },
+    {
+      "path": "native-log-prefix.log.gz",
+      "raw_bytes": 250342,
+      "raw_sha256": "50be6eabb5f7fb3d9fc2987ac14948c3fba259462945366dd8598297af2870ef",
+      "stored_bytes": 39811,
+      "stored_sha256": "3d89faac4ae0ba9f48896e64e71d025a56bd9a9011345609b87ae7c9940e4c4e"
+    }
+  ]
+}

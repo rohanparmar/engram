@@ -68,3 +68,35 @@ bases or canonical parent completion. The completed World remains paused.
 The separate original-start occupied full mission, canonical/full-goal/LIVE
 acceptance and combined root gates remain pending. The source-freeze pending
 statement above retains its original point-in-time meaning.
+
+## Original occupied six-base prefix with service
+
+The separate unchanged `ec78e8190fec7ace29ecb90015215aeadcb625b0` World
+now completes all six original base parents at tick960300: 142 parent stages,
+plus nine actual C2 approach commands. It begins with every original robot and
+stock pose, physically executes the preceding five base placements, and uses
+neither the component's public entry nor constructor placement overrides.
+The same predeclared finite S1/C1 service after three parents completes while
+construction continues. This is the occupied-route proof missing above.
+
+Solar04's 32-stage parent takes 1013.036 wall seconds and 287400 physics ticks.
+Actual A1 fork placement is observed PLACED at768300, C2 loaded carry COMPLETED
+at773300, A1 retrieval HELD at781400, and the original final floor placement at 960300. Public evidence measures64.478 N floor contact and31.548 micrometres
+support-position residual, with the arm released. The larger216 mm tool/part
+residual measures the stowed tool, not floor pose. The actual part observation
+still reports `physical_effect_verified=false`.
+
+`tests/swarm/carrier/evidence/full-carrier-v3-original-prefix06/receipt.json`
+retains 13 scanned lossless pairs: all six immutable parent boundaries, the
+exact external runner, source inventories, public events/presentation and the
+original log prefix. All3278 before/capture source hashes match exact ec78 Git.
+The835 retained event rows are unmodified complete original lines; three whole
+records containing private accounting are explicitly omitted. No private World
+state is published. This is a read-only boundary capture while the same World
+continues into the mast and remaining assembly parents; no source is changed.
+
+The six-base native prefix does not grant canonical Outcomes or requirement
+credit. Canonical full-carrier completion, the remaining original parents,
+final evaluator, complete goal, LIVE/provider acceptance and combined root
+checks remain pending. The earlier commissioned packet retains its distinct
+scope and the earlier pending statements retain their point-in-time meaning.
