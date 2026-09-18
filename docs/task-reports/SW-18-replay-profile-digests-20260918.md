@@ -56,7 +56,8 @@ database cleanup succeeded. Related library checks passed 17 tests; strict hub
 library/test Clippy and Python lint/format passed. Development compile,
 extractor and test-style failures are retained, separately from final passes.
 
-The [evidence receipt](../../tests/swarm/execution_owner/evidence/replay-profile-digests/receipt.json)
+The repository receipt at
+`tests/swarm/execution_owner/evidence/replay-profile-digests/receipt.json`
 pins source, binaries, raw logs and lossless compressed copies. Both review axes
 are requested against the frozen slice. Root fmt/lint/test and a new actual
 parent qualification belong to the integrated source; they remain required.
