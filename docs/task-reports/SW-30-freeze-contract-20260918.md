@@ -40,3 +40,7 @@ Development receipts, the actual RED and GREEN, earlier zero-test invocations
 and setup failures are retained in
 `tests/swarm/restart_full/evidence/freeze-wire/receipt.json`. Zero-test exits
 receive no validation credit. Combined root checks remain pending.
+
+Clean fixed `cbc550b0` repeats both canonical wire cases successfully in4.554
+seconds wrapper; all13 checked source bytes still equal the fixed Git revision.
+This is wire qualification, not native or whole-stack acceptance.
