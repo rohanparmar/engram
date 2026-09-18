@@ -34,3 +34,16 @@ Root fmt/lint/test and both independent review axes apply to the combined frozen
 delivery; the ongoing full test on `5e5e7de2` does not cover this follow-up.
 No generated file was edited here, dependency added, or physical limit changed.
 Rollback is this isolated source slice before any candidate activation.
+
+Clean source `da5eada8` repeats all 18 applicable bootstrap/legacy launcher
+checks successfully; 13 owned-DB cases remain ignored in this focused command.
+`tests/swarm/bootstrap/evidence/carrier-startup/receipt.json` retains nine
+original command receipts and compressed logs with decoded-byte hashes.
+Independent Spec review closed without a bounded-slice blocker.
+
+Standards review found carrier Place incorrectly required a CAD mate resource;
+the first Place fixture omitted its real destination. An exact-destination
+regression failed, then passed after `c1fad25e` routes it to the declared carrier
+support. Mismatching destinations and static-floor support fields now refuse;
+legacy support/mate handling is unchanged. The packet retains this separate
+RED/GREEN and formatting receipt. Twelve original command pairs are retained.

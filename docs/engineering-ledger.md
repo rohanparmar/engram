@@ -18619,3 +18619,11 @@ recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
 `31ad` fmt/lint
 passed; new final integrated root gates remain pending. See the
 [fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
+
+### 2026-09-18 — SW-18 explicit carrier startup binding
+
+Draft v7 preparation binds C2 manifest/sensors/resources and preserves A1 parent
+ownership.18 focused tests passed with13 existing DB ignores. Independent
+review exposed a carrier-support/CAD-mate mixup, corrected by an exact RED/GREEN.
+Actual canonical carrier acceptance and combined gates remain open. See
+`SW-18-carrier-bootstrap-20260918.md`.
