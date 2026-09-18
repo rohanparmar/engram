@@ -19030,3 +19030,9 @@ trusted current generation/lease/fence checks remain. Actual owner RED→GREEN a
 stale/scope/lease negatives retained; legacy v4 refusal preserved. Original
 failed candidate is unchanged. Fresh physical two-parent/service and root gates
 remain pending. See SW-29-full-fleet-generation-policy-20260918.md.
+
+### 2026-09-18 — SW-29 clean generation-policy owner proof
+
+Clean 5bd4c701 owned-DB regression PASS2.12s,34 source pins equal before/after/Git,
+owned cleanup PASS. Separate immutable physical two-parent/service qualification
+is running; no physical/LIVE/full-goal acceptance is inferred.

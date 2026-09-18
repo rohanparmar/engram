@@ -41,3 +41,13 @@ Execution identity before polling, so a future denial remains the primary error.
 No service, physical, timeout, source-validity, API/session or read bound changes.
 Fresh original two-parent construction with actual concurrent service, root
 fmt/lint/test, provider/LIVE, full-fleet and full-goal acceptance remain pending.
+
+## Clean fixed qualification
+
+Clean `5bd4c701` passes the actual owned-database regression in 2.12 seconds
+(8.774-second Cargo/test wrapper). All 34 before/after source hashes, including
+the new regression and runner, match the exact Git revision; owned cleanup
+passes. Nine lossless artifacts retain this result separately from development.
+A new independent immutable tree at the same source is building and launching
+the original two-parent plus concurrent service scenario. Its result is pending;
+this database-level dispatch positive does not establish physical completion.
