@@ -19033,3 +19033,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   and9 C2 moves, then original s14 obstacle249250. Exact3,098 source pins
   retained. Launcher omitted PTY and World exited after saved receipt; no exact
   obstacle geometry/capsule available. Floor/canonical/full-goal remain open.
+
+- 2026-09-18 SW-30: Added standalone operator native freeze/capture with exact
+  original report references and frozen new-boot attachment. Actual boot and
+  pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
+  retained. Cold trusted-codec preload preserves startup caps. Fixed clean
+  qualification and coordinated authority remain pending.

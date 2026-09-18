@@ -1,0 +1,47 @@
+# SW-30 standalone native freeze capture
+
+The unreleased draft47 private operator Freeze operation now captures a complete
+native cut without requiring a new terminal effect. The owner stops physics,
+expiry, observation capture and dispatch before reading the exact retained
+journal and exporting native resting, held-cargo or supported service state.
+The bounded standalone v2 capsule includes the original boot/configuration,
+request/actor identity, full journal snapshot and complete sorted accepted
+execution/latest-report references. It is durably written through existing
+atomic CAS before returning its digest. A failed capture remains frozen; the
+same identity cannot silently retry capture. Pending generation transitions and
+queued shutdown refuse before capture. No new authority is granted.
+
+New-boot attachment rechecks the trusted digest, exact current implementation,
+descriptor/configuration, original configuration boot, whole journal and report
+set. It stays read-only and frozen, retaining original reports and command keys.
+The legacy terminal-cut v1 format and default export-only behavior remain
+separate. This is a bounded implementation of SW-30 and source-v1 INTERFACES
+section 8; coherent canonical sealing/recheck, new boot/fences and resumed
+dispatch still require their independent coordinator integration.
+
+Actual development evidence includes the missing-wire setup error and a
+controlled old-owner ROLE_METHOD_DENIED RED. A rehashed boot-preimage corruption
+was initially accepted; binding it to retained configuration.boot produces the
+expected refusal. An actual native owner queue reproduced shutdown followed by
+freeze losing the pending shutdown; the new guard preserves shutdown processing.
+Both RED/GREEN sequences are retained. No physics or authority limits changed.
+
+Resting and held-cargo cuts passed, but active-service CLI reopen initially
+failed. The retained capsule decoded successfully. Three timed cold-owner
+starts failed at 5.01 seconds; lazy trusted-codec import alone cost 1.459 seconds.
+Optional restore preparation now loads that module before starting the owner
+thread, preserving the 5-second owner and 15-second CLI bounds. Fresh active
+service capture/reopen passed at PLACE_OLD tick20000. The nine-case development
+run passed eight cases in133.175 seconds; its remaining active-motion test had
+incorrectly expected STARTED from Execute's ACCEPTED reply. Polling that same
+original execution to STARTED then freezing passed in5.540 seconds, including
+waiting beyond the original lease and refusing old Execute/Observe/Cancel.
+
+The packet at `tests/swarm/restart_full/evidence/standalone-freeze/receipt.json`
+retains all scanned lossless public logs and three exact source-after pins.
+Development source is WIP, with no invented complete before-run inventory.
+Root formatting passed in10.394 seconds. Clean fixed-source new/legacy native
+qualification and both final review axes follow; combined root lint/test remain
+coordinator-owned. Private capsules, database bytes and credentials are not
+published. No canonical coherent-restore, new-boot authority, LIVE or full-demo
+acceptance is claimed.
