@@ -96,3 +96,16 @@ award canonical Outcomes, remaining-parent completion or full-goal acceptance.
 A separate clean original-start fixture is concurrently qualifying the existing
 finite battery service admission after this three-parent boundary. Its service
 or later results are not assigned to this construction-only run.
+
+## Same-World solar02 completion
+
+The untouched registered v18 World completes all 16 solar02 stages at tick
+549200, reaching 91 native stages and four original parents. This parent costs
+109000 physics ticks (218.0 simulated seconds) and 395.628 wall seconds. The
+final public reading reports released grasp, 64.478059 N floor contact and
+0.0000316576 m support-position residual; `physical_effect_verified` remains
+false. Seven further scanned lossless pairs and all 671 unchanged source pins
+retain the exact boundary. Earlier packets remain unchanged. The same World
+continues into solar03. This is native feasibility only; canonical Outcomes,
+later parents, full goal and the separate service fixture remain unqualified by
+this packet.

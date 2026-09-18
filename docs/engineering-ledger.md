@@ -19023,3 +19023,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   unreleased draft47;740 paths/all other metadata unchanged. Original consumer
   RED then GREEN retained. No Homewalk implementation or acceptance change.
   See SW-35-freeze-shared-pins-20260918.md; combined root gates pending.
+
+- 2026-09-18 SW-16: The same original-start v18 World completes solar02 at
+  tick549200, reaching91 native stages/four parents. Parent cost395.628 wall
+  seconds/218 simulated seconds; seven exact prefix pairs and671 pins retained.
+  Original limits and earlier packets unchanged; no canonical/full-goal credit.
