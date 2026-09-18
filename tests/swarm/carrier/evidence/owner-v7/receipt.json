@@ -18,6 +18,11 @@
     "runner_lint": "PASS",
     "tests": "2 PASS, 0 ignored, 0.56 test seconds; 5.739 seconds cargo wrapper"
   },
+  "payload_validation": {
+    "complete_texts_scanned": 362,
+    "hashed": 373,
+    "secret_findings": 0
+  },
   "prior_failures": [
     "clean7e631321: actual assignment correctly refused ResourceBusy because fixture began at Place without custody",
     "cleand4649ecc: ownedDB negative passed, complete-candidate test used oldstageindex and failed; no production changes"
