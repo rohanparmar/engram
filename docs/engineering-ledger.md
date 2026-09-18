@@ -19364,3 +19364,8 @@ No production delta, native/browser acceptance or root-gate upgrade. See
   validation fixes measured old-report journal refusal without bypassing native
   terminal-CAS reconciliation. Development proof only; clean/full gates pending.
   See `SW-30-resting-native-owner-20260918.md`.
+
+- 2026-09-18 SW-30: Clean5a actual resting native/canonical tracer PASS23.10s;
+  265 exact before/after/Git source pins, 4,656 archived payloads and 30 pairs.
+  Phase presentation, original-key history, new verified stop and mixed-boot
+  reseal pass. Moving/held/service/full-root/LIVE qualification remains open.
