@@ -35,7 +35,9 @@ fn rehash(value: &Value, field: &str) -> Vec<u8> {
 
 fn reset_operation(value: &mut Value) {
     // Receipt identity fields contain ASCII strings and integers only.
-    let identity = json!({"version":value["contract_version"], "manifest_sha256":value["manifest_sha256"], "inputs":value["input_sha256"]});
+    let mut identity = json!({"version":value["contract_version"], "manifest_sha256":value["manifest_sha256"], "inputs":value["input_sha256"]});
+    // Workspace feature unification can enable serde_json's preserve_order.
+    identity.sort_all_objects();
     value["operation_id"] = format!(
         "session-manifest-{}",
         &format!(
