@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import math
 from typing import TYPE_CHECKING
 
-from .profiles import NAVIGATION_PROFILE_SHA256, WorldProfile, Zone
+from .profiles import NAVIGATION_PROFILE_SHA256, RACK_BALANCED_PROFILE_SHA256, WorldProfile, Zone
 
 if TYPE_CHECKING:
     from .world import RobotSample
@@ -78,7 +78,10 @@ class DriveController:
         if zone is not None and self.phase == "STARTED":
             distance = math.hypot(zone.x_m - sample.pose.x_m, zone.y_m - sample.pose.y_m)
             at_target = distance <= profile.position_tolerance_m
-            if self.command.kind == "park" and profile.sha256 == NAVIGATION_PROFILE_SHA256:
+            if self.command.kind == "park" and profile.sha256 in {
+                NAVIGATION_PROFILE_SHA256,
+                RACK_BALANCED_PROFILE_SHA256,
+            }:
                 # Leave room for turn-induced drift. Reacquire position if the
                 # original bound is crossed; final acceptance keeps that bound.
                 if not at_target:

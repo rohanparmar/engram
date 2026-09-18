@@ -108,6 +108,7 @@ def qualify_reading(
             CARRIER_PROFILES,
             FULL_V12_PROFILE_SHA256,
             FULL_V13_PROFILE_SHA256,
+            FULL_V15_PROFILE_SHA256,
             NAVIGATION_PROFILE_SHA256,
         )
 
@@ -119,6 +120,7 @@ def qualify_reading(
                     for digest in {
                         FULL_V12_PROFILE_SHA256,
                         FULL_V13_PROFILE_SHA256,
+                        FULL_V15_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }

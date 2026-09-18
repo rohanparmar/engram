@@ -1,0 +1,45 @@
+# SW-16 original rack pickup balance
+
+The original headed v14 first-parent run stopped on loaded turn s17 at its
+30,000-tick deadline: position error 0.395 m and yaw error 0.292 rad. A read-only
+numeric inspection of the retained MJB/integration vector measured -2.6024 kg m
+lateral moment for A1, its installed battery and held rack. The battery alone
+contributed -2.0 kg m. Recomputed floor contacts at that exact copied state loaded
+only the right wheel. This inspection performed zero mj_step calls, preserved
+the original cut hash and time, and is not a runtime World restore. The first
+site-name setup error is retained alongside the corrected output.
+
+A fresh original-start experiment on clean acdfd2b0 used the existing finite
+pickup trajectory with an exact rack-01.base local-Y target of +0.25 m, v14
+navigation acquisition and v15 loaded settling options. No start pose, stock,
+geometry, speed, force, contact, support, stopped, dwell or deadline limit changed.
+It completed all 24 original rack stages in 442.436 wall seconds at tick140100.
+The formerly failed turn completed at65270, within11970 of30000 ticks. Final
+public sensing measured released custody, 59.33088 N floor support, 41.258 um
+support position residual and 9.42e-10 m/s part speed. All69 source hashes matched
+before/after. The post-run typo in a read-only observation method is retained;
+the subsequent actual public reading succeeded without advancing World.
+
+New immutable full-v16 composes exactly this existing control behavior with the
+v15 route and mast scope. Its sole route-data addition is the exact rack pickup
+lateral target; navigation acquisition is enabled only for its explicit digest
+and the existing v14 digest. V15 keeps its prior navigation behavior. V15 is now
+separately named/registered; its bytes and all305 checked older full/carrier
+assets remain unchanged. Battery, charging, energy and static geometry are byte
+identical; GLB BIN geometry is identical with source metadata repinned. Existing
+controller/tuple identity records the new source; no old-cut compatibility is
+claimed. Original34 parents/96 requirements/89 tasks remain. There are744 bindings,
+as in v15; its reviewed longer mast south approach explains the extra stage over
+v14's743. The separate fixture correction retains that count/cap RED/GREEN.
+
+Actual material validation: new target assertion RED1.063s; final15 checks PASS
+19.474s, including actual imported v12/v14/v15/v16 scene validation. Native full
+Initialize with wrong-floor/weak-inspection refusals then Ready PASS25.127s;
+compiled preparation PASS1.412s. Initial stale fixture failures remain archived.
+Changed-source Ruff and diff checks passed. These checks ran on WIP source and
+have after-only implementation pins; the fresh fixed-source registered-v16
+physical proof is pending. The experimental composition is not relabeled as
+registered-v16 acceptance. Root fmt/lint/test, canonical, provider/LIVE, complete
+construction and final-goal acceptance remain pending. Public/scanned lossless
+artifacts and exact provenance are under evidence/rack-balance-v16/receipt.json;
+private native arrays are excluded.
