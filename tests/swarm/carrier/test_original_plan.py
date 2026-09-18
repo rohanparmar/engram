@@ -11,27 +11,34 @@ import unittest
 from engram.demo.v1 import swarm_pb2 as wire
 from tools.swarm.import_assets import import_assets
 from tools.swarm.launch import BackendRun, NativeRun, new_identity
-from tools.swarm.prepare_full_carrier import SCENE_DIRECTORY
+from tools.swarm.prepare_full_carrier import SCENE_DIRECTORY, PROFILE_SHA256, V2_PROFILE_SHA256
 from tools.swarm.prepare_full_carrier_material import prepare_material
-from tests.swarm.carrier.test_canonical import CanonicalCarrierTest
+from tests.swarm.carrier import test_canonical
 
 
 @unittest.skipUnless(os.environ.get("ENGRAM_SWARM_TEST_URL"), "owned database required")
 class OriginalCarrierPlanTest(unittest.IsolatedAsyncioTestCase):
-    retain = CanonicalCarrierTest.retain
-    invoke = CanonicalCarrierTest.invoke
+    retain = test_canonical.CanonicalCarrierTest.retain
+    invoke = test_canonical.CanonicalCarrierTest.invoke
 
     async def test_original_catalogue_is_frozen_without_physical_dispatch(self):
         self.evidence = Path(os.environ["ENGRAM_SWARM_EVIDENCE_DIR"])
         self.calls, self.transcript = itertools.count(), []
         directory = Path(tempfile.mkdtemp(prefix="sw-original-carrier-plan-", dir="/tmp")).resolve()
         (self.evidence / "private-fixture-path.txt").write_text(str(directory) + "\n")
+        v2 = os.environ.get("ENGRAM_SWARM_FULL_CARRIER_V2") == "1"
+        scene = (
+            SCENE_DIRECTORY.with_name("construction-full-worksite-carrier-v2")
+            if v2
+            else SCENE_DIRECTORY
+        )
+        profile = V2_PROFILE_SHA256 if v2 else PROFILE_SHA256
         settings = directory / "import.json"
         settings.write_text(
             json.dumps(
                 {
                     "workspace": str(directory / "cache"),
-                    "scene_root": str(SCENE_DIRECTORY),
+                    "scene_root": str(scene),
                     "allow_dependency_download": False,
                     "max_asset_bytes": 16_000_000,
                     "max_total_asset_bytes": 20_000_000,
@@ -39,10 +46,10 @@ class OriginalCarrierPlanTest(unittest.IsolatedAsyncioTestCase):
                 }
             )
         )
-        imported = import_assets(SCENE_DIRECTORY / "scene-package.json", settings)
+        imported = import_assets(scene / "scene-package.json", settings)
         identity = new_identity("original-carrier-plan", valid_for_seconds=1800)
         identity["native_variant"] = "construction-full"
-        material = prepare_material(identity)
+        material = prepare_material(identity, profile_sha256=profile)
         identity["installed_material"] = material
         catalogue = wire.ConstructionPlanCatalogue.FromString(
             base64.b64decode(material["catalogue"])
@@ -93,6 +100,7 @@ class OriginalCarrierPlanTest(unittest.IsolatedAsyncioTestCase):
                     "original-carrier-plan-result.json",
                     {
                         "task_count": len(nodes),
+                        "profile_sha256": profile,
                         "accepted": accepted,
                         "goal_parent_count": 34,
                         "requirement_count": 96,

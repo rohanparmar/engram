@@ -10,7 +10,12 @@ from engram.v1 import common_pb2 as common, robot_manifest_pb2 as manifest_wire
 from engram_swarm.sim import World
 from engram_swarm.sim.composition import construction_service_components, installed_full_routes
 from tools.swarm import prepare_construction as full, prepare_carrier_material as carrier
-from tools.swarm.prepare_full_carrier import APPROACH_TASK, PARENT, PROFILE_SHA256
+from tools.swarm.prepare_full_carrier import (
+    APPROACH_TASK,
+    PARENT,
+    PROFILE_SHA256,
+    V2_PROFILE_SHA256,
+)
 
 
 def _decode(material, name, kind):
@@ -59,9 +64,11 @@ def _approach(skills, routes, identity, procedure):
     return tasks
 
 
-def prepare_material(identity):
-    material = full.prepare_material(identity, profile_sha256=PROFILE_SHA256)
-    components = construction_service_components(bytes.fromhex(PROFILE_SHA256))
+def prepare_material(identity, *, profile_sha256=PROFILE_SHA256):
+    if profile_sha256 not in {PROFILE_SHA256, V2_PROFILE_SHA256}:
+        raise ValueError("explicit full-carrier profile required")
+    material = full.prepare_material(identity, profile_sha256=profile_sha256)
+    components = construction_service_components(bytes.fromhex(profile_sha256))
     world = World("offline-original-carrier-material", **components)
     skills = [
         wire.SimulationSkillBinding.FromString(base64.b64decode(s)) for s in material["skills"]
@@ -97,7 +104,7 @@ def prepare_material(identity):
         artifact=full._b64(artifact),
         declaration_preimage=full._b64(declaration),
     )
-    routes = installed_full_routes(PROFILE_SHA256)
+    routes = installed_full_routes(profile_sha256)
     approach = _approach(skills, routes, identity, procedures["navigate"])
     material["tasks"].extend(approach)
     catalogue = _decode(material, "catalogue", wire.ConstructionPlanCatalogue)

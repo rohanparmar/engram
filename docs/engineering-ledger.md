@@ -18988,3 +18988,11 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   tick315700:49 cumulative native stages/two parents. Second parent582.618 wall
   seconds/351.2 simulated seconds; seven additional boundary artifacts and671
   exact source pins retained. Solar01 and all canonical/full-goal claims pending.
+
+- 2026-09-18 SW-15: Explicit full-carrier-v2 composes reviewed full-v18 and
+  lowers only north bypass/turn Y9.5 to9.2 after retained original north-wall
+  failure. Original goal/32-stage/64-ancillary caps and all490 old files remain.
+  Eight native/material/compatibility checks PASS38.601s; owned98-task plan
+  freeze PASS25.751s with no dispatch. Setup/interrupted discovery failures
+  preserved. Actual route/canonical/full-goal and combined root gates pending.
+  See SW-15-original-carrier-clearance-v2-20260918.md.
