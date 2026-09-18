@@ -12,6 +12,7 @@ def qualify(config, construction, binding, robots, require):
         FULL_PROFILE_SHA256,
         FULL_V12_PROFILE_SHA256,
         FULL_V13_PROFILE_SHA256,
+        FULL_V15_PROFILE_SHA256,
         NAVIGATION_PROFILE_SHA256,
         CARRIER_PROFILES,
         CARRIER_BASE_PROFILE_SHA256,
@@ -27,6 +28,7 @@ def qualify(config, construction, binding, robots, require):
                 for digest in {
                     FULL_V12_PROFILE_SHA256,
                     FULL_V13_PROFILE_SHA256,
+                    FULL_V15_PROFILE_SHA256,
                     FULL_PROFILE_SHA256,
                     NAVIGATION_PROFILE_SHA256,
                 }

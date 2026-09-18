@@ -18794,3 +18794,64 @@ or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-can
   authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
   3 GREEN (22.893s), including native admission and compiled preparation;
   no runtime/tuple change. See SW-16-profile-fixture-counts-20260918.md.
+
+### 2026-09-18 — SW-15 scope native commands to current carrier participants
+
+Explicit v7 projects only current participant robot resources into new native
+commands, retaining full owner reservations/fences and exact old history. Actual
+original-history regression RED→GREEN; nine focused and158 Hub tests pass.
+Fresh canonical carrier and combined root gates remain pending. See
+[resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
+
+- 2026-09-18 SW-16: New immutable full-v16 scopes existing finite pickup balance
+  to rack-01.base (+0.25 m), composes explicit navigation acquisition with v15
+  mast controls and preserves old tuples/limits. Fresh original-start experiment
+  passed24 native stages/442.436s; registered-source and canonical proof pending.
+  Material15PASS, native admissionPASS, compiled preparationPASS; exact negatives
+  retained. See SW-16-rack-balance-v16-20260918.md.
+
+### 2026-09-18 — SW-35 shared provenance identity refresh
+
+Root test on 431ce214 failed at stale aggregate shared-file hashes after 213.085s.
+Canonical generator refreshes only three Engram identities; 740 paths and contract
+fields are unchanged. Original consumer RED/GREEN retained; full rerun pending.
+
+### 2026-09-18 — SW-30 private native continuation component
+
+New exact-source local codec continues actual resting and held-cargo Worlds with
+original commands, energy/wear and bounded native numerics. Ten actual tests PASS
+178.379s; separate actual docking refusal PASS0.775s. Corruption/model/history/
+energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
+remain unsupported; fixed reviews and combined root gates pending. See
+[native continuation report](task-reports/SW-30-native-continuation-20260918.md).
+
+- 2026-09-18 SW-16: Registered full-v16 first original rack parent passed24 native
+  stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
+  floor support59.33088N; no canonical/final-goal credit. Immutable boundary
+  archived before same-World remaining-parent continuation. Both source axes closed.
+
+### 2026-09-18 — SW-15 complete actual canonical carrier component
+
+Fresh clean414 source passes all eight authenticated native/owned-DB carrier
+operations in521.493 seconds, retaining1,107 original Events and796 unchanged
+source pins. Original keys/Outcomes retry exactly; three unavailable reads
+recover within existing bounds. Parent remains RUNNING and floor READY, with
+zero goal credit and no LIVE/provider/full-goal claim. See
+[carrier proof](task-reports/SW-15-carrier-canonical-complete-20260918.md).
+
+- 2026-09-18 SW-30: clean f8b97019 actual11-case native continuation PASS171.881s,
+  263 before/after source pins equal. Both independent source reviews closed.
+  Two local lint ancestry refusals retained; final combined lint/test pending,
+  no coordinated DB/service/new-boot restore acceptance.
+
+## 2026-09-18 — SW-18 actual headed canonical rack parent
+
+Clean 5922fe49 passes all 24 original rack-01 canonical stages with actual browser
+and continuous recording, 1,056 Events and 1,427 unchanged exact source pins. Only
+2/96 requirements are credited; full LIVE, later construction, HUD and restore
+remain open. Public proof and exact limits: SW-18-headed-parent-v16-20260918.md.
+
+- 2026-09-18 SW-16: Preserved registered5922 same-World rack-02 loaded-turn
+  deadline at211100, paused211600 after first-parent success. Exact610 pins
+  unchanged; read-only failure shows right-wheel-only support and -2.6865kg m
+  lateral moment. Eight public artifacts; no canonical/full-goal completion.

@@ -970,7 +970,12 @@ pub(super) fn replay(
                     || command.max_speed_m_s.to_bits() != binding.max_speed_m_s.to_bits()
                     || lease.duration_ns
                         != super::execution_service::duration(binding, &profile.schema_version)?
-                    || lease.resources != resources
+                    || !super::execution_construction::retained_lease_resources(
+                        &profile.schema_version,
+                        &resources,
+                        &snapshot.participants,
+                        &lease.resources,
+                    )?
                     || lease.gateway_boot_id != profile.gateway_boot_id
                     || lease.policy_epoch != profile.authority_epoch
                 {
@@ -1441,12 +1446,16 @@ fn validate_requested(
             || lease.coordinator_generation != event.coordinator_generation
             || lease.assignment_fence != input.assignment_fence
             || lease.assignment_fence == 0
-            || lease.resources
-                != input
+            || !super::execution_construction::retained_lease_resources(
+                &input.execution_profile_version,
+                &input
                     .resource_fences
                     .iter()
                     .map(|r| r.resource_name.clone())
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>(),
+                &input.participants,
+                &lease.resources,
+            )?
             || !command.max_speed_m_s.is_finite()
             || command.max_speed_m_s <= 0.0
             || command.max_speed_m_s > 1.0

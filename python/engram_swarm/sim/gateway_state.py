@@ -665,6 +665,7 @@ class NativeOwner:
             NAVIGATION_PROFILE_SHA256,
             FULL_V12_PROFILE_SHA256,
             FULL_V13_PROFILE_SHA256,
+            FULL_V15_PROFILE_SHA256,
             construction_service_components,
         )
 
@@ -681,6 +682,7 @@ class NativeOwner:
                     not in {
                         FULL_V12_PROFILE_SHA256,
                         FULL_V13_PROFILE_SHA256,
+                        FULL_V15_PROFILE_SHA256,
                         FULL_PROFILE_SHA256,
                         NAVIGATION_PROFILE_SHA256,
                     }

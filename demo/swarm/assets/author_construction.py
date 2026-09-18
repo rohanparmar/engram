@@ -180,7 +180,7 @@ def build(output, node, *, full=False, navigation_v14=False):
     manifest["scene_id"] = (
         "construction-full-worksite-v14"
         if navigation_v14
-        else "construction-full-worksite-v15"
+        else "construction-full-worksite-v16"
         if full
         else "construction-worksite-v1"
     )
