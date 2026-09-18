@@ -78,3 +78,32 @@ Fresh registered carrier/return physics, original-start canonical operations,
 full occupied-scene construction, independent reviews and final root lint/test
 remain pending at this source freeze. Full goal, provider/LIVE, held-out trials,
 six-worker contribution and whole-World restoration are not claimed.
+
+## Frozen original-start component negative
+
+Clean `9bc2919ad53551343f7452012726d21705ba1501` ran the declared component
+for 777.911 seconds with all 2801 source pins equal before/after and matching
+Git. The public A1 entry, all nine C2 approach moves, the original solar04
+pickup/approach, actual fork place, supported C2 carry and A1 retrieval passed.
+Six loaded bypass moves also passed. In total, 23 of the 32 solar04 stages
+completed; the separate entry and nine C2 moves are not counted as parent stages.
+
+The next `exit-north-leg` accepted at tick205000 and failed with
+`LOADED_OBSTACLE_DETECTED` at212550. The World remains paused at212600.
+Read-only native geometry inspection at that paused cut, 50 ticks after the
+fault, measured the carried solar04 part 39.813 mm from `north-wall`. No forward
+calculation, physics advancement, restore, new command or controller change was
+used for this inspection. The original failure and all successful prefixes are
+retained; no return-route, final floor, canonical or preceding-placement success
+is inferred.
+
+The fixed-source packet is
+`tests/swarm/carrier/evidence/original-start-qualification/receipt.json`.
+It preserves nine complete scanned payloads: original log, before/after/result
+inventories, public presentation, read-only diagnostic script/result and both
+lint attempts. Root `just lint` passed with exit0 in an isolated clone at9bc,
+using its own Cargo target and all four baseline variables pinned to full3bd.
+The initial untrusted-mise setup refusal is retained. Both independent source
+reviews closed without a blocker; combined root `just test` remains pending.
+The source candidate stays immutable, and this negative motivates a separately
+versioned route correction rather than modifying the running World.

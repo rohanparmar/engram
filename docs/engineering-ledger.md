@@ -18813,3 +18813,7 @@ Fresh canonical carrier and combined root gates remain pending. See
 ## 2026-09-18 — SW-15 original-start carrier candidate
 
 Added explicit full-v16-derived carrier material with original starts/stock/goals,32-stage solar04 chain and nine separate C2 approach tasks (98 total/64 ancillary). Actual9-leg native approach +3 material/admission checks PASS140.931s; authenticated owned-DB full-plan freeze PASS25.730s with zero dispatch. Retained staged/ancillary-bound startup refusals and registered-v3 join/deadline/obstacle negatives. New complete physical route, canonical original-start operation and root gates remain pending. Report: `docs/task-reports/SW-15-original-start-carrier-20260918.md`.
+
+## 2026-09-18 — SW-15 original-start carrier frozen negative
+
+Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approach moves; actual handoff/carry/retrieval and6 bypass moves passed before north-leg obstacle fault212550/paused212600. All2801 before/after/Git pins match. Later paused read-only native distance identifies north-wall39.813mm; no advance/restore. Rootlint exit0 in isolated clone, initial mise-trust refusal retained; combined root test, final route/canonical/fullgoal remain pending. Exact packet/report preserve scope.
