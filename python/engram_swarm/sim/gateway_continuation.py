@@ -3,15 +3,19 @@
 import base64
 import hashlib
 import json
+import sqlite3
 import struct
 
 from engram.demo.v1 import swarm_pb2 as wire
+from engram_swarm.contracts import _decode_wire, _uuid
 from .checkpoint import export_world, export_service_world, restore_world
-from .gateway_checkpoint import MAX_CUT_BYTES, canonical_json, read_cas
+from .gateway_checkpoint import MAX_CUT_BYTES, atomic_cas, canonical_json, read_cas
 from .gateway_wire import canonical
 
 MAGIC = b"EGSWFR01"
 VERSION = "engram.swarm-demo/gateway-frozen-continuation.v1"
+STANDALONE_MAGIC = b"EGSWFR02"
+STANDALONE_VERSION = "engram.swarm-demo/gateway-frozen-continuation.v2"
 TABLES = {
     "configuration": ("singleton,boot,bytes", "configuration", "singleton"),
     "grants": ("execution,lease,request,command,actor,revoked,accepted", "grants", "execution"),
@@ -52,7 +56,7 @@ def check_database_size(database):
         _require(size <= MAX_CUT_BYTES, "DATABASE_SIZE")
 
 
-def _snapshot(database, pending):
+def _snapshot(database, pending=None):
     """Normalize only the currently committed checkpoint's self-reference."""
     result, size = {}, 0
     for table, (columns, source, order) in TABLES.items():
@@ -61,13 +65,13 @@ def _snapshot(database, pending):
         query = f"SELECT {columns} FROM {source} ORDER BY {order}"
         for row in database.execute(query):
             last = row
-            if table == "reports" and row[0] == pending.report_cursor:
+            if pending is not None and table == "reports" and row[0] == pending.report_cursor:
                 row = (pending.report_cursor, pending.execution_id, canonical(pending))
             encoded = [_cell(cell) for cell in row]
             size += len(canonical_json(encoded))
             _require(size <= MAX_CUT_BYTES, "DATABASE_SIZE")
             result[table].append(encoded)
-        if table == "reports":
+        if pending is not None and table == "reports":
             _require(
                 last is not None and last[:2] == (pending.report_cursor, pending.execution_id),
                 "REPORT_CURSOR",
@@ -80,6 +84,18 @@ def encode(owner, pending):
         not owner.failure and not owner.dispatch_fault and not owner.stopping.is_set(),
         "OWNER_FAULT",
     )
+    return _encode(
+        owner,
+        MAGIC,
+        VERSION,
+        {
+            "database": _snapshot(owner.db, pending),
+            "pending_report": base64.b64encode(canonical(pending)).decode(),
+        },
+    )
+
+
+def _encode(owner, magic, version, fields):
     native = (
         export_service_world(owner.world)
         if owner.world._battery_service is not None
@@ -87,13 +103,11 @@ def encode(owner, pending):
     )
     manifest = canonical_json(
         {
-            "version": VERSION,
+            "version": version,
             "implementation": owner.implementation,
             "wire_descriptor_sha256": hashlib.sha256(wire.DESCRIPTOR.serialized_pb).hexdigest(),
             "configuration_sha256": owner.configuration_sha256.hex(),
             "boot_id": owner.boot_id.hex(),
-            "database": _snapshot(owner.db, pending),
-            "pending_report": base64.b64encode(canonical(pending)).decode(),
             "records": {
                 execution.hex(): {
                     "submitted": record.submitted,
@@ -104,54 +118,19 @@ def encode(owner, pending):
                 for execution, record in sorted(owner.grants.items())
             },
             "native_sha256": hashlib.sha256(native).hexdigest(),
+            **fields,
         }
     )
-    result = MAGIC + struct.pack("!QQ", len(manifest), len(native)) + manifest + native
+    result = magic + struct.pack("!QQ", len(manifest), len(native)) + manifest + native
     _require(len(result) <= MAX_CUT_BYTES, "CUT_SIZE")
     return result
 
 
 def restore(owner, config, digest):
     raw = read_cas(owner.checkpoints, digest, ".bin", MAX_CUT_BYTES)
-    _require(len(raw) >= 24 and raw[:8] == MAGIC, "FORMAT")
-    metadata_size, native_size = struct.unpack("!QQ", raw[8:24])
-    _require(
-        metadata_size > 0 and native_size > 0 and 24 + metadata_size + native_size == len(raw),
-        "SIZE",
-    )
-    metadata = raw[24 : 24 + metadata_size]
-    manifest = json.loads(metadata)
-    _require(canonical_json(manifest) == metadata, "CANONICAL_METADATA")
-    _require(
-        set(manifest)
-        == {
-            "version",
-            "implementation",
-            "wire_descriptor_sha256",
-            "configuration_sha256",
-            "boot_id",
-            "database",
-            "pending_report",
-            "records",
-            "native_sha256",
-        },
-        "FIELDS",
-    )
-    _require(
-        manifest["version"] == VERSION and manifest["implementation"] == owner.implementation,
-        "IMPLEMENTATION",
-    )
-    _require(
-        manifest["wire_descriptor_sha256"]
-        == hashlib.sha256(wire.DESCRIPTOR.serialized_pb).hexdigest(),
-        "WIRE_DESCRIPTOR",
-    )
-    encoded = canonical(config)
-    _require(
-        manifest["configuration_sha256"] == hashlib.sha256(encoded).hexdigest()
-        and owner.old_configuration == (encoded,),
-        "CONFIGURATION",
-    )
+    if raw[:8] == STANDALONE_MAGIC:
+        return _restore_standalone(owner, config, digest, raw)
+    manifest, native = _decode(owner, config, raw, MAGIC, VERSION, {"pending_report"})
     pending = wire.AdapterReport.FromString(
         base64.b64decode(manifest["pending_report"], validate=True)
     )
@@ -171,11 +150,57 @@ def restore(owner, config, digest):
     committed.effect_checkpoint_sha256 = digest
     _require(row == (canonical(committed),), "REPORT_NOT_COMMITTED")
     _require(manifest["database"] == _snapshot(owner.db, pending), "DATABASE_CHANGED")
+    _install(owner, config, manifest, native, pending.time.tick)
+
+
+def _decode(owner, config, raw, magic, version, fields):
+    _require(len(raw) >= 24 and raw[:8] == magic, "FORMAT")
+    metadata_size, native_size = struct.unpack("!QQ", raw[8:24])
+    _require(
+        metadata_size > 0 and native_size > 0 and 24 + metadata_size + native_size == len(raw),
+        "SIZE",
+    )
+    metadata = raw[24 : 24 + metadata_size]
+    manifest = json.loads(metadata)
+    _require(canonical_json(manifest) == metadata, "CANONICAL_METADATA")
+    _require(
+        set(manifest)
+        == {
+            "version",
+            "implementation",
+            "wire_descriptor_sha256",
+            "configuration_sha256",
+            "boot_id",
+            "database",
+            "records",
+            "native_sha256",
+        }
+        | fields,
+        "FIELDS",
+    )
+    _require(
+        manifest["version"] == version and manifest["implementation"] == owner.implementation,
+        "IMPLEMENTATION",
+    )
+    _require(
+        manifest["wire_descriptor_sha256"]
+        == hashlib.sha256(wire.DESCRIPTOR.serialized_pb).hexdigest(),
+        "WIRE_DESCRIPTOR",
+    )
+    encoded = canonical(config)
+    _require(
+        manifest["configuration_sha256"] == hashlib.sha256(encoded).hexdigest()
+        and owner.old_configuration == (encoded,),
+        "CONFIGURATION",
+    )
+    return manifest, raw[24 + metadata_size :]
+
+
+def _install(owner, config, manifest, native, tick):
     _require(set(manifest["records"]) == {key.hex() for key in owner.grants}, "RECORD_SET")
     world, robots, skills, configuration_digest = owner.prepare_configuration(config)
-    native = raw[24 + metadata_size :]
     restored = restore_world(native, bytes.fromhex(manifest["native_sha256"]), lambda: world)
-    _require(restored.tick == pending.time.tick, "CUT_CLOCK")
+    _require(restored.tick == tick, "CUT_CLOCK")
     for identifier, record in owner.grants.items():
         state = manifest["records"][identifier.hex()]
         _require(
@@ -196,3 +221,112 @@ def restore(owner, config, digest):
             setattr(record, name, value)
     owner.config, owner.robots, owner.skills = config, robots, skills
     owner.world, owner.configuration_sha256 = restored, configuration_digest
+
+
+def freeze(owner, request, actor, require):
+    """One authenticated owner-thread operation; a failed capture stays frozen."""
+    encoded = canonical(request)
+    if owner.freeze_request is not None:
+        require(
+            owner.freeze_request == (encoded, actor),
+            "FREEZE_IDENTITY_CONFLICT",
+            wire.ERROR_CODE_IDEMPOTENCY_CONFLICT,
+        )
+        require(
+            owner.frozen_cut is not None,
+            "FREEZE_CAPTURE_UNAVAILABLE",
+            wire.ERROR_CODE_UNKNOWN_EFFECT,
+        )
+        try:
+            read_cas(owner.checkpoints, owner.frozen_cut.cut_sha256, ".bin", MAX_CUT_BYTES)
+        except OSError:
+            require(False, "FREEZE_CAPTURE_UNAVAILABLE", wire.ERROR_CODE_UNKNOWN_EFFECT)
+        return wire.GatewayReply(frozen_cut=owner.frozen_cut)
+    require(not owner.frozen, "RESTORE_FROZEN", wire.ERROR_CODE_SCOPE_DENIED)
+    _uuid(request.checkpoint_id)
+    require(
+        request.configuration_sha256 == owner.configuration_sha256
+        and request.expected_generation == owner.generation.current
+        and not owner.generation.pending,
+        "FREEZE_BINDING",
+        wire.ERROR_CODE_SCOPE_DENIED,
+    )
+    owner.freeze_request = (encoded, actor)
+    owner.frozen = True
+    try:
+        # The owner cannot advance between quiescing, the read snapshot and export.
+        owner.db.execute("BEGIN")
+        check_database_size(owner.db)
+        _require(not owner.failure and not owner.dispatch_fault, "OWNER_FAULT")
+        cut = wire.GatewayFrozenCut(
+            checkpoint_id=request.checkpoint_id,
+            original_boot_id=owner.boot_id,
+            configuration_sha256=owner.configuration_sha256,
+            time=owner.simulation_time(owner.world.tick),
+            reports=owner.generation.references(owner),
+            report_cursor=owner.db.execute(
+                "SELECT coalesce(max(cursor),0) FROM reports"
+            ).fetchone()[0],
+        )
+        data = _encode(
+            owner,
+            STANDALONE_MAGIC,
+            STANDALONE_VERSION,
+            {
+                "database": _snapshot(owner.db),
+                "freeze_request": base64.b64encode(encoded).decode(),
+                "freeze_actor": actor.hex(),
+                "frozen_cut": base64.b64encode(canonical(cut)).decode(),
+            },
+        )
+        _require(owner.checkpoint_bytes + len(data) <= 512 * 1024 * 1024, "CHECKPOINT_CAPACITY")
+        cut.cut_sha256 = atomic_cas(owner.checkpoints, data, ".bin", MAX_CUT_BYTES)
+        owner.checkpoint_bytes += len(data)
+        owner.frozen_cut = cut
+    except (ValueError, TypeError, OSError, sqlite3.Error):
+        require(False, "FREEZE_CAPTURE_UNAVAILABLE", wire.ERROR_CODE_UNKNOWN_EFFECT)
+    return wire.GatewayReply(frozen_cut=owner.frozen_cut)
+
+
+def _restore_standalone(owner, config, digest, raw):
+    manifest, native = _decode(
+        owner,
+        config,
+        raw,
+        STANDALONE_MAGIC,
+        STANDALONE_VERSION,
+        {"freeze_request", "freeze_actor", "frozen_cut"},
+    )
+    encoded = base64.b64decode(manifest["freeze_request"], validate=True)
+    request = _decode_wire(encoded, wire.GatewayFreeze)
+    actor = bytes.fromhex(manifest["freeze_actor"])
+    _uuid(request.checkpoint_id)
+    _uuid(actor)
+    cut = _decode_wire(
+        base64.b64decode(manifest["frozen_cut"], validate=True), wire.GatewayFrozenCut
+    )
+    _uuid(cut.original_boot_id)
+    _require(
+        not cut.cut_sha256
+        and cut.checkpoint_id == request.checkpoint_id
+        and cut.original_boot_id.hex() == manifest["boot_id"]
+        and cut.original_boot_id != owner.boot_id
+        and owner.db.execute("SELECT boot FROM configuration WHERE singleton=1").fetchone()
+        == (cut.original_boot_id,)
+        and cut.configuration_sha256 == request.configuration_sha256
+        and cut.configuration_sha256.hex() == manifest["configuration_sha256"]
+        and request.expected_generation == owner.generation.current
+        and not owner.generation.pending,
+        "FREEZE_PREIMAGE",
+    )
+    _require(manifest["database"] == _snapshot(owner.db), "DATABASE_CHANGED")
+    _install(owner, config, manifest, native, cut.time.tick)
+    _require(
+        cut.time == owner.simulation_time(owner.world.tick)
+        and list(cut.reports) == owner.generation.references(owner)
+        and cut.report_cursor
+        == owner.db.execute("SELECT coalesce(max(cursor),0) FROM reports").fetchone()[0],
+        "FREEZE_REPORTS",
+    )
+    cut.cut_sha256 = digest
+    owner.freeze_request, owner.frozen_cut = (encoded, actor), cut

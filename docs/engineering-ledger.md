@@ -18989,3 +18989,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   GREEN retained; boot/set/cursor/hash/role and stale-outcome refusals pass.
   No authority or Events added. Combined sealing, clean qualification and root
   gates pending; see SW-30-native-report-match-20260918.md.
+- 2026-09-18 SW-30: Added standalone operator native freeze/capture with exact
+  original report references and frozen new-boot attachment. Actual boot and
+  pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
+  retained. Cold trusted-codec preload preserves startup caps. Fixed clean
+  qualification and coordinated authority remain pending.
