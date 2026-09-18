@@ -46,7 +46,7 @@ pub(super) struct EventJournal {
 
 impl EventJournal {
     pub(super) fn open(directory: &Path, uid: u32, expected: &[u8]) -> Result<Self, MissionError> {
-        Self::open_bounded(directory, uid, expected, MAX_FILES, MAX_TOTAL_BYTES)
+        Self::open_bounded(directory, uid, expected, MAX_FILES, MAX_TOTAL_BYTES, true)
     }
 
     fn open_bounded(
@@ -55,6 +55,7 @@ impl EventJournal {
         expected: &[u8],
         max_files: u32,
         max_bytes: u64,
+        initialize: bool,
     ) -> Result<Self, MissionError> {
         if !directory.is_absolute()
             || std::fs::canonicalize(directory).map_err(io_error)? != directory
@@ -102,7 +103,7 @@ impl EventJournal {
         }
         match result.read("binding.bin")? {
             Some(retained) if retained == expected => {}
-            None if result.count == 0 => result.write("binding.bin", expected)?,
+            None if initialize && result.count == 0 => result.write("binding.bin", expected)?,
             _ => return Err(MissionError::ScopeDenied),
         }
         Ok(result)
@@ -124,7 +125,47 @@ impl EventJournal {
             &binding.finalize(),
             FULL_V6_MAX_FILES,
             FULL_V6_MAX_BYTES,
+            true,
         )
+    }
+
+    pub(super) fn open_existing(
+        directory: &Path,
+        uid: u32,
+        expected: &[u8],
+    ) -> Result<Self, MissionError> {
+        Self::open_bounded(directory, uid, expected, MAX_FILES, MAX_TOTAL_BYTES, false)
+    }
+
+    /// Publish one complete private seal atomically without replacing a prior cut.
+    /// A partial staging file survives and refuses a changed or incomplete retry.
+    pub(super) fn write_atomic(&mut self, name: &str, bytes: &[u8]) -> Result<(), MissionError> {
+        if let Some(retained) = self.read(name)? {
+            return if retained == bytes {
+                Ok(())
+            } else {
+                Err(MissionError::IdempotencyConflict)
+            };
+        }
+        let pending = format!("{name}.pending");
+        match self.read(&pending)? {
+            Some(retained) if retained == bytes => {}
+            Some(_) => return Err(MissionError::InvalidStoredState),
+            None => self.write(&pending, bytes)?,
+        }
+        rustix::fs::renameat_with(
+            &self.root,
+            &pending,
+            &self.root,
+            name,
+            rustix::fs::RenameFlags::NOREPLACE,
+        )
+        .map_err(io_error)?;
+        self.root.sync_all().map_err(io_error)?;
+        if let Some(entry) = self.names.iter_mut().find(|entry| **entry == pending) {
+            name.clone_into(entry);
+        }
+        Ok(())
     }
 
     pub(super) fn names(&self) -> &[String] {
