@@ -291,3 +291,31 @@ a recording of interactive typing. No uninterrupted human-equivalent playback
 or subjective soundtrack audition is claimed. The World Labs environment and
 approved mark remain user-deferred. These exports do not close canonical SW-32,
 LIVE execution, or the root-gate limitations above.
+
+## Delivery review and final source review
+
+The exported 90-second and 30-second native ProRes files now pass full picture
+and audio decoding, exact frame-count checks and black-interval detection.
+The native H.264 copies also independently decode without errors. Their SHA-256
+identities are `88a2cb7732f2b6ab39b7925a718bbe18ab8d8efec2ef46bdb0b97507b4d74769`
+(master) and `7fdb8d242c59be33ea3b44c64e71481a463d4fe22fdd3305fb826502e3afd2c6`
+(cut). Muted 480×270 previews, a cover frame, native project, editable CAD,
+render inputs, registry, timecode mapping and source archive are retained in
+`/Users/rohanparmar/Desktop/videos/engram-dimensional/delivery-10/`.
+
+Encoded review inspected twelve whole-film/dense-sequence contact sheets and
+nine full-resolution stills, including the matched CAD-to-world boundary,
+supported service transfer, battery handling and geometric inspection. No
+material export blocker was observed in these samples. Fine CAD/inspection
+marks are subdued at phone width. This is sampled temporal visual review and
+full decoding, not uninterrupted human viewing or subjective audio listening.
+The native full timeline was also played and visually sampled in Resolve.
+The exact packet is `validation/native-final-10/`, whose receipt SHA-256 is
+`beef8d337225445c76f1875504acbb1c970b6b002e0f8e24165c792b4f499686`.
+
+Separate read-only Standards and Spec reviewers examined the fixed final
+implementation delta `c9d8ac75...d80daaf25977e234bfe0acaa56d021ca8c3eb329`.
+Both report zero new material findings; all twelve Standards heuristics were
+considered. This closes the bounded source review, not the explicitly failed
+root gates, final artistic approval, subjective listening, user-deferred World
+Labs/mark delivery, or canonical/LIVE campaign acceptance.
