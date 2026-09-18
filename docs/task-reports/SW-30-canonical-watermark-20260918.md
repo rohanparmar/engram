@@ -39,3 +39,14 @@ watermark, durably seal it with the native/gateway cut, and recheck it before
 attachment. Current gateway restore work remains permanently frozen. Explicit
 new-boot identity, generation/fence and boot-relative lease reconciliation are
 separate required work. This owner read alone is not whole-stack acceptance.
+
+## Clean fixed-source qualification
+
+Clean `c7ff958c` passes the actual mission/process and 70-entry history-gap suite
+in 19.612 wrapper seconds, followed by the actual native gateway/VERIFIED Outcome
+case in 15.233 seconds. All 1,579 source pins agree before/after and independently
+match that Git revision; HEAD and working tree stayed unchanged. The original
+runner, full inventories, gate receipts and test outputs are retained in 34 total
+scanned raw/stored pairs. Independent Spec source review has closed; Standards
+and evidence follow-up reviews are tracked by the coordinator. Combined root
+checks, runtime sealing/recheck and new-boot authority remain required.

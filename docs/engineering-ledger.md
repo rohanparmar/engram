@@ -18929,3 +18929,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 - Added operator-only read/recheck of complete admitted original mission history in one consistent transaction, with exact state/source identity and database-ahead refusal.
 - Actual owned database RED→GREEN, scope/generation/history-gap coverage and a native VERIFIED Outcome invalidating the earlier cut pass; twenty public evidence pairs retained.
 - Report: `docs/task-reports/SW-30-canonical-watermark-20260918.md`. Native/coordinator sealing, new-boot authority, fixed qualification/review and combined root gates remain open; no full restore or LIVE claim.
+
+### 2026-09-18 — SW-30 fixed canonical watermark qualification
+
+- Clean c7ff958c actual owned mission/history suite PASS19.612s and native VERIFIED Outcome case PASS15.233s; all1579 before/after source pins independently match Git.
+- Retained34 scanned raw/stored artifacts and original runner; no source, scope or authority change. Whole-stack coordinated cut, new-boot reconciliation and combined root gates remain pending.
