@@ -19168,3 +19168,8 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   corruption negatives retained; unavailable sensor evidence remains UNKNOWN.
   Actual native/canonical restore composition and full campaign remain pending.
   See `docs/task-reports/SW-30-resting-restore-20260918.md`.
+
+- 2026-09-18 SW-30: Clean owner4ea repeated two owned-DB cases (1.87s), strict
+  Clippy (36.35s), with 88 exact before/after/Git pins and 129 lossless pairs.
+  Both source reviews closed; actual native restoration and combined gates
+  remain pending. See `SW-30-resting-restore-20260918.md`.

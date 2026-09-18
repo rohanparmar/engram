@@ -131,3 +131,17 @@ available before/after source snapshots are losslessly retained at
 These runs used uncommitted development source; exact final source hashes are
 recorded and clean repetition remains separate. Root lint/test will run on the
 coordinated integrated source, rather than being inferred from these checks.
+
+## Clean owner component repeat
+
+Exact clean `4ea8aecdca61be6fb603f0958a05debb94af2254` repeated both
+owned-DB cases successfully: 2 passed in 1.87s (11.705s Cargo command).
+Strict Hub Clippy also passed in 36.35s. All 88 selected before/after source
+pins equal their exact Git blobs; clean HEAD/status and 129 lossless stored/raw
+artifact pairs, including original admitted Events and owned cleanup, are in
+`tests/swarm/restart_full/evidence/resting-owner-clean/receipt.json`.
+The scan found no provider/GitHub/private-key marker; database test credentials
+and fixture source seeds remain explicitly synthetic. Both independent source
+review axes closed. These are owner component checks with a synthetic cut and
+UNKNOWN sensor evidence. Actual native activation, a newly verified effect,
+mixed-boot reseal, and combined root lint/test remain separate pending work.
