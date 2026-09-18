@@ -91,8 +91,12 @@ class GrantRecord:
 class NativeOwner:
     """All World methods and SQLite transactions execute on this one thread."""
 
-    def __init__(self, directory: Path, boot_id: bytes, clock):
+    def __init__(
+        self, directory: Path, boot_id: bytes, clock, *, continuation_cuts=False, restore=None
+    ):
         self.directory, self.boot_id, self.clock = directory, boot_id, clock
+        self.continuation_cuts, self.restoration = continuation_cuts, restore
+        self.frozen = restore is not None
         self.requests = queue.Queue(maxsize=32)
         self.quit = threading.Event()
         self.stopping = threading.Event()
@@ -136,12 +140,22 @@ class NativeOwner:
         connection = None
         try:
             path = self.directory / "gateway.sqlite3"
+            if self.frozen:
+                require(path.exists(), "RESTORE_DATABASE_REQUIRED")
             private_file(path)
-            connection = self.db = sqlite3.connect(path)
+            connection = self.db = (
+                sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+                if self.frozen
+                else sqlite3.connect(path)
+            )
             self.db.execute("PRAGMA journal_mode=DELETE")
             self.db.execute("PRAGMA synchronous=EXTRA")
             self.db.execute("PRAGMA fullfsync=ON")
             require(self.db.execute("PRAGMA synchronous").fetchone() == (3,), "JOURNAL_DURABILITY")
+            if self.frozen:
+                # One read snapshot stays pinned; no concurrent writer may move
+                # the retained gateway journal underneath this frozen World.
+                self.db.execute("BEGIN")
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS configuration (singleton INTEGER PRIMARY KEY CHECK(singleton=1), boot BLOB NOT NULL, bytes BLOB NOT NULL)"
             )
@@ -153,6 +167,10 @@ class NativeOwner:
             self.db.execute(
                 "CREATE TABLE IF NOT EXISTS reports (cursor INTEGER PRIMARY KEY AUTOINCREMENT, execution BLOB NOT NULL, bytes BLOB)"
             )
+            if self.frozen:
+                from .gateway_continuation import check_database_size
+
+                check_database_size(self.db)
             self.evidence, self.checkpoints = (
                 self.directory / "evidence",
                 self.directory / "checkpoints",
@@ -176,7 +194,11 @@ class NativeOwner:
                     bool(accepted),
                     report=wire.AdapterReport.FromString(last[0]) if last else None,
                 )
-            for record in self.grants.values():
+            if self.frozen:
+                from .gateway_continuation import restore
+
+                restore(self, *self.restoration)
+            for record in () if self.frozen else self.grants.values():
                 if record.accepted:
                     require(record.report is not None, "INVALID_JOURNAL")
                     # No complete native restore is implemented. An unfinished
@@ -227,13 +249,19 @@ class NativeOwner:
                                 dispatch_fault=self.dispatch_fault
                                 or bool(self.generation.pending)
                                 or self.failure is not None
-                                or self.stopping.is_set(),
+                                or self.stopping.is_set()
+                                or self.frozen,
                                 configuration_sha256=self.configuration_sha256,
                             )
                         )
                     reply.gateway_monotonic_ns = self.clock()
                     if not future.done():
                         future.set_result(reply)
+                if self.frozen:
+                    if self.stopping.is_set():
+                        self.quit.set()
+                    self.quit.wait(0.02)
+                    continue
                 if self.stopping.is_set() and not self.shutdown_recorded:
                     with self.db:
                         self.db.execute("UPDATE grants SET revoked='HOST_SHUTDOWN'")
@@ -287,6 +315,11 @@ class NativeOwner:
             "PRESENTATION": {"presentation"},
         }
         require(operation in allowed[role], "ROLE_METHOD_DENIED", wire.ERROR_CODE_SCOPE_DENIED)
+        require(
+            not self.frozen or operation in {"reconcile", "presentation", "initialize"},
+            "RESTORE_FROZEN",
+            wire.ERROR_CODE_SCOPE_DENIED,
+        )
         if operation == "shutdown":
             self.stopping.set()
             return wire.GatewayReply(ack=wire.GatewayAck())
@@ -341,6 +374,16 @@ class NativeOwner:
             )
             return wire.GatewayReply(ready=wire.GatewayReady(configuration_sha256=digest))
         require(self.old_configuration is None, "RESTORE_REQUIRED", wire.ERROR_CODE_UNKNOWN_EFFECT)
+        world, robots, skills, digest = self.prepare_configuration(config)
+        with self.db:
+            self.db.execute("INSERT INTO configuration VALUES (1,?,?)", (self.boot_id, encoded))
+            self.generation.initialize(config.coordinator_generation, digest)
+        self.config, self.robots, self.skills = config, robots, skills
+        self.world, self.configuration_sha256 = world, digest
+        return wire.GatewayReply(ready=wire.GatewayReady(configuration_sha256=digest))
+
+    def prepare_configuration(self, config):
+        """Validate trusted installed inputs without writing or publishing a World."""
         _scope(config.scope)
         try:
             profile = registered_profile(config.source_profile_sha256)
@@ -708,12 +751,7 @@ class NativeOwner:
             "MODEL_DIGEST_MISMATCH",
             wire.ERROR_CODE_UNSUPPORTED_PROFILE,
         )
-        with self.db:
-            self.db.execute("INSERT INTO configuration VALUES (1,?,?)", (self.boot_id, encoded))
-            self.generation.initialize(config.coordinator_generation, digest)
-        self.config, self.robots, self.skills = config, robots, skills
-        self.world, self.configuration_sha256 = world, digest
-        return wire.GatewayReply(ready=wire.GatewayReady(configuration_sha256=digest))
+        return world, robots, skills, hashlib.sha256(canonical(config)).digest()
 
     def revoke(self, request):
         require(
@@ -1002,6 +1040,7 @@ class NativeOwner:
             try:
                 read_cut(self.checkpoints, record.report.effect_checkpoint_sha256)
             except OSError:
+                require(not self.frozen, "CHECKPOINT_UNAVAILABLE", wire.ERROR_CODE_UNKNOWN_EFFECT)
                 self.dispatch_fault = True
                 self.publish(record, "UNKNOWN", record.report.time.tick, "CHECKPOINT_UNAVAILABLE")
 
@@ -1031,6 +1070,15 @@ class NativeOwner:
         return result
 
     def terminal_cut(self, report):
+        if self.continuation_cuts:
+            from .gateway_continuation import encode
+
+            cut = encode(self, report)
+            if self.checkpoint_bytes + len(cut) > 512 * 1024 * 1024:
+                raise OSError("CHECKPOINT_CAPACITY")
+            digest = atomic_cas(self.checkpoints, cut, ".bin", MAX_CUT_BYTES)
+            self.checkpoint_bytes += len(cut)
+            return digest
         encoded_config = canonical(self.config)
         commands = []
         for identifier, record in sorted(self.grants.items()):

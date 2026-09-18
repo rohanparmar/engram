@@ -101,13 +101,21 @@ def _bootstrap(fd: int) -> tuple[Path, dict]:
 
 
 class _Server:
-    def __init__(self, directory: Path, credentials: dict):
+    def __init__(
+        self, directory: Path, credentials: dict, *, continuation_cuts=False, restore=None
+    ):
         self.directory, self.credentials = directory, credentials
         self.boot_id = uuid7().bytes
         self.origin = time.monotonic_ns()
         self.sessions = 0
         self.stopping = asyncio.Event()
-        self.owner = NativeOwner(directory, self.boot_id, self.clock)
+        self.owner = NativeOwner(
+            directory,
+            self.boot_id,
+            self.clock,
+            continuation_cuts=continuation_cuts,
+            restore=restore,
+        )
 
     def clock(self) -> int:
         return time.monotonic_ns() - self.origin
@@ -227,7 +235,9 @@ class _Server:
             path.unlink()
 
 
-async def serve_gateway(bootstrap_fd: int, *, initialize=None, on_ready=None):
+async def serve_gateway(
+    bootstrap_fd: int, *, initialize=None, on_ready=None, continuation_cuts=False, restore_cut=None
+):
     """Serve the existing host using private inherited setup, optionally initialized.
 
     The synchronous callback receives actual boot bytes and the original native
@@ -244,7 +254,14 @@ async def serve_gateway(bootstrap_fd: int, *, initialize=None, on_ready=None):
         operators = [actor for role, actor, _ in credentials.values() if role == "OPERATOR"]
         if len(operators) != 1:
             raise GatewayError("ONE_BOOTSTRAP_OPERATOR_REQUIRED")
-    host = _Server(directory, credentials)
+    if restore_cut is not None and (initialize is None or continuation_cuts):
+        raise GatewayError("RESTORE_CONFIGURATION_REQUIRED")
+    host = _Server(
+        directory,
+        credentials,
+        continuation_cuts=continuation_cuts,
+        restore=None if restore_cut is None else (initialize, restore_cut),
+    )
     try:
         reply = None
         if initialize is not None:
@@ -263,10 +280,33 @@ async def serve_gateway(bootstrap_fd: int, *, initialize=None, on_ready=None):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap-fd", required=True, type=int)
+    parser.add_argument("--continuation-cuts", action="store_true")
+    parser.add_argument("--restore-cut-sha256")
+    parser.add_argument("--restore-initialize", type=Path)
+    parser.add_argument("--configuration-sha256")
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        asyncio.run(serve_gateway(args.bootstrap_fd))
+        initialize, digest = None, None
+        if any((args.restore_cut_sha256, args.restore_initialize, args.configuration_sha256)):
+            if not all(
+                (args.restore_cut_sha256, args.restore_initialize, args.configuration_sha256)
+            ):
+                raise GatewayError("RESTORE_CONFIGURATION_REQUIRED")
+            from .bootstrap import read_initialize
+
+            initialize = read_initialize(
+                args.restore_initialize, bytes.fromhex(args.configuration_sha256)
+            )
+            digest = bytes.fromhex(args.restore_cut_sha256)
+        asyncio.run(
+            serve_gateway(
+                args.bootstrap_fd,
+                initialize=initialize,
+                continuation_cuts=args.continuation_cuts,
+                restore_cut=digest,
+            )
+        )
     except Exception:
         # Bootstrap/native/private diagnostics must not leak into caller/model logs.
         return 1
