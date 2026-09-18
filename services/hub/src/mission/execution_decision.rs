@@ -82,7 +82,11 @@ pub(super) fn prepare(
         .ok_or(MissionError::InvalidArgument)?;
     let profile_hash = execution_wire::digest(profile);
     let mut snapshot = demo::SimulationDecisionSnapshot {
-        execution_profile_version: String::new(),
+        execution_profile_version: if profile.schema_version == super::execution_carrier::PROFILE {
+            profile.schema_version.clone()
+        } else {
+            String::new()
+        },
         stage_name: binding
             .stage
             .as_ref()
@@ -109,7 +113,7 @@ pub(super) fn prepare(
         expires_monotonic_ns: expires,
         policy_logic_version: if binding.service.is_some() {
             swarm::SERVICE_LOGIC_VERSION
-        } else if profile.schema_version == super::execution_service::PROFILE {
+        } else if super::execution_carrier::full_profile(&profile.schema_version) {
             swarm::COMPOSED_LOGIC_VERSION
         } else if binding.stage.is_some() {
             swarm::CONSTRUCTION_LOGIC_VERSION
@@ -193,7 +197,7 @@ pub(super) fn prepare(
     let decision_id = Uuid::now_v7();
     let evaluate = if binding.service.is_some() {
         swarm::evaluate_service
-    } else if profile.schema_version == super::execution_service::PROFILE {
+    } else if super::execution_carrier::full_profile(&profile.schema_version) {
         swarm::evaluate_composed
     } else if binding.stage.is_some() {
         swarm::evaluate_construction
@@ -242,7 +246,9 @@ pub(super) fn prepare(
                 .as_ref()
                 .map_or_else(String::new, |s| s.stage_name.clone()),
             participants: snapshot.participants.clone(),
-            schema_version: if profile.schema_version == super::execution_service::PROFILE {
+            schema_version: if profile.schema_version == super::execution_carrier::PROFILE {
+                super::execution_carrier::COMMAND
+            } else if super::execution_carrier::full_profile(&profile.schema_version) {
                 super::execution_service::COMMAND
             } else if binding.stage.is_some() {
                 super::execution_construction::COMMAND

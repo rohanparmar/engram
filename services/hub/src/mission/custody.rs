@@ -11,6 +11,7 @@ pub enum CustodyStatus {
     Unresolved,
     Held,
     Placed,
+    CarrierSupported,
 }
 
 /// Exact provenance of the latest physical transition for one named part.
@@ -27,6 +28,8 @@ pub struct PartCustody {
     pub acting_robot_ids: Vec<Uuid>,
     pub grasp_names: Vec<String>,
     pub destination_name: String,
+    /// Exact frozen carrier support qualification, absent for legacy arm custody.
+    pub carrier_qualification_sha256: Vec<u8>,
     pub execution_id: Uuid,
     pub verification_id: Option<Uuid>,
     pub outcome_event_id: Option<Uuid>,
@@ -38,6 +41,47 @@ pub(super) struct CustodyReplay {
     pub parts: BTreeMap<String, PartCustody>,
 }
 impl CustodyReplay {
+    pub fn check_binding(
+        &self,
+        robot: Uuid,
+        request: &demo::SkillRequest,
+        binding: &demo::SimulationSkillBinding,
+    ) -> Result<(), MissionError> {
+        let Some(q) = &binding.carrier else {
+            return self.check(robot, request);
+        };
+        let (part, grasp, _) =
+            execution_manipulation::names(request).ok_or(MissionError::InvalidArgument)?;
+        let carrier = wire::id(&q.carrier_robot_id)?;
+        let participants = [robot, carrier];
+        if self.parts.values().any(|c| {
+            c.part_name != part
+                && (c.holder_robot_ids.iter().any(|r| participants.contains(r))
+                    || (c.status == CustodyStatus::Unresolved
+                        && c.acting_robot_ids.iter().any(|r| participants.contains(r))))
+        }) {
+            return Err(MissionError::ResourceBusy);
+        }
+        let c = self.parts.get(part).ok_or(MissionError::ResourceBusy)?;
+        let placed = matches!(
+            request.operation,
+            Some(demo::skill_request::Operation::Place(_))
+        );
+        if c.grasp_names != [grasp]
+            || if placed {
+                c.status != CustodyStatus::Held || c.holder_robot_ids != [robot]
+            } else {
+                c.status != CustodyStatus::CarrierSupported
+                    || c.holder_robot_ids != [carrier]
+                    || c.destination_name != q.support_target_name
+                    || c.carrier_qualification_sha256 != super::execution_wire::digest(q)
+            }
+        {
+            return Err(MissionError::ResourceBusy);
+        }
+        Ok(())
+    }
+
     pub fn check(&self, robot: Uuid, request: &demo::SkillRequest) -> Result<(), MissionError> {
         let names = execution_manipulation::names(request);
         let mut participants = vec![robot];
@@ -83,6 +127,7 @@ impl CustodyReplay {
     pub fn requested(
         &mut self,
         command: &demo::SkillCommand,
+        binding: &demo::SimulationSkillBinding,
         sequence: u64,
     ) -> Result<(), MissionError> {
         let robot = wire::id(&command.robot_id)?;
@@ -90,7 +135,7 @@ impl CustodyReplay {
             .request
             .as_ref()
             .ok_or(MissionError::InvalidStoredState)?;
-        self.check(robot, request)?;
+        self.check_binding(robot, request, binding)?;
         if let Some((part, grasp, destination)) = execution_manipulation::names(request) {
             let holder = self.parts.get(part).and_then(|c| c.holder_robot_id);
             let holders = self
@@ -103,6 +148,9 @@ impl CustodyReplay {
                 actors.push(wire::id(peer)?);
                 grasps.push(name.into());
             }
+            if let Some(q) = &binding.carrier {
+                actors.push(wire::id(&q.carrier_robot_id)?);
+            }
             self.parts.insert(
                 part.into(),
                 PartCustody {
@@ -114,7 +162,14 @@ impl CustodyReplay {
                     holder_robot_ids: holders,
                     acting_robot_ids: actors,
                     grasp_names: grasps,
-                    destination_name: destination.into(),
+                    destination_name: binding
+                        .carrier
+                        .as_ref()
+                        .map_or_else(|| destination.into(), |q| q.support_target_name.clone()),
+                    carrier_qualification_sha256: binding
+                        .carrier
+                        .as_ref()
+                        .map_or_else(Vec::new, |q| super::execution_wire::digest(q).to_vec()),
                     execution_id: wire::id(&command.execution_id)?,
                     verification_id: None,
                     outcome_event_id: None,
@@ -128,6 +183,7 @@ impl CustodyReplay {
         &mut self,
         command: &demo::SkillCommand,
         record: &demo::SimulationExecutionVerified,
+        binding: &demo::SimulationSkillBinding,
         sequence: u64,
     ) -> Result<(), MissionError> {
         let request = command
@@ -154,6 +210,23 @@ impl CustodyReplay {
         c.outcome_event_id = Some(wire::id(&record.outcome_event_id)?);
         c.mission_sequence = sequence;
         if result.verdict == demo::EffectVerdict::Verified as i32 {
+            if let Some(q) = &binding.carrier {
+                if matches!(
+                    request.operation,
+                    Some(demo::skill_request::Operation::Pickup(_))
+                ) {
+                    c.status = CustodyStatus::Held;
+                    c.holder_robot_ids = vec![wire::id(&binding.robot_id)?];
+                    c.destination_name.clear();
+                    c.carrier_qualification_sha256.clear();
+                } else {
+                    c.status = CustodyStatus::CarrierSupported;
+                    c.holder_robot_ids = vec![wire::id(&q.carrier_robot_id)?];
+                    c.destination_name.clone_from(&q.support_target_name);
+                }
+                c.holder_robot_id = Some(c.holder_robot_ids[0]);
+                return Ok(());
+            }
             c.status = if destination.is_empty() {
                 CustodyStatus::Held
             } else {

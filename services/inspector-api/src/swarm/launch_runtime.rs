@@ -209,6 +209,7 @@ fn registry() -> &'static [EventSchemaRegistration<'static>] {
         registrations.extend(engram_hub::mission::mixed_execution_schema_registrations());
         registrations.extend(engram_hub::mission::construction_execution_schema_registrations());
         registrations.extend(engram_hub::mission::service_execution_schema_registrations());
+        registrations.extend(engram_hub::mission::carrier_execution_schema_registrations());
         registrations.extend(engram_hub::mission::inspection_execution_schema_registrations());
         registrations.push(engram_hub::mission::plan_schema_registration());
         registrations.push(engram_hub::mission::ancillary_plan_schema_registration());

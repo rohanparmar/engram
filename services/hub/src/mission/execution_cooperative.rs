@@ -52,7 +52,7 @@ pub(super) fn binding<'a>(
     )?;
     if partner(bound)?.is_none_or(|q| q.robot_id != consent.partner_robot_id)
         || (consent.stage_name.is_empty()
-            && (profile.schema_version != super::execution_service::PROFILE
+            && (!super::execution_carrier::full_profile(&profile.schema_version)
                 || bound.service.is_none()))
     {
         return Err(MissionError::ScopeDenied);
@@ -67,6 +67,12 @@ pub(super) fn partner_robot(binding: &demo::SimulationSkillBinding) -> Option<&[
         .as_ref()
         .map(|q| q.partner_robot_id.as_slice())
         .or_else(|| super::execution_service::participant_robot_id(binding))
+        .or_else(|| {
+            binding
+                .carrier
+                .as_ref()
+                .map(|q| q.carrier_robot_id.as_slice())
+        })
 }
 pub(super) fn partner(
     binding: &demo::SimulationSkillBinding,
@@ -74,7 +80,8 @@ pub(super) fn partner(
     if binding.cooperative.is_some() {
         partner_binding(binding).map(Some)
     } else {
-        Ok(super::execution_service::partner_binding(binding))
+        Ok(super::execution_service::partner_binding(binding)
+            .or_else(|| super::execution_carrier::partner_binding(binding)))
     }
 }
 pub(super) fn partner_binding(
@@ -82,6 +89,9 @@ pub(super) fn partner_binding(
 ) -> Result<demo::SimulationSkillBinding, MissionError> {
     if let Some(partner) = super::execution_service::partner_binding(binding) {
         return Ok(partner);
+    }
+    if let Some(peer) = super::execution_carrier::partner_binding(binding) {
+        return Ok(peer);
     }
     let q = binding
         .cooperative

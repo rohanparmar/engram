@@ -18627,3 +18627,12 @@ ownership.18 focused tests passed with13 existing DB ignores. Independent
 review exposed a carrier-support/CAD-mate mixup, corrected by an exact RED/GREEN.
 Actual canonical carrier acceptance and combined gates remain open. See
 `SW-18-carrier-bootstrap-20260918.md`.
+
+### 2026-09-18 — SW-15 explicit carrier canonical component
+
+V7 adds exact C2 fork evidence and canonical CarrierSupported custody without
+changing older profiles or final-goal credit. Hub156/inspector20 library tests
+and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
+Signed journal evidence is component-only. Actual native/owned-DB carrier,
+reviews and combined root gates remain pending. See
+[carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
