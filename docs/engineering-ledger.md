@@ -18545,3 +18545,16 @@ workspace serde_json feature set. Refreshed its one owning manifest hash with
 `tests/homewalk_demo/generate_manifest.py --write`. No production behavior,
 physical limit or acceptance assertion changed. Original failures and direct
 7-pass/1-ignored proof remain in the SW-35 report; final root run is pending.
+
+### 2026-09-18 — SW-29 runtime evidence preserves failed qualification
+
+Published the exact retained development packet through the clean `c2372907` API
+replacement PASS: 2,935 public payloads and 816 original Events. The same original
+execution becomes VERIFIED after generation replacement; its old operation key
+and exact transition recover without duplicate execution or generation advance.
+All earlier process UNKNOWN/compile failures and the cumulative-timeout review
+defect remain explicit. Dirty source subsets are not relabeled as full fixed
+source evidence. The original `ea71d46c` lint failure is retained; delayed-gap
+negative, final root gates, database restart and full SW-29 acceptance remain
+pending. See the
+[runtime restart report](task-reports/SW-29-runtime-generation-restart-20260918.md).

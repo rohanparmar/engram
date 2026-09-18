@@ -59,3 +59,72 @@ reviews, root fmt/lint/test, full installed service restart and all skipped or
 failed checks must be recorded before acceptance. Full LIVE remains 0/3 and
 held-out acceptance 0/5. The existing exact G1c approval and cumulative budget
 are unchanged and do not authorize a new candidate.
+
+## Retained checkpoint evidence and final API replacement
+
+This evidence-only checkpoint preserves the completed development attempts,
+including the failed positive runtime scenarios. The public receipt is
+`tests/swarm/g1/evidence/runtime-generation-development/receipt.json`.
+Its four ordered, byte-identical gzip parts contain 2,935 public payloads,
+including 816 original canonical Events, 614 captured source payloads, exact
+commands, terminal logs, source snapshots and owned-database cleanup records.
+Every payload has a SHA-256 and length in the archive manifest; the receipt also
+binds each part, the joined gzip and the decoded tar. Original text and the
+nested policy archive were secret-scanned before compression. Private runtime
+paths, credentials, database files and checkpoint state bytes are excluded.
+
+The validation wrapper metadata records source and dirty state separately.
+Early runs started from `cb3b3b0e` with uncommitted changes; their available source
+snapshots are retained as partial development provenance, not a reconstructed
+complete source identity. The clean schema attempt used `7cafe5bb`; its before
+and after snapshots agree, and all 114 captured paths were independently checked
+against that commit. Its runtime result remains a failed qualification. The later
+clean `c2372907` positive also has matching before/after snapshots; all 114
+captured paths were independently checked against that exact commit.
+
+| Check                               | Observed result                                                                                           |         Wrapper seconds |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------: |
+| Retained candidate reopen           | RED, then one actual owned-database case PASS                                                             |         68.220 / 15.164 |
+| Existing-policy-only reopen         | RED wrote one missing row; corrected nine-case suite PASS, 1.34 test seconds                              |           19.59 / 32.87 |
+| Expected-generation replacement     | RED, then exact transition retry case PASS                                                                |         21.659 / 16.512 |
+| Combined provision/recovery suite   | Ten actual owned-database cases PASS, 1.11 test seconds                                                   |                  18.256 |
+| Continuity scheduling               | RED, then one focused test PASS                                                                           |          12.421 / 7.797 |
+| Retained tool operations            | 32 loopback HTTP cases PASS, 10.481 test seconds; synthetic responses                                     | Not independently timed |
+| Original process replacement        | Failed: generation remained 1                                                                             |                  20.053 |
+| Implemented debug / release process | Failed: generation 2 and original native COMPLETED, canonical UNKNOWN                                     |        49.491 / 106.805 |
+| Continuity-corrected process        | Failed positive runtime qualification; UNKNOWN retained                                                   |                  70.919 |
+| Clean schema-reuse process          | Failed: canonical UNKNOWN at the unchanged 25-second verification wait; 30.115 test seconds               |                  66.704 |
+| Subsequent legacy capture compile   | Failed E0364/E0603 visibility check before runtime test                                                   |                  22.095 |
+| Legacy sampler development source   | One actual API replacement case PASS, 13.864 test seconds; later review found a cumulative-timeout defect |                  48.094 |
+| Final `c2372907` API replacement    | One actual case PASS, 13.578 test seconds; original key readback and exact transition retry preserved     |                  48.080 |
+
+The preserved tool receipt also retains both test-first failures: the missing
+trusted recovery argument, and the old-plan POST / changed assignment receipt
+checks. These remain distinct from actual canonical database and native evidence.
+The missing-policy archive retains its exact original source files and failure;
+the successful existing-only opener does not erase that initial write defect.
+
+Root fmt passed on the recorded development sources in 11.635 and 6.554 seconds.
+Clean `ea71d46c` root lint failed after 153.412 seconds because the fenced-retry
+test exceeded the existing function-length rule. The subsequent `939a3ed8`
+test-only table reduction preserves all seven rejection argument tuples and
+row-count assertions; it also requires recovery of the exact original tool key
+after VERIFIED. Its formatter passed in 7.034 seconds. That assertion was not
+reached by the schema attempt, and the table change is not a lint PASS claim.
+
+Independent Standards and Spec reviews closed the runtime components, with
+separate reviewers for contributed tool and existing-policy helpers. The replay
+and receipt-schema performance slices also have both review axes; their limited
+benchmarks do not establish runtime latency resolution. The first sampler
+implementation restarted its timeout on each batch; Standards review identified
+that regression. Final `c2372907` reuses one per-execution deadline before capture
+and after admission. Its actual clean process test passes: the killed API is
+replaced at generation 2, the single original execution becomes canonically
+VERIFIED, the original generation-1 tool key resolves to the identical execution,
+and a fresh process retrying the same transition remains at generation 2 with
+one native transition. This is API replacement with the same live native World.
+
+The cumulative-deadline fault regression and corrected final-source lint/full-root
+gates remain pending. Database restart, installed service restart, complete World restoration,
+fresh provider conversation and full mission acceptance remain open. No new
+LIVE call, operative policy activation or budget change occurred in this slice.
