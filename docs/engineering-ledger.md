@@ -18903,3 +18903,9 @@ Full SW-32 and combined root gates remain open.
   in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
   completed service, held/resting and oversized/corrupt refusals qualified;
   39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.
+
+- 2026-09-18 SW-30: Added unreleased draft47 private operator freeze/capture
+  request and standalone cut/report-reference response. Pinned regeneration and
+  complete proto gate pass; no existing field semantics or authority changed.
+  Native/consumer implementation, coherent sealing and acceptance remain pending.
+  See SW-30-freeze-contract-20260918.md.
