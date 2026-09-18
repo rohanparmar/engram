@@ -18800,3 +18800,8 @@ remain unsupported; fixed reviews and combined root gates pending. See
 - 2026-09-18 SW-30: Independent service-cut omission finding retained after
   clean23215-case PASS. Exact active/attachment/latest/postcheck completeness
   correction passes four actual cases; fixed clean rerun and review pending.
+
+- 2026-09-18 SW-30: Clean ead49bca native continuation v1/v2 suite passed all
+  15 cases in 190.630 seconds, with 592 before/after/Git source pins identical.
+  All 36 lossless public evidence pairs retain earlier failed and superseded
+  attempts. Combined root gates and gateway/DB/new-boot restoration remain open.
