@@ -319,3 +319,144 @@ Both report zero new material findings; all twelve Standards heuristics were
 considered. This closes the bounded source review, not the explicitly failed
 root gates, final artistic approval, subjective listening, user-deferred World
 Labs/mark delivery, or canonical/LIVE campaign acceptance.
+
+## Service wheel correction and industrial base revision — Final 11
+
+The user reported the robot at 1:07 moving perpendicular to its wheels, then
+requested a World Labs generation prompt and better robot models with a
+Higgsfield Seedance 2.5 realism experiment. This is a bounded film revision,
+not a robot-controller or canonical campaign acceptance change. The branch is
+`task/SW-32-service-wheel-fix`, based on merged `ba0ead5099f632b3a86fdf987a15e3fec66e59a3`.
+
+An actual renderer regression reproduced 1.2996 m/s of sideways chassis motion
+at 67 seconds with fixed wheel axes. The battery service now finishes each
+longitudinal movement, turns while stationary, and drives along its wheel
+planes. The arm target is transformed from the shared battery position into
+the rotated robot frame. Signed wheel travel includes opposed wheel rotation
+while turning. A slower empty return replaces the former 2.4 m / 0.4 s crossing.
+Batteries lift clear of charger guides; fork channels provide receiving support
+in both charging positions and the carrier tray. The carrier departs with the
+installed spare. Foley and motor cues follow the revised custody times.
+
+The service hero uses detailed Clearpath Husky A300 manufacturer visual meshes,
+pinned to `726d7fba367f18e53899d3ac03f0b276380ae847`, with retained BSD-3-Clause
+license, source hashes and a reproducible conversion. A uniform visual adaptation
+fits the film's 0.18 m tire radius and an authored mounting block supports the
+existing articulated UR5e. This combination is an authored concept variant;
+it is not a manufacturer-approved configuration, payload claim or endorsement.
+The other robot rigs and the 2,048-instance registry remain retained.
+
+The source GLB is 5,040,966 compressed bytes. Its SHA-256 is
+`5560978db77cbb02fc8ae433d2576ff711542c7371c7369efafe1d1aa05311bb`.
+The asset roundtrip verifies four root-local wheel pivots, identity orientation,
+rolling about X and visual ground contact. Native source dimensions, numerical
+compression adaptations and runtime validation are recorded beside the asset
+in `ui/swarm/public/assets/concept/robots/husky-a300-PROVENANCE.md`.
+
+The source motion regression and sampled renderer checks are retained locally
+under `Desktop/videos/engram-dimensional/validation/service-motion-11/`.
+The 65–72 s probe samples 421 poses, including chassis/wheel alignment, signed
+rolling, carried tool/battery position and receiving support clearance. These
+are geometric presentation checks, not contact dynamics or hardware evidence.
+The 44 factory tests and six editorial tests passed before final export.
+Required root gates and final encoded review are pending in this append.
+
+World Labs should generate the static empty terrain, with ridge and entrance
+landmarks; editable halls, solar modules, robots and the discovered footing
+remain separate registered assets. The copy-ready prompt and dated primary-source
+research are in the local `delivery-11/prompts/` folder. No generated-world asset
+or approved Engram mark has been supplied yet.
+
+The actual Chrome UI lists Seedance 2.5 and accepts a reconstruction prompt, but
+Higgsfield is signed out. No generation, account creation, purchase, or publishing
+has occurred. The prepared pilot is a physical-only 65–72 s shot; any later
+model output must be checked against the source for wheel direction, support,
+identity and geometry before incorporation. Such output is generative concept
+imagery, not editable CAD, a rigged 3D model or execution evidence. The prior
+Resolve project and delivery remain preserved; Final 11 is a separate native
+project cloned from the saved Final 10 edit.
+
+### Final 11 required verification
+
+The frozen source passed all 45 factory tests, six editorial tests, TypeScript,
+scoped Prettier and `git diff --check`; no narrow check was skipped. Required
+root commands ran in order: `just fmt` exited 1 in 6.060755 s at the existing
+pnpm `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` guard; `just lint` exited 1 in
+31.382106 s at the unchanged oversized source ZIP; `just test` exited 1 in
+79.099129 s because that ZIP preempted the denied-license fixture's expected
+policy diagnostic. Later root recipe commands are NOT_RUN. The earlier
+baseline ZIP identity and scanner limit remain unchanged; no bypass or dependency
+purge was used. These root gates remain failed.
+
+All tracked bytes and both dependency symlinks were unchanged across the gates.
+The tracked-tree digest is
+`ce4fc1e9113aa389420ee4cba0bc3cd7fcedfe5538c2adb1f0d224506fb9fcee`.
+Exact commands, logs, hashes and timings are retained in
+`validation/root-gates-final-11/` under the local dimensional film folder.
+This verification append follows the frozen checks and receives scoped formatting
+and whitespace validation separately.
+
+The final service probe includes both charging receivers and the carrier tray:
+zero sampled fork penetration, maximum chassis lateral speed 4.01e-16 m/s,
+maximum S1 speed 2.1816 m/s and maximum carried tool-to-battery residual 3.63 mm.
+This is sampled authored geometry, not physical acceptance. Both synthetic
+observation files, inspection data, feedback, registry and CAD source hashes are
+byte-identical to Final 10 in the new capture. The isolated asset color fix also
+preserves geometry bytes: GLTFLoader had enabled retained blue vertex colors;
+the loader disables them for the authored ivory enamel only.
+
+The user has now signed into Higgsfield and explicitly requested its MCP. The
+connection and bounded realism experiment are in progress; no generated output
+has yet been accepted or inserted into the film.
+
+### Final 11 native delivery and realism pilot
+
+The corrected source at `ed4c0f6193056184ad13b34f9fb32a8fd41e352f`
+was captured for all 2,700 master frames and a fresh 360-frame study. Native
+Resolve 21.1 loaded the separate `Engram Dimensional Final 11` clone, replaced
+all ten intended picture/audio sources, and retained the existing timelines,
+CAD inserts and edit. All six native jobs completed at 100%: 90s, 30s and 12s
+in ProRes 422 HQ/PCM and H.264/AAC. The previous Final 10 edit and media remain
+preserved. Native job IDs/timings and the editable DRP are retained in the local
+`Desktop/videos/engram-dimensional/delivery-11/` package.
+
+Both fixed-delta reviews (`ba0ead50...ed4c0f61`) reported no new material source
+findings. The independent Spec reviewer also reran 11 state/asset tests, all
+passing. These reviews do not waive the failed root gates above. The new physical
+scene is still an authored concept, with synthetic observations and known poses;
+the deferred World Labs terrain and approved Engram mark have not been invented.
+
+The signed-in account was connected to the genuine Higgsfield MCP endpoint using
+normal OAuth/PKCE. Authenticated tool discovery, media upload/confirmation and a
+cost-only generation request preceded one Seedance 2.5 video-edit submission:
+job `4165f608-f16c-49a3-b28e-d48af5ab0fca`, corrected 65–72s reference, 1080p,
+high bitrate, no generated audio, count one, quoted cost 84 existing credits.
+This is the user-requested bounded experiment; no purchase or publishing occurred.
+Credentials remain outside the repository and delivery. A generated result is
+not a rigged 3D model, CAD artifact or execution evidence, and requires its own
+motion/identity review before editorial incorporation.
+
+All six native exports passed full audio/video decoding and exact video-frame
+checks (2,700/900/360 at 1920×1080, 30 fps). Three muted 480-pixel previews and
+the corrected seven-second service excerpt also decode. Native AAC tails extend
+container duration by under 0.1s; ProRes PCM durations are exact. No black intervals
+were detected. Encoded temporal review covers the service sequence at 2 fps,
+the causal sequence at 1 fps, and the full master/cut at wider intervals. It shows
+the chassis turning before translation and the retained pack/receiver identities.
+The CAD bypass and changed set-out remain legible at phone width; the distant
+initial observation and fine sensing marks are weaker. This is partial small-screen
+acceptance, not uninterrupted human-equivalent viewing. Subjective audio listening
+and full artistic approval remain unperformed.
+
+The Seedance pilot completed, downloaded and fully decoded. Actual output is
+161 frames of 1080p HEVC at 24 fps, lasting 6.708333s despite the seven-second
+source. SHA-256 is
+`603c987ca793c9ada76218f1b145f3edeabdc83ec486deb517b6c4c37b4feccc`.
+The account balance changed from 1,800 to 1,716 credits, confirming the quoted
+84-credit spend. Surface finish improves in the reviewed samples, but battery-top
+and body details change and frame correspondence is not preserved. It remains a
+separate appearance experiment, **not adopted into the main film**. The original
+output, exact MCP request/receipts and a diagnostic side-by-side comparison are
+retained under `delivery-11/higgsfield/`. Only the comparison normalizes its right
+pane to seven seconds/30 fps; the provider output remains untouched. No second
+generation or 3D model job was submitted.

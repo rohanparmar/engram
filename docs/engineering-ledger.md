@@ -19433,3 +19433,41 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - Fixed `c9d8ac75...d80daaf2` Standards and Spec reviews: zero new material
   findings. Root fmt/lint/test limitations remain recorded in the task report.
 - Source push/PR checkpoint: <https://github.com/rohanparmar/engram/pull/294>.
+
+### 2026-09-19 — SW-32 service wheel motion and robot appearance revision
+
+User-reported lateral skating at film 1:07 reproduced in the actual renderer.
+The bounded fix aligns travel and fixed wheel axes, retains battery custody,
+adds fork clearance, and uses a licensed detailed service-robot base. Existing
+CAD and runtime authorization contracts are unchanged. See the Final 11 append
+in `docs/task-reports/SW-32-dimensional-film.md` for source/evidence boundaries.
+Native re-export, final source reviews and required root gates remain pending
+at this entry; no Higgsfield generation or purchase has occurred.
+
+Final 11 source verification: 45 factory tests, six editorial tests, TypeScript,
+scoped formatting and whitespace checks pass. Required fmt/lint/test remain
+failed on the preserved baseline dependency/ZIP blockers; exact timings and
+source hashes are in the task report and local root-gates-final-11 packet.
+Final native re-export and independent source review are still pending here.
+
+### 2026-09-19 — SW-32 Final 11 native delivery and MCP realism pilot
+
+- Bounded service-wheel fix source `ed4c0f61` and fixed-delta Standards/Spec reviews
+  retain zero new material findings. All 45 factory and six editorial tests pass;
+  required root fmt/lint/test remain failed on the documented baseline/environment
+  blockers, with later root recipe checks NOT_RUN. No gate waiver or LIVE claim.
+- Actual Resolve Final 11 clone relinked ten intended media sources and completed
+  six native 90s/30s/12s ProRes HQ and H.264 exports. Full AV decoding and exact video
+  counts pass; prior Final 10 preserved. Encoded service/phone temporal review is
+  retained, with small-screen fine-sensing readability partial and no subjective
+  audio audition or final artistic approval claimed.
+- Genuine Higgsfield MCP OAuth, tool discovery, reference upload and cost estimate
+  preceded one authorized Seedance 2.5 video-edit job
+  `4165f608-f16c-49a3-b28e-d48af5ab0fca`; exactly 84 existing credits spent.
+  Output fully decodes but is 6.708333s/24fps versus 7s/30fps input and changes small
+  geometry details. Kept as a separate realism pilot; main film remains source
+  geometry. No purchase, publishing, additional generation or invented live evidence.
+- Local deliverable: `Desktop/videos/engram-dimensional/delivery-11/`, including
+  native DRP, movies, muted previews, cover, CAD V1/V2, 2,048-instance registry,
+  101-file source archive, commands, model licenses and detailed provenance/review.
+  World Labs terrain and approved mark remain user-deferred.

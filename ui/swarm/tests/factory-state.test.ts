@@ -4,6 +4,8 @@ import {
   factoryState,
   componentState,
   batteryState,
+  batteryServiceState,
+  BATTERY_SERVICE,
   corridorConstructionState,
   hallFrontSetout,
   serviceTransferState,
@@ -91,12 +93,75 @@ test("the same component has receiving support before carrier and lift release",
 
 test("battery identities survive removal, charging placement and spare installation", () => {
   assert.equal(batteryState(65).used.support, "hero-carrier-a");
-  assert.equal(batteryState(67).used.support, "service-fork");
+  assert.equal(batteryState(66.5).used.support, "service-fork");
   assert.equal(batteryState(68).used.support, "charging-slot-01");
   assert.equal(batteryState(68).spare.support, "charging-slot-02");
   assert.equal(batteryState(69.5).spare.support, "service-fork");
   assert.equal(batteryState(71).spare.support, "hero-carrier-a");
   assert.notEqual(batteryState(71).used.id, batteryState(71).spare.id);
+});
+
+test("battery service drives along its fixed wheels and turns only while stopped", () => {
+  const dt = 1e-5;
+  for (let t = 65; t < 70.8; t += 0.005) {
+    const pose = batteryServiceState(t),
+      next = batteryServiceState(t + dt);
+    const vx = (next.position[0] - pose.position[0]) / dt;
+    const vz = (next.position[2] - pose.position[2]) / dt;
+    assert.ok(Math.hypot(vx, vz) < 2.3, `service transfer rushes at ${t}`);
+    const lateralSpeed = vx * Math.cos(pose.yaw) - vz * Math.sin(pose.yaw);
+    assert.ok(
+      Math.abs(lateralSpeed) < 0.005,
+      `sideways travel at ${t}: ${lateralSpeed} m/s`,
+    );
+    if (Math.abs(next.yaw - pose.yaw) > 1e-6)
+      assert.ok(
+        Math.hypot(vx, vz) < 0.005,
+        `translating during stationary turn at ${t}`,
+      );
+    const forwardSpeed = vx * Math.sin(pose.yaw) + vz * Math.cos(pose.yaw);
+    assert.ok(
+      Math.abs((next.travel - pose.travel) / dt - forwardSpeed) < 0.005,
+      `rolling distance disagrees with forward/reverse travel at ${t}`,
+    );
+  }
+  for (const t of Object.values(BATTERY_SERVICE).flat()) {
+    const before = batteryServiceState(t - dt),
+      after = batteryServiceState(t + dt);
+    assert.ok(
+      Math.hypot(...before.position.map((v, i) => v - after.position[i])) <
+        0.001,
+    );
+    assert.ok(Math.abs(before.yaw - after.yaw) < 0.001);
+    assert.ok(
+      Math.hypot(...before.target.map((v, i) => v - after.target[i])) < 0.001,
+    );
+  }
+});
+
+test("battery transfer clears the charging guides before crossing and seats the same packs", () => {
+  for (let i = 0; i <= 1160; i++) {
+    const t = 65 + i / 200;
+    for (const pack of Object.values(batteryState(t))) {
+      // Actual pack half extents and charging-guide boxes in makeService().
+      for (const slot of [-111.2, -108.8])
+        for (const side of [-1, 1]) {
+          const delta = [
+            Math.abs(pack.position[0] - slot - side * 0.28),
+            Math.abs(pack.position[1] - 0.36),
+            Math.abs(pack.position[2] - 129.2),
+          ];
+          assert.ok(
+            delta[0] >= 0.21 + 0.025 - 1e-9 ||
+              delta[1] >= 0.11 + 0.18 - 1e-9 ||
+              delta[2] >= 0.16 + 0.3 - 1e-9,
+            `${pack.id} intersects charging guide at ${t}`,
+          );
+        }
+    }
+  }
+  assert.deepEqual(batteryState(67).used.position, [-111.2, 0.43, 129.2]);
+  assert.deepEqual(batteryState(70.6).spare.position, [-110, 0.43, 128.85]);
 });
 
 test("service load arrives on the carrier and retains receiving support", () => {
