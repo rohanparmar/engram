@@ -18906,3 +18906,7 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   Actual rack02 released floor support and original CAD residual pass; canonical
   Outcome/full-goal credit remains absent. Boundary copied before continuation;
   read-only private cut hashes only. Prior deadline/obstacle negatives retained.
+
+## 2026-09-18 — SW-15 original-start carrier frozen negative
+
+Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approach moves; actual handoff/carry/retrieval and6 bypass moves passed before north-leg obstacle fault212550/paused212600. All2801 before/after/Git pins match. Later paused read-only native distance identifies north-wall39.813mm; no advance/restore. Rootlint exit0 in isolated clone, initial mise-trust refusal retained; combined root test, final route/canonical/fullgoal remain pending. Exact packet/report preserve scope.
