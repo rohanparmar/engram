@@ -1,0 +1,45 @@
+{
+  "base": "0c2d7ea97524bc18b5fa12d31ee2c23fbc38a746",
+  "scope": "Existing aggregate generator refreshes exactly two shared Engram provenance hashes for draft47",
+  "all_file_paths_unchanged": 740,
+  "all_nonfile_metadata_unchanged": true,
+  "changed_shared_paths": [
+    "gen/manifest.sha256",
+    "proto/compatibility/draft-baselines/manifest.jsonl"
+  ],
+  "artifacts": [
+    {
+      "path": "freeze-shared-pins-green.json.gz",
+      "raw_bytes": 653,
+      "raw_sha256": "f1fb3476c358952e8621a085fac6b9729593679ead97608ed91f10c7bed64c02",
+      "stored_bytes": 414,
+      "stored_sha256": "dc3db884bc6917f35a603725a4bbfd26441ec3cef0a4ae7262cf10a1bfe4d018"
+    },
+    {
+      "path": "freeze-shared-pins-green.log.gz",
+      "raw_bytes": 263,
+      "raw_sha256": "46521d00d93b16e578b8bf0a7aec398d77a33a1a2bc29e7ab3bda52f98a4fdee",
+      "stored_bytes": 145,
+      "stored_sha256": "1d8ff06cd51753172012efb02e7fa566f87735d29f24a2be918db803d4aa9d38"
+    },
+    {
+      "path": "freeze-shared-pins-red.json.gz",
+      "raw_bytes": 652,
+      "raw_sha256": "56f4404b99f21c16532e0b661e6041e5f4e3c09e467063946bb698988e0a218c",
+      "stored_bytes": 412,
+      "stored_sha256": "7ef3e9711a0b25918f459240afd73617c4a02678237cd5a28a80325a504cd3e9"
+    },
+    {
+      "path": "freeze-shared-pins-red.log.gz",
+      "raw_bytes": 1112,
+      "raw_sha256": "42e8cb45168b7907ed0ed7e56570e19bf93c7e6e334a95a69f74660b21cdfd13",
+      "stored_bytes": 415,
+      "stored_sha256": "56134d77f1307c47972fc9026a624d31b772376a6b6cd319bd2ba7c22c6a9c41"
+    }
+  ],
+  "red": "FAIL stale gen manifest digest .081087s wrapper",
+  "green": "PASS independent consumer .085716s wrapper",
+  "homewalk_implementation": "UNCHANGED",
+  "root_gates": "PENDING combined source",
+  "full_demo": "NOT_COMPLETE"
+}
