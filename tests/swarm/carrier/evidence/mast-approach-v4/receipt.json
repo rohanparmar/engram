@@ -1,0 +1,133 @@
+{
+  "scope": "Explicit full-carrier-v4 composes exact v20 three mast caps with reviewed v3 carrier path; no new physical acceptance",
+  "base": "bc3ad394",
+  "profile_sha256": "ea1193ff4e7eef13cdc5fe82acccf5167adb4bf41e99606af78f268a59b9277f",
+  "material_native_scene": "5 PASS 31.301s, compiled material + real native v6 refusal/v7 Ready + real asset import",
+  "ci_selftests": "13 PASS 1.154s",
+  "compiled_binary": {
+    "path": "/Users/rohanparmar/Desktop/eg-canonical-journal/.cache/swarm-cargo-target/debug/engram-swarm",
+    "source": "d6ae0aa2",
+    "sha256": "cfb3538e51d415a8f3e0151ee48a87c7464ee4dbb5bd6f1a54cd9733086e6728",
+    "scope": "Same existing material preparation artifact used for v2/v3; not a fresh current Rust build"
+  },
+  "older_immutable_files": 571,
+  "retained_failures": "Absent v4 material RED; initial Ruff E702 before formatter split; subsequent Ruff PASS",
+  "source_provenance": "Development checks; after-only changed source pins, not clean before/after physical evidence",
+  "original_run": "NOT_RUN on v4. Separate ec78 fullcarrier-v3 completes seven parents then empty solar02 s00 deadline; this cap-only tuple does not repair that distinct route failure.",
+  "canonical": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "root_gates": "Coordinator-owned combined fmt/lint/test pending",
+  "secret_findings": 0,
+  "implementation_source_after": {
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/CAD-RIGHTS.txt": "8b5c2b5c1ee374db4cbae94c380d51f2fd8d2cd9d5fd8643d56fb0dae80f06c9",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/RIGHTS.txt": "e9ab800e9a58582d877ac2138eddce9052e7a0111b3fa9a7da338dbfc2405913",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/collider.glb": "cccc9ef405d0e395184c2b3a8bd21da4042d438a5394b1a91017e7270de8d9b6",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/fixed-visuals.glb": "db73783d70bb93c76f1cad81392790f67fd8bae6bde3ebe468fcdce34f6c894d",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/light-probes.json": "8e642e069f07d7e6848447bdac232f6783048b9e904ab571916ff692caafa73f",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/native-fixed-visuals.json": "e51d22bd64f116808e5b2453f2edafee864164ce12c186a85120850cd4ac9b4e",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/native-visuals.json": "2217c640dbf9d65688ea2d898ca10e16c9357d74f497da6efa4031096f0a3c4f",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/navigation.json": "51949f9db2867971f91dc8b0273aaae3332cf1a33df8e4769837028c0ad85935",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/robot-visuals.glb": "1b621157866381d11ee59ab07771761409a97a3bc2683eb86e939f6f5688dd92",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/scene-package.json": "4a92fbb6676303b8ef26ca822108cf74bfa100eface468bb12310e3d7ba86900",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/scene.xml": "5c3697408d63dc53265befcd29d462da5402b9db7966c1fe9b5c5137bebfdf3b",
+    "demo/swarm/assets/construction-full-worksite-carrier-v4/world.rad": "fce49ffe1c19a842c8a40ff03babd1324a326c2b7297fade89e8512d79540740",
+    "demo/swarm/physics/construction-full-carrier-v4/battery.json": "d9e456244a2c1307d2705618d5f9e2aada07c57d96f810408951ff4e7f511427",
+    "demo/swarm/physics/construction-full-carrier-v4/carrier.json": "dbb0a37219ee084824597333a2060c845562ef8889182dcdefe48544bc8a7675",
+    "demo/swarm/physics/construction-full-carrier-v4/charging.json": "54fea9716532f9e089932817d4e9fcc6906f9c966e1b6b2aff55e49c8cd43ad6",
+    "demo/swarm/physics/construction-full-carrier-v4/energy.json": "800e72098f20f17cbcc7ff88b9f1998dcf8245944f2aab5724006d28a7cad153",
+    "demo/swarm/physics/construction-full-carrier-v4/floor-targets.json": "fdde3f2388d7e35380dc0a770b39f0ebabf7a032709b2a5f2cb149a4b60dd6c9",
+    "demo/swarm/physics/construction-full-carrier-v4/manifest.json": "225e3440de212c4c42bb9ecfea95d4f23c2695a85a77a16c99fbc00ab5070cc9",
+    "demo/swarm/physics/construction-full-carrier-v4/profile.json": "c6e830dc684b3dc2ec1e3908b9eccb62442cde72ef5624bd7d0cfcc4c71e0d94",
+    "demo/swarm/physics/construction-full-carrier-v4/routes.json": "dd5cc072fff8dca16a0e41977cef08a23b07ca04ac84468f82f1ed3069647e7e",
+    "demo/swarm/physics/construction-full-carrier-v4/stock.json": "81530270e909ddc8fc02cb7fb434c0bdf08e004907fe82e41d3ec3f3e0191593",
+    "python/engram_swarm/sim/composition.py": "39c8dde450163f28584511c6eb18fb5aa6f1b83ca67ece6fe140848d9e80553e",
+    "python/engram_swarm/sim/controllers.py": "007f81f1c6411ac8a7d6d7c0e6e6b556ebf49437691cfdc52ff5517a3fc3ecdf",
+    "python/engram_swarm/sim/profiles.py": "d54aaee12b605ca47fcca2c3de376fc55509782501bce20318ed69d4a73f9ef7",
+    "scripts/ci_format.py": "e27367adac9b7b28631b528f4ea57dc97371f22dfc67130e66584a6f0941f0b4",
+    "tests/ci_acceptance_selftest.py": "d367a28889a128d995795c23c2289198c330bf560753c995cb2359e4a5f3096c",
+    "tests/swarm/carrier/qualify_original_route.py": "e9040ac6a1f1a38eb73c92df3eded13dc805b282163d3f7ffa3741fab3d9b4b3",
+    "tests/swarm/carrier/test_mast_approach.py": "613d8d49795d67c6ad51c1e9c26fd5497c18b5e49adaea36141611c8548b4eb5",
+    "tests/swarm/carrier/test_north_join.py": "a8f93fc049d301e204f0e3dad4e383b2c624c5d5177b0c6728e28d25cecdb35a",
+    "tools/swarm/prepare_full_carrier.py": "e8c65419103c505b5a9a742252538165b0557aaeba619d71001eedc1465f9ed6",
+    "tools/swarm/prepare_full_carrier_material.py": "1ef823391c05f71397596cefab32012c91ffc6f563f3f7f181bc41f71c756bfc"
+  },
+  "artifacts": [
+    {
+      "path": "ci-selftests.log.gz",
+      "raw_bytes": 2048,
+      "raw_sha256": "46681b5e5373bab56f76d78e9c6c796f1981e12296f49bcf838fe72846ce426a",
+      "stored_bytes": 542,
+      "stored_sha256": "2bb21e8a5b56785324421e313357c98019f9e62955cf0c905887fa810b37cd78"
+    },
+    {
+      "path": "compiled-binary.json.gz",
+      "raw_bytes": 318,
+      "raw_sha256": "845791af6f389ae4d906df83b67bb46f779d075bef0f27fd80fdcd822f6a7ab5",
+      "stored_bytes": 255,
+      "stored_sha256": "36dc17ea7daae12c4980fc39ccbb4a31bd4b4fd0d1b5dbced07ab162f8b0fbfa"
+    },
+    {
+      "path": "generate.log.gz",
+      "raw_bytes": 130,
+      "raw_sha256": "61384bdf3de5ad514fbaf56b07e81c1819f4bd6ef07fb59398bbe7ec12058846",
+      "stored_bytes": 107,
+      "stored_sha256": "b5784efef89451a0ad92e9284754eaa7fbffcc8a7abde259edc8c7044700c5f2"
+    },
+    {
+      "path": "material-green.log.gz",
+      "raw_bytes": 444,
+      "raw_sha256": "1a6b8e87dd3399516fee9d8f7dce300ecfa7e1758799201c3b825d5e5d8d535d",
+      "stored_bytes": 185,
+      "stored_sha256": "7002d345002aabd8a605b4676b281fd70651c1943adbb584aa32bd6b30166c35"
+    },
+    {
+      "path": "material-native.log.gz",
+      "raw_bytes": 1010,
+      "raw_sha256": "11bc559bd753c26848baef163781507a404a52d5b2e94a43bb51ac2d83babf93",
+      "stored_bytes": 316,
+      "stored_sha256": "d8dea03e64295fefad6d2555a6154b0113c2259cc6b7618676f5dfd387ac1f4d"
+    },
+    {
+      "path": "material-red.log.gz",
+      "raw_bytes": 1571,
+      "raw_sha256": "577e293dc476c86b3976e7d83bba39b15c8ccf814d52b57542b453502f17c178",
+      "stored_bytes": 533,
+      "stored_sha256": "96980684de8d6f23257f2b51c3352f43521580190fb17544aa70dbb8b5b832ec"
+    },
+    {
+      "path": "older-immutable-invariance.json.gz",
+      "raw_bytes": 77645,
+      "raw_sha256": "4b8d3551146e5817f107c21b6960dd8c97a9f8769af7eabdd5258559802154c0",
+      "stored_bytes": 15964,
+      "stored_sha256": "d3af25e4ead8b3992163be4ef30368da065c8814a9a677cf2eaa909d2964225d"
+    },
+    {
+      "path": "ruff-final.log.gz",
+      "raw_bytes": 19,
+      "raw_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "stored_bytes": 39,
+      "stored_sha256": "f3af4d142827f5aad2eb0c72d556d325488a57fb6219aac10afeb51085667d53"
+    },
+    {
+      "path": "ruff.log.gz",
+      "raw_bytes": 722,
+      "raw_sha256": "d3654a4fcc701052797c5484eed603e5b0b635ee1590ea20b38c1e23189ce377",
+      "stored_bytes": 440,
+      "stored_sha256": "0c18b1afa819b62803b2e0ad594eb728164011cf93fbe9371c28ad6e5ae166af"
+    },
+    {
+      "path": "scene-generate.log.gz",
+      "raw_bytes": 1556,
+      "raw_sha256": "0144a8f55843c5a4f17f68e47ce5caf4bb2c75e9dd49eaa3261921027d0c71ff",
+      "stored_bytes": 775,
+      "stored_sha256": "e669fd1b4568a6b1e89d05f47b646a858a87a82f56f2aa993eea3418aad4ede0"
+    },
+    {
+      "path": "package-carrier-v4.py.gz",
+      "raw_bytes": 2314,
+      "raw_sha256": "f609276fa10e14625860b49d4b7d1fe98b27bca3b02610d5cf83ed4b88bf6ca8",
+      "stored_bytes": 1269,
+      "stored_sha256": "7509753f28dcd8a431ed1624e9f80cd1937d3333b93d02d92a6d69b1fbfd7334"
+    }
+  ]
+}

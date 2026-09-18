@@ -14,6 +14,7 @@ BASE_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v16"
 PROFILE_SHA256 = "b13e552f438417263024ae94c38913193bd8f5da729d803406194dbff0ed8219"
 V2_PROFILE_SHA256 = "40314161830194d91b446040f6322a0229076d5c4e08b3a6db6a5cb634bbc37b"
 V3_PROFILE_SHA256 = "04390f3e3744a3cd1cb0bb3268cfc190f5afb3790aa6ac2ab6905506931b89ac"
+V4_PROFILE_SHA256 = "ea1193ff4e7eef13cdc5fe82acccf5167adb4bf41e99606af78f268a59b9277f"
 PARENT = "solar-04.base"
 APPROACH_TASK = "approach-C2-carrier"
 
@@ -27,12 +28,13 @@ def generate(*, version=1):
     def encode(value):
         return (json.dumps(value, indent=2, allow_nan=False) + "\n").encode()
 
-    if version not in (1, 2, 3):
+    if version not in (1, 2, 3, 4):
         raise ValueError("unknown full-carrier authoring version")
     base = {
         1: BASE_DIRECTORY,
         2: ROOT / "demo/swarm/physics/construction-full-v18",
         3: ROOT / "demo/swarm/physics/construction-full-v19",
+        4: ROOT / "demo/swarm/physics/construction-full-v20",
     }[version]
     directory = ROOT / f"demo/swarm/physics/construction-full-carrier-v{version}"
     north_y = 9.5 if version == 1 else 9.2
@@ -85,7 +87,7 @@ def generate(*, version=1):
         ("exit-north-turn", (-5.5, 7.95, math.pi / 2), False, 0.12),
         ("exit-north-leg", (-5.5, north_y, math.pi / 2), False, 0.12),
         ("exit-east-turn", (-5.5, north_y, 0), False, 0.12),
-        ("exit-original-join", (-6.5, 9.2 if version == 3 else 9.5, 0), True, 0.05),
+        ("exit-original-join", (-6.5, 9.2 if version >= 3 else 9.5, 0), True, 0.05),
     ):
         zone = "carrier-" + name
         x, y, yaw = target
@@ -167,24 +169,22 @@ if __name__ == "__main__":
     versions = parser.add_mutually_exclusive_group()
     versions.add_argument("--v2", action="store_true")
     versions.add_argument("--v3", action="store_true")
+    versions.add_argument("--v4", action="store_true")
     args = parser.parse_args()
+    version = 4 if args.v4 else 3 if args.v3 else 2 if args.v2 else 1
     if args.export_scene:
         from demo.swarm.assets.author_construction import build
 
-        directory = (
-            ROOT / f"demo/swarm/assets/construction-full-worksite-carrier-v{3 if args.v3 else 2}"
-            if args.v2 or args.v3
-            else SCENE_DIRECTORY
-        )
         build(
-            directory,
+            ROOT / f"demo/swarm/assets/construction-full-worksite-carrier-v{version}",
             "node",
             full=True,
-            profile_sha256=V3_PROFILE_SHA256
-            if args.v3
-            else V2_PROFILE_SHA256
-            if args.v2
-            else PROFILE_SHA256,
+            profile_sha256={
+                1: PROFILE_SHA256,
+                2: V2_PROFILE_SHA256,
+                3: V3_PROFILE_SHA256,
+                4: V4_PROFILE_SHA256,
+            }[version],
         )
     else:
-        print(*generate(version=3 if args.v3 else 2 if args.v2 else 1))
+        print(*generate(version=version))

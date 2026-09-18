@@ -19168,3 +19168,9 @@ remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   .12→.05, original bounds/targets/old tuples/default retained. Actual v19
   commissioned s16 obstacle reproduced; v20 material/native4PASS and CI13PASS.
   Physical v20 and combined gates pending. See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 — SW-15 explicit full-carrier-v4: compose reviewed v3 carrier
+  path with only v20's three .05 m/s final mast caps, preserving all old tuples,
+  98 tasks/766 bindings and original bounds. Material/native/scene five cases
+  pass; CI13 pass. New physical run and separate empty-return route repair
+  remain pending. See SW-15-full-carrier-mast-approach-v4-20260918.md.

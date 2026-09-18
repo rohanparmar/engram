@@ -10,6 +10,7 @@ from .profiles import (
     FULL_CARRIER_PROFILE_SHA256,
     FULL_CARRIER_V2_PROFILE_SHA256,
     FULL_CARRIER_V3_PROFILE_SHA256,
+    FULL_CARRIER_V4_PROFILE_SHA256,
     NAVIGATION_PROFILE_SHA256,
     RACK_BALANCED_PROFILE_SHA256,
     SECOND_RACK_BALANCED_PROFILE_SHA256,
@@ -100,6 +101,7 @@ class DriveController:
                 FULL_CARRIER_PROFILE_SHA256,
                 FULL_CARRIER_V2_PROFILE_SHA256,
                 FULL_CARRIER_V3_PROFILE_SHA256,
+                FULL_CARRIER_V4_PROFILE_SHA256,
             }:
                 # Leave room for turn-induced drift. Reacquire position if the
                 # original bound is crossed; final acceptance keeps that bound.
