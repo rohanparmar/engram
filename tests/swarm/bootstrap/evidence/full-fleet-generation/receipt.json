@@ -1,0 +1,44 @@
+{
+  "schema": "engram.swarm-demo/full-fleet-generation-policy.v1",
+  "base": "fe2e29c7",
+  "classification": "NEW_OFFLINE_CANDIDATE_OWNER_DISPATCH_COMPONENT_NOT_PHYSICAL_OR_LIVE",
+  "source_pins": {
+    "services/inspector-api/src/swarm/bootstrap_fleet.rs": "a43424000cf10d614e921b3d4b85c47bb8e91f59c935bf4b3038b53f49335db4",
+    "services/inspector-api/tests/swarm_bootstrap.rs": "73abc18d9eb1fd1a3234f026bed8923b308c8840e7752037a6ed4bded3243e9c",
+    "tests/swarm/bootstrap/fleet.rs": "84927cec4a1d2dd6f6250b590cb335796bcb1d69f95a39caadf4b806deaf2e4a",
+    "tests/swarm/bootstrap/generation_policy.rs": "6f56dcfb97955ae097c26bb4f2417a067a93443570b118a6968abfc40ee8ceb8",
+    "tests/swarm/bootstrap/run.py": "f48d4db161c902f00adadc6317f2bd0a927ced725816de20991fbe590ee9458a",
+    "tests/swarm/full_material/two_parent_service.py": "a9756f3a30419ef7ce5aa586a8f1bdb2fd59439edb9722f3417f23396b2d47ab",
+    "tests/swarm/gateway/test_transport.py": "cce0449aa44bacb01d88fedd449eea78fc2899f3b72b8a49cc21342b5d30a6d1"
+  },
+  "scan": {
+    "complete_texts": 721,
+    "findings": 0
+  },
+  "results": {
+    "owner_original": "RED: fresh gen2 execution absent, SIMULATION_DECISION_NOT_EXECUTABLE",
+    "initial_v6_v7": "PASS1.47s",
+    "expanded_v4_v6_v7": "PASS2.03s before final test-only Box::pin and exact string comparison formatting",
+    "native_scope_binding_fence_deadline": "PASS2.452s",
+    "strict_focused_clippy": "PASS5.06s",
+    "clean_fixed_qualification": "PENDING",
+    "root_fmt_lint_test": "PENDING_PARENT_COMBINED",
+    "bootstrap_unit": "16 PASS /15 ignored /0.12s"
+  },
+  "limitations": [
+    "Initial runner source lists did not include new generation_policy.rs; these are dirty development results, not clean qualification. Final runner captures this file before/after.",
+    "Retained expanded test failures include a compile-field mismatch and typed refusal receipt expectation. No production guard was changed to fix them.",
+    "No existing candidate or configured policy is rewritten. Original failed candidate remains in separately reviewed bc7fe15a packet.",
+    "Old v1 generator untouched; v4/v5 fixed-generation branch unchanged. Actual v4 replacement remains denied; no independent full legacy-policy byte snapshot is claimed.",
+    "Fresh physical two-parent/service continuation remains pending."
+  ],
+  "archive": {
+    "path": "development.tar.gz",
+    "stored_bytes": 74063,
+    "stored_sha256": "869230286c753a35bf6fca816eca9ec79d62afe5c6657a62649676424a9396c1",
+    "raw_bytes": 1013760,
+    "raw_sha256": "e1dc56f0968dbe19fd7badbd8927fe36a8186ef62983cbe6ff4004b87ffd3e64",
+    "payload_count": 721,
+    "all_payload_hashes_verified": true
+  }
+}

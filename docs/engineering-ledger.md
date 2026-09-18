@@ -19022,3 +19022,11 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
 - 2026-09-18 SW-18: Added bounded actual two-parent plus concurrent finite battery
   service qualification, including new dispatch after fenced generation2.
   Existing session/skill/read bounds retained; actual result and root gates pending.
+
+### 2026-09-18 — SW-29 full-fleet generation policy candidate
+
+New offline v6/v7 candidate policy omits the fixed generation-one equality while
+trusted current generation/lease/fence checks remain. Actual owner RED→GREEN and
+stale/scope/lease negatives retained; legacy v4 refusal preserved. Original
+failed candidate is unchanged. Fresh physical two-parent/service and root gates
+remain pending. See SW-29-full-fleet-generation-policy-20260918.md.
