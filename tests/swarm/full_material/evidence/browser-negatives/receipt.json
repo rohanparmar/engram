@@ -1,0 +1,90 @@
+{
+  "classification": "TWO_ACTUAL_HEADED_CANONICAL_PARENT_NEGATIVES_NOT_FULL_RUN_ACCEPTANCE",
+  "created_at_utc": "2026-09-18T04:14:11.919673+00:00",
+  "runs": [
+    {
+      "label": "original-31ad",
+      "native_python_source": "31ad92cb4ef7aff0004999a092490da04d8fa42e",
+      "source_pin_count": 791,
+      "source_before_after_equal": true,
+      "all_pins_match_commit": true,
+      "test_exit_code": 1,
+      "test_seconds": 69.265,
+      "verified_stages": 1,
+      "total_stages": 24,
+      "failed_stage": "s01-A1-navigate",
+      "original_event_count": 90,
+      "candidate_sha256": "66650ba2790e57961bd83338a00c136d1c1d59f9dc28af9487cf9165b067425f",
+      "mode": "DETERMINISTIC",
+      "model_calls": 0,
+      "live": false,
+      "full_goal_acceptance": "NOT_RUN",
+      "video_local_only": {
+        "path": "/Users/rohanparmar/Desktop/eg-parent-final/.cache/canonical-first-parent-browser/canonical-first-parent.webm",
+        "bytes": 3067250,
+        "sha256": "b0496eb0e9de44918a5899e770d06d323ddc13311e8eda7061b812f9daf00383"
+      },
+      "runner_excluded": {
+        "reason": "source embeds synthetic database credential environment; not published",
+        "bytes": 5715,
+        "sha256": "9606ee3d0c2c12d4b7f0fcca340ed11e9ee4de46c97b694fa8831e08f133f726"
+      },
+      "console": "Snapshot query reports0errors and1warning; warning content was not captured by error-only query."
+    },
+    {
+      "label": "experimental-82c",
+      "native_python_source": "82c532eeae4c27b36023615873678e9fbb442d65",
+      "source_pin_count": 792,
+      "source_before_after_equal": true,
+      "all_pins_match_commit": true,
+      "test_exit_code": 1,
+      "test_seconds": 629.569,
+      "verified_stages": 17,
+      "total_stages": 24,
+      "failed_stage": "s17-A1-carry",
+      "original_event_count": 556,
+      "candidate_sha256": "14b39b149a209ddf164c59408002f0b69166fa8e739d45428887056dbc55a5ac",
+      "mode": "DETERMINISTIC",
+      "model_calls": 0,
+      "live": false,
+      "full_goal_acceptance": "NOT_RUN",
+      "video_local_only": {
+        "path": "/Users/rohanparmar/Desktop/eg-navigation-settle/.cache/navigation-canonical-browser/canonical-first-parent.webm",
+        "bytes": 34032586,
+        "sha256": "02be5d8df0d286c42bd21095757537ce040a5ecde4dcc97b40c3a2a10b348107"
+      },
+      "runner_excluded": {
+        "reason": "source embeds synthetic database credential environment; not published",
+        "bytes": 6104,
+        "sha256": "0aca5c52fa2b39b38540924aaf499f8b0ebc58fc84973d98d1923a5631ca2a04"
+      },
+      "console": "Snapshot query reports0errors and1warning; warning content was not captured by error-only query."
+    }
+  ],
+  "archive": {
+    "path": "browser-negatives.tar.gz",
+    "bytes": 3567176,
+    "sha256": "44feecb794bfc09154d8a0c1ac1a4ee4032a4814300c3cff40f67870cbcf6132",
+    "decoded_bytes": 10434560,
+    "decoded_sha256": "55cea6b1147f2343831a0e724cf978ac1014b4e4aee28fc300eb3289bcce4d3d",
+    "payload_count": 688,
+    "parts": []
+  },
+  "selected_payloads_scanned": 688,
+  "secret_findings": 0,
+  "exclusions": [
+    "credential-bearing commands.json and runner source",
+    "private-fixture-path.txt",
+    "browser-private-workspace.txt",
+    "private World cuts and SQLite/environment/credential files",
+    "WebM bytes kept local; identities only",
+    "native observation CAS not needed to substantiate failure/publicstage counts; this packet is not complete replay proof"
+  ],
+  "scope_notes": [
+    "Original31ad s01 failure remains unchanged. Experimental82c was a preversioning controller experiment, not the later full-v14 profile.",
+    "Both fixtures used the same Rustbinary c7c9f476... built31ad; exact buildrecords retained.",
+    "Progress elapsed_seconds refers to the last completed-stage snapshot, not the final failing unittest duration.",
+    "Original public Event protobufs are retained byte-identically; no private native state is published.",
+    "Source equality describes recorded inventories, not arbitrary files outside those inventories."
+  ]
+}

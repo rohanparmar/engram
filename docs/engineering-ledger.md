@@ -18655,3 +18655,9 @@ reproduced boundary oscillation; explicit new full-v14 inner acquisition passed
 bothcommands and full743binding admission. All oldprofilecontrol paths and final
 bounds remain; actual headed24stage/full acceptance is stillpending. See
 [report](task-reports/SW-18-navigation-settle-20260918.md).
+
+SW-18 headed negatives retained: original31ad1/24 andexperimental82c17/24
+verified beforeunchangeddeadline UNKNOWN;646originalEvents,791/792fixedpins,
+actualUI screenshots. Newv14 legacy21PASS, rootfmt/lintPASS; rootfulltest and
+requested-profile scene correction remainpending. See headed-parent-negatives
+and navigation-settle reports; nofullgoal/LIVE advancement.

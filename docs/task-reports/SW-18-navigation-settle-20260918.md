@@ -49,3 +49,13 @@ actual registered v14 model, with original rights and static geometry retained.
 qualification selects it with `ENGRAM_SWARM_NAVIGATION_V14=1`; old defaults stay
 v12. V14 root gates, legacy rerun, review delta and headed canonical result remain
 pending. The original controller reproduction evidence above is unchanged.
+
+Final v14 delta reviews closed;21 legacy native cases pass on clean813598f3
+(33.564s outer wrapper). After merging main, clean e189033a rootfmt passes
+6.777s and rootlint passes152.393s; first pnpm bootstrap failure and dependency
+repair are retained. Root test awaits the combined revision. The experimental
+82c headed rerun verified17 stages before s17 loaded transport reached its
+original deadline; both headed negatives now have public packets in the
+headed-parent-negatives report. No headed v14 pass is claimed. Combined-profile
+integration also found the requested-profile preparation helper still using
+the default scene digest; this remains an explicit integration correction.
