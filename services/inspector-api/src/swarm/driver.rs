@@ -12,7 +12,7 @@ mod generation;
 #[path = "driver_checkpoint.rs"]
 mod checkpoint;
 
-pub use checkpoint::{CheckpointSeal, FrozenCheckpoint};
+pub use checkpoint::{CheckpointSeal, FrozenCheckpoint, FrozenCheckpointHost};
 
 pub use observations::{
     NativeOdometryCollector, ObservationModality, OdometrySource, OdometryWindow,

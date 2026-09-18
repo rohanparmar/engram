@@ -19123,3 +19123,9 @@ remain pending. See SW-29-full-fleet-generation-policy-20260918.md.
 Clean 5bd4c701 owned-DB regression PASS2.12s,34 source pins equal before/after/Git,
 owned cleanup PASS. Separate immutable physical two-parent/service qualification
 is running; no physical/LIVE/full-goal acceptance is inferred.
+
+- 2026-09-18 SW-30: Trusted frozen replacement-host seal recheck separates new
+  transport boot from immutable original cut identity, retaining exact canonical
+  watermark and Freeze-only reads. Actual kill/reopen RED and development GREEN
+  plus identity/history negatives retained. No activation or resumed authority;
+  clean qualification/reviews/gates pending. See SW-30-replacement-seal-recheck-20260918.md.

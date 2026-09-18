@@ -85,7 +85,14 @@ fn valid_bytes(value: &[u8]) -> bool {
     Uuid::from_slice(value).is_ok_and(valid_id)
 }
 
+use super::super::gateway::GatewayCredentials;
 use super::{journal::EventJournal, GatewayClient, NativeMissionDriver};
+
+/// Trusted replacement transport identity, distinct from the retained original cut.
+pub struct FrozenCheckpointHost<'a> {
+    pub credentials: &'a GatewayCredentials,
+    pub transport_boot_id: Uuid,
+}
 use engram_core::demo::gateway_frame::Payload;
 use engram_hub::mission::{AuthenticatedActor, MissionCheckpointWatermark, MissionStore};
 use sha2::{Digest, Sha256};
@@ -136,7 +143,15 @@ impl NativeMissionDriver {
         let mut files = self.checkpoint_files(directory, true)?;
         let name = format!("{}.seal", checkpoint.simple());
         if let Some(bytes) = files.read(&name)? {
-            return self.recheck_seal(owner, operator, checkpoint, &bytes).await;
+            return self
+                .recheck_seal(
+                    owner,
+                    operator,
+                    checkpoint,
+                    &bytes,
+                    self.original_checkpoint_host(),
+                )
+                .await;
         }
         // Validate the driver's current source/authority even for an empty native set.
         owner.read_driver_work(&self.actor, mission, 0, 1).await?;
@@ -211,7 +226,48 @@ impl NativeMissionDriver {
         let bytes = files
             .read(&format!("{}.seal", checkpoint.simple()))?
             .ok_or(MissionError::InvalidStoredState)?;
-        self.recheck_seal(owner, operator, checkpoint, &bytes).await
+        self.recheck_seal(
+            owner,
+            operator,
+            checkpoint,
+            &bytes,
+            self.original_checkpoint_host(),
+        )
+        .await
+    }
+
+    /// Recheck an existing seal against a separately authenticated replacement host.
+    /// No native or canonical authority is activated.
+    /// # Errors
+    /// Changed transport identity, original cut, canonical history or authority refuse.
+    pub async fn recheck_checkpoint_on_frozen_host(
+        &self,
+        owner: &mut MissionStore<'_>,
+        operator: &AuthenticatedActor,
+        checkpoint: Uuid,
+        directory: &Path,
+        host: FrozenCheckpointHost<'_>,
+    ) -> Result<CheckpointSeal, MissionError> {
+        if !valid_id(host.transport_boot_id)
+            || host.transport_boot_id == self.binding.boot_id
+            || host.credentials.peer_uid != self.operator.peer_uid
+        {
+            return Err(MissionError::InvalidArgument);
+        }
+        self.checkpoint_mission(checkpoint)?;
+        let files = self.checkpoint_files(directory, false)?;
+        let bytes = files
+            .read(&format!("{}.seal", checkpoint.simple()))?
+            .ok_or(MissionError::InvalidStoredState)?;
+        self.recheck_seal(owner, operator, checkpoint, &bytes, host)
+            .await
+    }
+
+    fn original_checkpoint_host(&self) -> FrozenCheckpointHost<'_> {
+        FrozenCheckpointHost {
+            credentials: &self.operator,
+            transport_boot_id: self.binding.boot_id,
+        }
     }
 
     fn checkpoint_mission(&self, checkpoint: Uuid) -> Result<Uuid, MissionError> {
@@ -246,10 +302,19 @@ impl NativeMissionDriver {
         &self,
         request: &demo::GatewayFreeze,
     ) -> Result<FrozenCheckpoint, MissionError> {
-        let (mut native, hello) = GatewayClient::connect(&self.operator)
+        self.freeze_on_host(request, self.original_checkpoint_host())
+            .await
+    }
+
+    async fn freeze_on_host(
+        &self,
+        request: &demo::GatewayFreeze,
+        host: FrozenCheckpointHost<'_>,
+    ) -> Result<FrozenCheckpoint, MissionError> {
+        let (mut native, hello) = GatewayClient::connect(host.credentials)
             .await
             .map_err(|_| MissionError::InvalidStoredState)?;
-        if native.boot_id() != self.binding.boot_id.as_bytes()
+        if native.boot_id() != host.transport_boot_id.as_bytes()
             || !hello.initialized
             || hello.configuration_sha256 != self.binding.configuration_sha256
         {
@@ -268,6 +333,7 @@ impl NativeMissionDriver {
         operator: &AuthenticatedActor,
         checkpoint: Uuid,
         bytes: &[u8],
+        host: FrozenCheckpointHost<'_>,
     ) -> Result<CheckpointSeal, MissionError> {
         let record = SealRecord::decode(bytes).map_err(|_| MissionError::InvalidStoredState)?;
         if record.encode_to_vec() != bytes
@@ -303,7 +369,7 @@ impl NativeMissionDriver {
                 Some(&watermark),
             )
             .await?;
-        let frozen = self.freeze_original(&request).await?;
+        let frozen = self.freeze_on_host(&request, host).await?;
         if frozen.native() != &native {
             return Err(MissionError::StaleRevision);
         }

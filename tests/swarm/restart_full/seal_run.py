@@ -75,6 +75,13 @@ try:
             "--",
             "--ignored",
             "--nocapture",
+            *(
+                sys.argv[1:]
+                or [
+                    "--exact",
+                    "seal_native::frozen_original_reports_seal_and_recheck_the_same_canonical_cut",
+                ]
+            ),
         ],
         env={
             **os.environ,
