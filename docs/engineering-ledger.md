@@ -19013,3 +19013,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   complete proto gate pass; no existing field semantics or authority changed.
   Native/consumer implementation, coherent sealing and acceptance remain pending.
   See SW-30-freeze-contract-20260918.md.
+
+- 2026-09-18 SW-30: Freeze reply numeric-tag encoding now agrees with Python
+  deterministic wire; actual RED then both generation/frozen fixtures PASS,
+  strict Clippy PASS. Draft47 generation/contract gates preserved. Native
+  consumer/seal and combined root qualification remain pending.
