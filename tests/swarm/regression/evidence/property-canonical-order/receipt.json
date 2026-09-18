@@ -1,0 +1,132 @@
+{
+  "scope": "Shared property-harness JSON byte ordering independent of serde_json feature unification",
+  "base_commit": "75601af7b99a305a008d765708757a96260bf7b4",
+  "original_root": {
+    "source": "ed8e18682266a0a36833699e45e06c3373e68c92",
+    "exit_code": 101,
+    "seconds": 3466.330081125001
+  },
+  "red": {
+    "source": "75601af7b99a305a008d765708757a96260bf7b4",
+    "result": "existing exact-fixture test FAILED0PASS1FAIL",
+    "provenance": "Clean source and status observed around run; original log retained. Baseline and green wrappers have explicit before/after hashes."
+  },
+  "feature_context": "workspace Cedar enables serde_json/preserve_order; captured cargo tree; explicit same dependency feature used in focused runs",
+  "green": {
+    "preserve_order": "10PASS8.561602s",
+    "default": "10PASS6.873968s",
+    "clippy": "PASS13.183461s",
+    "cargo_fmt": "PASS"
+  },
+  "fixture_and_assertions": "UNCHANGED",
+  "source_after": {
+    "tests/property/src/lib.rs": "8b93b4468215147dacd3081c0758b382ead1dca6f1aa71d5203ed5df0b58360c",
+    "tests/property/tests/runner.rs": "cd3abd64ff8d9d7a8813226d41610f2d4ae4c295658d0850a2f4748137ba206d",
+    "tests/property/Cargo.toml": "4b647526f0f322a2de2d5aee2c742c896ec7dda474289e59e2a042f7ea6b0f22",
+    "tests/property/beliefs/fixtures/regressions/generated-smoke-99-deterministic-replay.json": "4082beb1f0590f2f527616d0b359bfb24b344af6eb65e12d0f68a9f589562177",
+    "Cargo.toml": "c49755a1d6d6e69ceae44aacee17836f604d10ac77a79bb027f5e46d527f6048",
+    "Cargo.lock": "fa369728044c50cf80a7fd9eca6510506bb556de843ca5d53700c4af351c98a8"
+  },
+  "artifacts": [
+    {
+      "path": "cargo-fmt.log.gz",
+      "stored_bytes": 20,
+      "stored_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "default-baseline.json.gz",
+      "stored_bytes": 566,
+      "stored_sha256": "f7e8e0ee35e473de5dc13ffb2105668fc081fb8b594f6f97a55eec17d43471ad",
+      "raw_bytes": 1600,
+      "raw_sha256": "191ef1a5b141458afbdf12c32316b663dab6a472693bcb9d7d193c69e2876c54"
+    },
+    {
+      "path": "default-baseline.log.gz",
+      "stored_bytes": 769,
+      "stored_sha256": "52272aca8de5f0ec03e4aebd841f0ec6c81f9bcf909fbcdb3c611e617e098d22",
+      "raw_bytes": 2304,
+      "raw_sha256": "17f167faec3471dfb427478742f1b0f0533070f1bb6fc1e96ce6961e8170fa80"
+    },
+    {
+      "path": "default-green.json.gz",
+      "stored_bytes": 577,
+      "stored_sha256": "783d4ae1e349714ff1c571623b444299078400fadd73876a2184545c3b743aea",
+      "raw_bytes": 1629,
+      "raw_sha256": "84b4e930f16ec3676052e7b6d1056f69f47b7d617019f4fb287b8f3cbf8a132d"
+    },
+    {
+      "path": "default-green.log.gz",
+      "stored_bytes": 716,
+      "stored_sha256": "1d3ac8590bff29298f4f733c9c0036524f9b45c48458303fe1c284a258fd5b94",
+      "raw_bytes": 1929,
+      "raw_sha256": "e38f06c47428f660e85816e15f3bf8e2eba0feac2a96b5499be1b1afecad3ef6"
+    },
+    {
+      "path": "preserve-green.json.gz",
+      "stored_bytes": 600,
+      "stored_sha256": "83d197f678fbba9e3307d5b87134c6e3538d1efb55996c32015784e25cf51e33",
+      "raw_bytes": 1680,
+      "raw_sha256": "fbbfb06cb343994cb9d97b93282368b2aabe4fe3e9b34a623cdda44259f19c14"
+    },
+    {
+      "path": "preserve-green.log.gz",
+      "stored_bytes": 716,
+      "stored_sha256": "389eeed8e2d53eba1ed57cda099b075c5b4113d35861819d62c61d74edab6d76",
+      "raw_bytes": 1929,
+      "raw_sha256": "c1367025f5939ec76133934bca7b13ccf30bb0e981299fd03bffe27369062dca"
+    },
+    {
+      "path": "preserve-red.log.gz",
+      "stored_bytes": 1784,
+      "stored_sha256": "c28a0ddf82dbd88317ea38fc08f9010579b0a50e4e9a9d478b29b8e5e97fe77e",
+      "raw_bytes": 13699,
+      "raw_sha256": "980ee96d684d5370d32ad289e64aeab6f30e387be71fad6b7dd3b130e7ba41a5"
+    },
+    {
+      "path": "strict-clippy.json.gz",
+      "stored_bytes": 616,
+      "stored_sha256": "6d67acdbd2e40b66f66e9a0435b17ba426793c910887c179a54ea7c70040ae26",
+      "raw_bytes": 1719,
+      "raw_sha256": "2bcf3e2b22d4c85ad8a1dbdb38218fbf27e30c2718b17b24023a8c0e83aee0c7"
+    },
+    {
+      "path": "strict-clippy.log.gz",
+      "stored_bytes": 474,
+      "stored_sha256": "5babf1b0b5b51bad7d2f7a4f54d56b841fa9799def2d52904c7bc79958695485",
+      "raw_bytes": 1390,
+      "raw_sha256": "b35615bdfdb2cb177cf14b18fc35058b834a0e7c74c2700f1b4839f42f13601b"
+    },
+    {
+      "path": "workspace-feature-tree.log.gz",
+      "stored_bytes": 1551,
+      "stored_sha256": "7a17ec49dcf65e35e55b2ced09f6c20434c9e028d1d6788bedadc69cc4633659",
+      "raw_bytes": 21202,
+      "raw_sha256": "11b7f11d775daf75b9c042fd44c882c53eb57c0321d55f76c41faf8cb30ea8fa"
+    },
+    {
+      "path": "runner.py.gz",
+      "stored_bytes": 870,
+      "stored_sha256": "baa1bcdd8e9767431aed6874d42b71adb47c66c47f06fa9332838b0ac99f8969",
+      "raw_bytes": 1774,
+      "raw_sha256": "c6abc427fa590f160115fb55f9923b04bd922498dd9519869b7d87bba8607df3"
+    },
+    {
+      "path": "original-root-test.log.gz",
+      "stored_bytes": 232941,
+      "stored_sha256": "bf9a3e4c50250501056393bc857a1f52e50bee3bee8b406bc344e672c743de98",
+      "raw_bytes": 2409010,
+      "raw_sha256": "7630329894cf5735facc0df259ee2e9d61e489d25f4221ced194f4c0f0ea7807"
+    },
+    {
+      "path": "original-root-test.json.gz",
+      "stored_bytes": 431,
+      "stored_sha256": "154212df8d84ea4b176236c8bc015cdc54d25ffece35febf10c3e65d18ebf8c3",
+      "raw_bytes": 753,
+      "raw_sha256": "a294455dc39f187692fa1d1cfcb4828f5bd24557a9fbff75d0c622d43dc6d366"
+    }
+  ],
+  "root_fmt_lint_test": "PENDING_COORDINATOR_COMBINED",
+  "full_demo_acceptance": "NOT_CLAIMED"
+}

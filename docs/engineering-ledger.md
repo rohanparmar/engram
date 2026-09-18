@@ -18906,3 +18906,10 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   Actual rack02 released floor support and original CAD residual pass; canonical
   Outcome/full-goal credit remains absent. Boundary copied before continuation;
   read-only private cut hashes only. Prior deadline/obstacle negatives retained.
+
+- 2026-09-18 SW-35/M2-011: Preserved exact property counterexample fixture
+  while closing workspace serde_json preserve_order drift at the shared JSON
+  serialization seam. Original3466.330s root failure and focused RED retained;
+  both feature contexts10PASS, strict Clippy and Rust fmtPASS. No simulation,
+  policy or acceptance change; combined root gates pending. See
+  SW-35-property-canonical-order-20260918.md.

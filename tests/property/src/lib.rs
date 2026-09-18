@@ -1513,7 +1513,9 @@ fn counterexample_value(profile: &str, failure: &PropertyFailure) -> Value {
 }
 
 fn json_bytes(value: &impl Serialize) -> Result<Vec<u8>, HarnessError> {
-    let mut bytes = serde_json::to_vec_pretty(value).map_err(json_error)?;
+    let mut value = serde_json::to_value(value).map_err(json_error)?;
+    value.sort_all_objects();
+    let mut bytes = serde_json::to_vec_pretty(&value).map_err(json_error)?;
     bytes.push(b'\n');
     Ok(bytes)
 }
