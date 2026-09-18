@@ -19341,3 +19341,12 @@ The projector now emits bounded phase-only BEGIN/COMMIT/Activated summaries;
 existing admission, scope, cursor, UNKNOWN and authority checks remain. Both
 actual owner cases pass after the fix; clean proof and combined gates pending.
 See `docs/task-reports/SW-32-restore-journal-20260918.md`.
+
+
+## 2026-09-18 — Clean public restore journal proof
+
+Exact `936204c5` passes both actual owned-DB cases in 1.44 test / 7.543 Cargo
+seconds, with 88 exact before/after/Git pins. All 389 scanned stored/raw pairs
+retain the original public-read RED and dirty development GREEN distinctly.
+No production delta, native/browser acceptance or root-gate upgrade. See
+`docs/task-reports/SW-32-restore-journal-20260918.md`.
