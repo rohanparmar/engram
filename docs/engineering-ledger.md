@@ -18972,3 +18972,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Updated RESUME with actual PR283/284 full-gate failures; scope remains partial.
   Formatted the new gate receipt without changing parsed metadata. Final combined
   root gates run in the independent clone; no LIVE/held-out acceptance claimed.
+
+- 2026-09-18 SW-30: Final clean420f1ba0 native gateway suite passed6 cases
+  in239.119s with986 exact before/after/Git pins. Actual PLACE_OLD tick20130,
+  completed service, held/resting and oversized/corrupt refusals qualified;
+  39 lossless pairs retained. Coordinator root/whole-stack acceptance pending.

@@ -240,6 +240,41 @@
       "raw_sha256": "ecbe786ff70d85c84e1771487df08e473a7c6e0d32c09a303f375634f29ae62d",
       "stored_bytes": 1077,
       "stored_sha256": "ec95a66e252beef28f791c8a0c71553484cad5ce42459d4ba756fdb18405c421"
+    },
+    {
+      "path": "fixed-420-run.json.gz",
+      "raw_bytes": 556,
+      "raw_sha256": "058d712b9804817835478f97497a73cc257d690dd044da1dfd35be0e36c62e11",
+      "stored_bytes": 354,
+      "stored_sha256": "9de97ab8b88240b18c87c5175b7736ebd38d9cb0ef5ceef752178ec65b58ddb1"
+    },
+    {
+      "path": "fixed-420-test.log.gz",
+      "raw_bytes": 1485,
+      "raw_sha256": "0254a2e6c6deb894b962568b882eb3739a721234199d7f2e345e9dbee72a82d6",
+      "stored_bytes": 397,
+      "stored_sha256": "1ceea700ac468c6a2cb8a2356bd6edca938ba26daf9f961ac7b4ccd04a2e321a"
+    },
+    {
+      "path": "fixed-420-source-before.json.gz",
+      "raw_bytes": 122721,
+      "raw_sha256": "9deff3823a2e910d6782f4d12fc50fd28fbee961825bda64513742b69ae52f9e",
+      "stored_bytes": 37518,
+      "stored_sha256": "e599635d5f547cc494c75a17b67138c9c67344df0894b10a25d71877b30d3391"
+    },
+    {
+      "path": "fixed-420-source-after.json.gz",
+      "raw_bytes": 122721,
+      "raw_sha256": "9deff3823a2e910d6782f4d12fc50fd28fbee961825bda64513742b69ae52f9e",
+      "stored_bytes": 37518,
+      "stored_sha256": "e599635d5f547cc494c75a17b67138c9c67344df0894b10a25d71877b30d3391"
+    },
+    {
+      "path": "fixed-420-runner.py.gz",
+      "raw_bytes": 2118,
+      "raw_sha256": "03bafdf38579be6e5b7ab6f6115408223064ac931c417796d37c61e784ec35d8",
+      "stored_bytes": 978,
+      "stored_sha256": "34f435ae967f85c108fe3870bb5410761f27b6568d742687f63f8f059169d944"
     }
   ],
   "source_after": {
@@ -293,6 +328,31 @@
       "python/engram_swarm/sim/gateway_state.py": "5aa90dfc9a2654d1039c086cfebe56a916c0f23859687896082dfa6dab9aad8d",
       "tests/swarm/restart_full/test_gateway_continuation.py": "c231d0e69d37b68949a088ea9b7e82984fd022679071db50f2077091a11602b0"
     },
-    "fixed_final_qualification": "PENDING"
+    "fixed_final_qualification": {
+      "head": "420f1ba0015d28a74bac476054bed7703765eb98",
+      "clean_before": true,
+      "command": [
+        "/Users/rohanparmar/Desktop/engram-swarm-effects/.venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "tests.swarm.restart_full.test_gateway_continuation"
+      ],
+      "started_at": "2026-09-18T06:57:44.034200+00:00",
+      "status": "FINISHED",
+      "pins": 986,
+      "exit_code": 0,
+      "elapsed_seconds": 240.67565195800853,
+      "source_unchanged": true,
+      "head_unchanged": true,
+      "clean_after": true,
+      "finished_at": "2026-09-18T07:01:44.757553+00:00",
+      "source_matches_git": true,
+      "native_cases": 6,
+      "test_seconds": 239.119,
+      "observed_mid_service_phase": "PLACE_OLD",
+      "observed_mid_service_tick": 20130
+    }
   }
 }

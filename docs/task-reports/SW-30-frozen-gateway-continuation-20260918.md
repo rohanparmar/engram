@@ -107,3 +107,20 @@ pass without materializing those bytes; the final focused case passed in
 1.969 seconds and root formatting passed in 4.956 seconds. This does not add a
 restore state or change a limit. Final clean-source qualification and independent
 review of this hardening remain pending; combined lint/test stay coordinator-owned.
+
+## Clean final preflight qualification
+
+Clean `420f1ba0` passed all six new actual continuation cases in239.119 seconds
+(240.676 wrapper seconds), including completed exchange, original held cargo,
+resting state, corrupt/ahead refusals and all oversized-column cases. The active
+exchange re-cut observed PLACE_OLD at tick20130 and reopened frozen with original
+reports. All986 before/after source pins match the exact Git revision; HEAD and
+working tree stayed unchanged. Thirty-nine lossless scanned raw/stored pairs now
+retain both clean runs, every development failure and the final runner/inventories.
+The ten legacy storage/generation cases passed on the preceding clean fefd source;
+they were not repeated solely for this frozen-path preflight hardening.
+
+Independent Standards source review has closed; remaining review closure is
+tracked by the coordinator. Combined root lint/test, coordinated canonical
+sealing/recheck and fresh boot/fence authority are still pending. This is a
+qualified frozen native/gateway component, not whole-stack or full-demo acceptance.
