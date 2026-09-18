@@ -1,4 +1,4 @@
-"""Author an explicit full-v16-derived original-start carrier tuple, never dispatch."""
+"""Author explicit original-start carrier tuples without dispatching."""
 
 import hashlib
 import json
@@ -12,11 +12,12 @@ DIRECTORY = ROOT / "demo/swarm/physics/construction-full-carrier-v1"
 SCENE_DIRECTORY = ROOT / "demo/swarm/assets/construction-full-worksite-carrier-v1"
 BASE_DIRECTORY = ROOT / "demo/swarm/physics/construction-full-v16"
 PROFILE_SHA256 = "b13e552f438417263024ae94c38913193bd8f5da729d803406194dbff0ed8219"
+V2_PROFILE_SHA256 = "40314161830194d91b446040f6322a0229076d5c4e08b3a6db6a5cb634bbc37b"
 PARENT = "solar-04.base"
 APPROACH_TASK = "approach-C2-carrier"
 
 
-def generate():
+def generate(*, version=1):
     """Preserve original geometry, starts, requirements and every earlier tuple."""
 
     def read(directory, name):
@@ -25,9 +26,14 @@ def generate():
     def encode(value):
         return (json.dumps(value, indent=2, allow_nan=False) + "\n").encode()
 
+    if version not in (1, 2):
+        raise ValueError("unknown full-carrier authoring version")
+    base = BASE_DIRECTORY if version == 1 else ROOT / "demo/swarm/physics/construction-full-v17"
+    directory = ROOT / f"demo/swarm/physics/construction-full-carrier-v{version}"
+    north_y = 9.5 if version == 1 else 9.2
     carrier = ROOT / "demo/swarm/physics/construction-carrier-v3"
-    profile = read(BASE_DIRECTORY, "profile.json")
-    profile["profile_id"] = "engram.swarm.construction-full-carrier.v1"
+    profile = read(base, "profile.json")
+    profile["profile_id"] = f"engram.swarm.construction-full-carrier.v{version}"
     old_names = {z["name"] for z in profile["zones"]}
     profile["zones"].extend(
         z for z in read(carrier, "profile.json")["zones"] if z["name"] not in old_names
@@ -72,8 +78,8 @@ def generate():
         ("exit-south-east", (-8, 7.95, -math.pi / 2), False, 0.12),
         ("exit-east", (-5.5, 7.95, 0), False, 0.12),
         ("exit-north-turn", (-5.5, 7.95, math.pi / 2), False, 0.12),
-        ("exit-north-leg", (-5.5, 9.5, math.pi / 2), False, 0.12),
-        ("exit-east-turn", (-5.5, 9.5, 0), False, 0.12),
+        ("exit-north-leg", (-5.5, north_y, math.pi / 2), False, 0.12),
+        ("exit-east-turn", (-5.5, north_y, 0), False, 0.12),
         ("exit-original-join", (-6.5, 9.5, 0), True, 0.05),
     ):
         zone = "carrier-" + name
@@ -93,7 +99,7 @@ def generate():
             )
         )
     physics = load_profile_bytes(encode(profile))
-    routes = read(BASE_DIRECTORY, "routes.json")
+    routes = read(base, "routes.json")
     parent = next(p for p in routes["parents"] if p["task_name"] == PARENT)
     assert len(parent["stages"]) == 19 and parent["stages"][12]["operation"] == "loaded_transport"
     inserted = []
@@ -120,10 +126,10 @@ def generate():
     parent["stages"][13:13] = inserted + bypass
     routes["carrier_approach"] = approach
     routes["pickup_lateral_targets"][PARENT] = 0.35
-    stock = read(BASE_DIRECTORY, "stock.json")
+    stock = read(base, "stock.json")
     stock["source_profile_sha256"] = physics.sha256
     raw = {
-        name: (BASE_DIRECTORY / name).read_bytes()
+        name: (base / name).read_bytes()
         for name in ("battery.json", "energy.json", "charging.json")
     }
     raw.update(
@@ -135,16 +141,16 @@ def generate():
             "floor-targets.json": (carrier / "floor-targets.json").read_bytes(),
         }
     )
-    manifest = read(BASE_DIRECTORY, "manifest.json")
+    manifest = read(base, "manifest.json")
     manifest["schema_version"] = "engram.swarm.full-carrier-tuple.v1"
     manifest["qualification"] = (
         "Original starts and stock; carrier insertion unqualified until measured"
     )
     manifest["files"] = {n: hashlib.sha256(b).hexdigest() for n, b in raw.items()}
     raw["manifest.json"] = encode(manifest)
-    DIRECTORY.mkdir(exist_ok=True)
+    directory.mkdir(exist_ok=True)
     for name, data in raw.items():
-        (DIRECTORY / name).write_bytes(data)
+        (directory / name).write_bytes(data)
     return physics.sha256, hashlib.sha256(raw["manifest.json"]).hexdigest()
 
 
@@ -153,10 +159,21 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export-scene", action="store_true")
+    parser.add_argument("--v2", action="store_true")
     args = parser.parse_args()
     if args.export_scene:
         from demo.swarm.assets.author_construction import build
 
-        build(SCENE_DIRECTORY, "node", full=True, profile_sha256=PROFILE_SHA256)
+        directory = (
+            ROOT / "demo/swarm/assets/construction-full-worksite-carrier-v2"
+            if args.v2
+            else SCENE_DIRECTORY
+        )
+        build(
+            directory,
+            "node",
+            full=True,
+            profile_sha256=V2_PROFILE_SHA256 if args.v2 else PROFILE_SHA256,
+        )
     else:
-        print(*generate())
+        print(*generate(version=2 if args.v2 else 1))

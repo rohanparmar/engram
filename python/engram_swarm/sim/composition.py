@@ -10,6 +10,7 @@ from .energy import load_energy_profile
 from .mechanisms import Mechanisms
 from .profiles import (
     FULL_CARRIER_PROFILE_SHA256,
+    FULL_CARRIER_V2_PROFILE_SHA256,
     NAVIGATION_PROFILE_SHA256,
     PhysicsError,
     load_profile_bytes,
@@ -45,9 +46,11 @@ CARRIER_PROFILES = {
     CARRIER_PROFILE_SHA256,
     CARRIER_BALANCED_PROFILE_SHA256,
     FULL_CARRIER_PROFILE_SHA256,
+    FULL_CARRIER_V2_PROFILE_SHA256,
 }
 FULL_PROFILES = {
     FULL_CARRIER_PROFILE_SHA256,
+    FULL_CARRIER_V2_PROFILE_SHA256,
     NAVIGATION_PROFILE_SHA256,
     FULL_V1_PROFILE_SHA256,
     FULL_V2_PROFILE_SHA256,
@@ -67,6 +70,10 @@ FULL_PROFILES = {
     FULL_PROFILE_SHA256,
 }
 INSTALLED_TUPLES = {
+    FULL_CARRIER_V2_PROFILE_SHA256: (
+        ROOT / "demo/swarm/physics/construction-full-carrier-v2",
+        "8a2556392221eb4cea597a1ab27afc0db3874a4dcfc4d1a38095aaab6667c9ff",
+    ),
     FULL_CARRIER_PROFILE_SHA256: (
         ROOT / "demo/swarm/physics/construction-full-carrier-v1",
         "f6deeb4f41937358a8a53ffa1e1e67c0eedf4b41c086e68df087390220fcf650",
