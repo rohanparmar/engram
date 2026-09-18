@@ -407,7 +407,7 @@ export class FactoryWorld {
       this.points = new THREE.Points(
         geometry,
         new THREE.PointsMaterial({
-          size: 2.2,
+          size: 3.8,
           vertexColors: true,
           sizeAttenuation: false,
           transparent: true,
