@@ -1,0 +1,578 @@
+{
+  "scope": "Actual native-only resting activation and frozen/terminal regressions; synthetic authenticated operator COMMIT, not canonical activation, LIVE or complete SW-30 acceptance",
+  "source": "9484ae3b11abdc421273ec854cba76a9d1b263ca",
+  "runs": {
+    "prior-9b": {
+      "classification": "SUPERSEDED_ROWS_ONLY_DATABASE_DEFENSE",
+      "test_count": 18,
+      "test_seconds": 212.156,
+      "source_before_after_git_equal": true,
+      "qualification": {
+        "source": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+        "argv": [
+          "/Users/rohanparmar/Desktop/eg-native-resting-qa/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.restart_full.test_gateway_restore.GatewayRestoreTests",
+          "tests.swarm.restart_full.test_gateway_freeze.GatewayFreezeTests",
+          "tests.swarm.restart_full.test_gateway_continuation.GatewayContinuationTests.test_exact_terminal_cut_reopens_frozen_with_original_reports",
+          "tests.swarm.restart_full.test_gateway_continuation.GatewayContinuationTests.test_oversized_journal_refuses_before_loading_configuration_or_identifiers",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-native-resting-qa",
+        "exit_code": 0,
+        "elapsed_seconds": 441.0788767920021,
+        "started_unix_seconds": 1789723825.890539,
+        "ended_unix_seconds": 1789724267.2023559,
+        "source_before_after_equal": true,
+        "source_pins": 1267,
+        "python_mujoco": "3.12.13 (main, Jul 23 2026, 14:33:47) [Clang 22.1.3 ]\n3.13.0\n",
+        "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+        "environment": "APFS clone of qualified /engram/.venv; no shared mutation or sync; existing no-download tool aliases",
+        "log_sha256": "887a0ecc6605849d73a94af1d4f247d5c75b501fe2d388403c2e7ab00a208d7b",
+        "log_bytes": 3806,
+        "qualification_script_sha256": "9c737441290c1f27b5e8ddb5b32cf2a3da5cfaaf1632357ecc432e0a739c7ec6"
+      }
+    },
+    "final-948": {
+      "classification": "PASS_NATIVE_ONLY_RESTING_AND_FROZEN_REGRESSIONS",
+      "test_count": 19,
+      "test_seconds": 206.903,
+      "source_before_after_git_equal": true,
+      "qualification": {
+        "source": "9484ae3b11abdc421273ec854cba76a9d1b263ca",
+        "argv": [
+          "/Users/rohanparmar/Desktop/eg-native-resting-final-qa/.venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "tests.swarm.restart_full.test_gateway_restore.GatewayRestoreTests",
+          "tests.swarm.restart_full.test_gateway_freeze.GatewayFreezeTests",
+          "tests.swarm.restart_full.test_gateway_continuation.GatewayContinuationTests.test_exact_terminal_cut_reopens_frozen_with_original_reports",
+          "tests.swarm.restart_full.test_gateway_continuation.GatewayContinuationTests.test_oversized_journal_refuses_before_loading_configuration_or_identifiers",
+          "-v"
+        ],
+        "cwd": "/Users/rohanparmar/Desktop/eg-native-resting-final-qa",
+        "exit_code": 0,
+        "elapsed_seconds": 312.85119795899664,
+        "started_unix_seconds": 1789724432.4883,
+        "ended_unix_seconds": 1789724745.5163121,
+        "source_before_after_equal": true,
+        "source_pins": 1267,
+        "python_mujoco": "3.12.13 (main, Jul 23 2026, 14:33:47) [Clang 22.1.3 ]\n3.13.0\n",
+        "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+        "environment": "APFS clone of qualified /engram/.venv; no shared mutation or sync; existing no-download tool aliases",
+        "log_sha256": "00d707a24e7ed54b6c3f04746a6541e07639de3d2014a005e83cf669dba9e450",
+        "log_bytes": 4019,
+        "qualification_script_sha256": "d8fcf83870ba7bc53becfa18cd571805211f2558c1ddec3989400b51b889db24"
+      }
+    }
+  },
+  "schema_regression": "Actual trigger added after PREPARE rewrote historical reports on 9b. Final 948 binds SQLite schema semantics in the same bounded snapshot and refuses it before ACTIVATE. The earlier 18-case PASS is superseded for this defense and does not qualify final activation.",
+  "development_runs": [
+    {
+      "name": "native-resting-all-development",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 67.73828816600144
+    },
+    {
+      "name": "native-resting-cut-green",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 12.433012915993459
+    },
+    {
+      "name": "native-resting-database-green",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 6.117933166999137
+    },
+    {
+      "name": "native-resting-database-red",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 6.068149500002619
+    },
+    {
+      "name": "native-resting-expanded",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 23.502808582998114
+    },
+    {
+      "name": "native-resting-first-green",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 7.129974334005965
+    },
+    {
+      "name": "native-resting-missing-cut-red",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 6.460556582998834
+    },
+    {
+      "name": "native-resting-nonresting",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 34.59032358300465
+    },
+    {
+      "name": "native-resting-red-path",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 8.913985791004961
+    },
+    {
+      "name": "native-resting-red",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 0.03030904199113138
+    },
+    {
+      "name": "native-resting-root-fmt",
+      "source_head": "d8ce281db7695dd3455bbf3e7e88c83fca8eb926",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 5.660787375003565
+    },
+    {
+      "name": "native-resting-root-lint",
+      "source_head": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+      "working_tree": false,
+      "exit_code": 0,
+      "elapsed_seconds": 109.07499604199256
+    },
+    {
+      "name": "native-resting-schema-fmt",
+      "source_head": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 5.97874104201037
+    },
+    {
+      "name": "native-resting-schema-green",
+      "source_head": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+      "working_tree": true,
+      "exit_code": 0,
+      "elapsed_seconds": 14.81903629199951
+    },
+    {
+      "name": "native-resting-schema-lint",
+      "source_head": "9484ae3b11abdc421273ec854cba76a9d1b263ca",
+      "working_tree": false,
+      "exit_code": 0,
+      "elapsed_seconds": 77.5282346669992
+    },
+    {
+      "name": "native-resting-schema-red",
+      "source_head": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+      "working_tree": true,
+      "exit_code": 1,
+      "elapsed_seconds": 8.16506416699849
+    }
+  ],
+  "root_fmt": {
+    "command": ["just", "fmt"],
+    "cwd": "/Users/rohanparmar/Desktop/eg-next-demo",
+    "source_head": "9b0830f673e7f281576d77dc122a79c145f2aadf",
+    "working_tree": true,
+    "started_at": "2026-09-18T09:37:10.104254+00:00",
+    "status": "FINISHED",
+    "pid": 64090,
+    "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-resting-schema-fmt.log",
+    "exit_code": 0,
+    "elapsed_seconds": 5.97874104201037,
+    "finished_at": "2026-09-18T09:37:16.083378+00:00"
+  },
+  "root_lint": {
+    "command": ["just", "lint"],
+    "cwd": "/Users/rohanparmar/Desktop/eg-next-demo",
+    "source_head": "9484ae3b11abdc421273ec854cba76a9d1b263ca",
+    "working_tree": false,
+    "started_at": "2026-09-18T09:38:27.974638+00:00",
+    "status": "FINISHED",
+    "pid": 64761,
+    "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-resting-schema-lint.log",
+    "exit_code": 0,
+    "elapsed_seconds": 77.5282346669992,
+    "finished_at": "2026-09-18T09:39:45.503000+00:00"
+  },
+  "root_full_test": "NOT_PASSED on this source; final combined gate remains pending; earlier f857 known discovery ERROR is separate",
+  "environment": "Private APFS clones only; no shared sync or source mutation. First 9b cold import was sampled inside CAD/VTK dynamic-library loading before its first test; only wrapper duration includes it. The final private clone was still finishing during initial Python startup, completed before the first test case, and was not modified afterward.",
+  "artifacts": [
+    {
+      "path": "prior-9b/qualification.json.gz",
+      "raw_bytes": 1370,
+      "raw_sha256": "4708190ee85eb2ead0cb61ab727069643c29815e162765efa88e8e903efc1cc4",
+      "stored_bytes": 727,
+      "stored_sha256": "3d2158b5eb651acdb70b9a8c0ab2d768696efea0f615218c167c24ebd16081c8",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/qualification.log.gz",
+      "raw_bytes": 3806,
+      "raw_sha256": "887a0ecc6605849d73a94af1d4f247d5c75b501fe2d388403c2e7ab00a208d7b",
+      "stored_bytes": 778,
+      "stored_sha256": "f2e0b8f4e92f33a652ce6bd840083bca45113940d16b596962a5087844d07443",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/source-after.json.gz",
+      "raw_bytes": 162807,
+      "raw_sha256": "e21045ef1e150dce9e905d4f35f8fd4fab7e395260cef51e6d2848477f13d9fc",
+      "stored_bytes": 49211,
+      "stored_sha256": "c39a5e7233a17c6f42c8d02f55df36a0c05b3b6e7ac61e4cca0044b491a4474d",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/source-before.json.gz",
+      "raw_bytes": 162807,
+      "raw_sha256": "e21045ef1e150dce9e905d4f35f8fd4fab7e395260cef51e6d2848477f13d9fc",
+      "stored_bytes": 49211,
+      "stored_sha256": "c39a5e7233a17c6f42c8d02f55df36a0c05b3b6e7ac61e4cca0044b491a4474d",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/qualification-runner.py.gz",
+      "raw_bytes": 3580,
+      "raw_sha256": "9c737441290c1f27b5e8ddb5b32cf2a3da5cfaaf1632357ecc432e0a739c7ec6",
+      "stored_bytes": 1577,
+      "stored_sha256": "536229ac1ff5615e647c8ed80239cbca26cc077466b29040a8025c0afd3a0806",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/wrapper.log.gz",
+      "raw_bytes": 1370,
+      "raw_sha256": "4708190ee85eb2ead0cb61ab727069643c29815e162765efa88e8e903efc1cc4",
+      "stored_bytes": 727,
+      "stored_sha256": "3d2158b5eb651acdb70b9a8c0ab2d768696efea0f615218c167c24ebd16081c8",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/qualification.json.gz",
+      "raw_bytes": 1381,
+      "raw_sha256": "73853c68e78279e268625dcf400e13e66df7be70ff1808a4844569e746c7095a",
+      "stored_bytes": 731,
+      "stored_sha256": "90aac637d289a26a450edcc59cd84d22a0bedacf439320e6f7a12743a9d9a494",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/qualification.log.gz",
+      "raw_bytes": 4019,
+      "raw_sha256": "00d707a24e7ed54b6c3f04746a6541e07639de3d2014a005e83cf669dba9e450",
+      "stored_bytes": 814,
+      "stored_sha256": "1ab20075ffdae33166cdee5ab03b4e5464f78629c816c95aa8f9152280874549",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/source-after.json.gz",
+      "raw_bytes": 162807,
+      "raw_sha256": "0a95ac240e4cc10ae378ba1a3c5ecc66c9b68ac2e9ba25fb465eb9778ec3cfbd",
+      "stored_bytes": 49210,
+      "stored_sha256": "ec01d5b5534892d34f612fe99736befe18bbfa829056d29680b54c9c625722f6",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/source-before.json.gz",
+      "raw_bytes": 162807,
+      "raw_sha256": "0a95ac240e4cc10ae378ba1a3c5ecc66c9b68ac2e9ba25fb465eb9778ec3cfbd",
+      "stored_bytes": 49210,
+      "stored_sha256": "ec01d5b5534892d34f612fe99736befe18bbfa829056d29680b54c9c625722f6",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/qualification-runner.py.gz",
+      "raw_bytes": 3586,
+      "raw_sha256": "d8fcf83870ba7bc53becfa18cd571805211f2558c1ddec3989400b51b889db24",
+      "stored_bytes": 1580,
+      "stored_sha256": "fe08b8103e46762d2e6fb91528dc31198a5bb94a0939c2b5bac7e3314e2cc6dd",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "final-948/wrapper.log.gz",
+      "raw_bytes": 1381,
+      "raw_sha256": "73853c68e78279e268625dcf400e13e66df7be70ff1808a4844569e746c7095a",
+      "stored_bytes": 731,
+      "stored_sha256": "90aac637d289a26a450edcc59cd84d22a0bedacf439320e6f7a12743a9d9a494",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "prior-9b/cold-library-load-sample.txt.gz",
+      "raw_bytes": 227190,
+      "raw_sha256": "712a0cc56438cbc5811bb9df721677765d566420e7cd432db30b149baea2703f",
+      "stored_bytes": 42697,
+      "stored_sha256": "417655b178209210e2d6a7c08c237c2c21d8cfd9d161aa9ed7a77cbb3ff990e9",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-all-development.json.gz",
+      "raw_bytes": 661,
+      "raw_sha256": "3d3e96db3597b828ba2702d48b662ec8f37d7a4ef2a19843531599955419a8af",
+      "stored_bytes": 426,
+      "stored_sha256": "33c4f12d6d1d0db4489f519d7a3b9fc0262dc10d89e927393d3581467bcf2aa0",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-all-development.log.gz",
+      "raw_bytes": 1562,
+      "raw_sha256": "9cb2a87d3971593feef6a0b3871061a7d65f251c30b80e3c27a17989b6c7e248",
+      "stored_bytes": 385,
+      "stored_sha256": "b9d3d11c1de9eeab4050dc15d52dbf566756d07d06ff5020e131d238ae8a4b6e",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-cut-green.json.gz",
+      "raw_bytes": 656,
+      "raw_sha256": "124d33a85b5406613452e5a008a2fa046f15687e968e847a33116fd7954e8484",
+      "stored_bytes": 421,
+      "stored_sha256": "2abf3505587009f637514defde2761e34226ade93a5f969b40b9b246ddd22410",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-cut-green.log.gz",
+      "raw_bytes": 527,
+      "raw_sha256": "b16d21348b7c3651aad45fc08726e9a83f3687fc8079b3220b016098981af2c9",
+      "stored_bytes": 202,
+      "stored_sha256": "3a6430951699652a9e640af7e84b4b60a0fd9d87dafcf4b0faf4e955d4acea45",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-database-green.json.gz",
+      "raw_bytes": 732,
+      "raw_sha256": "70d4a911354dbcb998146df9c7fb95560675b942300296f2c6728f4182a205b2",
+      "stored_bytes": 467,
+      "stored_sha256": "eb85e533dc5006ad76ad5f3359e5f84bb5eb2aa3cd89fadb87b592b9b709fe08",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-database-green.log.gz",
+      "raw_bytes": 316,
+      "raw_sha256": "93e401aff837e715bc05c473262c09449b4dd9219d3fae33d19d052b42dd70d4",
+      "stored_bytes": 163,
+      "stored_sha256": "9f78e4c49127ae454cf564ac759f73474cd7292701621adb0e422cc8d06961ee",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-database-red.json.gz",
+      "raw_bytes": 730,
+      "raw_sha256": "684a3aa31f3462564828794ba9bfe259114827ce6372fbc191759ca458c8cc6a",
+      "stored_bytes": 465,
+      "stored_sha256": "2f87094752e7d0bd0cbfb86bb2ec87415a2c307ccbd6532759ed92ef19176a81",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-database-red.log.gz",
+      "raw_bytes": 1756,
+      "raw_sha256": "9f0886bccb305508b71a98008115d93cef5ae487f942ae8c17f0b36510907663",
+      "stored_bytes": 749,
+      "stored_sha256": "d547fc965be6d70eced0e69ca0a044236c733dfca58b281aa39549a9197c43e9",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-expanded.json.gz",
+      "raw_bytes": 655,
+      "raw_sha256": "46d60b995171148d983c5bfb514cc312d07452e3d5e8275a23c1e50c61fcc552",
+      "stored_bytes": 422,
+      "stored_sha256": "d42e4bb1411e6591a004b894ba35179cc9ea49cd975e8e12807baaba828fd2ba",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-expanded.log.gz",
+      "raw_bytes": 967,
+      "raw_sha256": "a6f7ab75aa8af0bc7405e23a06a376b3417340cf01c5cf5e75f21ffa9b06f914",
+      "stored_bytes": 278,
+      "stored_sha256": "f6fea2199c5bb43d7ad155fd41d9ef679b6821bcd667eec52977a84d537d16aa",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-first-green.json.gz",
+      "raw_bytes": 657,
+      "raw_sha256": "99bf1080c337fe01bd93ea3d1876d42ac567f713fb831192f26d78ba62db8aa2",
+      "stored_bytes": 422,
+      "stored_sha256": "cd3418d0e5189a138fa167bf80a5ae8c76ab0deb6a4ec3731a2d8d98f274c4e0",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-first-green.log.gz",
+      "raw_bytes": 322,
+      "raw_sha256": "9cccadf72c284105823e68da0455a7218cd4e5f5b823270568693f37b95788c0",
+      "stored_bytes": 162,
+      "stored_sha256": "5bf84a4842d57709d86c266b10995d3d2996c298f98ebe8689bf7c9099785a4f",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-missing-cut-red.json.gz",
+      "raw_bytes": 725,
+      "raw_sha256": "1e7aed57304a70300d48acba67877e4721624760acc1508f967322930bba46cd",
+      "stored_bytes": 459,
+      "stored_sha256": "8ef9dec10d8e477725fe6f87aed1a78d730a3471603e0d89dcf7a4b7fcfdbaa6",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-missing-cut-red.log.gz",
+      "raw_bytes": 1587,
+      "raw_sha256": "7417b1f8b0943167fd87a84bdb921c269353f1a38a633aef794a2d931c797aa7",
+      "stored_bytes": 709,
+      "stored_sha256": "f76813b2371be31edfc9e7588f09d8880673200d15c1324d0a5d79b9024b5a42",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-nonresting.json.gz",
+      "raw_bytes": 842,
+      "raw_sha256": "f0d8259e26ad4af9bc720e08f1897b5d4fe16e8dcad6bd01a8afcdfbaa0dcab5",
+      "stored_bytes": 491,
+      "stored_sha256": "2e89319101d2f50d4fd0b41f91b3dccc9d991f070fc3ac8732c6402629081983",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-nonresting.log.gz",
+      "raw_bytes": 2478,
+      "raw_sha256": "48345f8a33d0bcb035950fd9c4a7a6708b5d884ad1efa453dca2f14ec5f5ac16",
+      "stored_bytes": 668,
+      "stored_sha256": "031194ae7aa54a6fe88bd2203901016828c47ad5d5ee2fbbd988aaab9e6be2bd",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-red-path.json.gz",
+      "raw_bytes": 654,
+      "raw_sha256": "c33f96ca73be7b0a3587029487203501ed9628ffa30cfe2acb271573df37342e",
+      "stored_bytes": 419,
+      "stored_sha256": "8ce143f710497a23ac91c344f4382bb0c11638030361e99376d471f74e51d0a7",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-red-path.log.gz",
+      "raw_bytes": 1553,
+      "raw_sha256": "07b0ea2d8611d249801eb8f139c380f080b4d6e10416294f9cba82c81b06992f",
+      "stored_bytes": 667,
+      "stored_sha256": "f76dccbec8bda24d6efc138f28e233f43f47ea0c3296fefc85bd0f84bb4df294",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-red.json.gz",
+      "raw_bytes": 584,
+      "raw_sha256": "79cd851306e7ed440d9e22862d845c02d70b82db1329c39c49ae73dec45499a6",
+      "stored_bytes": 377,
+      "stored_sha256": "cdc79e67fbcb8667962cf0fb49c9a2a1cde87520165bfe70c06db44d86028509",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-red.log.gz",
+      "raw_bytes": 966,
+      "raw_sha256": "3c3918e4889a6a5d7ddb881a03ac5d4b4344a0715f49b24fa5fe07f95d86dd9b",
+      "stored_bytes": 411,
+      "stored_sha256": "ebe62b53b9953c1384db3d8e6808b649490152a0dd1818f7c19ff3cb9795c7e5",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-root-fmt.json.gz",
+      "raw_bytes": 497,
+      "raw_sha256": "f1f83a0025b564085711c73f5f94ed968726614e79a63d3a11ee60b5c13041a8",
+      "stored_bytes": 338,
+      "stored_sha256": "7800796ce559cad3ec03fcc50c0f9fd38a9095356f48bf781e4c2da551dc64ee",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-root-fmt.log.gz",
+      "raw_bytes": 5855,
+      "raw_sha256": "35a5311009faed859d3660073f0e3bc94a6f647cc9ab282c2d6415bd97d96af6",
+      "stored_bytes": 1045,
+      "stored_sha256": "99566e2c1e9407519f10f21eb751136748cc43af8956a5cf3c60a313a28e75a3",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-root-lint.json.gz",
+      "raw_bytes": 501,
+      "raw_sha256": "e62725edead5d894b265549a20ed1270d8489b7bc91c370a86a9485e27edd2fd",
+      "stored_bytes": 343,
+      "stored_sha256": "b43f840c2dfe0eb6cf6eba1fe35ff4d778e43e20780e297539874865c0ed5410",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-root-lint.log.gz",
+      "raw_bytes": 48289,
+      "raw_sha256": "6f6cce9dee565b32cf9a712107ac27bf6508d6f57ca059d1a96c1d4e5b154825",
+      "stored_bytes": 8532,
+      "stored_sha256": "4fa3fc24903ee2c6befa8b97c6f139e1f30919953e1f0ec33459470ca3d592fd",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-fmt.json.gz",
+      "raw_bytes": 498,
+      "raw_sha256": "97dc44933b3d2878a058ffbe0f2529baf6f20f868d5945ce131c454a3d8445b6",
+      "stored_bytes": 338,
+      "stored_sha256": "b84fdc541dc8669b79d5014a2c73f40babdd4f84413e4f40e4fb00700952a4da",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-fmt.log.gz",
+      "raw_bytes": 5864,
+      "raw_sha256": "7ff36094accf7ae9f53802db25a58b9498325fc3543e8c4387c26dafdcd3ada1",
+      "stored_bytes": 1052,
+      "stored_sha256": "259eca6a7bb4056c81f34786e7b59a0ff6a594e58096f0c2d2ab4b2d7e9f57fa",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-green.json.gz",
+      "raw_bytes": 875,
+      "raw_sha256": "ab8629dd87f9fdd4608b90299abb4479703a24cf969e7c06cb19f5211aa94a14",
+      "stored_bytes": 511,
+      "stored_sha256": "ec909b20140f82c40bf898bc54d79effc8a63de33e0135dc564fd08c06a7b527",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-green.log.gz",
+      "raw_bytes": 537,
+      "raw_sha256": "78edbebbb64dbedf2a6116e665ba2ae188ed3e66d863534deb1d3190057cf4d0",
+      "stored_bytes": 215,
+      "stored_sha256": "087e449396b369df7764fd01ed45e77974367ac1b0de7005f1dedab6a54d2dc8",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-lint.json.gz",
+      "raw_bytes": 501,
+      "raw_sha256": "f22ccfe111794f63e11406c3eb101b173b73ade72c0b1e48082114cf05d3c8f6",
+      "stored_bytes": 343,
+      "stored_sha256": "55bd6cdad59a20ebe2be82e9e13e2b6491e340ab4153e8ad3f1604c1deab9336",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-lint.log.gz",
+      "raw_bytes": 45621,
+      "raw_sha256": "989818ab4c87cea5a48ac89256525a22ad4d78dc3d5aea2ae04b6ada59731f9e",
+      "stored_bytes": 8333,
+      "stored_sha256": "c5aa71ef4f09d4faaf6967b755dd34bce9c6554b748d3219ce265dc6d6a4fbe3",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-red.json.gz",
+      "raw_bytes": 724,
+      "raw_sha256": "0bf59475000cf914a86aed5762bb463eeebe01699139e67ec759889b49687ba9",
+      "stored_bytes": 461,
+      "stored_sha256": "43f63c5d42e92c5769be7c478504d2e933f21c944a1d7233435b073ff1cbf183",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    },
+    {
+      "path": "development/native-resting-schema-red.log.gz",
+      "raw_bytes": 1730,
+      "raw_sha256": "f36d467c870bb472ec3ea9bdf3339f58ef039ad2d7a9149344315aa2685b1918",
+      "stored_bytes": 747,
+      "stored_sha256": "367860f35afe7f6ad0d39521897309081b442002119065a3268bb7df77a4ac4b",
+      "secret_scan": "Complete UTF-8 content; zero findings"
+    }
+  ],
+  "omitted": "No gateway SQLite bytes, credentials, private configurations, native state arrays or private cuts published."
+}
