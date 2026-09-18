@@ -159,6 +159,24 @@ pub(super) fn request(
     actor: Uuid,
     gateway: &GatewaySession,
 ) -> Result<Vec<u8>, MissionError> {
+    request_with_digest(
+        state,
+        profile,
+        binding,
+        actor,
+        gateway,
+        &execution_wire::digest(profile),
+    )
+}
+
+fn request_with_digest(
+    state: &MissionSnapshot,
+    profile: &demo::SimulationExecutionProfile,
+    binding: &demo::SimulationSkillBinding,
+    actor: Uuid,
+    gateway: &GatewaySession,
+    profile_sha256: &[u8; 32],
+) -> Result<Vec<u8>, MissionError> {
     let (skill, zone) = execution_wire::skill(
         binding
             .request
@@ -190,7 +208,7 @@ pub(super) fn request(
         "context":{
             "tenant_id":scope.tenant_id.to_string(), "site_id":scope.site_id.to_string(),
             "purpose":scope.purpose, "mission_id":scope.mission_id.to_string(), "run_id":scope.run_id.to_string(),
-            "task_name":binding.task_name, "zone":zone, "profile_sha256":execution_wire::hex(&execution_wire::digest(profile)),
+            "task_name":binding.task_name, "zone":zone, "profile_sha256":execution_wire::hex(profile_sha256),
             "binding_sha256":execution_wire::hex(&binding.binding_sha256),
             "procedure_id":wire::id(&procedure.procedure_id)?.to_string(), "procedure_version":procedure.version,
             "procedure_sha256":execution_wire::hex(&binding.procedure_sha256),
@@ -559,6 +577,7 @@ pub(super) fn replay(
     actor: Uuid,
     snapshot: &demo::SimulationDecisionSnapshot,
     bundle: &demo::SimulationCedarPolicy,
+    profile_sha256: &[u8; 32],
 ) -> Result<(), MissionError> {
     let receipt = snapshot
         .policy_evaluation
@@ -589,7 +608,7 @@ pub(super) fn replay(
         snapshot.run_tick,
         !safe,
     )?;
-    let expected = request(state, profile, binding, actor, &gateway)?;
+    let expected = request_with_digest(state, profile, binding, actor, &gateway, profile_sha256)?;
     if expected != receipt.request_json || evaluate(bundle, &expected)?.receipt != *receipt {
         return Err(MissionError::InvalidStoredState);
     }
