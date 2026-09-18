@@ -19007,3 +19007,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   stages at440200:75 cumulative stages/three parents. Original failed turn now
   completes391090 under unchanged30k bound; final floor64.478059N/2.287µm.
   Seven further exact prefix pairs671 pins retained; no canonical/full-goal credit.
+
+- 2026-09-18 SW-30: Added unreleased draft47 private operator freeze/capture
+  request and standalone cut/report-reference response. Pinned regeneration and
+  complete proto gate pass; no existing field semantics or authority changed.
+  Native/consumer implementation, coherent sealing and acceptance remain pending.
+  See SW-30-freeze-contract-20260918.md.
