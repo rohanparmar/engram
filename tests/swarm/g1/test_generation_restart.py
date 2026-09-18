@@ -13,6 +13,7 @@ from engram_swarm.agents.codex import ToolCall
 from engram_swarm.sim.gateway_wire import uuid7
 from tools.swarm.import_assets import import_assets
 from tools.swarm.launch import BackendRun, NativeRun, new_identity
+from tests.swarm.g1.restart_database import restart_owned_database
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -113,6 +114,8 @@ class GenerationRestartTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(original.child.returncode, -9)
             finally:
                 await original.__aexit__(None, None, None)
+            self.assertFalse(native.host.done())
+            await asyncio.to_thread(restart_owned_database, evidence)
             self.assertFalse(native.host.done())
             transition = {"transition_id": str(uuid7()), "expected_generation": 1}
             async with BackendRun(native, restart=transition, **options) as replacement:

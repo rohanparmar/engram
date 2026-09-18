@@ -15,6 +15,7 @@ def snapshot(name):
         "Cargo.lock",
         "tests/swarm/g1/test_generation_restart.py",
         "tests/swarm/g1/run_generation_restart.py",
+        "tests/swarm/g1/restart_database.py",
         "tests/swarm/full_material/run_service.py",
         "tests/swarm/mission/harness.py",
         "gen/python/engram/demo/v1/swarm_pb2.py",
