@@ -84,3 +84,12 @@ stopped its ramp at 0.003400 m after the ready dwell, before the declared
 These are measurements, not proof of a fix. A further read-only trace captures
 stand motion and the internal bounded pack-placement phase. No geometry,
 profile, support threshold, force limit or physical control is changed here.
+
+The finer replay reproduced the same first contact loss at tick 33103 in
+94.864 seconds after admission. The manipulation phase stayed `LOWER`, ruling
+out a release transition at that instant. Stand position was 0.002000276 m,
+velocity -0.00002626 m/s and effort 699.888 N while its commanded target was
+still 0.003400 m. The trace is retained beside the earlier diagnostic. A
+separate experimental checkout tests completing the already authored target
+before the stand dwell/latch; it does not modify this frozen source or the
+original-start run and is not yet a correction or qualification claim.
