@@ -201,6 +201,23 @@ async fn exercise(interleave: bool) {
 }
 
 impl RestoreCase {
+    async fn assert_presentation(&self, owner: &mut MissionStore<'_>, summary: &str) {
+        let before = owner.read(&self.operator(), self.mission()).await.unwrap();
+        let presentation = owner
+            .read_presentation(&self.operator(), self.mission())
+            .await
+            .unwrap();
+        assert_eq!(presentation.state, before);
+        let entry = presentation.events.last().unwrap();
+        assert_eq!(entry.cursor, before.mission_sequence);
+        assert_eq!(entry.kind, "restore");
+        assert_eq!(entry.summary, summary);
+        assert!(entry.subject_name.is_empty());
+        assert_eq!(
+            owner.read(&self.operator(), self.mission()).await.unwrap(),
+            before
+        );
+    }
     async fn reject_invalid_begin(&self, owner: &mut MissionStore<'_>) {
         let op = self.f.actor(ProcessRole::Operator);
         let before = owner.read(&op, self.mission()).await.unwrap();
@@ -262,6 +279,8 @@ impl RestoreCase {
         assert_eq!(after.coordinator_generation, 2);
         assert_eq!(after.tasks, before.tasks);
         assert_eq!(after.resources, before.resources);
+        self.assert_presentation(owner, "Resting restore begun; dispatch blocked")
+            .await;
         assert_eq!(
             owner
                 .begin_resting_restore(&current, &self.binding, "restore-begin")
@@ -353,6 +372,8 @@ impl RestoreCase {
             status.phase,
             engram_hub::mission::RestingRestorePhase::Committed
         );
+        self.assert_presentation(owner, "Resting restore committed; activation pending")
+            .await;
         let activated = demo::SimulationRestoreActivated {
             transition_id: self.binding.transition_id.clone(),
             activated: Some(demo::GatewayRestoreState {
@@ -376,6 +397,8 @@ impl RestoreCase {
                 .unwrap(),
             ack
         );
+        self.assert_presentation(owner, "Resting restore activation acknowledged")
+            .await;
         assert_eq!(
             owner
                 .begin_resting_restore(&current, &self.binding, "restore-begin")

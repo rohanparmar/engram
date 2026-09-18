@@ -19182,3 +19182,12 @@ An actual trigger-injection negative exposed a rows-only prepared-cut gap on9b.
 Bounded native snapshots now retain SQLite schema semantics; trigger refusal and
 fresh-effect/mixed-boot reseal both pass. Prior9b evidence is not final activation
 qualification. See `docs/task-reports/SW-30-native-resting-20260918.md`.
+
+
+## 2026-09-18 — Public restore journal projection
+
+Actual owned-DB read_presentation after admitted BEGIN reproduced InvalidStoredState.
+The projector now emits bounded phase-only BEGIN/COMMIT/Activated summaries;
+existing admission, scope, cursor, UNKNOWN and authority checks remain. Both
+actual owner cases pass after the fix; clean proof and combined gates pending.
+See `docs/task-reports/SW-32-restore-journal-20260918.md`.
