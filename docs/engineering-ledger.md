@@ -18609,3 +18609,13 @@ See `SW-18-bounded-driver-sweep-20260918.md`.
   seconds; exact logs/metadata retained. Final root and first-parent runs pending.
 - Full goal and LIVE acceptance remain incomplete; six-base native prefix ended
   at the first mast contact. See SW-35-demo-release-integration-20260918 report.
+
+### 2026-09-18 — SW-35 native driver fixture lifecycle
+
+Two checkpoint fixtures now authenticate the driver after native Ready, preserving
+the 3-second session and 30-second initialization bounds. Two original BrokenPipe
+failures and controlled 3.505944-second idle refusal/fresh-driver same-command
+recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
+`31ad` fmt/lint
+passed; new final integrated root gates remain pending. See the
+[fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
