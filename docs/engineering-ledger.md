@@ -19035,3 +19035,8 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   obstacle geometry/capsule available. Floor/canonical/full-goal remain open.
 
 - 2026-09-18 SW-16: Add explicit v19 solar03/04 loaded north corridor, nine named targets, unchanged limits/old tuples/default v18. Native commissioned v18 RED reproduced at86680; material/native admission13PASS37.375s and CI13PASS1.890s. Clean v19 physical/original-start and combined root gates pending.
+
+- 2026-09-18 SW-15: Add explicit full-carrier-v3 from v19 and existing v2
+  handoff/bypass; only the carrier join lowers to Y9.2. All original limits,
+  32 stages/98 tasks/766 bindings and earlier tuples remain. Seven checks pass
+  in41.132s; CI13PASS0.886s. Physical/canonical/combined gates remain pending.
