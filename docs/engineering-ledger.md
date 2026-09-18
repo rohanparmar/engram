@@ -18170,16 +18170,13 @@ Draft 31 adds private owner-thread run/time/configuration/dispatch-fault status 
 
 Integrated the owner-thread status producer and added the direct Rust Unix-socket client with kernel peer, HMAC, frame/sequence/boot/nonce/clock and exact initialized-world checks. Actual native and hostile socket tests exposed and closed a UUID variant gap; the original failed attempt and owned fixture cleanup correction remain recorded. Four dedicated Rust tests pass against two native hosts and declared hostile replies, including absent-status and identity mismatches. Scoped Ruff, formatting and Inspector Clippy pass. The 61-entry archive retains exact sources, receipts and outputs without private credentials. HTTP composition, independent client review, combined root gates, operative policy approval and full G1 remain separate; no LIVE time was used.
 
-
 ### 2026-09-17 — Reconcile post-merge validation failures
 
 PR #252 merged at `e4c53310` under the operator's explicit direction to merge before the pending test completed. The exact frozen root run later failed after 2,575.971 seconds at a missing isolated C++ dependency cache; database, restart, projection, lifecycle and telemetry stages before it passed. Four previously cached archives were authenticated against the lock and copied locally; offline preparation passed. The next clean conformance run exposed the independent Rust version test still expecting schema 46 rather than the correctly installed schema 47. The focused reproduction failed, then all 13 version unit tests passed after a one-line expectation correction. The canonical 740-entry catalog refresh changes only that test-file digest relative to main, retaining the original and prior transition receipt. Foundation, existing C-02 and static version checks pass; the 35-entry archive retains failures, source states and exact receipts. Full root reconciliation, review and the separate test cleanup correction remain pending. No LIVE time, policy activation or campaign acceptance is claimed.
 
-
 ### 2026-09-17 — Restore the golden conformance default entrypoint
 
 After the schema expectation correction, clean `b6ee3bde` passed the Rust workspace tests but conformance failed at the package-level golden executable launch: the added `swarm_wire` binary made Cargo's default ambiguous. An actual 0.078-second reproduction failed; setting the original golden executable as package default then passed the unchanged native command in 3.053 seconds. The remaining exact conformance statements passed across all four languages in 43.214 seconds, and the final TypeScript/property stages passed in 12.010 seconds. Their 20-entry archive preserves the failure, extracted canonical scripts, source states and terminal outputs. These staged checks are development evidence; the final combined clean root gate and independent review remain pending in PR #253.
-
 
 ### 2026-09-17 — Retain owned mission test resources only through their lifecycle
 
@@ -18213,7 +18210,6 @@ Added a bounded Rust-only MissionStore read for current authenticated drivers to
 
 Independent Spec review identified an overbroad source preflight in driver discovery: unrelated sensor/verifier key expiry concealed original unresolved executions. Both cases were reproduced through actual PostgreSQL using natural expiry of immutable fixture source bindings. The read now checks the current owner candidate and exact driver reporting source while retaining admitted request/report lineage validation. Dispatch and verification still check the complete profile and refuse expired sources; actual driver-key expiry still refuses discovery. All 28 PostgreSQL/native owner tests pass in 8.30 seconds, with scoped formatting and Hub Clippy green. Separate red/green receipts and source snapshots are retained in driver-work qualification. This is a recovery-read correction only; no source-policy activation, authority release, migration or broader acceptance is implied.
 
-
 ### 2026-09-17 — Authorize committed runtime integration before root reconciliation
 
 The operator explicitly instructed merging the committed runtime slice and reconciling failed cases afterward. The checkpoint through ae41483d integrates the scoped HTTP correction, driver discovery with current driver-only recovery liveness, and durable model-tool FIFO correction. Their targeted tests and independent closure reports are retained in runtime-integration-20260917. The combined runtime revision has not yet passed exact root fmt/lint/test; those remain required post-merge work. The new production delivery driver is still uncommitted and is outside this merge. No operative policy, model call, G1 result or full campaign acceptance is claimed. Hosted CI and original ownership-specific dispatch registration remain unchanged.
@@ -18246,16 +18242,13 @@ coordinator, and this does not complete G1 or SW-13.
 
 Exact clean merged `c20eca0b` passed root formatting in 4.799 seconds, then lint failed in 46.225 seconds on 14 strict MkDocs links outside the docs tree. The independent root test stopped after 179.366 seconds: 249 of 250 legacy Python tests passed, and C02 found a stale shared `Cargo.lock` digest in the generated catalog. All three commands left source unchanged; later lint/test stages are explicitly unrun. A separate documentation worktree reproduced all 14 warnings in 5.055 seconds, then strict documentation passed in 3.288 seconds after replacing only those destinations with immutable `c20eca0b` GitHub file/directory URLs. All target paths and bytes were verified against the fixed Git tree; qualification wording is unchanged. The [evidence packet](campaigns/swarm-demo/evidence/runtime-doclinks-20260917/README.md) retains root failures, narrow recovery, source identities and skip inventory. Shared catalog correction, independent review and combined root gates remain coordinator-owned. No runtime, policy, dependency, canonical contract, asset, LIVE or G1 behavior changes are claimed.
 
-
 ### 2026-09-17 — Reconcile merged runtime catalog and documentation
 
 Merged c20eca0b passed exact root fmt in 4.799 seconds, failed lint after 46.225 seconds on fourteen documentation links, and failed test after 179.366 seconds at stale shared checksums after 249/250 legacy discovery cases passed. The documentation correction maps the fourteen existing targets to immutable URLs; strict docs passed. The coordinator regenerated fifteen catalog rows with the unchanged canonical tool, preserved all 740 paths/non-file metadata and prior catalog/receipt bytes, and bound the new transition in the unchanged scope-validation algorithm. Its original refusal and all nine foundation plus nine C-02 passing cases are retained in the 40-entry runtime-catalog packet. Clean combined root revalidation and independent closure review remain pending. No operative policy, LIVE or G1 result is claimed.
 
-
 ### 2026-09-17 — Reconcile the consent fixture JSON hash oracle
 
 The merged 0d9013de root run passed formatting and lint, then exposed a synthetic consent fixture hash mismatch after Cedar enabled insertion-ordered serde_json maps. Signed f7eafe81 sorts the independent fixture preimage explicitly; the unchanged native decoder and original historical bytes now pass the order-invariance regression and the original PostgreSQL case. The canonical 740-path catalog changes exactly one checksum. Its explicit pinned transition preserves the original protected manifest, previous catalogs and receipts, and the original fixture bytes; a further edit to the corrected fixture still fails the scope guard. All nine foundation cases and scoped checks pass. Source and metadata evidence retain every failed attempt. Independent review and reconciled root gates remain pending; no production integrity check, external checkout, operative policy or LIVE state changed.
-
 
 ### 2026-09-17 — Retain independent runtime review closures
 
@@ -18296,7 +18289,6 @@ activation have not run; viewer bootstrap authentication has a pending review
 correction. The explicit LIVE entry point reuses
 the existing cumulative budget and waits for an exact human-approved candidate.
 See `docs/campaigns/swarm-demo/g1-launcher.md` for invocation and remaining limits.
-
 
 ### 2026-09-17 — Reconcile locked formatting of native test helpers
 
@@ -18387,7 +18379,6 @@ Explicit construction variant connects 28 CAD parts and 49 native bodies through
 - **Evidence:** [Installed launcher report](task-reports/SW-18-installed-launcher-20260918.md), [native gateway report](task-reports/SW-18-full-native-gateway-20260918.md), and [model tool report](task-reports/SW-18-full-model-tools-20260918.md) distinguish actual component results, negative cases and remaining campaign work. Full native panel carry/release is component evidence; no full construction mission acceptance is claimed.
 - **Delivery:** Regular DCO checkpoints pushed to draft PR #264. Merge remains pending context/scene integration, current checks and independent review. Cumulative LIVE accounting and exact-approval boundaries are unchanged.
 
-
 ## 2026-09-18 — SW-18 bounded launcher pipe correction
 
 Actual full preparation exposed a child-pipe deadlock at 966,760 output bytes.
@@ -18397,7 +18388,6 @@ checks in0.379s. Command limits and policy authority are unchanged. The full
 startup now advances to candidate validation; material-shape fixes and full
 acceptance remain pending. See the installed launcher report above. Independent
 Standards review found no blocking issue; Spec review is recorded separately.
-
 
 ## 2026-09-18 — SW-18 full scene startup qualification
 
@@ -18717,6 +18707,7 @@ SW-18 explicit carrier launcher: actual missing-consent-tool RED corrected by
 v7-only staged/full and exact C2 participant projection.25 tool cases PASS;
 initial fixture errors retained. No native/canonical carrier acceptance or
 combined root gate claim. See SW-18-carrier-launcher-tools-20260918 report.
+
 ## SW-16 mast clearance candidate — 2026-09-18
 
 Base2d50a49c: isolated full-v13 adds exact four-mast finite empty clearance,
@@ -18740,10 +18731,11 @@ oldprofiles/limits preserved. Freshwholecomponent/reviews/gates pending.
 
 - 2026-09-18 SW-16: frozen ab50706a complete commissioned original mast
   pickup/carry/mate/release/stow plus clearance cancellation PASS 2 in 477.786s;
- 61 before/after source hashes equal. PLACED 126171 within original place bound;
- actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
- Component-only, not original-start/canonical/full-goal acceptance; root gates
- pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.
+  61 before/after source hashes equal. PLACED 126171 within original place bound;
+  actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
+  Component-only, not original-start/canonical/full-goal acceptance; root gates
+  pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.
+
 ### 2026-09-18 — Versioned navigation acquisition after actual browser failure
 
 The original first-parent browser run verified its first stage, then retained
@@ -18929,3 +18921,8 @@ Added explicit full-v16-derived carrier material with original starts/stock/goal
   stages at440200:75 cumulative stages/three parents. Original failed turn now
   completes391090 under unchanged30k bound; final floor64.478059N/2.287µm.
   Seven further exact prefix pairs671 pins retained; no canonical/full-goal credit.
+
+- 2026-09-18 SW-16: The same original-start v18 World completes solar02 at
+  tick549200, reaching91 native stages/four parents. Parent cost395.628 wall
+  seconds/218 simulated seconds; seven exact prefix pairs and671 pins retained.
+  Original limits and earlier packets unchanged; no canonical/full-goal credit.
