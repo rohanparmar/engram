@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 
 from tests.swarm.full_material.run_service import EVIDENCE, ROOT, main
