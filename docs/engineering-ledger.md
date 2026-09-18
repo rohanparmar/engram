@@ -18643,3 +18643,8 @@ fork observations. Seven native boundary cases pass in 24.519s; original stock,
 limits and floor goals remain. Retained installed-energy physical attempts fail
 before handoff at a 55.37mm turn residual. Canonical handoff, full fleet and root
 gates are open; see the carrier qualification task report and retained evidence.
+
+2026-09-18 — Carrier native review correction: reject unrelated operation fields
+before ancillary/service/inspection dispatch. Actual malformed Navigate Ready
+RED retained; eight native cases PASS34.712s including ordinary navigation.
+No physical bounds or prior profile behavior changed; installed handoff remains open.

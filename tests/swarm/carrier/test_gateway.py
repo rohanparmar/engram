@@ -7,6 +7,62 @@ from tests.swarm.gateway.test_transport import NativeHost
 
 
 class CarrierGatewayTests(unittest.TestCase):
+    def test_navigation_refuses_carrier_fields_before_ancillary_early_return(self):
+        import hashlib
+        import math
+        from engram.demo.v1 import swarm_pb2 as wire
+        from engram_swarm.sim.composition import (
+            CARRIER_PROFILE_SHA256,
+            construction_service_components,
+        )
+        from engram_swarm.sim.gateway_wire import canonical
+        from tests.swarm.carrier.fixture import configuration
+
+        with tempfile.TemporaryDirectory(prefix="carrier-navigation-", dir="/tmp") as directory:
+            host = NativeHost(directory)
+            try:
+                config = configuration(host)
+                rule = wire.GatewaySkillBinding()
+                rule.CopyFrom(config.skills[1])
+                zone = construction_service_components(bytes.fromhex(CARRIER_PROFILE_SHA256))[
+                    "profile"
+                ].zones[0]
+                b = rule.binding
+                b.max_duration_ticks = 5000
+                b.ClearField("stage")
+                b.ClearField("manipulation")
+                b.request.Clear()
+                b.request.navigate.destination_zone = zone.name
+                b.target_pose.CopyFrom(
+                    wire.Pose(
+                        x_m=zone.x_m,
+                        y_m=zone.y_m,
+                        qz=math.sin(zone.yaw_rad / 2),
+                        qw=math.cos(zone.yaw_rad / 2),
+                    )
+                )
+                rule.resources.append("zone." + zone.name)
+                config.ClearField("skills")
+
+                def install():
+                    b.ClearField("binding_sha256")
+                    b.binding_sha256 = hashlib.sha256(canonical(b)).digest()
+                    config.ClearField("skills")
+                    config.skills.add().CopyFrom(rule)
+
+                install()
+                with host.client() as operator:
+                    rejected = operator.request("initialize", config)
+                    self.assertEqual(rejected.WhichOneof("result"), "error", str(rejected))
+                    self.assertEqual(rejected.error.reason, "CARRIER_OPERATION_REQUIRED")
+                    b.ClearField("carrier")
+                    install()
+                    self.assertEqual(
+                        operator.request("initialize", config).WhichOneof("result"), "ready"
+                    )
+            finally:
+                host.stop()
+
     def test_legacy_profile_refuses_carrier_qualification_before_initialization(self):
         with tempfile.TemporaryDirectory(prefix="carrier-legacy-", dir="/tmp") as directory:
             host = NativeHost(directory)

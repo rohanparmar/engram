@@ -66,3 +66,12 @@ recorded test sources and diagnostic material are pinned. Final native boundary
 source pins are included. Canonical supported custody, actual installed energy
 handoff, full mission/six useful workers, independent reviews and root fmt/lint/test
 remain open for this checkpoint. No policy activation or LIVE run occurred.
+
+Independent Standards review found that an ancillary Navigate could carry an
+unused carrier qualifier through an early return. A real malformed initialization
+returned Ready (RED, 7.334s). An operation allowlist now rejects carrier fields
+before every dispatch branch; ordinary v7 navigation remains available. The
+corrected eight-case native suite passes in 34.712s. Initial test-only wrong
+message-name and overlong navigation-bound failures are retained. The native
+fixture now uses the existing per-operation predicates; its NativeHost manifest
+and Procedure placeholders remain native-only, not canonical installation proof.
