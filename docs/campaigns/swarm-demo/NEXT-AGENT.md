@@ -1,12 +1,15 @@
-# Next agent: finish the Engram construction-swarm demo
+# Next agent: resume the current Engram demo objective
 
-Use this document when the user resumes implementation. The previous pause was
-for exhausted usage, not a technical stop or a reduction in scope. Continue from
-the committed work; preserve unrelated changes and private runtime artifacts.
+For the current presentation task, start with the newer
+[scripted concept handoff](CONCEPT-HANDOFF-20260918.md). The user explicitly
+changed the immediate objective to a simulation of the intended product before
+the full backend is finished. Complete the World Labs import/alignment and
+presentation follow-through described there.
 
-Read the newer [18 September checkpoint](RESUME-20260918.md) first. The branch
-and process observations below describe the earlier handoff and must be
-reconciled with that checkpoint and current Git/runtime state.
+The sections below preserve the earlier engineering campaign. Use them when the
+user returns to full canonical/physical acceptance. Read
+[18 September engineering checkpoint](RESUME-20260918.md) and reconcile current
+Git/runtime state before continuing those older lanes.
 
 ## 1. Establish the current state
 
@@ -30,11 +33,11 @@ Treat all SHA/process/budget facts in the checkpoint as dated observations.
 
 Other pushed work:
 
-| Branch | Checkpoint | Worktree suffix | State |
-| --- | --- | --- | --- |
-| task/SW-14-plan-kernel | 4f96f6d3 | engram-swarm-contracts | Partial Rust planning kernel |
-| task/SW-06-actuated-mechanisms | e4a7aa03 | engram-swarm-physics | Partial native mechanisms/controllers |
-| task/SW-19-energy-world | 3514115e | engram-swarm-mission | Already integrated in coordinator |
+| Branch                         | Checkpoint | Worktree suffix        | State                                 |
+| ------------------------------ | ---------- | ---------------------- | ------------------------------------- |
+| task/SW-14-plan-kernel         | 4f96f6d3   | engram-swarm-contracts | Partial Rust planning kernel          |
+| task/SW-06-actuated-mechanisms | e4a7aa03   | engram-swarm-physics   | Partial native mechanisms/controllers |
+| task/SW-19-energy-world        | 3514115e   | engram-swarm-mission   | Already integrated in coordinator     |
 
 Worktree paths are under `/Users/rohanparmar/Desktop/`. Energy module `f01c612f`
 is also already integrated. Avoid duplicate cherry-picks. Read the kernel

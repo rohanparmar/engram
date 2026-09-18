@@ -19290,3 +19290,37 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
 - V20 solar02 commissioned component is now complete; original carrier World
   later completes its first mast then misses the next empty approach deadline.
   That negative is retained paused and being packaged separately.
+
+### 2026-09-18 — User-directed scripted concept presentation
+
+- User explicitly pivoted the immediate presentation deliverable to a simulation
+  of the intended product before the backend is finished: Codex CAD design,
+  differentiated robots, coordination/handoffs and a downloaded World Labs world.
+- Added a separate `/concept.html` route with persistent concept disclosure,
+  original 28-part CAD, authored choreography and local splat/collider import.
+  Original campaign contracts, authoritative viewer, approval state and all
+  physical/LIVE acceptance obligations remain unchanged and incomplete.
+- Development browser and import issues are recorded in
+  `docs/task-reports/SW-32-concept-demo-20260918.md`; final gates/review are pending.
+
+### 2026-09-18 — Scripted concept delivery evidence
+
+- Frozen ce7c43 passes 13 viewer tests, production TypeScript/Vite build, root
+  fmt6.221519s and lint113.734524s. Apple M5 Max headed GPU browser checks and
+  continuous production playback reach28/28parts and28handoffs. Private cached
+  RAD/GLB import and corrupt-file behavior pass; user's World Labs asset pending.
+- Independent standards review has no hard findings (one authoring-constant
+  duplication heuristic); two spec findings were fixed/re-reviewed in ce7c43.
+- Full ce7c43root test continues in its unchanged implementation worktree. The
+  campaign scope guard fails identically on clean basea8eddc44; no pass inferred.
+  Retained packet and actual gate paths are in the concept task report.
+- Updated NEXT-AGENT routing to the user's concept objective and preserved the
+  earlier unfinished canonical/physics/telemetry work for a later engineering task.
+
+- Final 9fbb9 relocates build output to the existing root cache and restores
+  protected formatter inputs exactly. Four production files are byte-identical.
+  Clean final fmt (5.629762s) / lint (81.553744s) pass; full test exits 1 in 215.684162s on
+  the generated-manifest mismatch independently reproduced on clean main.
+  The final terminal packet and NOT_RUN remainder are retained in the task report.
+- Preserved and pushed unfinished telemetry 390fcb02, authoritative HUD c26d1a3e
+  and canonical/resting bd904552 as separate WIP engineering checkpoints.
