@@ -19100,3 +19100,12 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   in3.76s (wrapper15.946s), with251 equal before/after/Git pins and10 original
   public Events. Relative evidence-path setup failure is retained. Replacement
   authority, full recovery and combined final root gates remain pending.
+
+
+- 2026-09-18 — SW-16 frozen v19 north-corridor component proof: source
+  `8450c7bb`, solar03 and solar04 actual public pickup/carry/floor release,
+  2 PASS / 884.505 s; 724 before/after/Git source pins and five scanned lossless
+  artifact pairs. Prior floor placements are constructor prerequisites,
+  NOT_EXECUTED. Original-start service-inclusive run, canonical/full-goal and
+  combined root gates remain separate and pending. See
+  `docs/task-reports/SW-16-north-loaded-corridor-v19-20260918.md`.
