@@ -18777,3 +18777,8 @@ failure explicitly invalidated and retained. Libraries176PASS, native9PASS and
 owned-DB refusal/registered component evidence remain separately sourced.
 Full root test awaits final composition; canonical positive still running.
 No original full-goal, LIVE or held-out acceptance claim.
+
+Combinedacdf rootfmt/lintPASS; fullrootFAIL38.198s at39missingliteral
+formatter-exclusion fixture paths. Exactexpectedpaths corrected, casePASS;
+no production/exclusion-policy changes. Originalrootfailure/setupattempts retained,
+full rerunpending. Canonicalcarrier sixVERIFIED thenRESOURCE_SCOPE remainsopen.

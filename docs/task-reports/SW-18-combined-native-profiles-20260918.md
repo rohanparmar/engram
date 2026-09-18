@@ -50,3 +50,18 @@ cc613eb3 in 2.800 seconds using the existing explicitly supplied release binary;
 its exact hash is retained. No Rust rebuild or physical dispatch occurred. The
 final carrier checkpoint 8771eee3 then merged with only append-only ledger
 conflicts; its canonical scenario remains independently under qualification.
+
+## Frozen combined root gates
+
+In the independent cached clone, clean acdfd2b0 rootfmt PASS5.358s and
+rootlint PASS118.127s. Full root test stopped after38.198s at the existing
+exact formatter-exclusion fixture: its expected set omitted39 already-declared
+immutable paths for carrier-v2/v3 and full-v14. The fixture now lists those
+exact files; no formatter policy, broad exemption or physical value changed.
+All 13 CI acceptance self-tests pass in 0.570 seconds (0.668 seconds wrapper)
+after pinned toolchain and frozen dependency setup. Delivery formatting passes
+in 7.958 seconds. Setup/tool-path and selector mistakes are also retained.
+All logs and source provenance are in composed-root-gates/receipt.json under
+tests/swarm/full_material/evidence. Full root rerun remains required.
+The canonical carrier run separately verified six effects before arm-follow
+was refused RESOURCE_SCOPE; that is not a complete canonical handoff.
