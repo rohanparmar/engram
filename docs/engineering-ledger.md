@@ -19168,3 +19168,10 @@ is running; no physical/LIVE/full-goal acceptance is inferred.
   corruption negatives retained; unavailable sensor evidence remains UNKNOWN.
   Actual native/canonical restore composition and full campaign remain pending.
   See `docs/task-reports/SW-30-resting-restore-20260918.md`.
+## 2026-09-18 — SW-30 native resting transition
+
+Added the private operator PREPARE/ACTIVATE native seam with durable exact-cut
+and prepared-database checks, preserved authority epoch/history, fresh boot and
+generation fences, and explicit nonresting/crash refusal. Seven real-process
+development tests pass; clean qualification/review and canonical activation
+remain pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.

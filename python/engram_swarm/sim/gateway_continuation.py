@@ -31,6 +31,7 @@ TABLES = {
         "generation_transitions",
         "identity",
     ),
+    "restore_transitions": ("identity,binding,actor,activation", "restore_transitions", "identity"),
 }
 
 
