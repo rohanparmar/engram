@@ -18915,3 +18915,7 @@ Full SW-32 and combined root gates remain open.
   pending-shutdown RED/GREEN, resting/held/service and lease-expiry evidence
   retained. Cold trusted-codec preload preserves startup caps. Fixed clean
   qualification and coordinated authority remain pending.
+
+- 2026-09-18 SW-30: Actual owner/World post-publication directory-fsync fault
+  returned UNKNOWN, preserved frozen time and failed identity, and refused
+  recapture/old dispatch. Focused test PASS2.488s; runtime unchanged.

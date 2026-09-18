@@ -51,3 +51,16 @@ packaging failed because the temporary scanner loader had not registered its
 module for dataclasses; the corrected packaging completed before publication.
 This did not alter native source. Fixed qualification uses the final committed
 source and records complete before/after inventories separately.
+
+## Post-publication durability failure
+
+A separate test-only follow-up exercises the actual native owner queue and World
+when directory fsync fails after the standalone CAS file has been linked. The
+file has its correct content hash, but Freeze returns UNKNOWN/unavailable and
+retains its failed identity. With the fault removed, an exact retry cannot
+recapture or turn that leftover file into success. Physics time and original
+STARTED reports remain fixed; old Execute and Observe refuse. The focused case
+passes in2.488 seconds with runtime bytes unchanged. This trusted-owner test
+covers the storage boundary; it does not independently claim HMAC transport
+coverage. Its lossless log and exact source-after pins are in
+`tests/swarm/restart_full/evidence/standalone-freeze-fsync/receipt.json`.
