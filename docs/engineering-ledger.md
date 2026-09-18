@@ -18948,3 +18948,10 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   no original-prefix/canonical credit. All29 artifacts retain five failures and
  652 equal/Git pins. Four-shape CAD equality motivates explicit immutablev18,
   whose registered full-prefix and other affected routes remain pending.
+
+- 2026-09-18 SW-16: Explicit full-v18 adds only four original solar-base
+  +0.35 m finite pickup targets; v17 routes/limits/starts and all 471 earlier
+  immutable files preserved. RED1 then material15PASS, native admission2PASS
+  within retained wrong-class invocation, compiled2PASS and CI13PASS.
+  Registered original-start/canonical/full-goal and combined root gates pending.
+  See SW-16-solar-base-balance-v18-20260918.md.

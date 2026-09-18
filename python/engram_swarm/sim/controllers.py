@@ -11,6 +11,7 @@ from .profiles import (
     NAVIGATION_PROFILE_SHA256,
     RACK_BALANCED_PROFILE_SHA256,
     SECOND_RACK_BALANCED_PROFILE_SHA256,
+    SOLAR_BASE_BALANCED_PROFILE_SHA256,
     WorldProfile,
     Zone,
 )
@@ -89,6 +90,7 @@ class DriveController:
                 NAVIGATION_PROFILE_SHA256,
                 RACK_BALANCED_PROFILE_SHA256,
                 SECOND_RACK_BALANCED_PROFILE_SHA256,
+                SOLAR_BASE_BALANCED_PROFILE_SHA256,
                 FULL_CARRIER_PROFILE_SHA256,
             }:
                 # Leave room for turn-induced drift. Reacquire position if the

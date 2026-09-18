@@ -190,7 +190,7 @@ def build(output, node, *, full=False, navigation_v14=False, profile_sha256=None
         if profile_sha256
         else "construction-full-worksite-v14"
         if navigation_v14
-        else "construction-full-worksite-v17"
+        else "construction-full-worksite-v18"
         if full
         else "construction-worksite-v1"
     )
