@@ -65,3 +65,35 @@ No provider call, LIVE run, operative policy activation or physical limit change
 occurred. Full LIVE acceptance remains 0/3 and held-out acceptance remains 0/5.
 The existing exact G1c approval does not authorize a new candidate. The cumulative
 1800-second budget is unchanged. This report grants no task-graph DONE status.
+
+## Fixed-source component qualification
+
+Clean `cb3b3b0ed594f98acfd64b510ff72cd148d7efb8` passed the actual
+owned PostgreSQL/native reconciliation case: 7.11 test seconds, 19.641 wrapper
+seconds. Its 60 captured source files match that commit exactly. The public
+archive retains 186 files, including the original report, activation response,
+commands, database ownership checks and successful cleanup. Native credentials
+and private runtime state are excluded.
+
+On the same fixed source, the Python/Prost ordering regression selected and
+passed one Rust test (66.686 wrapper seconds). The authenticated gateway client
+suite passed all five tests (0.54 test seconds, 33.105 wrapper seconds). Root
+`just fmt` passed in 7.573 seconds and `just lint` passed in 274.361 seconds.
+The isolated root `just test` in `eg-gen-qa` remains pending at this evidence
+checkpoint; these component and static results do not establish its result.
+
+Three unsuccessful checks remain explicit: the earlier `--exact` wire filter
+selected zero tests despite process exit zero; the first client run failed at
+import because checkout-root `PYTHONPATH` was missing; and the initial formatter
+bootstrap failed with pnpm's ignored esbuild-build error. The pnpm automatic
+configuration diff is retained. The corrected runs use the qualified existing
+tools and explicit checkout Python paths; no product constraint or dependency
+was changed to pass them. Exact commands, source heads, working-tree flags and
+elapsed times are in the matching JSON receipts.
+
+Independent Standards and Spec reviews of `38ef76c7...cb3b3b0e` found no blocker
+for this bounded component. The appended evidence was secret-scanned before
+compression, then all 39 stored/raw hash and length pairs were checked. The
+previous failures and working-tree snapshots remain intact. Runtime restart
+orchestration, new provider conversations, native World restoration and full
+SW-29/demo acceptance remain open; no LIVE call or operative activation occurred.
