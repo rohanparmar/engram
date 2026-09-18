@@ -1,0 +1,77 @@
+{
+  "schema": "engram.swarm-demo/installed-floor-observation-qualification.v1",
+  "base": "c02e006e5cb416734e30c754d366e8dc7fdd0d20",
+  "original_canonical_negative_commit": "7f9d70f5",
+  "source_sha256": {
+    "python/engram_swarm/sim/manipulation_observations.py": "e0147eb8d42baf31365b70e10e207bb58e28fd772d94cf67a40ac7c5985706b7",
+    "tests/swarm/full_material/test_floor_observations.py": "5993ecccf54937824d1fd7b367da0cd9ee63e6da0c076cbb855a8eab8633eb3d",
+    "tests/swarm/mechanisms/test_mechanisms.py": "4ae3174f6dbc2b2da70e79044e6119a2cf71df447d048ab7a6de98e1245cf5a2",
+    "python/engram_swarm/sim/gateway_checkpoint.py": "cc7995118d85b4a1c44d71b1492f706ff1e569396fefd421d61b0ea517f67b54"
+  },
+  "source_profile_sha256": "92dbfd2ded862af1927ee02fb09abea0fe3f7b50ded9b7c3081c106fbadc7e8f",
+  "implementation_identity": "manipulation_observations.py already explicitly bound; changed source means different cut identity; old source compatibility not claimed",
+  "results": {
+    "world_red": "NAMED_DESTINATION_REQUIRED;1.341s",
+    "world_green": "1PASS2.894s;6installedtargets and no-contact/unreachedpose/wrongtarget cases",
+    "gateway_world_green": "2PASS10.213s;actualauthenticatednativeobserve+CASidentity+legacydecoderrefusal",
+    "physical_compatibility": "5PASS171.192s;actualpickup/floorplace/stow and3legacycases",
+    "final_formatted": "3PASS55.963s;authenticated/publiccases and actualsupportlossUNKNOWN",
+    "ruff": "PASS check and format",
+    "diff_check": "PASS",
+    "root_gates": "PENDING_INTEGRATION",
+    "canonical_first_parent_after_fix": "NOT_RUN",
+    "full_goal": "NOT_RUN"
+  },
+  "logs": {
+    "original-world-red.log": {
+      "path": "original-world-red.log.gz",
+      "bytes": 362,
+      "sha256": "4288ef36f7e2acf22182f56d5a8e98363eb1bbae4e35b795c374181110e4fe97",
+      "raw_bytes": 652,
+      "raw_sha256": "cd04cedcf633fd488c7ec2a5f6119a71774dd7199dd6a60d06cbde70c0fa6d18"
+    },
+    "test-red.log": {
+      "path": "test-red.log.gz",
+      "bytes": 459,
+      "sha256": "36c296163a0db2cce8f1857c85873788d0a67c9cbb237a02b2f2427f2f78ecc0",
+      "raw_bytes": 1540,
+      "raw_sha256": "b97ed10bbb9ef855cb694fb94425046af520a044430e230c1a60d7998534d46d"
+    },
+    "world-green.log": {
+      "path": "world-green.log.gz",
+      "bytes": 164,
+      "sha256": "eb11528b9f64b5178585452536fd36c07a6635ccc94a2345816777dcd1002a5c",
+      "raw_bytes": 316,
+      "raw_sha256": "af8ff98e22abe3bd6c131de1670aed5340d61bd918e821e127224f1f4b6cbd5d"
+    },
+    "gateway-test-legacy-decoder-failure.log": {
+      "path": "gateway-test-legacy-decoder-failure.log.gz",
+      "bytes": 478,
+      "sha256": "1327b36f7f33b684529a829f5af7a861351e88abd859836929697b1fdd85edf6",
+      "raw_bytes": 1747,
+      "raw_sha256": "41eb28b7d0bc77901b25f181bfd7458425776af56cac01785ac2bfa78695ae59"
+    },
+    "gateway-world-green.log": {
+      "path": "gateway-world-green.log.gz",
+      "bytes": 203,
+      "sha256": "1500351a55c3f304d4b8487379367103bb4aaec19582c233f4a565c88ef51f39",
+      "raw_bytes": 553,
+      "raw_sha256": "8dee8bc3fc80c676ecd2ee7697533f9a3002e29d36fce7f1a4882ce2c63129df"
+    },
+    "physical-legacy-green.log": {
+      "path": "physical-legacy-green.log.gz",
+      "bytes": 2688,
+      "sha256": "a5e988eaa67ceb759c7ed68faa5ba3348613916e05c61f26dc28eb5bc2d28628",
+      "raw_bytes": 13662,
+      "raw_sha256": "05cbebbf799be9423d7c9d5265c831ef82d96410f3c19b69469f17171ed5b4e3"
+    },
+    "final-formatted-negative-green.log": {
+      "path": "final-formatted-negative-green.log.gz",
+      "bytes": 1447,
+      "sha256": "7dde1d44bafad1f0c5f76a5bb0d3506c991166e961b770aadd94cf1ba58893d7",
+      "raw_bytes": 5435,
+      "raw_sha256": "35c77582eab3013f0aff3cc77a2200f71285e8667f0bafc9ad3c95381afaa9ce"
+    }
+  },
+  "scope": "Native/public sensor boundary only; no provider or operative policy activation; no model/control/effect predicate/lease/deadline change."
+}
