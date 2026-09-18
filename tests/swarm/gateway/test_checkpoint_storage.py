@@ -158,63 +158,68 @@ class NativeCheckpointStorageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="sw-cut-native-") as directory:
             host = NativeHost(directory)
             try:
-                with host.client() as owner, host.client("driver") as driver:
+                with host.client() as owner:
                     ready = owner.request("initialize", self.configuration(host))
                     self.assertEqual(ready.WhichOneof("result"), "ready", str(ready))
-                    command, report = self.terminal(host, owner, driver)
-                    self.assertEqual(report.phase, wire.ADAPTER_PHASE_COMPLETED, str(report))
-                    cuts = Path(directory) / "checkpoints"
-                    path = cuts / (report.effect_checkpoint_sha256.hex() + ".bin")
-                    stored = path.read_bytes()
-                    self.assertEqual(stored[:8], b"EGSWGZ02")
-                    self.assertEqual(
-                        hashlib.sha256(stored).digest(), report.effect_checkpoint_sha256
-                    )
-                    self.assertEqual(
-                        read_cut(cuts, report.effect_checkpoint_sha256)[:8], b"EGSWCUT1"
-                    )
-                    from engram_swarm.sim.gateway_wire import uuid7
+                    with host.client("driver") as driver:
+                        command, report = self.terminal(host, owner, driver)
+                        self.assertEqual(report.phase, wire.ADAPTER_PHASE_COMPLETED, str(report))
+                        cuts = Path(directory) / "checkpoints"
+                        path = cuts / (report.effect_checkpoint_sha256.hex() + ".bin")
+                        stored = path.read_bytes()
+                        self.assertEqual(stored[:8], b"EGSWGZ02")
+                        self.assertEqual(
+                            hashlib.sha256(stored).digest(), report.effect_checkpoint_sha256
+                        )
+                        self.assertEqual(
+                            read_cut(cuts, report.effect_checkpoint_sha256)[:8], b"EGSWCUT1"
+                        )
+                        from engram_swarm.sim.gateway_wire import uuid7
 
-                    transition = wire.GatewayGenerationTransition(
-                        transition_id=uuid7().bytes,
-                        configuration_sha256=ready.ready.configuration_sha256,
-                        expected_generation=1,
-                        next_generation=2,
-                        phase=wire.GATEWAY_GENERATION_PHASE_BEGIN,
-                    )
-                    begun = owner.request("generation_transition", transition)
-                    self.assertEqual(begun.WhichOneof("result"), "generation", str(begun))
-                    transition.phase = wire.GATEWAY_GENERATION_PHASE_ACTIVATE
-                    transition.reconciled.extend(begun.generation.required_reconciliation)
-                    activated = owner.request("generation_transition", transition)
-                    self.assertEqual(activated.WhichOneof("result"), "generation", str(activated))
-                    self.assertEqual(activated.generation.current_generation, 2)
-                    self.assertFalse(activated.generation.dispatch_blocked)
-                    transition.ClearField("reconciled")
-                    transition.transition_id = uuid7().bytes
-                    transition.expected_generation = 2
-                    transition.next_generation = 3
-                    transition.phase = wire.GATEWAY_GENERATION_PHASE_BEGIN
-                    begun = owner.request("generation_transition", transition)
-                    self.assertEqual(begun.WhichOneof("result"), "generation", str(begun))
-                    transition.phase = wire.GATEWAY_GENERATION_PHASE_ACTIVATE
-                    transition.reconciled.extend(begun.generation.required_reconciliation)
-                    path.rename(path.with_suffix(".retained-negative"))
-                    refused = owner.request("generation_transition", transition)
-                    self.assertEqual(refused.error.reason, "CHECKPOINT_UNAVAILABLE")
-                    self.assertTrue(refused.status.dispatch_fault)
-                    reply = driver.request(
-                        "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
-                    )
-                    self.assertEqual(reply.reports.reports[-1].phase, wire.ADAPTER_PHASE_UNKNOWN)
-                    fresh = self.command(host, owner)
-                    self.assertEqual(
-                        owner.request("grant", wire.GatewayGrant(command=fresh)).error.reason,
-                        "CHECKPOINT_UNAVAILABLE",
-                    )
-                    self.assertEqual(
-                        driver.request("execute", fresh).error.reason, "CHECKPOINT_UNAVAILABLE"
-                    )
+                        transition = wire.GatewayGenerationTransition(
+                            transition_id=uuid7().bytes,
+                            configuration_sha256=ready.ready.configuration_sha256,
+                            expected_generation=1,
+                            next_generation=2,
+                            phase=wire.GATEWAY_GENERATION_PHASE_BEGIN,
+                        )
+                        begun = owner.request("generation_transition", transition)
+                        self.assertEqual(begun.WhichOneof("result"), "generation", str(begun))
+                        transition.phase = wire.GATEWAY_GENERATION_PHASE_ACTIVATE
+                        transition.reconciled.extend(begun.generation.required_reconciliation)
+                        activated = owner.request("generation_transition", transition)
+                        self.assertEqual(
+                            activated.WhichOneof("result"), "generation", str(activated)
+                        )
+                        self.assertEqual(activated.generation.current_generation, 2)
+                        self.assertFalse(activated.generation.dispatch_blocked)
+                        transition.ClearField("reconciled")
+                        transition.transition_id = uuid7().bytes
+                        transition.expected_generation = 2
+                        transition.next_generation = 3
+                        transition.phase = wire.GATEWAY_GENERATION_PHASE_BEGIN
+                        begun = owner.request("generation_transition", transition)
+                        self.assertEqual(begun.WhichOneof("result"), "generation", str(begun))
+                        transition.phase = wire.GATEWAY_GENERATION_PHASE_ACTIVATE
+                        transition.reconciled.extend(begun.generation.required_reconciliation)
+                        path.rename(path.with_suffix(".retained-negative"))
+                        refused = owner.request("generation_transition", transition)
+                        self.assertEqual(refused.error.reason, "CHECKPOINT_UNAVAILABLE")
+                        self.assertTrue(refused.status.dispatch_fault)
+                        reply = driver.request(
+                            "reconcile", wire.GatewayReconcile(execution_ids=[command.execution_id])
+                        )
+                        self.assertEqual(
+                            reply.reports.reports[-1].phase, wire.ADAPTER_PHASE_UNKNOWN
+                        )
+                        fresh = self.command(host, owner)
+                        self.assertEqual(
+                            owner.request("grant", wire.GatewayGrant(command=fresh)).error.reason,
+                            "CHECKPOINT_UNAVAILABLE",
+                        )
+                        self.assertEqual(
+                            driver.request("execute", fresh).error.reason, "CHECKPOINT_UNAVAILABLE"
+                        )
             finally:
                 host.stop()
 
@@ -230,12 +235,13 @@ class NativeCheckpointStorageTests(unittest.TestCase):
                 stream.truncate(512 * 1024 * 1024)
             host = NativeHost(directory)
             try:
-                with host.client() as owner, host.client("driver") as driver:
+                with host.client() as owner:
                     ready = owner.request("initialize", self.configuration(host))
                     self.assertEqual(ready.WhichOneof("result"), "ready", str(ready))
-                    _, report = self.terminal(host, owner, driver)
-                    self.assertEqual(report.phase, wire.ADAPTER_PHASE_UNKNOWN)
-                    self.assertFalse(report.effect_checkpoint_sha256)
-                    self.assertEqual(report.error.reason, "CHECKPOINT_UNAVAILABLE")
+                    with host.client("driver") as driver:
+                        _, report = self.terminal(host, owner, driver)
+                        self.assertEqual(report.phase, wire.ADAPTER_PHASE_UNKNOWN)
+                        self.assertFalse(report.effect_checkpoint_sha256)
+                        self.assertEqual(report.error.reason, "CHECKPOINT_UNAVAILABLE")
             finally:
                 host.stop()
