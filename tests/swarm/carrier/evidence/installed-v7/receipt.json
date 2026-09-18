@@ -333,6 +333,50 @@
       "raw_bytes": 7580,
       "stored_sha256": "acb35bc2f2ae6ca3767f87a7ba9eb80be6110e705fa42f9067c752d1e63415fb",
       "stored_bytes": 711
+    },
+    {
+      "source": ".cache/carrier-qualification/30-navigation-red.log",
+      "archive": "30-navigation-red.log.gz",
+      "raw_sha256": "8f206d3992923a4e59ab3a221dd3bd8764d9ced08d13a45f0242b36a6963fc6b",
+      "raw_bytes": 1056,
+      "stored_sha256": "2477ec433f2b0cfe1f4cbe6fe0f3a1154af95140d3741a1f821a0ec218ff56d7",
+      "stored_bytes": 365
+    },
+    {
+      "source": ".cache/carrier-qualification/31-navigation-red.log",
+      "archive": "31-navigation-red.log.gz",
+      "raw_sha256": "f85d08641f9be9be4c5ce5780ee80e3120c8fa5a3ddbb91687ca014909ce7f6a",
+      "raw_bytes": 1095,
+      "stored_sha256": "35b72b1b7206f4ec3c1f670164764d4d301a317f3da26023a1b97d1029254fca",
+      "stored_bytes": 384
+    },
+    {
+      "source": ".cache/carrier-qualification/32-navigation-red.log",
+      "archive": "32-navigation-red.log.gz",
+      "raw_sha256": "c0e945a67259e880a956d3fb0f5b5c02524b09d1bb5919ce0d60caba47f57748",
+      "raw_bytes": 1449,
+      "stored_sha256": "51994a5f2c2c84f2aa0b59d8ba67441448284e5f252a4f151f808846057729d4",
+      "stored_bytes": 568
+    },
+    {
+      "source": ".cache/carrier-qualification/33-navigation-green.log",
+      "archive": "33-navigation-green.log.gz",
+      "raw_sha256": "bfd91375ec534eee80886e1dc4daec8149584190e958feab6d1e26e506f024e7",
+      "raw_bytes": 1679,
+      "stored_sha256": "f2e6707e2955f8f0bf889c361763bb5fda889970781271884ffceca59e33320d",
+      "stored_bytes": 430
     }
-  ]
+  ],
+  "followup": {
+    "reason": "Carrier qualification on ancillary Navigate was admitted before operation-specific validation; early type guard closes all dispatch branches.",
+    "actual_red": "Malformed otherwise valid navigation returned Ready in7.334s.",
+    "actual_green": "8 cases passed in34.712s.",
+    "initial_test_failures": "Wrong generated message name, then excessive test navigation bound; both retained.",
+    "sources": {
+      "python/engram_swarm/sim/gateway_carrier.py": "e27749f89681c92b9cc3956382c3d6d1467eb694b1993de08afbcf7856613dfd",
+      "python/engram_swarm/sim/gateway_state.py": "9ffaa86213d9d323e749a148186c05ad85763bfae6667049e4cda11a978cb10b",
+      "tests/swarm/carrier/test_gateway.py": "85cab2b280a413dd664665e04fdf6ad7d0c3758540ea17f8241a086124d62aff",
+      "tests/swarm/carrier/fixture.py": "1ca3ae42bd6fd82ea2f741a53af8d22d49f13025d8ec2a61abece32d372c0530"
+    }
+  }
 }
