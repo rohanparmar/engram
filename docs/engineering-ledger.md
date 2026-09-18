@@ -19357,3 +19357,10 @@ No production delta, native/browser acceptance or root-gate upgrade. See
   remain NOT_EXECUTED; derived start-profile digest does not qualify registered
   empty navigation. Original-start v20 and canonical/full-goal gates remain
   separate. See SW-16-mast-final-approach-v20-20260918.md.
+
+- 2026-09-18 SW-30: Actual canonical resting tracer verifies old travel, kills
+  and reopens native, completes the owner/native authority transition, verifies
+  a new bounded stop, and reseals both original boot lineages. Exact report-set
+  validation fixes measured old-report journal refusal without bypassing native
+  terminal-CAS reconciliation. Development proof only; clean/full gates pending.
+  See `SW-30-resting-native-owner-20260918.md`.
