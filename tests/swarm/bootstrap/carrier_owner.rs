@@ -49,7 +49,7 @@ fn actor(
 
 #[tokio::test]
 #[ignore = "requires the owned PostgreSQL harness"]
-async fn carrier_peer_consent_rechecks_current_manifest_and_never_fabricates_custody() {
+async fn carrier_peer_admission_rechecks_manifest_without_fabricating_grasp() {
     let input = crate::carrier_material::input();
     let candidate = G1BootstrapCandidate::build_installed(&input).unwrap();
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
@@ -91,18 +91,12 @@ async fn carrier_peer_consent_rechecks_current_manifest_and_never_fabricates_cus
             .await,
         Err(MissionError::ScopeDenied)
     );
-    let receipt = provisioned
-        .store
-        .consent_cooperative(&peer_actor, &consent)
-        .await
-        .unwrap();
     assert_eq!(
         provisioned
             .store
             .consent_cooperative(&peer_actor, &consent)
-            .await
-            .unwrap(),
-        receipt
+            .await,
+        Err(MissionError::ResourceBusy)
     );
     missing_custody(
         &mut provisioned.store,
@@ -173,12 +167,12 @@ async fn missing_custody(
         candidate.definition().scope.mission_id,
         "no-held-custody",
         &primary.robot_id,
-        3,
+        2,
         demo::worker_intent::Operation::Skill(demo::SkillIntent {
             task_name: "solar-04.base".into(),
             robot_id: primary.robot_id.clone(),
             stage_name: "handoff".into(),
-            request: candidate.execution_profile().skills[0].request.clone(),
+            request: candidate.execution_profile().skills[1].request.clone(),
         }),
     );
     command.schema_version = "engram.swarm-demo/intent.v2".into();
