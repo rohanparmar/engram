@@ -111,13 +111,13 @@ async function boot() {
       fov = 42;
     } else if (t < 23) {
       const p = progress(t, 19, 23);
-      eye = blend([-53, 2.8, 85], [-50, 3.6, 82], p);
-      look = [-48, 0.9, 78.8];
+      eye = blend([-53, 2.8, 81], [-50, 3.6, 78], p);
+      look = [-48, 0.9, 74.8];
       fov = 42;
     } else if (t < 28) {
       const p = progress(t, 23, 28);
-      eye = blend([-55, 4, 84], [-160, 105, 212], p);
-      look = blend([-48, 1, 75], [20, 1, 15], p);
+      eye = blend([-55, 4, 80], [-160, 105, 212], p);
+      look = blend([-48, 1, 73], [20, 1, 15], p);
       fov = 46;
     } else if (t < 39) {
       const p = progress(t, 28, 39);
@@ -197,7 +197,7 @@ async function boot() {
     } else if (t < 72) {
       const p = progress(t, 65, 72);
       eye = blend([-112.5, 1.6, 132], [-112, 1.5, 132.8], p);
-      look = [-110, 0.5, 129];
+      look = [-110, 0.5, 129.4];
       fov = 43;
     } else if (t < 74) {
       eye = [-115, 27, 89];

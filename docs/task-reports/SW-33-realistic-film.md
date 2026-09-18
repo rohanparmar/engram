@@ -79,3 +79,138 @@ Exact commands, logs and hashes are in local
 `engram-dimensional/validation/root-gates-final-12/`. This documentation append
 follows that snapshot and receives separate scoped formatting/whitespace checks.
 Independent two-axis review and final media delivery remain pending here.
+
+## Machinery and staging revision after provider review
+
+The user rejected the robots and setup and requested a substantially more realistic
+result. The previous full-film provider batch is paused. Six submitted jobs used
+392 existing credits; all six downloaded and decoded, thirteen were never
+submitted, and no result was adopted. Review found invented completed buildings,
+a changed survey-robot type, a structural load turned into a solar panel, and an
+unmatched camera angle. The verified remaining balance at this checkpoint is
+1,324 credits. These are rejected appearance candidates, not execution evidence.
+
+The source now uses a native-size, textured forklift adapted from Cole
+Biesemeyer's OpenRobotics Fuel version 1 model (CC BY 4.0). Operator controls were
+removed and an authored sensor/controller retrofit added. Whole mesh islands form
+rigid wheels, a translating carriage and rear steering assemblies. Exact source
+and derived hashes, attribution, editable preparation code and modifications are
+retained with the asset. The loader accepts only pinned compressed or decoded
+bytes, including browsers' transparent HTTP gzip decoding. The film does not
+claim a manufacturer-supported autonomous conversion.
+
+Three arm robots receive fixed-link scissor mechanisms in place of stretched
+pedestals. Service and replacement bases use the previously licensed Husky mesh.
+The 2,048-instance registry remains; background crews use lower task-specific
+fixtures and eleven instanced batches. The manufactured component, open receiving
+trestles, rolled steel columns, scanned gravel and concrete, mesh contact shading,
+and restrained director-camera focus improve physical readability. Sensor depth
+is unchanged by appearance shading or director-camera depth of field. The
+World Labs collider and splat remain separate from measured synthetic returns.
+
+The wider machinery required actual staging changes: receiving trestles move
+inward, the battery tray clears the native counterweight, and service jig legs
+move apart. Carrier/load offsets use the imported fork anchor. The pickup starts
+clear of the existing raised corridor. The replacement waits until the original
+backrest withdraws and reverses away with the same supported load. The existing
+65-second camera cut explicitly elides transport to the battery bay; it is not a
+continuous vehicle execution trace. Wrist retraction is continuous after release.
+
+All 62 current factory/mechanism tests passed, including actual imported geometry,
+support continuity, wheel-aligned service motion, native-part/jig interference,
+asset integrity and deterministic seeking. Initial actual browser views loaded
+the integrated machines without page errors. Full moving review, current source
+CAD rebinding, final root gates, two-axis review and native final exports remain
+pending at this source checkpoint. A new single-shot realism pilot is being
+prepared separately; the rejected batch remains paused. No photorealistic final
+film, live execution, dynamic payload qualification or publication is claimed.
+
+Current local work is retained under
+`/Users/rohanparmar/Desktop/videos/engram-dimensional/delivery-13/`.
+
+## Final machinery source checks and review scope
+
+The final frozen source passes 63 factory/mechanism tests, TypeScript, and scoped
+formatting. The added actuator regression checks rigid barrel/rod length, overlap
+and attachment across 52 heights. The corrected 11-second transfer was encoded
+at 1080p30 and 480-pixel width: 330 frames in each, successful 1x playback, no
+decoder or display drops in the recorded review. A 166-frame sweep against all
+14 receiving-jig meshes found no intersections. The far arm is partly obscured
+at the start and gripping detail remains small at phone width; this is an authored
+kinematic study, not payload or contact-dynamics qualification.
+
+Fresh CAD V1/V2 and editable native documents were generated from observation
+`9a1134691df27f90bb5d63ddc81d4489adae6e7717d3f8f53a93c06aaa4cccc4`.
+V1 overlaps the footing by 5.76 cubic metres and staging by 4.48 cubic metres
+(10.24 cubic metres total). V2 has zero interference, 7-metre
+footing clearance and 2.5-metre staging clearance. All eight halls remain fixed.
+The renderer now uses the generator's current acceptance metadata; V1 bytes
+remain unchanged. Final13 acceptance is
+`concept-revision-accepted-d670f30bcacb2a034e68a6fd`. Earlier native GUI captures
+are eligible for reuse only with disclosure: all native shapes and the projection
+were checked equal to the fresh artifacts, whose metadata was regenerated and
+verified headlessly. An attempted new GUI macro open quit FreeCAD; no new native
+GUI replay is claimed.
+
+Required root gates ran against frozen tracked-tree SHA-256
+`0d7b2b23b113fe19b40fef3737ce380c43824fa7d92a6529df21cba032830869`.
+`just fmt` exited 1 in 5.948021 seconds at the existing pnpm no-TTY guard;
+`just lint` exited 1 in 29.429291 seconds at the preserved oversized source ZIP;
+`just test` exited 1 in 76.630522 seconds because the same ZIP preempted the
+denied-license fixture diagnostic. Later recipe checks are NOT_RUN. Tracked bytes
+and dependency links were unchanged. Logs are retained in local
+`engram-dimensional/validation/root-gates-final-13b/`. Snapshot A in
+`root-gates-final-13/` is superseded. This documentation append is checked
+separately and is not part of that frozen tree digest.
+
+One new four-second carrier pilot was submitted through genuine Higgsfield MCP
+at exactly 48 existing credits, job `0557c062-d94b-4110-979e-537b080df90f`.
+The verified post-submit balance is 1,276 credits; generation review and adoption
+remain pending. The earlier thirteen unsubmitted jobs remain paused. Full-source
+capture, native Resolve exports, final visual acceptance and approved end mark
+are still pending. This source checkpoint does not claim a finished realistic film.
+
+## Corridor contact corrections and final source checkpoint
+
+Independent SPEC review found that the wider lift intersected completed corridor
+slabs. The first corner approach cleared those slabs but introduced sideways wheel
+motion. The final pose uses a cardinal chassis heading aligned with its transfer
+direction and reaches the slab corner with the actual pinned UR5e fingers. Only
+the 57–60.4-second corridor handling interval changes. CAD, survey evidence,
+unrelated construction, the accepted V2 and all 2,048 identities remain fixed.
+
+The final 65 factory/mechanism tests and TypeScript pass. Independent reproduction
+finds zero completed-slab intersections and lateral wheel velocity below
+1.3e-15 m/s at the reported regression poses. Across 303 actual arm solves, maximum
+target error is 1.865 mm and minimum inner-finger overlap is 6.095 mm. These are
+authored geometric checks, not contact-dynamics or payload qualification.
+Standards and Spec reviews both finish with zero open findings for this bounded
+source checkpoint; original findings and reproductions remain in local
+`delivery-13/validation/source-review/`.
+
+Required root gates ran on source commit
+`5b85b24d716a8fddd19d4d479e720f7dd936374e`, frozen tracked-tree SHA-256
+`79c27df323ee0fb22c0327b6246bbeba61ec6422aeeba92ad1548e21d9096927`.
+`just fmt` exited 1 in 6.050759 seconds at the existing pnpm no-TTY guard;
+`just lint` exited 1 in 28.564244 seconds at the preserved oversized source ZIP;
+`just test` exited 1 in 74.905607 seconds when that ZIP preempted the denied-license
+fixture diagnostic. Later recipe checks are NOT_RUN. Tracked bytes and dependency
+symlinks remained unchanged. Full logs are in local
+`engram-dimensional/validation/root-gates-final-13e/`. Earlier 13b/13c snapshots
+precede these pose fixes. This documentation append receives separate scoped
+formatting and whitespace checks.
+
+The first 48-credit pilot decoded successfully but preserved the CG appearance,
+so it is rejected. A separately generated three-credit photographic material
+reference improves surface detail while changing small proportions; it is an
+appearance concept only. A single dual-reference four-second Seedance 2.5 pilot
+was then submitted for 48 credits through genuine Higgsfield MCP, job
+`53de5a86-1c1c-4e33-bdab-8cc013e022af`, leaving 1,225 verified credits. Its adoption
+is pending. No rejected full-batch job was resumed and no generated appearance
+is treated as sensing or execution evidence.
+
+A fresh continuous 2,700-frame source capture and native Resolve Final 13 exports
+are in progress. Repeated captures can differ slightly in SSAO sampling; the
+delivery therefore uses one fresh full capture rather than splicing a partial
+correction into the earlier capture. Final moving, muted phone-width and
+photorealism acceptance remain open. The approved mark remains user-deferred.

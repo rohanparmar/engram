@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { Box3, MeshBasicMaterial, Vector3 } from "three";
+import { Box3, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { OBB } from "three/addons/math/OBB.js";
 import {
   createCorridorBuild,
   createCorridorJunction,
@@ -9,6 +10,8 @@ import {
 } from "../src/factory/corridor-build.ts";
 import { loadRobotRig } from "../src/concept/model-rigs.ts";
 import { Group, Matrix4 } from "three";
+import { MechanicalLift } from "../src/concept/mechanical-lift.ts";
+import { corridorConstructionState } from "../src/factory/state.ts";
 
 const plan = JSON.parse(
   readFileSync(
@@ -27,6 +30,77 @@ const input = {
 };
 const near = (a: number, b: number) =>
   assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+
+test("the corridor lift translates along its fixed wheel direction within each authored placement", () => {
+  const build = createCorridorBuild(input, { bedHeight: 0.78 });
+  let previous: { index: number; center: Vector3 } | null = null;
+  for (let frame = 1710; frame < 1812; frame++) {
+    build.update(
+      corridorConstructionState(frame / 30, build.segments.length).progress,
+    );
+    const piece = build.activePose!;
+    const pose = corridorHandlingPose(piece).lift;
+    const center = new Vector3(...pose.center);
+    // The edit jumps to a later completed-work state at 59.3, not a drive between sites.
+    if (previous?.index === piece.index) {
+      const velocity = center.clone().sub(previous.center).multiplyScalar(30);
+      const axle = new Vector3(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw));
+      assert.ok(
+        Math.abs(velocity.dot(axle)) < 1e-8,
+        `lateral wheel slide at ${frame / 30}s`,
+      );
+    }
+    previous = { index: piece.index, center };
+  }
+  build.dispose();
+});
+
+test("the actual mechanical lift clears the active and completed CAD slabs at every construction frame", () => {
+  const build = createCorridorBuild(input, { bedHeight: 0.78 });
+  const lift = new MechanicalLift();
+  const meshes: Mesh[] = [];
+  lift.root.traverse((part) => {
+    if (part instanceof Mesh) meshes.push(part);
+  });
+  const intersections: { frame: number; part: string; slab: string }[] = [];
+  for (let frame = 1710; frame < 1830; frame++) {
+    build.update(
+      corridorConstructionState(frame / 30, build.segments.length).progress,
+    );
+    if (!build.activePose) continue;
+    const handling = corridorHandlingPose(build.activePose);
+    lift.root.position.set(...handling.lift.center);
+    lift.root.rotation.y = handling.lift.yaw;
+    lift.setHeight(Math.max(0.66, handling.lift.localGrip[1] - 0.38));
+    lift.root.updateMatrixWorld(true);
+    build.root.updateMatrixWorld(true);
+    for (const part of meshes) {
+      part.geometry.computeBoundingBox();
+      const a = new OBB()
+        .fromBox3(part.geometry.boundingBox!)
+        .applyMatrix4(part.matrixWorld);
+      for (const { mesh: slab } of build.segments) {
+        if (!slab.visible) continue;
+        slab.geometry.computeBoundingBox();
+        const b = new OBB()
+          .fromBox3(slab.geometry.boundingBox!)
+          .applyMatrix4(slab.matrixWorld);
+        if (a.intersectsOBB(b, 1e-10))
+          intersections.push({
+            frame,
+            part: part.name || part.geometry.type,
+            slab: slab.name,
+          });
+      }
+    }
+  }
+  assert.equal(
+    intersections.length,
+    0,
+    JSON.stringify(intersections.slice(0, 4)),
+  );
+  build.dispose();
+});
 
 test("the physical junction uses the accepted CAD extent and rests at ground level", () => {
   const junction = createCorridorJunction(
@@ -89,14 +163,18 @@ test("carrier unloads outward and the receiving lift stays on the opposite side 
       );
       const edgeOffset = grip.clone().sub(new Vector3(...piece.center));
       edgeOffset.y = 0;
-      near(edgeOffset.length(), 1.02);
+      near(edgeOffset.dot(carrierDirection), 1.02);
+      near(
+        edgeOffset.dot(new Vector3(-carrierDirection.z, 0, carrierDirection.x)),
+        1.075,
+      );
       // The existing gripper fingers extend .085 m below their attachment and .04 m toward the edge.
       near(grip.y - 0.085, 2 * piece.center[1] - piece.supportContactY - 0.02);
     }
   build.dispose();
 });
 
-test("the actual pinned lift rig reaches the slab edge throughout supported transfer and lowering", async () => {
+test("the actual pinned lift rig maintains finger engagement throughout supported transfer and lowering", async (t) => {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async () =>
     new Response(
@@ -115,6 +193,8 @@ test("the actual pinned lift rig reaches the slab edge throughout supported tran
   base.add(mast);
   mast.add(rig.object);
   const build = createCorridorBuild(input, { bedHeight: 0.78 });
+  let maximumGap = 0;
+  let minimumEngagement = Infinity;
   for (const index of [0, 26, 51])
     for (let sample = 0; sample <= 100; sample++) {
       const fraction = (sample / 100) * 0.99999;
@@ -129,11 +209,34 @@ test("the actual pinned lift rig reaches the slab edge throughout supported tran
       base.updateMatrixWorld(true);
       const actual = rig.endEffector!.getWorldPosition(new Vector3());
       const gap = actual.distanceTo(new Vector3(...handling.gripPoint));
+      maximumGap = Math.max(maximumGap, gap);
       assert.ok(
         gap < 0.003,
         `piece ${index} fraction ${fraction} grip gap ${gap}`,
       );
+      // Robot's inner finger is a .025 x .1 x .08 m box at [.07,-.035,0].
+      // Use the solved endpoint, not the requested target, to check its contact.
+      const finger = new Box3(
+        new Vector3(0.0575, -0.085, -0.04),
+        new Vector3(0.0825, 0.015, 0.04),
+      ).applyMatrix4(
+        new Matrix4().makeRotationY(handling.lift.yaw).setPosition(actual),
+      );
+      const slab = new Box3().setFromObject(build.segments[index].mesh);
+      for (const axis of ["x", "y", "z"] as const) {
+        const engagement =
+          Math.min(finger.max[axis], slab.max[axis]) -
+          Math.max(finger.min[axis], slab.min[axis]);
+        minimumEngagement = Math.min(minimumEngagement, engagement);
+        assert.ok(
+          engagement > 0.004,
+          `piece ${index} fraction ${fraction} finger engagement ${axis} ${engagement}`,
+        );
+      }
     }
+  t.diagnostic(
+    `303 pinned rig poses: maximum endpoint error ${maximumGap} m; minimum finger engagement ${minimumEngagement} m`,
+  );
   build.dispose();
 });
 
