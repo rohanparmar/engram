@@ -71,3 +71,22 @@ The final fresh commissioned pickup/carry/place test is now required against
 this frozen source. Its outcome, negative support/cancel checks and integrated
 root gates are pending. Source profile975f9229 and scene fb41b5bd identify the
 new candidate; previous v12 bytes and original first-six route rows remain.
+
+## Frozen-source result at6712083c
+
+The fresh component did not pass: pickup and the first five loaded legs
+completed, but final in-place heading stage s22 reached its original30000-tick
+deadline at114650. Placement was not reached. The paired cancellation negative
+passed; together the invocation reports1 failure/1 pass in488.935 test seconds
+(490.533 wrapper). All61 source hashes match before/after. The earlier
+diagnostic latch/release is not substituted for this fresh result. A new
+read-only instrumented reproduction is running with the same source, targets
+and50-tick command boundaries; no controller correction has been inferred.
+
+Two separate frozen-source native cases passed in100.050 seconds: support loss
+during scoped stow stays UNKNOWN, and legacy pickup/floor release still passes.
+Isolated justfmt passed without source changes after missing-clang-format setup
+was corrected. Justlint failed on the known positional origin/main nonancestor
+check despite environment pins; an independent clone now pins origin/main to
+2d50a49c for the unchanged-source lint/test retry. Its result is pending.
+Both fixed671 code review axes closed without blocking findings.

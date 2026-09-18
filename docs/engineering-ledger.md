@@ -18535,3 +18535,8 @@ scanned artifacts preserve approach contacts, old alignment/traction failures,
 actual latch/release then unreachable-stow UNKNOWN and harness failures.
 Fresh complete commissioned component, root gates and both reviews pending;
 no original-start full goal/canonical/LIVE acceptance. See SW-16-mast-clearance-v13 report.
+
+SW-16 frozen671 fresh mast component: original final-heading deadline failure
+retained; no placement reached. Cancel negativePASS and2 legacy/support cases
+PASS; sourcebefore/after equal. Independentreviews closed; isolatedfmtPASS,
+initiallint refused movingorigin; pinnedclone retrypending. See fixed-component-negative receipt.
