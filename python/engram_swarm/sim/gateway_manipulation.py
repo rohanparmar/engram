@@ -65,7 +65,11 @@ def qualify_reading(
     require(
         not q.additional_mate_names
         or config.execution_profile_version
-        in {"engram.swarm-demo/execution-profile.v5", "engram.swarm-demo/execution-profile.v6"},
+        in {
+            "engram.swarm-demo/execution-profile.v5",
+            "engram.swarm-demo/execution-profile.v6",
+            "engram.swarm-demo/execution-profile.v7",
+        },
         "MULTI_MATE_VERSION_REQUIRED",
     )
     require(

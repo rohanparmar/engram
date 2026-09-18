@@ -2,7 +2,7 @@
 
 import unittest
 
-from tests.swarm.carrier.test_handoff import CarrierHandoffTests
+from tests.swarm.carrier import test_handoff
 from engram_swarm.sim import World
 from engram_swarm.sim.composition import construction_service_components
 from tests.swarm.carrier.test_material import CARRIER_PROFILE
@@ -20,7 +20,7 @@ class CarrierEnergyTests(unittest.TestCase):
         return self.world
 
     def test_original_base_with_installed_energy(self):
-        scenario = CarrierHandoffTests()
+        scenario = test_handoff.CarrierHandoffTests()
         scenario.make_world = self.make_world
         scenario.test_original_base_loads_on_forks_is_carried_and_retrieved_without_attachment()
         for name in ("A1", "C2"):
