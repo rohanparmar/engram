@@ -18809,3 +18809,9 @@ Fresh canonical carrier and combined root gates remain pending. See
   passed24 native stages/442.436s; registered-source and canonical proof pending.
   Material15PASS, native admissionPASS, compiled preparationPASS; exact negatives
   retained. See SW-16-rack-balance-v16-20260918.md.
+
+### 2026-09-18 — SW-35 shared provenance identity refresh
+
+Root test on 431ce214 failed at stale aggregate shared-file hashes after 213.085s.
+Canonical generator refreshes only three Engram identities; 740 paths and contract
+fields are unchanged. Original consumer RED/GREEN retained; full rerun pending.
