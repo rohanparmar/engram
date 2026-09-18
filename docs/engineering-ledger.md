@@ -18628,3 +18628,12 @@ original 34-parent/96-requirement goal remains; this parent contributes two exac
 requirements. Retained 1,052 Events, source/binary pins and owned cleanup; two
 transient reads recovered within unchanged limits. Full mission/root gates
 remain separate. See `SW-18-first-construction-parent-20260918.md`.
+
+### 2026-09-18 — Installed service survives explicit generation replacement
+
+- Clean `627c9905`: installed full-v12 S1/C1 service survives API kill and owned
+  database restart, reaches generation 2 and original canonical VERIFIED Outcome.
+- Actual combined case PASS, 162.930 test / 194.205 wrapper seconds; original
+  operation key resolves to the same execution and Outcome.
+- Baseline generation-1 pass and strengthened assertion RED retained alongside
+  exact source/public Event evidence. Test-only change; full acceptance open.
