@@ -1735,3 +1735,227 @@ dialog h2 {
   color: #668a7c;
   font: 8px var(--mono);
 }
+
+.cad-workspace {
+  position: absolute;
+  z-index: 2;
+  top: 92px;
+  right: 18px;
+  width: 276px;
+  border: 1px solid #608477;
+  border-radius: 8px;
+  background: #101e20ed;
+  box-shadow: 0 10px 30px #03110e70;
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.cad-workspace[hidden] {
+  display: none;
+}
+.cad-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-bottom: 1px solid #466557;
+  background: #294336;
+}
+.cad-window-icon {
+  color: #d5edbd;
+  font-size: 15px;
+  line-height: 1;
+}
+.cad-window-bar strong {
+  font-size: 10px;
+  font-weight: 550;
+  color: #e0edcf;
+}
+.cad-window-bar strong span {
+  color: #aac6ad;
+  font-weight: 400;
+}
+.cad-window-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lime);
+  margin-left: auto;
+}
+.cad-file-tab {
+  padding: 8px 11px;
+  font: 8px var(--mono);
+  color: #a5c1b7;
+  border-bottom: 1px solid #28403b;
+}
+.cad-file-tab span {
+  float: right;
+  font-size: 6px;
+  letter-spacing: 0.7px;
+  color: #7d9e8d;
+}
+.cad-desktop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 115px;
+  border-bottom: 1px solid #28403b;
+}
+.cad-feature-tree {
+  list-style: none;
+  margin: 0;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+}
+.cad-feature-tree li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  color: #5c827c;
+  font-size: 8px;
+}
+.cad-feature-tree li > span {
+  font: 11px var(--mono);
+  width: 10px;
+}
+.cad-feature-tree li small {
+  font: 7px var(--mono);
+  margin-left: auto;
+}
+.cad-feature-tree .is-current {
+  color: #d1ed9f;
+}
+.cad-feature-tree .is-ready {
+  color: #a2cebb;
+}
+.cad-plan-preview {
+  display: block;
+  width: 100%;
+  height: 111px;
+  padding: 5px;
+  background: #0b191bdd;
+  border-left: 1px solid #28403b;
+}
+.cad-boundary {
+  stroke: #a6cebd;
+  stroke-width: 0.8;
+  fill: none;
+  stroke-dasharray: 2 2;
+}
+.cad-assemblies {
+  stroke: #cbeaac;
+  stroke-width: 0.6;
+  fill: #75944d12;
+  opacity: 0.13;
+}
+.cad-lanes {
+  stroke: #6dd2c2;
+  stroke-width: 2;
+  stroke-dasharray: 4 2;
+  fill: none;
+  opacity: 0.1;
+}
+.cad-axis {
+  stroke: #688e81;
+  stroke-width: 0.75;
+  fill: none;
+}
+.cad-sketch-point {
+  fill: #d5eea6;
+}
+.cad-workspace:not([data-step="0"]) .cad-assemblies {
+  opacity: 1;
+}
+.cad-workspace[data-step="2"] .cad-lanes,
+.cad-workspace[data-step="3"] .cad-lanes {
+  opacity: 1;
+}
+.cad-active-tool {
+  display: grid;
+  padding: 10px 11px;
+  gap: 5px;
+}
+.cad-active-tool > span {
+  font: 6px var(--mono);
+  letter-spacing: 1px;
+  color: #759d8b;
+}
+.cad-active-tool strong {
+  color: #d3eac0;
+  font-size: 11px;
+  font-weight: 500;
+}
+.cad-active-tool small {
+  font-size: 8px;
+  color: #90afa2;
+  line-height: 1.4;
+}
+.cad-export {
+  padding: 8px 11px 10px;
+  border-top: 1px solid #28403b;
+  background: #142722;
+}
+.cad-export > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 7px var(--mono);
+  color: #7eac92;
+}
+.cad-export strong {
+  color: #b1d6a9;
+  font-weight: 400;
+}
+.cad-export-track {
+  height: 2px;
+  background: #2c483a;
+  margin-top: 7px;
+}
+.cad-export-track > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--lime);
+}
+
+@media (max-width: 1150px) and (min-width: 851px), (max-width: 580px) {
+  .cad-workspace {
+    width: 214px;
+    top: 90px;
+    right: 12px;
+  }
+  .cad-desktop {
+    grid-template-columns: minmax(0, 1fr) 79px;
+  }
+  .cad-plan-preview {
+    height: 84px;
+  }
+  .cad-feature-tree {
+    gap: 6px;
+    padding: 8px 6px;
+  }
+  .cad-feature-tree li {
+    font-size: 7px;
+    gap: 4px;
+  }
+  .cad-feature-tree li small {
+    font-size: 6px;
+  }
+  .cad-active-tool {
+    padding: 7px 10px;
+    gap: 0;
+  }
+  .cad-file-tab,
+  .cad-active-tool > span,
+  .cad-active-tool small {
+    display: none;
+  }
+  .cad-window-bar {
+    padding: 8px 10px;
+  }
+  .cad-window-bar strong {
+    font-size: 9px;
+  }
+}
