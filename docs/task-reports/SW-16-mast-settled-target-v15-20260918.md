@@ -25,3 +25,25 @@ The exact negative trace/source and read-only private-cut hash/size metadata are
 retained; native arrays remain private. A fresh complete commissioned original
 mast pickup/carry/mate/release/stow run is required and pending. No native full
 mission, canonical, provider, LIVE or final-goal acceptance is claimed.
+
+## Frozen complete component result
+
+The clean frozen ab50706a source passed both native cases in 477.786s
+wrapper time. All 61 measured source hashes match before/after. The original
+mast pickup, seven authored loaded moves, original base-to-mast placement,
+release and empty stow completed. The formerly failing final-heading leg
+completed at 98,700; Place accepted 106,300 and reached PLACED 126,171 inside
+its unchanged 30,000-tick bound. The final public reading reports an active,
+correctly bound mate, no grasp attachment, 0.3059989323 N actual mate contact,
+5.6984e-7 m mate residual and 3.1677e-7 m/s part speed; latch fault is false.
+The separate actual cancellation-before-attachment regression also passed.
+
+This test commissions A1 at the measured preceding empty posture and the
+required base at its final pose before the first tick. It proves this complete
+component path, not original-start construction, canonical verification,
+provider behavior or full-goal acceptance. The sensor's physical_effect_verified
+field remains false. Prior v13 failure and its paused World remain retained.
+Exact command, source inventory, public readings and lossless/scanned logs are
+in evidence/mast-settling-v15/green-receipt.json; no private native arrays enter
+the packet. Independent Spec and Standards reviews of e16de3ce...ab50706a found
+no blocker. Root gates and combined-source qualification remain pending.

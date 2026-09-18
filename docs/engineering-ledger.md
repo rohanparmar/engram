@@ -18545,3 +18545,10 @@ SW-16 v15 candidate: exactv13 physicaltrace proves internal settling missed
 already-acceptable stopped target; originaldeadline/failure retained. Newopt-in
 braking requiresalloriginalfinalpose+stopped predicates beforeunchangeddwell;
 oldprofiles/limits preserved. Freshwholecomponent/reviews/gates pending.
+
+- 2026-09-18 SW-16: frozen ab50706a complete commissioned original mast
+  pickup/carry/mate/release/stow plus clearance cancellation PASS 2 in 477.786s;
+ 61 before/after source hashes equal. PLACED 126171 within original place bound;
+ actual released mate contact 0.305999 N. Prior v13 deadline negative preserved.
+ Component-only, not original-start/canonical/full-goal acceptance; root gates
+ pending. See SW-16-mast-settled-target-v15-20260918 and green-receipt.json.
