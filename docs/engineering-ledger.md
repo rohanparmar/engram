@@ -19278,3 +19278,15 @@ pending. See `docs/task-reports/SW-30-native-resting-20260918.md`.
   SOC measured, preceding constructor poses NOT_EXECUTED. Separate original
   full run and other mast components ongoing; canonical/full goal still pending.
   See SW-16-mast-final-approach-v20-20260918.md.
+
+### 2026-09-18 — Frozen resting/assembly gate evidence
+
+- Clean f3ad6278 root fmt passes 6.196436s and lint passes 80.893780s against
+  exact f2ad8942 PR base. Twelve scanned lossless pairs retain all attempts and
+  the explicitly selected old f857 terminal failure summary. Full old log stays
+  local, with exact SHA/size/path retained. No complete test pass is inferred.
+- Earlier 7b75 lint returned zero after a concurrent evidence-only append; it
+  is not clean-source qualification. Final frozen repetition supersedes it.
+- V20 solar02 commissioned component is now complete; original carrier World
+  later completes its first mast then misses the next empty approach deadline.
+  That negative is retained paused and being packaged separately.
