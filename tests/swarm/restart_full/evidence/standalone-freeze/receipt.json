@@ -154,6 +154,41 @@
       "raw_sha256": "926d7609745ee54f8ea9dd1a46b290891f30ab6f127501a6610fbb268172baa4",
       "stored_bytes": 1179,
       "stored_sha256": "744e95462ff093c8cef26b1c93683404cbd49e75064ee1e2fdafa32c6bed07dd"
+    },
+    {
+      "path": "fixed-test.log.gz",
+      "raw_bytes": 5411,
+      "raw_sha256": "a0a230c45c20333cb17ef3d425d165f69a7d9a8dabd92c950502e14023d0b046",
+      "stored_bytes": 1074,
+      "stored_sha256": "e3318217c5443ceaa9753abf375e6e43c15c3b8c283030a76d5dac62ed7ebe96"
+    },
+    {
+      "path": "fixed-run.json.gz",
+      "raw_bytes": 712,
+      "raw_sha256": "3fa46d9f642d2019542a1c7a69e968165e4f08ccc73f39ac56a202de53c8c822",
+      "stored_bytes": 397,
+      "stored_sha256": "efa2273a261bc042588a36fadc20898d97d615b106708b65dcbe7201c92bc23d"
+    },
+    {
+      "path": "fixed-before.json.gz",
+      "raw_bytes": 122842,
+      "raw_sha256": "6105415a6c8d277134dab1aad87e2cec963ff5cd8aa20c5e4607c46a3e3cc6d2",
+      "stored_bytes": 37566,
+      "stored_sha256": "f054f6dbfaf4c66c3be49ce5f3ae59edbf2af11119c413806bea391597ab08ab"
+    },
+    {
+      "path": "fixed-after.json.gz",
+      "raw_bytes": 122842,
+      "raw_sha256": "6105415a6c8d277134dab1aad87e2cec963ff5cd8aa20c5e4607c46a3e3cc6d2",
+      "stored_bytes": 37566,
+      "stored_sha256": "f054f6dbfaf4c66c3be49ce5f3ae59edbf2af11119c413806bea391597ab08ab"
+    },
+    {
+      "path": "fixed-runner.py.gz",
+      "raw_bytes": 2245,
+      "raw_sha256": "8560df6e5dc50a1e11558b45512a77af76ca5cd256543c806657615548f404cd",
+      "stored_bytes": 1008,
+      "stored_sha256": "986c20bcd1e9b996d50d54ebe6f34c8a19f57dd5550eac4cc23441cfba7a5677"
     }
   ],
   "results": {
@@ -166,5 +201,15 @@
     "fmt": "PASS10.394s",
     "combined_root_lint_test": "PENDING coordinator combined source",
     "canonical_seal_new_authority_whole_stack": "NOT_ACCEPTED"
+  },
+  "fixed_qualification": {
+    "head": "4c33691b5be878c491bd9b205000e0d20f11e360",
+    "exit_code": 0,
+    "native_cases": 25,
+    "test_seconds": 450.596,
+    "wrapper_seconds": 452.5100917920063,
+    "source_pins": 987,
+    "before_after_git_equal": true,
+    "scope": "Nine standalone, six terminal-continuation and ten storage/generation cases; no coherent canonical seal/new authority"
   }
 }
