@@ -188,3 +188,32 @@ parents and one native service exchange are not full construction acceptance:
 canonical Outcomes and the independent final-goal evaluator were not run in this
 qualification harness. Raw native accounting is private diagnostic evidence,
 never an agent input. No prior-source checkpoint compatibility is claimed.
+
+
+## Full-root failure and continued native route
+
+The published integration `eeb90e63` passed final formatting (5.88 seconds) and
+lint (69.18 seconds), then `just test` failed after 201.62 seconds. The Homewalk
+source-closure test correctly rejected the stale hash for the separately reviewed
+`homewalk_bounded_manifest.rs` helper. This is an integration omission, not an
+unrelated baseline failure. Running the owning
+`python3 tests/homewalk_demo/generate_manifest.py --write` changes exactly that
+one hash; the original status and all other 739 entries remain unchanged. The
+source-closure regression then passed in 0.050 seconds (0.10 seconds wrapper).
+The resulting manifest SHA-256 is
+`a7503e94598ce35b40ac03e345cdf118927c0d4e6c99ab71ace2e25ff7545077`, identical to
+the independently regenerated carrier integration manifest. Original RED and
+GREEN logs are retained in `worker-scope-root-gates/receipt.json`. Corrected
+full-root gates remain pending; native production hashes are unchanged.
+
+The unchanged original-start `6e6835f2` run continued to five native construction
+parents and 114 completed stages. It then stopped at tick 683700 on
+`solar-04.base-s04-A1-navigate`, with `CONTACT_DETECTED` retained from tick
+683660. Native wall time was 2475.626 seconds. The fifth completed parent was
+`solar-03.base`; battery service remained completed. The World is paused, with
+no post-failure movement or reset. The responsible contact pair is not claimed
+from the later terminal sample, which no longer contains non-support contacts.
+The full exact source-verified negative and progress prefix is retained in
+`tests/swarm/full_material/evidence/v11-five-parent-contact-negative/receipt.json`.
+The earlier four-parent prefix remains immutable. Canonical and full-goal
+acceptance remain unqualified.
