@@ -1,0 +1,173 @@
+{
+  "base": "acdfd2b0cb2cfd4ac552e342fc97e4557eeaa0cd",
+  "scope": "Private native-only continuation component; no gateway, database, service or whole-stack restore acceptance",
+  "observed": {
+    "actual_final_suite": "10PASS178.379s before additive docking test and bounded-integer error normalization; fixed clean11-case rerun pending",
+    "actual_docking_refusal": "1PASS0.775s; actual CHARGING after2000ticks, exact original retry/status unchanged",
+    "actual_prior_carry": "1PASS121.070s before later decoder guards",
+    "root_fmt": "PASS6.59149s final production; report/receipt updates afterward",
+    "root_lint": "pending",
+    "root_test": "pending combined integration; parent owns unchanged active root run",
+    "oversized_tick": "Actual OverflowError RED1/0.047s -> typed-refusal GREEN1/0.045s"
+  },
+  "provenance": "Development logs retain actual RED/error/partial GREEN. No before-run complete source inventory was captured for these WIP checks; final source pins are after-only. No private state arrays or MJB bytes are published.",
+  "source_after": {
+    "python/engram_swarm/sim/checkpoint.py": "d01e809fdaac44a98b6839e68d13400bf6f01f9717b8d1495ed033a54785ae3a",
+    "tests/swarm/restart_full/test_native_continuation.py": "7c712380f5b493afbefd94441c432faa3f7d6b338f719a165de375ba16d053ca"
+  },
+  "artifacts": [
+    {
+      "path": "carry-first.log.gz",
+      "raw_bytes": 3096,
+      "raw_sha256": "551156ced2480e36b7d9c8cdf41f85a25f88acd79363e54a51d2aa4de065fc5e",
+      "stored_bytes": 644,
+      "stored_sha256": "bd7dbb3c32b2da8e31bba38ab3c64eaa62669d8d9889c6d7c3b293347ca5521a"
+    },
+    {
+      "path": "carry-green1.log.gz",
+      "raw_bytes": 326,
+      "raw_sha256": "4421c419286834c25dad07d532650e01e78d728ba21085cdb2b2037cbf4c29d5",
+      "stored_bytes": 166,
+      "stored_sha256": "63beda08ad3c23702d16b189f6a9e993e8d519b4a424f270ce3fc3acddbfe483"
+    },
+    {
+      "path": "config-red.log.gz",
+      "raw_bytes": 1269,
+      "raw_sha256": "75184fa598136c867e6954cf01caea45311f52b9cbc59a03ba7b62d659fa18e0",
+      "stored_bytes": 388,
+      "stored_sha256": "675abcc17e25577836302afe997b059c555d5455f1c55c7ab1430af677cbcdd2"
+    },
+    {
+      "path": "docking.log.gz",
+      "raw_bytes": 312,
+      "raw_sha256": "5ceac1091a2d5a4a9c61cf53a2d8a6c6ec384bfaa8322956779cd1570b0cbec9",
+      "stored_bytes": 161,
+      "stored_sha256": "28a57b6488d847d19e1b023d96b57198c023696f21d9855cdc911626984d3559"
+    },
+    {
+      "path": "final.log.gz",
+      "raw_bytes": 2187,
+      "raw_sha256": "d6035ca2b6d0b68e5245c750cb3b078e30f6460135fffd7755cbf82c57ee66ed",
+      "stored_bytes": 493,
+      "stored_sha256": "67b67b2d93df130ff24946a2e645ddb71277099d13a43e8073e5ef843a46690d"
+    },
+    {
+      "path": "history-green.log.gz",
+      "raw_bytes": 512,
+      "raw_sha256": "66608e48fab015c5951aa1302f202016108f6a9c5b04fbd5e617a843942b346b",
+      "stored_bytes": 199,
+      "stored_sha256": "0c94a8d61de8ccde67ac932c4c41f07ee0338a2c577223d34066c9dbebaa9af1"
+    },
+    {
+      "path": "history-red.log.gz",
+      "raw_bytes": 1051,
+      "raw_sha256": "c1af07806ef4c60476484e762ba02095276f8cf232b14a798d80f7684b2a563c",
+      "stored_bytes": 347,
+      "stored_sha256": "8f4d58c82916ccf2726db4337957d581aaaaa78930e7207d1d2a5c9a03c7fa46"
+    },
+    {
+      "path": "integer-green.log.gz",
+      "raw_bytes": 316,
+      "raw_sha256": "5a82a65314bc352374af7376d5d48355a6fd8bb52f29b4f4816e689234c498fc",
+      "stored_bytes": 160,
+      "stored_sha256": "53d2b21e0c1a6474f100ad2af786105927a59d86acc23e6dc947bc4e78f6c5c7"
+    },
+    {
+      "path": "integer-red.log.gz",
+      "raw_bytes": 1504,
+      "raw_sha256": "136511b846684ca778f752d83e5f85eb34decfa12daa8b6765d1cd5348b04bdd",
+      "stored_bytes": 449,
+      "stored_sha256": "40efde51082168f4d670f064fd3326cf2b62657e2ddd483ecd72bf54347dc675"
+    },
+    {
+      "path": "model-green.log.gz",
+      "raw_bytes": 500,
+      "raw_sha256": "cce1cd24963fea3d3375780234f96835cad8d898853278139d01c9f373bb41c3",
+      "stored_bytes": 198,
+      "stored_sha256": "9a847c6fcabb9589df71459fde20d33cf977f4ee0313a2de4d4c30d187ccddfb"
+    },
+    {
+      "path": "model-red.log.gz",
+      "raw_bytes": 1033,
+      "raw_sha256": "7b52d5525d61288e81af24c20a55c3fbb117a04cad062a1f3bd61ede5283890a",
+      "stored_bytes": 352,
+      "stored_sha256": "cb7d6051828ba3ca97b739632964c4ba9aaa90b4eeaea42fe630a4dddbb93cfd"
+    },
+    {
+      "path": "negatives-first.log.gz",
+      "raw_bytes": 1135,
+      "raw_sha256": "51421f8b826e18adce8d9034dba716bbd3349f8ca8489d5781e12a7f6651111f",
+      "stored_bytes": 319,
+      "stored_sha256": "c0cd47b2eb09397f26bebd94af0e93f9cdf0f6aa1f1aa5fd77aa95565abbdc07"
+    },
+    {
+      "path": "rest-green1.log.gz",
+      "raw_bytes": 1337,
+      "raw_sha256": "34548912504a31867073d22a2ec476d13f5a488fd146c5cf4216d2c9863354ea",
+      "stored_bytes": 424,
+      "stored_sha256": "8d707aac037580f47bba2ac165398598f55dbfde5cba2171cf046ba0e2201e22"
+    },
+    {
+      "path": "rest-green2.log.gz",
+      "raw_bytes": 306,
+      "raw_sha256": "bcfb4884828b1ff4ae69318639cd00d9d90bee50c0927f426b16e516b76a4224",
+      "stored_bytes": 157,
+      "stored_sha256": "73113f2adfdcfb653ee7a4e314e2c739503a512710dc96b448bf0a29632662bc"
+    },
+    {
+      "path": "rest-red.log.gz",
+      "raw_bytes": 1033,
+      "raw_sha256": "525e74a2d706d8e95319a009b1ac9668cd28d58159a9ac0ec5be8f1a877c4142",
+      "stored_bytes": 348,
+      "stored_sha256": "cfabca1c48c0b99fc39b8b718c7913fea8309af54881b23fd0c0d875cbdd5fa8"
+    },
+    {
+      "path": "native-continuation-fmt.log.gz",
+      "raw_bytes": 6387,
+      "raw_sha256": "75c9e3e4a1a6961d53ca65d393061a8afd5d5a1854e99aafff9bef3c6bdf28f8",
+      "stored_bytes": 1298,
+      "stored_sha256": "00cb574a066e13efe077bae302e91f2c8c746ffe34245639f81a05eb828d4cb0"
+    },
+    {
+      "path": "native-continuation-freeze-fmt.log.gz",
+      "raw_bytes": 5951,
+      "raw_sha256": "f12cd3edf3630b0cdf14d266a04554e1c45278bc755cfdb18f5d6ac54a93af43",
+      "stored_bytes": 1091,
+      "stored_sha256": "5c18876bf317064757e85a1bd3ea8a039ea99ff86c694f03292c8d5af6c9053b"
+    }
+  ],
+  "gates": [
+    {
+      "command": [
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-native-restore",
+      "source_head": "acdfd2b0cb2cfd4ac552e342fc97e4557eeaa0cd",
+      "working_tree": true,
+      "started_at": "2026-09-18T04:59:24.475492+00:00",
+      "status": "FINISHED",
+      "pid": 85039,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-continuation-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 10.76554862500052,
+      "finished_at": "2026-09-18T04:59:35.241881+00:00"
+    },
+    {
+      "command": [
+        "just",
+        "fmt"
+      ],
+      "cwd": "/Users/rohanparmar/Desktop/eg-native-restore",
+      "source_head": "acdfd2b0cb2cfd4ac552e342fc97e4557eeaa0cd",
+      "working_tree": true,
+      "started_at": "2026-09-18T05:02:45.348420+00:00",
+      "status": "FINISHED",
+      "pid": 88695,
+      "log": "/Users/rohanparmar/.local/share/engram/swarm/resume-20260917/validation/native-continuation-freeze-fmt.log",
+      "exit_code": 0,
+      "elapsed_seconds": 6.5914939580034115,
+      "finished_at": "2026-09-18T05:02:51.940328+00:00"
+    }
+  ]
+}

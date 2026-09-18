@@ -18815,3 +18815,12 @@ Fresh canonical carrier and combined root gates remain pending. See
 Root test on 431ce214 failed at stale aggregate shared-file hashes after 213.085s.
 Canonical generator refreshes only three Engram identities; 740 paths and contract
 fields are unchanged. Original consumer RED/GREEN retained; full rerun pending.
+
+### 2026-09-18 — SW-30 private native continuation component
+
+New exact-source local codec continues actual resting and held-cargo Worlds with
+original commands, energy/wear and bounded native numerics. Ten actual tests PASS
+178.379s; separate actual docking refusal PASS0.775s. Corruption/model/history/
+energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
+remain unsupported; fixed reviews and combined root gates pending. See
+[native continuation report](task-reports/SW-30-native-continuation-20260918.md).
