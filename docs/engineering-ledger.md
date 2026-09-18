@@ -18972,3 +18972,9 @@ Clean9bc completed23/32 solar04 stages plus separate public entry and9 C2 approa
   Updated RESUME with actual PR283/284 full-gate failures; scope remains partial.
   Formatted the new gate receipt without changing parsed metadata. Final combined
   root gates run in the independent clone; no LIVE/held-out acceptance claimed.
+
+- 2026-09-18 SW-30: Added unreleased draft47 private operator freeze/capture
+  request and standalone cut/report-reference response. Pinned regeneration and
+  complete proto gate pass; no existing field semantics or authority changed.
+  Native/consumer implementation, coherent sealing and acceptance remain pending.
+  See SW-30-freeze-contract-20260918.md.

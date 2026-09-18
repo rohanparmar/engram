@@ -193,6 +193,10 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::GatewayGenerationState
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayFreeze
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
+        // ::engram::demo::v1::GatewayFrozenCut
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::GatewayReply
         {&::_pbi::kDescriptorMethods, &::descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto, /* tracker*/ nullptr,},
         // ::engram::demo::v1::GatewayStatus
@@ -4455,7 +4459,7 @@ constexpr auto MissionTaskResource::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[95],
+      &file_reflection_data[97],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4792,7 +4796,7 @@ constexpr auto MissionResultRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[101],
+      &file_reflection_data[103],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -4977,7 +4981,7 @@ constexpr auto MissionDecisionContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[96],
+      &file_reflection_data[98],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -5156,7 +5160,7 @@ constexpr auto MissionContextRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[90],
+      &file_reflection_data[92],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -6756,7 +6760,7 @@ constexpr auto GatewayReady::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[85],
+      &file_reflection_data[87],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7196,7 +7200,7 @@ constexpr auto GatewayHelloReply::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[84],
+      &file_reflection_data[86],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -7386,6 +7390,166 @@ const ::_pbi::ClassData* GatewayHello_get_class_data() {
   return GatewayHello_globals_.GetClassData();
 #else
   return GatewayHello_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayFreeze::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayFreeze>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_._has_bits_);
+};
+
+constexpr GatewayFreeze::ParseTableT_ GatewayFreeze::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_._has_bits_),
+      0, // no _extensions_
+      3, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967288,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      3,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayFreeze>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.checkpoint_id_)}},
+      // bytes configuration_sha256 = 2 [json_name = "configurationSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.configuration_sha256_)}},
+      // uint64 expected_generation = 3 [json_name = "expectedGeneration"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayFreeze, _impl_.expected_generation_), 2>(),
+       {24, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.expected_generation_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.checkpoint_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes configuration_sha256 = 2 [json_name = "configurationSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.configuration_sha256_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // uint64 expected_generation = 3 [json_name = "expectedGeneration"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_.expected_generation_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayFreeze::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        checkpoint_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        configuration_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        expected_generation_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr GatewayFreeze::GatewayFreeze(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayFreeze::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayFreeze(arena);
+}
+constexpr auto GatewayFreeze::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayFreeze), alignof(GatewayFreeze));
+}
+constexpr auto GatewayFreeze::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayFreeze::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayFreeze>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayFreeze::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayFreeze>(), &GatewayFreeze::ByteSizeLong,
+              &GatewayFreeze::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayFreeze, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[82],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayFreezeGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayFreezeGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayFreeze_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayFreeze::InternalGenerateClassData_(
+            _default, &GatewayFreeze_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayFreeze>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayFreezeGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayFreeze _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayFreeze>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayFreezeGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayFreezeGlobalsTypeInternal GatewayFreeze_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayFreeze_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayFreeze_globals_.GetClassData();
+#else
+  return GatewayFreeze_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -7766,7 +7930,7 @@ constexpr auto GatewayAck::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[89],
+      &file_reflection_data[91],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8620,7 +8784,7 @@ constexpr auto ConstructionPlanWorkerCombination::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[109],
+      &file_reflection_data[111],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8785,7 +8949,7 @@ constexpr auto ConstructionPlanWorkerBinding::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[108],
+      &file_reflection_data[110],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -8965,7 +9129,7 @@ constexpr auto ConstructionPlanTaskDefinition::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[105],
+      &file_reflection_data[107],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9136,7 +9300,7 @@ constexpr auto ConstructionPlanNode::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[106],
+      &file_reflection_data[108],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9305,7 +9469,7 @@ constexpr auto ConstructionPlanContextRequest::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[114],
+      &file_reflection_data[116],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -9463,7 +9627,7 @@ constexpr auto ConstructionPlanAncillaryTaskDefinition::InternalGenerateClassDat
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[104],
+      &file_reflection_data[106],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -11976,7 +12140,7 @@ constexpr auto MissionTaskStageContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[93],
+      &file_reflection_data[95],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12149,7 +12313,7 @@ constexpr auto MissionReportContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[97],
+      &file_reflection_data[99],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -12379,7 +12543,7 @@ constexpr auto MissionOutcomeContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[98],
+      &file_reflection_data[100],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -13726,7 +13890,7 @@ constexpr auto GatewayStatus::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[83],
+      &file_reflection_data[85],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14143,6 +14307,213 @@ const ::_pbi::ClassData* GatewayGenerationState_get_class_data() {
 }
 }  // namespace
 #endif  // PROTOBUF_CUSTOM_VTABLE
+class GatewayFrozenCut::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GatewayFrozenCut>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_._has_bits_);
+};
+
+constexpr GatewayFrozenCut::ParseTableT_ GatewayFrozenCut::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_._has_bits_),
+      0, // no _extensions_
+      7, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967168,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      7,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::GenericFallback,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayFrozenCut>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+      {::_pbi::TcParser::FastBS1,
+       {10, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.checkpoint_id_)}},
+      // bytes cut_sha256 = 2 [json_name = "cutSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {18, 2, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.cut_sha256_)}},
+      // bytes original_boot_id = 3 [json_name = "originalBootId"];
+      {::_pbi::TcParser::FastBS1,
+       {26, 3, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.original_boot_id_)}},
+      // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+      {::_pbi::TcParser::FastBS1,
+       {34, 4, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.configuration_sha256_)}},
+      // .engram.demo.v1.SimulationTime time = 5 [json_name = "time"];
+      {::_pbi::TcParser::FastMtS1,
+       {42, 5, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.time_)}},
+      // repeated .engram.demo.v1.GatewayExecutionReconciliation reports = 6 [json_name = "reports"];
+      {::_pbi::TcParser::FastMtR1,
+       {50, 0, 1,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.reports_)}},
+      // uint64 report_cursor = 7 [json_name = "reportCursor"];
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(GatewayFrozenCut, _impl_.report_cursor_), 6>(),
+       {56, 6, 0,
+        PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.report_cursor_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.checkpoint_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes cut_sha256 = 2 [json_name = "cutSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.cut_sha256_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes original_boot_id = 3 [json_name = "originalBootId"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.original_boot_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.configuration_sha256_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kBytes | ::_fl::kRepAString)},
+      // .engram.demo.v1.SimulationTime time = 5 [json_name = "time"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.time_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // repeated .engram.demo.v1.GatewayExecutionReconciliation reports = 6 [json_name = "reports"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.reports_), _Internal::kHasBitsOffset + 0, 1, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // uint64 report_cursor = 7 [json_name = "reportCursor"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.report_cursor_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::SimulationTime>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::SimulationTime_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayExecutionReconciliation>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayExecutionReconciliation_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GatewayFrozenCut::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        reports_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayFrozenCut,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.reports_)>()
+         }
+        ,
+        checkpoint_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        cut_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        original_boot_id_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        configuration_sha256_(
+            &::google::protobuf::internal::fixed_address_empty_string,
+            ::_pbi::ConstantInitialized()),
+        time_{nullptr},
+        report_cursor_{::uint64_t{0u}} {}
+
+template <typename>
+constexpr GatewayFrozenCut::GatewayFrozenCut(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : ::google::protobuf::Message(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GatewayFrozenCut::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GatewayFrozenCut(arena);
+}
+constexpr auto GatewayFrozenCut::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(GatewayFrozenCut), alignof(GatewayFrozenCut));
+}
+constexpr auto GatewayFrozenCut::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GatewayFrozenCut::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GatewayFrozenCut>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GatewayFrozenCut::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GatewayFrozenCut>(), &GatewayFrozenCut::ByteSizeLong,
+              &GatewayFrozenCut::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[83],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GatewayFrozenCutGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GatewayFrozenCutGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GatewayFrozenCut_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GatewayFrozenCut::InternalGenerateClassData_(
+            _default, &GatewayFrozenCut_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GatewayFrozenCut>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GatewayFrozenCutGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GatewayFrozenCut _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GatewayFrozenCut>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GatewayFrozenCutGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GatewayFrozenCutGlobalsTypeInternal GatewayFrozenCut_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GatewayFrozenCut_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GatewayFrozenCut_globals_.GetClassData();
+#else
+  return GatewayFrozenCut_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
 class ConstructionPlanTaskQualification::_Internal {
  public:
   using HasBits = decltype(::std::declval<ConstructionPlanTaskQualification>()._impl_._has_bits_);
@@ -14255,7 +14626,7 @@ constexpr auto ConstructionPlanTaskQualification::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[110],
+      &file_reflection_data[112],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14447,7 +14818,7 @@ constexpr auto ConstructionPlanIntent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[107],
+      &file_reflection_data[109],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14698,7 +15069,7 @@ constexpr auto ConstructionPlanContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[115],
+      &file_reflection_data[117],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -14919,7 +15290,7 @@ constexpr auto ConstructionPlanCatalogue::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[103],
+      &file_reflection_data[105],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -17443,7 +17814,7 @@ constexpr auto MissionTaskSkill::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[94],
+      &file_reflection_data[96],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -17856,7 +18227,7 @@ constexpr auto MissionExecutionSummary::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[99],
+      &file_reflection_data[101],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -18032,7 +18403,7 @@ constexpr auto MissionExecutionEntry::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[100],
+      &file_reflection_data[102],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -18183,7 +18554,7 @@ constexpr auto GatewayReports::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[86],
+      &file_reflection_data[88],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -18356,7 +18727,7 @@ constexpr auto GatewayPresentationFrame::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[88],
+      &file_reflection_data[90],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -18546,7 +18917,7 @@ constexpr auto ConstructionPlanNominalInputs::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[111],
+      &file_reflection_data[113],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -19488,7 +19859,7 @@ constexpr auto MissionTaskContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[92],
+      &file_reflection_data[94],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -19824,7 +20195,7 @@ constexpr auto ConstructionPlanAccepted::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[112],
+      &file_reflection_data[114],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -20255,7 +20626,7 @@ constexpr auto MissionResult::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[102],
+      &file_reflection_data[104],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -20475,7 +20846,7 @@ constexpr auto MissionPlanHistoryEvent::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[113],
+      &file_reflection_data[115],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -20731,7 +21102,7 @@ constexpr auto MissionContext::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[91],
+      &file_reflection_data[93],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -20882,7 +21253,7 @@ constexpr auto GatewayObservations::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[87],
+      &file_reflection_data[89],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -21051,7 +21422,7 @@ constexpr auto ConstructionPlanCandidate::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[116],
+      &file_reflection_data[118],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -21525,12 +21896,12 @@ constexpr GatewayReply::ParseTableT_ GatewayReply::InternalGenerateParseTable_(c
     {
       PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_._has_bits_),
       0, // no _extensions_
-      11, 8,  // max_field_number, fast_idx_mask
+      12, 8,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294965248,  // skipmap
+      4294963200,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      11,  // num_field_entries
-      10,  // num_aux_entries
+      12,  // num_field_entries
+      11,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -21572,6 +21943,8 @@ constexpr GatewayReply::ParseTableT_ GatewayReply::InternalGenerateParseTable_(c
       {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.status_), _Internal::kHasBitsOffset + 0, 8, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.GatewayGenerationState generation = 11 [json_name = "generation"];
       {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.generation_), _Internal::kOneofCaseOffset + 0, 9, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayFrozenCut frozen_cut = 12 [json_name = "frozenCut"];
+      {PROTOBUF_FIELD_OFFSET(GatewayReply, _impl_.result_.frozen_cut_), _Internal::kOneofCaseOffset + 0, 10, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -21623,6 +21996,11 @@ constexpr GatewayReply::ParseTableT_ GatewayReply::InternalGenerateParseTable_(c
         {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayGenerationState>()},
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayGenerationState_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayFrozenCut>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayFrozenCut_globals_},
         #endif
     }},
     {{
@@ -21681,7 +22059,7 @@ constexpr auto GatewayReply::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[82],
+      &file_reflection_data[84],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto,
@@ -23046,12 +23424,12 @@ constexpr GatewayFrame::ParseTableT_ GatewayFrame::InternalGenerateParseTable_(c
     {
       PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_._has_bits_),
       0, // no _extensions_
-      21, 56,  // max_field_number, fast_idx_mask
+      22, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4292870528,  // skipmap
+      4290773376,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      19,  // num_field_entries
-      12,  // num_aux_entries
+      20,  // num_field_entries
+      13,  // num_aux_entries
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
@@ -23130,6 +23508,8 @@ constexpr GatewayFrame::ParseTableT_ GatewayFrame::InternalGenerateParseTable_(c
       {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.revoke_), _Internal::kOneofCaseOffset + 0, 10, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
       // .engram.demo.v1.GatewayGenerationTransition generation_transition = 21 [json_name = "generationTransition"];
       {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.generation_transition_), _Internal::kOneofCaseOffset + 0, 11, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .engram.demo.v1.GatewayFreeze freeze = 22 [json_name = "freeze"];
+      {PROTOBUF_FIELD_OFFSET(GatewayFrame, _impl_.payload_.freeze_), _Internal::kOneofCaseOffset + 0, 12, (0 | ::_fl::kFcOneof | ::_fl::kMessage | ::_fl::kTvTable)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -23191,6 +23571,11 @@ constexpr GatewayFrame::ParseTableT_ GatewayFrame::InternalGenerateParseTable_(c
         {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayGenerationTransition>()},
         #else
         {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayGenerationTransition_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::engram::demo::v1::GatewayFreeze>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::engram::demo::v1::GatewayFreeze_globals_},
         #endif
     }},
     {{
@@ -24601,7 +24986,7 @@ const ::uint32_t
         0x085, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_._oneof_case_[0]),
-        24, // hasbit index offset
+        25, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.schema_version_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.credential_name_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.sequence_),
@@ -24622,6 +25007,7 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrame, _impl_.payload_),
         0,
         1,
         6,
@@ -24629,6 +25015,7 @@ const ::uint32_t
         3,
         4,
         5,
+        ~0u,
         ~0u,
         ~0u,
         ~0u,
@@ -24757,11 +25144,38 @@ const ::uint32_t
         2,
         3,
         0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFreeze, _impl_._has_bits_),
+        6, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFreeze, _impl_.checkpoint_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFreeze, _impl_.configuration_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFreeze, _impl_.expected_generation_),
+        0,
+        1,
+        2,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_._has_bits_),
+        10, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.checkpoint_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.cut_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.original_boot_id_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.configuration_sha256_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.time_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.reports_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.report_cursor_),
+        1,
+        2,
+        3,
+        4,
+        5,
+        0,
+        6,
         0x085, // bitmap
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_._oneof_case_[0]),
-        16, // hasbit index offset
+        17, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.gateway_monotonic_ns_),
+        PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
@@ -24774,6 +25188,7 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.status_),
         PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayReply, _impl_.result_),
         1,
+        ~0u,
         ~0u,
         ~0u,
         ~0u,
@@ -25292,55 +25707,57 @@ static const ::_pbi::MigrationSchema
         {1245, sizeof(::engram::demo::v1::SimulationExecutionReported)},
         {1252, sizeof(::engram::demo::v1::SimulationExecutionVerified)},
         {1267, sizeof(::engram::demo::v1::GatewayFrame)},
-        {1310, sizeof(::engram::demo::v1::GatewayHello)},
-        {1315, sizeof(::engram::demo::v1::GatewayRobotBinding)},
-        {1324, sizeof(::engram::demo::v1::GatewaySkillBinding)},
-        {1331, sizeof(::engram::demo::v1::GatewayInitialize)},
-        {1362, sizeof(::engram::demo::v1::GatewayGrant)},
-        {1367, sizeof(::engram::demo::v1::GatewayObserve)},
-        {1372, sizeof(::engram::demo::v1::GatewayCancel)},
-        {1377, sizeof(::engram::demo::v1::GatewayReconcile)},
-        {1382, sizeof(::engram::demo::v1::GatewayRevoke)},
-        {1389, sizeof(::engram::demo::v1::GatewayPresentation)},
-        {1390, sizeof(::engram::demo::v1::GatewayShutdown)},
-        {1391, sizeof(::engram::demo::v1::GatewayExecutionReconciliation)},
-        {1400, sizeof(::engram::demo::v1::GatewayGenerationTransition)},
-        {1415, sizeof(::engram::demo::v1::GatewayGenerationState)},
-        {1426, sizeof(::engram::demo::v1::GatewayReply)},
-        {1453, sizeof(::engram::demo::v1::GatewayStatus)},
-        {1462, sizeof(::engram::demo::v1::GatewayHelloReply)},
-        {1473, sizeof(::engram::demo::v1::GatewayReady)},
-        {1478, sizeof(::engram::demo::v1::GatewayReports)},
-        {1483, sizeof(::engram::demo::v1::GatewayObservations)},
-        {1488, sizeof(::engram::demo::v1::GatewayPresentationFrame)},
-        {1497, sizeof(::engram::demo::v1::GatewayAck)},
-        {1498, sizeof(::engram::demo::v1::MissionContextRequest)},
-        {1511, sizeof(::engram::demo::v1::MissionContext)},
-        {1538, sizeof(::engram::demo::v1::MissionTaskContext)},
-        {1557, sizeof(::engram::demo::v1::MissionTaskStageContext)},
-        {1578, sizeof(::engram::demo::v1::MissionTaskSkill)},
-        {1597, sizeof(::engram::demo::v1::MissionTaskResource)},
-        {1606, sizeof(::engram::demo::v1::MissionDecisionContext)},
-        {1619, sizeof(::engram::demo::v1::MissionReportContext)},
-        {1630, sizeof(::engram::demo::v1::MissionOutcomeContext)},
-        {1651, sizeof(::engram::demo::v1::MissionExecutionSummary)},
-        {1662, sizeof(::engram::demo::v1::MissionExecutionEntry)},
-        {1677, sizeof(::engram::demo::v1::MissionResultRequest)},
-        {1694, sizeof(::engram::demo::v1::MissionResult)},
-        {1717, sizeof(::engram::demo::v1::ConstructionPlanCatalogue)},
-        {1734, sizeof(::engram::demo::v1::ConstructionPlanAncillaryTaskDefinition)},
-        {1741, sizeof(::engram::demo::v1::ConstructionPlanTaskDefinition)},
-        {1752, sizeof(::engram::demo::v1::ConstructionPlanNode)},
-        {1761, sizeof(::engram::demo::v1::ConstructionPlanIntent)},
-        {1774, sizeof(::engram::demo::v1::ConstructionPlanWorkerBinding)},
-        {1783, sizeof(::engram::demo::v1::ConstructionPlanWorkerCombination)},
-        {1788, sizeof(::engram::demo::v1::ConstructionPlanTaskQualification)},
-        {1795, sizeof(::engram::demo::v1::ConstructionPlanNominalInputs)},
-        {1806, sizeof(::engram::demo::v1::ConstructionPlanAccepted)},
-        {1819, sizeof(::engram::demo::v1::MissionPlanHistoryEvent)},
-        {1842, sizeof(::engram::demo::v1::ConstructionPlanContextRequest)},
-        {1853, sizeof(::engram::demo::v1::ConstructionPlanContext)},
-        {1880, sizeof(::engram::demo::v1::ConstructionPlanCandidate)},
+        {1312, sizeof(::engram::demo::v1::GatewayHello)},
+        {1317, sizeof(::engram::demo::v1::GatewayRobotBinding)},
+        {1326, sizeof(::engram::demo::v1::GatewaySkillBinding)},
+        {1333, sizeof(::engram::demo::v1::GatewayInitialize)},
+        {1364, sizeof(::engram::demo::v1::GatewayGrant)},
+        {1369, sizeof(::engram::demo::v1::GatewayObserve)},
+        {1374, sizeof(::engram::demo::v1::GatewayCancel)},
+        {1379, sizeof(::engram::demo::v1::GatewayReconcile)},
+        {1384, sizeof(::engram::demo::v1::GatewayRevoke)},
+        {1391, sizeof(::engram::demo::v1::GatewayPresentation)},
+        {1392, sizeof(::engram::demo::v1::GatewayShutdown)},
+        {1393, sizeof(::engram::demo::v1::GatewayExecutionReconciliation)},
+        {1402, sizeof(::engram::demo::v1::GatewayGenerationTransition)},
+        {1417, sizeof(::engram::demo::v1::GatewayGenerationState)},
+        {1428, sizeof(::engram::demo::v1::GatewayFreeze)},
+        {1437, sizeof(::engram::demo::v1::GatewayFrozenCut)},
+        {1454, sizeof(::engram::demo::v1::GatewayReply)},
+        {1483, sizeof(::engram::demo::v1::GatewayStatus)},
+        {1492, sizeof(::engram::demo::v1::GatewayHelloReply)},
+        {1503, sizeof(::engram::demo::v1::GatewayReady)},
+        {1508, sizeof(::engram::demo::v1::GatewayReports)},
+        {1513, sizeof(::engram::demo::v1::GatewayObservations)},
+        {1518, sizeof(::engram::demo::v1::GatewayPresentationFrame)},
+        {1527, sizeof(::engram::demo::v1::GatewayAck)},
+        {1528, sizeof(::engram::demo::v1::MissionContextRequest)},
+        {1541, sizeof(::engram::demo::v1::MissionContext)},
+        {1568, sizeof(::engram::demo::v1::MissionTaskContext)},
+        {1587, sizeof(::engram::demo::v1::MissionTaskStageContext)},
+        {1608, sizeof(::engram::demo::v1::MissionTaskSkill)},
+        {1627, sizeof(::engram::demo::v1::MissionTaskResource)},
+        {1636, sizeof(::engram::demo::v1::MissionDecisionContext)},
+        {1649, sizeof(::engram::demo::v1::MissionReportContext)},
+        {1660, sizeof(::engram::demo::v1::MissionOutcomeContext)},
+        {1681, sizeof(::engram::demo::v1::MissionExecutionSummary)},
+        {1692, sizeof(::engram::demo::v1::MissionExecutionEntry)},
+        {1707, sizeof(::engram::demo::v1::MissionResultRequest)},
+        {1724, sizeof(::engram::demo::v1::MissionResult)},
+        {1747, sizeof(::engram::demo::v1::ConstructionPlanCatalogue)},
+        {1764, sizeof(::engram::demo::v1::ConstructionPlanAncillaryTaskDefinition)},
+        {1771, sizeof(::engram::demo::v1::ConstructionPlanTaskDefinition)},
+        {1782, sizeof(::engram::demo::v1::ConstructionPlanNode)},
+        {1791, sizeof(::engram::demo::v1::ConstructionPlanIntent)},
+        {1804, sizeof(::engram::demo::v1::ConstructionPlanWorkerBinding)},
+        {1813, sizeof(::engram::demo::v1::ConstructionPlanWorkerCombination)},
+        {1818, sizeof(::engram::demo::v1::ConstructionPlanTaskQualification)},
+        {1825, sizeof(::engram::demo::v1::ConstructionPlanNominalInputs)},
+        {1836, sizeof(::engram::demo::v1::ConstructionPlanAccepted)},
+        {1849, sizeof(::engram::demo::v1::MissionPlanHistoryEvent)},
+        {1872, sizeof(::engram::demo::v1::ConstructionPlanContextRequest)},
+        {1883, sizeof(::engram::demo::v1::ConstructionPlanContext)},
+        {1910, sizeof(::engram::demo::v1::ConstructionPlanCandidate)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -25426,6 +25843,8 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::engram::demo::v1::GatewayExecutionReconciliation_globals_,
         &::engram::demo::v1::GatewayGenerationTransition_globals_,
         &::engram::demo::v1::GatewayGenerationState_globals_,
+        &::engram::demo::v1::GatewayFreeze_globals_,
+        &::engram::demo::v1::GatewayFrozenCut_globals_,
         &::engram::demo::v1::GatewayReply_globals_,
         &::engram::demo::v1::GatewayStatus_globals_,
         &::engram::demo::v1::GatewayHelloReply_globals_,
@@ -26136,7 +26555,7 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "rvation_event_ids\030\004 \003(\014R\023observationEven"
     "tIds\022\035\n\nstage_name\030\005 \001(\tR\tstageName\022:\n\031e"
     "xecution_profile_version\030\006 \001(\tR\027executio"
-    "nProfileVersion\"\237\010\n\014GatewayFrame\022%\n\016sche"
+    "nProfileVersion\"\330\010\n\014GatewayFrame\022%\n\016sche"
     "ma_version\030\001 \001(\tR\rschemaVersion\022\'\n\017crede"
     "ntial_name\030\002 \001(\tR\016credentialName\022\032\n\010sequ"
     "ence\030\003 \001(\004R\010sequence\022\035\n\nrequest_id\030\004 \001(\014"
@@ -26162,364 +26581,380 @@ const char descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto[] ABSL_A
     "\0132\035.engram.demo.v1.GatewayRevokeH\000R\006revo"
     "ke\022b\n\025generation_transition\030\025 \001(\0132+.engr"
     "am.demo.v1.GatewayGenerationTransitionH\000"
-    "R\024generationTransitionB\t\n\007payload\"1\n\014Gat"
-    "ewayHello\022!\n\014client_nonce\030\001 \001(\014R\013clientN"
-    "once\"z\n\023GatewayRobotBinding\022\031\n\010robot_id\030"
-    "\001 \001(\014R\007robotId\022\035\n\nrobot_name\030\002 \001(\tR\trobo"
-    "tName\022)\n\020assignment_fence\030\003 \001(\004R\017assignm"
-    "entFence\"u\n\023GatewaySkillBinding\022@\n\007bindi"
-    "ng\030\001 \001(\0132&.engram.demo.v1.SimulationSkil"
-    "lBindingR\007binding\022\034\n\tresources\030\002 \003(\tR\tre"
-    "sources\"\262\005\n\021GatewayInitialize\022+\n\005scope\030\001"
-    " \001(\0132\025.engram.demo.v1.ScopeR\005scope\022\033\n\tru"
-    "n_epoch\030\002 \001(\004R\010runEpoch\022!\n\014scene_sha256\030"
-    "\003 \001(\014R\013sceneSha256\0222\n\025source_profile_sha"
-    "256\030\004 \001(\014R\023sourceProfileSha256\022!\n\014model_"
-    "sha256\030\005 \001(\014R\013modelSha256\022.\n\023static_scen"
-    "e_sha256\030\006 \001(\014R\021staticSceneSha256\022*\n\021sta"
-    "tic_scene_mjcf\030\007 \001(\014R\017staticSceneMjcf\0225\n"
-    "\026coordinator_generation\030\010 \001(\004R\025coordinat"
-    "orGeneration\022!\n\014policy_epoch\030\t \001(\004R\013poli"
-    "cyEpoch\022;\n\006robots\030\n \003(\0132#.engram.demo.v1"
-    ".GatewayRobotBindingR\006robots\022;\n\006skills\030\013"
-    " \003(\0132#.engram.demo.v1.GatewaySkillBindin"
-    "gR\006skills\0221\n\025max_lease_duration_ns\030\014 \001(\004"
-    "R\022maxLeaseDurationNs\022:\n\031mechanisms_profi"
-    "le_sha256\030\r \001(\014R\027mechanismsProfileSha256"
-    "\022:\n\031execution_profile_version\030\016 \001(\tR\027exe"
-    "cutionProfileVersion\"F\n\014GatewayGrant\0226\n\007"
-    "command\030\001 \001(\0132\034.engram.demo.v1.SkillComm"
-    "andR\007command\"-\n\016GatewayObserve\022\033\n\trobot_"
-    "ids\030\001 \003(\014R\010robotIds\"2\n\rGatewayCancel\022!\n\014"
-    "execution_id\030\001 \001(\014R\013executionId\"7\n\020Gatew"
-    "ayReconcile\022#\n\rexecution_ids\030\001 \003(\014R\014exec"
-    "utionIds\"D\n\rGatewayRevoke\022\033\n\tlease_ids\030\001"
-    " \003(\014R\010leaseIds\022\026\n\006reason\030\002 \001(\tR\006reason\"\025"
-    "\n\023GatewayPresentation\"\021\n\017GatewayShutdown"
-    "\"\215\001\n\036GatewayExecutionReconciliation\022!\n\014e"
-    "xecution_id\030\001 \001(\014R\013executionId\022#\n\rreport"
-    "_cursor\030\002 \001(\004R\014reportCursor\022#\n\rreport_sh"
-    "a256\030\003 \001(\014R\014reportSha256\"\335\002\n\033GatewayGene"
-    "rationTransition\022#\n\rtransition_id\030\001 \001(\014R"
-    "\014transitionId\0221\n\024configuration_sha256\030\002 "
-    "\001(\014R\023configurationSha256\022/\n\023expected_gen"
-    "eration\030\003 \001(\004R\022expectedGeneration\022\'\n\017nex"
-    "t_generation\030\004 \001(\004R\016nextGeneration\022<\n\005ph"
-    "ase\030\005 \001(\0162&.engram.demo.v1.GatewayGenera"
-    "tionPhaseR\005phase\022N\n\nreconciled\030\006 \003(\0132..e"
-    "ngram.demo.v1.GatewayExecutionReconcilia"
-    "tionR\nreconciled\"\200\002\n\026GatewayGenerationSt"
-    "ate\022#\n\rtransition_id\030\001 \001(\014R\014transitionId"
-    "\022-\n\022current_generation\030\002 \001(\004R\021currentGen"
-    "eration\022)\n\020dispatch_blocked\030\003 \001(\010R\017dispa"
-    "tchBlocked\022g\n\027required_reconciliation\030\004 "
-    "\003(\0132..engram.demo.v1.GatewayExecutionRec"
-    "onciliationR\026requiredReconciliation\"\250\005\n\014"
-    "GatewayReply\0220\n\024gateway_monotonic_ns\030\001 \001"
-    "(\004R\022gatewayMonotonicNs\0229\n\005hello\030\002 \001(\0132!."
-    "engram.demo.v1.GatewayHelloReplyH\000R\005hell"
-    "o\0224\n\005ready\030\003 \001(\0132\034.engram.demo.v1.Gatewa"
-    "yReadyH\000R\005ready\0224\n\005grant\030\004 \001(\0132\034.engram."
-    "demo.v1.SkillCommandH\000R\005grant\022:\n\007reports"
-    "\030\005 \001(\0132\036.engram.demo.v1.GatewayReportsH\000"
-    "R\007reports\022I\n\014observations\030\006 \001(\0132#.engram"
-    ".demo.v1.GatewayObservationsH\000R\014observat"
-    "ions\022N\n\014presentation\030\007 \001(\0132(.engram.demo"
-    ".v1.GatewayPresentationFrameH\000R\014presenta"
-    "tion\022-\n\005error\030\010 \001(\0132\025.engram.demo.v1.Err"
-    "orH\000R\005error\022.\n\003ack\030\t \001(\0132\032.engram.demo.v"
-    "1.GatewayAckH\000R\003ack\022H\n\ngeneration\030\013 \001(\0132"
-    "&.engram.demo.v1.GatewayGenerationStateH"
-    "\000R\ngeneration\0225\n\006status\030\n \001(\0132\035.engram.d"
-    "emo.v1.GatewayStatusR\006statusB\010\n\006result\"\235"
-    "\001\n\rGatewayStatus\0222\n\004time\030\001 \001(\0132\036.engram."
-    "demo.v1.SimulationTimeR\004time\022%\n\016dispatch"
-    "_fault\030\002 \001(\010R\rdispatchFault\0221\n\024configura"
-    "tion_sha256\030\003 \001(\014R\023configurationSha256\"\252"
-    "\001\n\021GatewayHelloReply\022!\n\014client_nonce\030\001 \001"
-    "(\014R\013clientNonce\022\035\n\nadapter_id\030\002 \001(\tR\tada"
-    "pterId\022 \n\013initialized\030\003 \001(\010R\013initialized"
-    "\0221\n\024configuration_sha256\030\004 \001(\014R\023configur"
-    "ationSha256\"A\n\014GatewayReady\0221\n\024configura"
-    "tion_sha256\030\001 \001(\014R\023configurationSha256\"I"
-    "\n\016GatewayReports\0227\n\007reports\030\001 \003(\0132\035.engr"
-    "am.demo.v1.AdapterReportR\007reports\"[\n\023Gat"
-    "ewayObservations\022D\n\014observations\030\001 \003(\0132 "
-    ".engram.demo.v1.RobotObservationR\014observ"
-    "ations\"\253\001\n\030GatewayPresentationFrame\0222\n\004t"
-    "ime\030\001 \001(\0132\036.engram.demo.v1.SimulationTim"
-    "eR\004time\022!\n\014scene_sha256\030\002 \001(\014R\013sceneSha2"
-    "56\0228\n\006bodies\030\003 \003(\0132 .engram.demo.v1.Pres"
-    "entationBodyR\006bodies\"\014\n\nGatewayAck\"\345\001\n\025M"
-    "issionContextRequest\022\035\n\nmission_id\030\001 \001(\014"
-    "R\tmissionId\022&\n\017after_task_name\030\002 \001(\tR\raf"
-    "terTaskName\022:\n\031expected_mission_sequence"
-    "\030\003 \001(\004R\027expectedMissionSequence\022\033\n\tmax_t"
-    "asks\030\004 \001(\rR\010maxTasks\022,\n\022max_response_byt"
-    "es\030\005 \001(\rR\020maxResponseBytes\"\370\003\n\016MissionCo"
-    "ntext\022%\n\016schema_version\030\001 \001(\tR\rschemaVer"
-    "sion\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.Sco"
-    "peR\005scope\022\037\n\013goal_sha256\030\003 \001(\014R\ngoalSha2"
-    "56\022#\n\rdesign_sha256\030\004 \001(\014R\014designSha256\022"
-    "!\n\014scene_sha256\030\005 \001(\014R\013sceneSha256\022%\n\016pr"
-    "ofile_sha256\030\006 \001(\014R\rprofileSha256\022)\n\020mis"
-    "sion_sequence\030\007 \001(\004R\017missionSequence\0225\n\026"
-    "coordinator_generation\030\010 \001(\004R\025coordinato"
-    "rGeneration\0228\n\005tasks\030\t \003(\0132\".engram.demo"
-    ".v1.MissionTaskContextR\005tasks\022$\n\016next_ta"
-    "sk_name\030\n \001(\tR\014nextTaskName\022\031\n\010has_more\030"
-    "\013 \001(\010R\007hasMore\022%\n\016evidence_class\030\014 \001(\tR\r"
-    "evidenceClass\"\305\003\n\022MissionTaskContext\022\033\n\t"
-    "task_name\030\001 \001(\tR\010taskName\022/\n\005state\030\002 \001(\016"
-    "2\031.engram.demo.v1.TaskStateR\005state\022#\n\rta"
-    "sk_revision\030\003 \001(\004R\014taskRevision\022*\n\021assig"
-    "ned_robot_id\030\004 \001(\014R\017assignedRobotId\0228\n\006s"
-    "kills\030\005 \003(\0132 .engram.demo.v1.MissionTask"
-    "SkillR\006skills\022A\n\tresources\030\006 \003(\0132#.engra"
-    "m.demo.v1.MissionTaskResourceR\tresources"
-    "\022R\n\020latest_execution\030\007 \001(\0132\'.engram.demo"
-    ".v1.MissionExecutionSummaryR\017latestExecu"
-    "tion\022\?\n\006stages\030\010 \003(\0132\'.engram.demo.v1.Mi"
-    "ssionTaskStageContextR\006stages\"\255\003\n\027Missio"
-    "nTaskStageContext\022C\n\ndefinition\030\001 \001(\0132#."
-    "engram.demo.v1.SimulationTaskStageR\ndefi"
-    "nition\022\026\n\006status\030\002 \001(\tR\006status\022!\n\014execut"
-    "ion_id\030\003 \001(\014R\013executionId\022\032\n\010revision\030\004 "
-    "\001(\004R\010revision\022(\n\020primary_robot_id\030\005 \001(\014R"
-    "\016primaryRobotId\022(\n\020partner_robot_id\030\006 \001("
-    "\014R\016partnerRobotId\0226\n\027partner_consent_cur"
-    "rent\030\007 \001(\010R\025partnerConsentCurrent\0224\n\026pri"
-    "mary_robot_revision\030\010 \001(\004R\024primaryRobotR"
-    "evision\0224\n\026partner_robot_revision\030\t \001(\004R"
-    "\024partnerRobotRevision\"\354\002\n\020MissionTaskSki"
-    "ll\022\031\n\010robot_id\030\001 \001(\014R\007robotId\022%\n\016robot_r"
-    "evision\030\002 \001(\004R\rrobotRevision\0226\n\007request\030"
-    "\003 \001(\0132\034.engram.demo.v1.SkillRequestR\007req"
-    "uest\022\'\n\017robot_available\030\004 \001(\010R\016robotAvai"
-    "lable\022\035\n\nstage_name\030\005 \001(\tR\tstageName\022(\n\020"
-    "partner_robot_id\030\006 \001(\014R\016partnerRobotId\0224"
-    "\n\026partner_robot_revision\030\007 \001(\004R\024partnerR"
-    "obotRevision\0226\n\027partner_consent_current\030"
-    "\010 \001(\010R\025partnerConsentCurrent\"z\n\023MissionT"
-    "askResource\022#\n\rresource_name\030\001 \001(\tR\014reso"
-    "urceName\022\034\n\tavailable\030\002 \001(\010R\tavailable\022 "
-    "\n\014held_by_task\030\003 \001(\010R\nheldByTask\"\334\001\n\026Mis"
-    "sionDecisionContext\022\037\n\013proposal_id\030\001 \001(\014"
-    "R\nproposalId\022\037\n\013decision_id\030\002 \001(\014R\ndecis"
-    "ionId\022!\n\014execution_id\030\003 \001(\014R\013executionId"
-    "\022:\n\016final_decision\030\004 \001(\0162\023.engram.v1.Dec"
-    "isionR\rfinalDecision\022!\n\014reason_codes\030\005 \003"
-    "(\tR\013reasonCodes\"\355\001\n\024MissionReportContext"
-    "\022#\n\rreport_cursor\030\001 \001(\004R\014reportCursor\0222\n"
-    "\005phase\030\002 \001(\0162\034.engram.demo.v1.AdapterPha"
-    "seR\005phase\022\?\n\013sample_time\030\003 \001(\0132\036.engram."
-    "demo.v1.SimulationTimeR\nsampleTime\022;\n\013pr"
-    "oduced_at\030\004 \001(\0132\032.google.protobuf.Timest"
-    "ampR\nproducedAt\"\265\003\n\025MissionOutcomeContex"
-    "t\022\035\n\noutcome_id\030\001 \001(\014R\toutcomeId\022\'\n\017veri"
-    "fication_id\030\002 \001(\014R\016verificationId\0226\n\006sta"
-    "tus\030\003 \001(\0162\036.engram.v1.ActionOutcomeStatu"
-    "sR\006status\0227\n\007verdict\030\004 \001(\0162\035.engram.demo"
-    ".v1.EffectVerdictR\007verdict\022#\n\rfailure_co"
-    "des\030\005 \003(\tR\014failureCodes\0229\n\nstarted_at\030\006 "
-    "\001(\0132\032.google.protobuf.TimestampR\tstarted"
-    "At\0225\n\010ended_at\030\007 \001(\0132\032.google.protobuf.T"
-    "imestampR\007endedAt\022\'\n\017observation_ids\030\010 \003"
-    "(\014R\016observationIds\022#\n\rtask_revision\030\t \001("
-    "\004R\014taskRevision\"\307\002\n\027MissionExecutionSumm"
-    "ary\022B\n\010decision\030\001 \001(\0132&.engram.demo.v1.M"
-    "issionDecisionContextR\010decision\022O\n\020comma"
-    "nd_delivery\030\002 \001(\0162$.engram.demo.v1.Comma"
-    "ndDeliveryStateR\017commandDelivery\022I\n\rlate"
-    "st_report\030\003 \001(\0132$.engram.demo.v1.Mission"
-    "ReportContextR\014latestReport\022L\n\016latest_ou"
-    "tcome\030\004 \001(\0132%.engram.demo.v1.MissionOutc"
-    "omeContextR\rlatestOutcome\"\263\002\n\025MissionExe"
-    "cutionEntry\022)\n\020mission_sequence\030\001 \001(\004R\017m"
-    "issionSequence\022\031\n\010event_id\030\002 \001(\014R\007eventI"
-    "d\022D\n\010decision\030\003 \001(\0132&.engram.demo.v1.Mis"
-    "sionDecisionContextH\000R\010decision\022>\n\006repor"
-    "t\030\004 \001(\0132$.engram.demo.v1.MissionReportCo"
-    "ntextH\000R\006report\022A\n\007outcome\030\005 \001(\0132%.engra"
-    "m.demo.v1.MissionOutcomeContextH\000R\007outco"
-    "meB\013\n\toperation\"\222\002\n\024MissionResultRequest"
-    "\022\035\n\nmission_id\030\001 \001(\014R\tmissionId\022)\n\017idemp"
-    "otency_key\030\002 \001(\tH\000R\016idempotencyKey\022#\n\014ex"
-    "ecution_id\030\003 \001(\014H\000R\013executionId\0224\n\026after"
-    "_mission_sequence\030\004 \001(\004R\024afterMissionSeq"
-    "uence\022\033\n\tmax_items\030\005 \001(\rR\010maxItems\022,\n\022ma"
-    "x_response_bytes\030\006 \001(\rR\020maxResponseBytes"
-    "B\n\n\010selector\"\223\004\n\rMissionResult\022%\n\016schema"
-    "_version\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002"
-    " \001(\0132\025.engram.demo.v1.ScopeR\005scope\022)\n\020mi"
-    "ssion_sequence\030\003 \001(\004R\017missionSequence\022H\n"
-    "\020original_receipt\030\004 \001(\0132\035.engram.demo.v1"
-    ".IntentReceiptR\017originalReceipt\022A\n\007summa"
-    "ry\030\005 \001(\0132\'.engram.demo.v1.MissionExecuti"
-    "onSummaryR\007summary\022\?\n\007history\030\006 \003(\0132%.en"
-    "gram.demo.v1.MissionExecutionEntryR\007hist"
-    "ory\022=\n\033next_after_mission_sequence\030\007 \001(\004"
-    "R\030nextAfterMissionSequence\022\031\n\010has_more\030\010"
-    " \001(\010R\007hasMore\022\024\n\005found\030\t \001(\010R\005found\022E\n\017o"
-    "riginal_intent\030\n \001(\0132\034.engram.demo.v1.Wo"
-    "rkerIntentR\016originalIntent\"\223\003\n\031Construct"
-    "ionPlanCatalogue\022)\n\020catalogue_sha256\030\001 \001"
-    "(\014R\017catalogueSha256\022\037\n\013goal_sha256\030\002 \001(\014"
-    "R\ngoalSha256\022#\n\rdesign_sha256\030\003 \001(\014R\014des"
-    "ignSha256\022+\n\021requirement_names\030\004 \003(\tR\020re"
-    "quirementNames\022D\n\005tasks\030\005 \003(\0132..engram.d"
-    "emo.v1.ConstructionPlanTaskDefinitionR\005t"
-    "asks\0220\n\024ancillary_task_names\030\006 \003(\tR\022anci"
-    "llaryTaskNames\022`\n\017ancillary_tasks\030\007 \003(\0132"
-    "7.engram.demo.v1.ConstructionPlanAncilla"
-    "ryTaskDefinitionR\016ancillaryTasks\"{\n\'Cons"
-    "tructionPlanAncillaryTaskDefinition\022\033\n\tt"
-    "ask_name\030\001 \001(\tR\010taskName\0223\n\025required_pre"
-    "decessors\030\002 \003(\tR\024requiredPredecessors\"\307\001"
-    "\n\036ConstructionPlanTaskDefinition\022\033\n\ttask"
-    "_name\030\001 \001(\tR\010taskName\022+\n\021requirement_nam"
-    "es\030\002 \003(\tR\020requirementNames\0223\n\025required_p"
-    "redecessors\030\003 \003(\tR\024requiredPredecessors\022"
-    "&\n\017stock_part_name\030\004 \001(\tR\rstockPartName\""
-    "\210\001\n\024ConstructionPlanNode\022\033\n\ttask_name\030\001 "
-    "\001(\tR\010taskName\022\035\n\ndepends_on\030\002 \003(\tR\tdepen"
-    "dsOn\0224\n\026preferred_worker_names\030\003 \003(\tR\024pr"
-    "eferredWorkerNames\"\360\001\n\026ConstructionPlanI"
-    "ntent\022%\n\016schema_version\030\001 \001(\tR\rschemaVer"
-    "sion\022\035\n\nmission_id\030\002 \001(\014R\tmissionId\022\'\n\017i"
-    "dempotency_key\030\003 \001(\tR\016idempotencyKey\022+\n\021"
-    "expected_revision\030\004 \001(\004R\020expectedRevisio"
-    "n\022:\n\005nodes\030\005 \003(\0132$.engram.demo.v1.Constr"
-    "uctionPlanNodeR\005nodes\"\204\001\n\035ConstructionPl"
-    "anWorkerBinding\022\037\n\013worker_name\030\001 \001(\tR\nwo"
-    "rkerName\022\031\n\010robot_id\030\002 \001(\014R\007robotId\022\'\n\017m"
-    "anifest_sha256\030\003 \001(\014R\016manifestSha256\"F\n!"
-    "ConstructionPlanWorkerCombination\022!\n\014wor"
-    "ker_names\030\001 \003(\tR\013workerNames\"\246\001\n!Constru"
-    "ctionPlanTaskQualification\022\033\n\ttask_name\030"
-    "\001 \001(\tR\010taskName\022d\n\024allowed_combinations\030"
-    "\002 \003(\01321.engram.demo.v1.ConstructionPlanW"
-    "orkerCombinationR\023allowedCombinations\"\233\002"
-    "\n\035ConstructionPlanNominalInputs\022#\n\rinput"
-    "s_sha256\030\001 \001(\014R\014inputsSha256\022G\n\007workers\030"
-    "\002 \003(\0132-.engram.demo.v1.ConstructionPlanW"
-    "orkerBindingR\007workers\022(\n\020stock_part_name"
-    "s\030\003 \003(\tR\016stockPartNames\022b\n\023task_qualific"
-    "ations\030\004 \003(\01321.engram.demo.v1.Constructi"
-    "onPlanTaskQualificationR\022taskQualificati"
-    "ons\"\240\002\n\030ConstructionPlanAccepted\022)\n\020cata"
-    "logue_sha256\030\001 \001(\014R\017catalogueSha256\022+\n\021p"
-    "revious_revision\030\002 \001(\004R\020previousRevision"
-    "\022\032\n\010revision\030\003 \001(\004R\010revision\022:\n\005nodes\030\004 "
-    "\003(\0132$.engram.demo.v1.ConstructionPlanNod"
-    "eR\005nodes\022T\n\016nominal_inputs\030\005 \001(\0132-.engra"
-    "m.demo.v1.ConstructionPlanNominalInputsR"
-    "\rnominalInputs\"\360\003\n\027MissionPlanHistoryEve"
-    "nt\022%\n\016schema_version\030\001 \001(\tR\rschemaVersio"
-    "n\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.ScopeR"
-    "\005scope\022)\n\020mission_sequence\030\003 \001(\004R\017missio"
-    "nSequence\0225\n\026coordinator_generation\030\004 \001("
-    "\004R\025coordinatorGeneration\022\031\n\010actor_id\030\005 \001"
-    "(\014R\007actorId\022\'\n\017idempotency_key\030\006 \001(\tR\016id"
-    "empotencyKey\022%\n\016request_sha256\030\007 \001(\014R\rre"
-    "questSha256\022V\n\020catalogue_frozen\030\010 \001(\0132)."
-    "engram.demo.v1.ConstructionPlanCatalogue"
-    "H\000R\017catalogueFrozen\022O\n\rplan_accepted\030\t \001"
-    "(\0132(.engram.demo.v1.ConstructionPlanAcce"
-    "ptedH\000R\014planAcceptedB\013\n\toperation\"\261\001\n\036Co"
-    "nstructionPlanContextRequest\022\035\n\nmission_"
-    "id\030\001 \001(\014R\tmissionId\022+\n\021expected_revision"
-    "\030\002 \001(\004R\020expectedRevision\022&\n\017after_task_n"
-    "ame\030\003 \001(\tR\rafterTaskName\022\033\n\tmax_nodes\030\004 "
-    "\001(\rR\010maxNodes\"\350\003\n\027ConstructionPlanContex"
-    "t\022%\n\016schema_version\030\001 \001(\tR\rschemaVersion"
-    "\022+\n\005scope\030\002 \001(\0132\025.engram.demo.v1.ScopeR\005"
-    "scope\022)\n\020mission_sequence\030\003 \001(\004R\017mission"
-    "Sequence\022)\n\020catalogue_sha256\030\004 \001(\014R\017cata"
-    "logueSha256\022\037\n\013goal_sha256\030\005 \001(\014R\ngoalSh"
-    "a256\022#\n\rdesign_sha256\030\006 \001(\014R\014designSha25"
-    "6\022\032\n\010revision\030\007 \001(\004R\010revision\022%\n\016require"
-    "d_count\030\010 \001(\rR\rrequiredCount\022\035\n\ntask_cou"
-    "nt\030\t \001(\rR\ttaskCount\022:\n\005nodes\030\n \003(\0132$.eng"
-    "ram.demo.v1.ConstructionPlanNodeR\005nodes\022"
-    "$\n\016next_task_name\030\013 \001(\tR\014nextTaskName\022\031\n"
-    "\010has_more\030\014 \001(\010R\007hasMore\"\274\001\n\031Constructio"
-    "nPlanCandidate\022+\n\005scope\030\001 \001(\0132\025.engram.d"
-    "emo.v1.ScopeR\005scope\022#\n\rintent_sha256\030\002 \001"
-    "(\014R\014intentSha256\022M\n\rproposed_plan\030\003 \001(\0132"
-    "(.engram.demo.v1.ConstructionPlanAccepte"
-    "dR\014proposedPlan*g\n\007RunMode\022\030\n\024RUN_MODE_U"
-    "NSPECIFIED\020\000\022\032\n\026RUN_MODE_DETERMINISTIC\020\001"
-    "\022\021\n\rRUN_MODE_LIVE\020\002\022\023\n\017RUN_MODE_REPLAY\020\003"
-    "*~\n\nSourceKind\022\033\n\027SOURCE_KIND_UNSPECIFIE"
-    "D\020\000\022\030\n\024SOURCE_KIND_AUTHORED\020\001\022\031\n\025SOURCE_"
-    "KIND_GENERATED\020\002\022\036\n\032SOURCE_KIND_MIXED_DE"
-    "CLARED\020\003*\353\001\n\013ProcessRole\022\034\n\030PROCESS_ROLE"
-    "_UNSPECIFIED\020\000\022\031\n\025PROCESS_ROLE_OPERATOR\020"
-    "\001\022\033\n\027PROCESS_ROLE_SUPERVISOR\020\002\022\027\n\023PROCES"
-    "S_ROLE_WORKER\020\003\022\027\n\023PROCESS_ROLE_DRIVER\020\004"
-    "\022\031\n\025PROCESS_ROLE_VERIFIER\020\005\022\035\n\031PROCESS_R"
-    "OLE_PRESENTATION\020\006\022\032\n\026PROCESS_ROLE_EVALU"
-    "ATOR\020\007*\276\002\n\014MissionPhase\022\035\n\031MISSION_PHASE"
-    "_UNSPECIFIED\020\000\022\031\n\025MISSION_PHASE_CREATED\020"
-    "\001\022\032\n\026MISSION_PHASE_PLANNING\020\002\022\027\n\023MISSION"
-    "_PHASE_READY\020\003\022\031\n\025MISSION_PHASE_RUNNING\020"
-    "\004\022\033\n\027MISSION_PHASE_VERIFYING\020\005\022\032\n\026MISSIO"
-    "N_PHASE_COMPLETE\020\006\022\030\n\024MISSION_PHASE_PAUS"
-    "ED\020\007\022\034\n\030MISSION_PHASE_RECOVERING\020\010\022\031\n\025MI"
-    "SSION_PHASE_BLOCKED\020\t\022\030\n\024MISSION_PHASE_F"
-    "AILED\020\n*\304\002\n\tTaskState\022\032\n\026TASK_STATE_UNSP"
-    "ECIFIED\020\000\022\026\n\022TASK_STATE_BLOCKED\020\001\022\024\n\020TAS"
-    "K_STATE_READY\020\002\022\027\n\023TASK_STATE_RESERVED\020\003"
-    "\022\026\n\022TASK_STATE_RUNNING\020\004\022\030\n\024TASK_STATE_V"
-    "ERIFYING\020\005\022\027\n\023TASK_STATE_VERIFIED\020\006\022\033\n\027T"
-    "ASK_STATE_NEEDS_REPLAN\020\007\022\025\n\021TASK_STATE_F"
-    "AILED\020\010\022\036\n\032TASK_STATE_OUTCOME_UNKNOWN\020\t\022"
-    "\033\n\027TASK_STATE_TRANSFERRING\020\n\022\030\n\024TASK_STA"
-    "TE_CANCELLED\020\013*\272\002\n\017WorkerLifecycle\022 \n\034WO"
-    "RKER_LIFECYCLE_UNSPECIFIED\020\000\022\033\n\027WORKER_L"
-    "IFECYCLE_ACTIVE\020\001\022\034\n\030WORKER_LIFECYCLE_DE"
-    "RATED\020\002\022%\n!WORKER_LIFECYCLE_SERVICE_REQU"
-    "IRED\020\003\022\036\n\032WORKER_LIFECYCLE_SERVICING\020\004\022!"
-    "\n\035WORKER_LIFECYCLE_REQUALIFYING\020\005\022\034\n\030WOR"
-    "KER_LIFECYCLE_RETIRED\020\006\022\031\n\025WORKER_LIFECY"
-    "CLE_HOLD\020\007\022\'\n#WORKER_LIFECYCLE_PARKED_RE"
-    "PLACEMENT\020\010*\375\004\n\tErrorCode\022\032\n\026ERROR_CODE_"
-    "UNSPECIFIED\020\000\022\037\n\033ERROR_CODE_INVALID_ARGU"
-    "MENT\020\001\022\033\n\027ERROR_CODE_SCOPE_DENIED\020\002\022\035\n\031E"
-    "RROR_CODE_STALE_REVISION\020\003\022\034\n\030ERROR_CODE"
-    "_RESOURCE_BUSY\020\004\022\"\n\036ERROR_CODE_CAPABILIT"
-    "Y_MISMATCH\020\005\022 \n\034ERROR_CODE_ENERGY_INFEAS"
-    "IBLE\020\006\022 \n\034ERROR_CODE_HEALTH_INELIGIBLE\020\007"
-    "\022#\n\037ERROR_CODE_EVIDENCE_UNAVAILABLE\020\010\022 \n"
-    "\034ERROR_CODE_STALE_OBSERVATION\020\t\022\035\n\031ERROR"
-    "_CODE_UNKNOWN_EFFECT\020\n\022\"\n\036ERROR_CODE_UNS"
-    "UPPORTED_PROFILE\020\013\022 \n\034ERROR_CODE_DEPENDE"
-    "NCY_FAILED\020\014\022\033\n\027ERROR_CODE_RATE_LIMITED\020"
-    "\r\022 \n\034ERROR_CODE_MODEL_UNAVAILABLE\020\016\022\037\n\033E"
-    "RROR_CODE_BUDGET_EXHAUSTED\020\017\022#\n\037ERROR_CO"
-    "DE_IDEMPOTENCY_CONFLICT\020\020\022\034\n\030ERROR_CODE_"
-    "ASSET_MISSING\020\021\022\"\n\036ERROR_CODE_PHYSICS_UN"
-    "AVAILABLE\020\022*\223\002\n\014AdapterPhase\022\035\n\031ADAPTER_"
-    "PHASE_UNSPECIFIED\020\000\022\032\n\026ADAPTER_PHASE_ACC"
-    "EPTED\020\001\022\031\n\025ADAPTER_PHASE_STARTED\020\002\022\036\n\032AD"
-    "APTER_PHASE_CHECKPOINTED\020\003\022 \n\034ADAPTER_PH"
-    "ASE_STOP_REQUESTED\020\004\022\031\n\025ADAPTER_PHASE_ST"
-    "OPPED\020\005\022\033\n\027ADAPTER_PHASE_COMPLETED\020\006\022\031\n\025"
-    "ADAPTER_PHASE_UNKNOWN\020\007\022\030\n\024ADAPTER_PHASE"
-    "_FAILED\020\010*\203\001\n\rEffectVerdict\022\036\n\032EFFECT_VE"
-    "RDICT_UNSPECIFIED\020\000\022\033\n\027EFFECT_VERDICT_VE"
-    "RIFIED\020\001\022\031\n\025EFFECT_VERDICT_FAILED\020\002\022\032\n\026E"
-    "FFECT_VERDICT_UNKNOWN\020\003*\215\001\n\026GatewayGener"
-    "ationPhase\022(\n$GATEWAY_GENERATION_PHASE_U"
-    "NSPECIFIED\020\000\022\"\n\036GATEWAY_GENERATION_PHASE"
-    "_BEGIN\020\001\022%\n!GATEWAY_GENERATION_PHASE_ACT"
-    "IVATE\020\002*\326\001\n\024CommandDeliveryState\022&\n\"COMM"
-    "AND_DELIVERY_STATE_UNSPECIFIED\020\000\022\"\n\036COMM"
-    "AND_DELIVERY_STATE_PENDING\020\001\022%\n!COMMAND_"
-    "DELIVERY_STATE_DISPATCHED\020\002\022\'\n#COMMAND_D"
-    "ELIVERY_STATE_ACKNOWLEDGED\020\003\022\"\n\036COMMAND_"
-    "DELIVERY_STATE_UNKNOWN\020\004b\006proto3"
+    "R\024generationTransition\0227\n\006freeze\030\026 \001(\0132\035"
+    ".engram.demo.v1.GatewayFreezeH\000R\006freezeB"
+    "\t\n\007payload\"1\n\014GatewayHello\022!\n\014client_non"
+    "ce\030\001 \001(\014R\013clientNonce\"z\n\023GatewayRobotBin"
+    "ding\022\031\n\010robot_id\030\001 \001(\014R\007robotId\022\035\n\nrobot"
+    "_name\030\002 \001(\tR\trobotName\022)\n\020assignment_fen"
+    "ce\030\003 \001(\004R\017assignmentFence\"u\n\023GatewaySkil"
+    "lBinding\022@\n\007binding\030\001 \001(\0132&.engram.demo."
+    "v1.SimulationSkillBindingR\007binding\022\034\n\tre"
+    "sources\030\002 \003(\tR\tresources\"\262\005\n\021GatewayInit"
+    "ialize\022+\n\005scope\030\001 \001(\0132\025.engram.demo.v1.S"
+    "copeR\005scope\022\033\n\trun_epoch\030\002 \001(\004R\010runEpoch"
+    "\022!\n\014scene_sha256\030\003 \001(\014R\013sceneSha256\0222\n\025s"
+    "ource_profile_sha256\030\004 \001(\014R\023sourceProfil"
+    "eSha256\022!\n\014model_sha256\030\005 \001(\014R\013modelSha2"
+    "56\022.\n\023static_scene_sha256\030\006 \001(\014R\021staticS"
+    "ceneSha256\022*\n\021static_scene_mjcf\030\007 \001(\014R\017s"
+    "taticSceneMjcf\0225\n\026coordinator_generation"
+    "\030\010 \001(\004R\025coordinatorGeneration\022!\n\014policy_"
+    "epoch\030\t \001(\004R\013policyEpoch\022;\n\006robots\030\n \003(\013"
+    "2#.engram.demo.v1.GatewayRobotBindingR\006r"
+    "obots\022;\n\006skills\030\013 \003(\0132#.engram.demo.v1.G"
+    "atewaySkillBindingR\006skills\0221\n\025max_lease_"
+    "duration_ns\030\014 \001(\004R\022maxLeaseDurationNs\022:\n"
+    "\031mechanisms_profile_sha256\030\r \001(\014R\027mechan"
+    "ismsProfileSha256\022:\n\031execution_profile_v"
+    "ersion\030\016 \001(\tR\027executionProfileVersion\"F\n"
+    "\014GatewayGrant\0226\n\007command\030\001 \001(\0132\034.engram."
+    "demo.v1.SkillCommandR\007command\"-\n\016Gateway"
+    "Observe\022\033\n\trobot_ids\030\001 \003(\014R\010robotIds\"2\n\r"
+    "GatewayCancel\022!\n\014execution_id\030\001 \001(\014R\013exe"
+    "cutionId\"7\n\020GatewayReconcile\022#\n\rexecutio"
+    "n_ids\030\001 \003(\014R\014executionIds\"D\n\rGatewayRevo"
+    "ke\022\033\n\tlease_ids\030\001 \003(\014R\010leaseIds\022\026\n\006reaso"
+    "n\030\002 \001(\tR\006reason\"\025\n\023GatewayPresentation\"\021"
+    "\n\017GatewayShutdown\"\215\001\n\036GatewayExecutionRe"
+    "conciliation\022!\n\014execution_id\030\001 \001(\014R\013exec"
+    "utionId\022#\n\rreport_cursor\030\002 \001(\004R\014reportCu"
+    "rsor\022#\n\rreport_sha256\030\003 \001(\014R\014reportSha25"
+    "6\"\335\002\n\033GatewayGenerationTransition\022#\n\rtra"
+    "nsition_id\030\001 \001(\014R\014transitionId\0221\n\024config"
+    "uration_sha256\030\002 \001(\014R\023configurationSha25"
+    "6\022/\n\023expected_generation\030\003 \001(\004R\022expected"
+    "Generation\022\'\n\017next_generation\030\004 \001(\004R\016nex"
+    "tGeneration\022<\n\005phase\030\005 \001(\0162&.engram.demo"
+    ".v1.GatewayGenerationPhaseR\005phase\022N\n\nrec"
+    "onciled\030\006 \003(\0132..engram.demo.v1.GatewayEx"
+    "ecutionReconciliationR\nreconciled\"\200\002\n\026Ga"
+    "tewayGenerationState\022#\n\rtransition_id\030\001 "
+    "\001(\014R\014transitionId\022-\n\022current_generation\030"
+    "\002 \001(\004R\021currentGeneration\022)\n\020dispatch_blo"
+    "cked\030\003 \001(\010R\017dispatchBlocked\022g\n\027required_"
+    "reconciliation\030\004 \003(\0132..engram.demo.v1.Ga"
+    "tewayExecutionReconciliationR\026requiredRe"
+    "conciliation\"\230\001\n\rGatewayFreeze\022#\n\rcheckp"
+    "oint_id\030\001 \001(\014R\014checkpointId\0221\n\024configura"
+    "tion_sha256\030\002 \001(\014R\023configurationSha256\022/"
+    "\n\023expected_generation\030\003 \001(\004R\022expectedGen"
+    "eration\"\326\002\n\020GatewayFrozenCut\022#\n\rcheckpoi"
+    "nt_id\030\001 \001(\014R\014checkpointId\022\035\n\ncut_sha256\030"
+    "\002 \001(\014R\tcutSha256\022(\n\020original_boot_id\030\003 \001"
+    "(\014R\016originalBootId\0221\n\024configuration_sha2"
+    "56\030\004 \001(\014R\023configurationSha256\0222\n\004time\030\005 "
+    "\001(\0132\036.engram.demo.v1.SimulationTimeR\004tim"
+    "e\022H\n\007reports\030\006 \003(\0132..engram.demo.v1.Gate"
+    "wayExecutionReconciliationR\007reports\022#\n\rr"
+    "eport_cursor\030\007 \001(\004R\014reportCursor\"\353\005\n\014Gat"
+    "ewayReply\0220\n\024gateway_monotonic_ns\030\001 \001(\004R"
+    "\022gatewayMonotonicNs\0229\n\005hello\030\002 \001(\0132!.eng"
+    "ram.demo.v1.GatewayHelloReplyH\000R\005hello\0224"
+    "\n\005ready\030\003 \001(\0132\034.engram.demo.v1.GatewayRe"
+    "adyH\000R\005ready\0224\n\005grant\030\004 \001(\0132\034.engram.dem"
+    "o.v1.SkillCommandH\000R\005grant\022:\n\007reports\030\005 "
+    "\001(\0132\036.engram.demo.v1.GatewayReportsH\000R\007r"
+    "eports\022I\n\014observations\030\006 \001(\0132#.engram.de"
+    "mo.v1.GatewayObservationsH\000R\014observation"
+    "s\022N\n\014presentation\030\007 \001(\0132(.engram.demo.v1"
+    ".GatewayPresentationFrameH\000R\014presentatio"
+    "n\022-\n\005error\030\010 \001(\0132\025.engram.demo.v1.ErrorH"
+    "\000R\005error\022.\n\003ack\030\t \001(\0132\032.engram.demo.v1.G"
+    "atewayAckH\000R\003ack\022H\n\ngeneration\030\013 \001(\0132&.e"
+    "ngram.demo.v1.GatewayGenerationStateH\000R\n"
+    "generation\022A\n\nfrozen_cut\030\014 \001(\0132 .engram."
+    "demo.v1.GatewayFrozenCutH\000R\tfrozenCut\0225\n"
+    "\006status\030\n \001(\0132\035.engram.demo.v1.GatewaySt"
+    "atusR\006statusB\010\n\006result\"\235\001\n\rGatewayStatus"
+    "\0222\n\004time\030\001 \001(\0132\036.engram.demo.v1.Simulati"
+    "onTimeR\004time\022%\n\016dispatch_fault\030\002 \001(\010R\rdi"
+    "spatchFault\0221\n\024configuration_sha256\030\003 \001("
+    "\014R\023configurationSha256\"\252\001\n\021GatewayHelloR"
+    "eply\022!\n\014client_nonce\030\001 \001(\014R\013clientNonce\022"
+    "\035\n\nadapter_id\030\002 \001(\tR\tadapterId\022 \n\013initia"
+    "lized\030\003 \001(\010R\013initialized\0221\n\024configuratio"
+    "n_sha256\030\004 \001(\014R\023configurationSha256\"A\n\014G"
+    "atewayReady\0221\n\024configuration_sha256\030\001 \001("
+    "\014R\023configurationSha256\"I\n\016GatewayReports"
+    "\0227\n\007reports\030\001 \003(\0132\035.engram.demo.v1.Adapt"
+    "erReportR\007reports\"[\n\023GatewayObservations"
+    "\022D\n\014observations\030\001 \003(\0132 .engram.demo.v1."
+    "RobotObservationR\014observations\"\253\001\n\030Gatew"
+    "ayPresentationFrame\0222\n\004time\030\001 \001(\0132\036.engr"
+    "am.demo.v1.SimulationTimeR\004time\022!\n\014scene"
+    "_sha256\030\002 \001(\014R\013sceneSha256\0228\n\006bodies\030\003 \003"
+    "(\0132 .engram.demo.v1.PresentationBodyR\006bo"
+    "dies\"\014\n\nGatewayAck\"\345\001\n\025MissionContextReq"
+    "uest\022\035\n\nmission_id\030\001 \001(\014R\tmissionId\022&\n\017a"
+    "fter_task_name\030\002 \001(\tR\rafterTaskName\022:\n\031e"
+    "xpected_mission_sequence\030\003 \001(\004R\027expected"
+    "MissionSequence\022\033\n\tmax_tasks\030\004 \001(\rR\010maxT"
+    "asks\022,\n\022max_response_bytes\030\005 \001(\rR\020maxRes"
+    "ponseBytes\"\370\003\n\016MissionContext\022%\n\016schema_"
+    "version\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 "
+    "\001(\0132\025.engram.demo.v1.ScopeR\005scope\022\037\n\013goa"
+    "l_sha256\030\003 \001(\014R\ngoalSha256\022#\n\rdesign_sha"
+    "256\030\004 \001(\014R\014designSha256\022!\n\014scene_sha256\030"
+    "\005 \001(\014R\013sceneSha256\022%\n\016profile_sha256\030\006 \001"
+    "(\014R\rprofileSha256\022)\n\020mission_sequence\030\007 "
+    "\001(\004R\017missionSequence\0225\n\026coordinator_gene"
+    "ration\030\010 \001(\004R\025coordinatorGeneration\0228\n\005t"
+    "asks\030\t \003(\0132\".engram.demo.v1.MissionTaskC"
+    "ontextR\005tasks\022$\n\016next_task_name\030\n \001(\tR\014n"
+    "extTaskName\022\031\n\010has_more\030\013 \001(\010R\007hasMore\022%"
+    "\n\016evidence_class\030\014 \001(\tR\revidenceClass\"\305\003"
+    "\n\022MissionTaskContext\022\033\n\ttask_name\030\001 \001(\tR"
+    "\010taskName\022/\n\005state\030\002 \001(\0162\031.engram.demo.v"
+    "1.TaskStateR\005state\022#\n\rtask_revision\030\003 \001("
+    "\004R\014taskRevision\022*\n\021assigned_robot_id\030\004 \001"
+    "(\014R\017assignedRobotId\0228\n\006skills\030\005 \003(\0132 .en"
+    "gram.demo.v1.MissionTaskSkillR\006skills\022A\n"
+    "\tresources\030\006 \003(\0132#.engram.demo.v1.Missio"
+    "nTaskResourceR\tresources\022R\n\020latest_execu"
+    "tion\030\007 \001(\0132\'.engram.demo.v1.MissionExecu"
+    "tionSummaryR\017latestExecution\022\?\n\006stages\030\010"
+    " \003(\0132\'.engram.demo.v1.MissionTaskStageCo"
+    "ntextR\006stages\"\255\003\n\027MissionTaskStageContex"
+    "t\022C\n\ndefinition\030\001 \001(\0132#.engram.demo.v1.S"
+    "imulationTaskStageR\ndefinition\022\026\n\006status"
+    "\030\002 \001(\tR\006status\022!\n\014execution_id\030\003 \001(\014R\013ex"
+    "ecutionId\022\032\n\010revision\030\004 \001(\004R\010revision\022(\n"
+    "\020primary_robot_id\030\005 \001(\014R\016primaryRobotId\022"
+    "(\n\020partner_robot_id\030\006 \001(\014R\016partnerRobotI"
+    "d\0226\n\027partner_consent_current\030\007 \001(\010R\025part"
+    "nerConsentCurrent\0224\n\026primary_robot_revis"
+    "ion\030\010 \001(\004R\024primaryRobotRevision\0224\n\026partn"
+    "er_robot_revision\030\t \001(\004R\024partnerRobotRev"
+    "ision\"\354\002\n\020MissionTaskSkill\022\031\n\010robot_id\030\001"
+    " \001(\014R\007robotId\022%\n\016robot_revision\030\002 \001(\004R\rr"
+    "obotRevision\0226\n\007request\030\003 \001(\0132\034.engram.d"
+    "emo.v1.SkillRequestR\007request\022\'\n\017robot_av"
+    "ailable\030\004 \001(\010R\016robotAvailable\022\035\n\nstage_n"
+    "ame\030\005 \001(\tR\tstageName\022(\n\020partner_robot_id"
+    "\030\006 \001(\014R\016partnerRobotId\0224\n\026partner_robot_"
+    "revision\030\007 \001(\004R\024partnerRobotRevision\0226\n\027"
+    "partner_consent_current\030\010 \001(\010R\025partnerCo"
+    "nsentCurrent\"z\n\023MissionTaskResource\022#\n\rr"
+    "esource_name\030\001 \001(\tR\014resourceName\022\034\n\tavai"
+    "lable\030\002 \001(\010R\tavailable\022 \n\014held_by_task\030\003"
+    " \001(\010R\nheldByTask\"\334\001\n\026MissionDecisionCont"
+    "ext\022\037\n\013proposal_id\030\001 \001(\014R\nproposalId\022\037\n\013"
+    "decision_id\030\002 \001(\014R\ndecisionId\022!\n\014executi"
+    "on_id\030\003 \001(\014R\013executionId\022:\n\016final_decisi"
+    "on\030\004 \001(\0162\023.engram.v1.DecisionR\rfinalDeci"
+    "sion\022!\n\014reason_codes\030\005 \003(\tR\013reasonCodes\""
+    "\355\001\n\024MissionReportContext\022#\n\rreport_curso"
+    "r\030\001 \001(\004R\014reportCursor\0222\n\005phase\030\002 \001(\0162\034.e"
+    "ngram.demo.v1.AdapterPhaseR\005phase\022\?\n\013sam"
+    "ple_time\030\003 \001(\0132\036.engram.demo.v1.Simulati"
+    "onTimeR\nsampleTime\022;\n\013produced_at\030\004 \001(\0132"
+    "\032.google.protobuf.TimestampR\nproducedAt\""
+    "\265\003\n\025MissionOutcomeContext\022\035\n\noutcome_id\030"
+    "\001 \001(\014R\toutcomeId\022\'\n\017verification_id\030\002 \001("
+    "\014R\016verificationId\0226\n\006status\030\003 \001(\0162\036.engr"
+    "am.v1.ActionOutcomeStatusR\006status\0227\n\007ver"
+    "dict\030\004 \001(\0162\035.engram.demo.v1.EffectVerdic"
+    "tR\007verdict\022#\n\rfailure_codes\030\005 \003(\tR\014failu"
+    "reCodes\0229\n\nstarted_at\030\006 \001(\0132\032.google.pro"
+    "tobuf.TimestampR\tstartedAt\0225\n\010ended_at\030\007"
+    " \001(\0132\032.google.protobuf.TimestampR\007endedA"
+    "t\022\'\n\017observation_ids\030\010 \003(\014R\016observationI"
+    "ds\022#\n\rtask_revision\030\t \001(\004R\014taskRevision\""
+    "\307\002\n\027MissionExecutionSummary\022B\n\010decision\030"
+    "\001 \001(\0132&.engram.demo.v1.MissionDecisionCo"
+    "ntextR\010decision\022O\n\020command_delivery\030\002 \001("
+    "\0162$.engram.demo.v1.CommandDeliveryStateR"
+    "\017commandDelivery\022I\n\rlatest_report\030\003 \001(\0132"
+    "$.engram.demo.v1.MissionReportContextR\014l"
+    "atestReport\022L\n\016latest_outcome\030\004 \001(\0132%.en"
+    "gram.demo.v1.MissionOutcomeContextR\rlate"
+    "stOutcome\"\263\002\n\025MissionExecutionEntry\022)\n\020m"
+    "ission_sequence\030\001 \001(\004R\017missionSequence\022\031"
+    "\n\010event_id\030\002 \001(\014R\007eventId\022D\n\010decision\030\003 "
+    "\001(\0132&.engram.demo.v1.MissionDecisionCont"
+    "extH\000R\010decision\022>\n\006report\030\004 \001(\0132$.engram"
+    ".demo.v1.MissionReportContextH\000R\006report\022"
+    "A\n\007outcome\030\005 \001(\0132%.engram.demo.v1.Missio"
+    "nOutcomeContextH\000R\007outcomeB\013\n\toperation\""
+    "\222\002\n\024MissionResultRequest\022\035\n\nmission_id\030\001"
+    " \001(\014R\tmissionId\022)\n\017idempotency_key\030\002 \001(\t"
+    "H\000R\016idempotencyKey\022#\n\014execution_id\030\003 \001(\014"
+    "H\000R\013executionId\0224\n\026after_mission_sequenc"
+    "e\030\004 \001(\004R\024afterMissionSequence\022\033\n\tmax_ite"
+    "ms\030\005 \001(\rR\010maxItems\022,\n\022max_response_bytes"
+    "\030\006 \001(\rR\020maxResponseBytesB\n\n\010selector\"\223\004\n"
+    "\rMissionResult\022%\n\016schema_version\030\001 \001(\tR\r"
+    "schemaVersion\022+\n\005scope\030\002 \001(\0132\025.engram.de"
+    "mo.v1.ScopeR\005scope\022)\n\020mission_sequence\030\003"
+    " \001(\004R\017missionSequence\022H\n\020original_receip"
+    "t\030\004 \001(\0132\035.engram.demo.v1.IntentReceiptR\017"
+    "originalReceipt\022A\n\007summary\030\005 \001(\0132\'.engra"
+    "m.demo.v1.MissionExecutionSummaryR\007summa"
+    "ry\022\?\n\007history\030\006 \003(\0132%.engram.demo.v1.Mis"
+    "sionExecutionEntryR\007history\022=\n\033next_afte"
+    "r_mission_sequence\030\007 \001(\004R\030nextAfterMissi"
+    "onSequence\022\031\n\010has_more\030\010 \001(\010R\007hasMore\022\024\n"
+    "\005found\030\t \001(\010R\005found\022E\n\017original_intent\030\n"
+    " \001(\0132\034.engram.demo.v1.WorkerIntentR\016orig"
+    "inalIntent\"\223\003\n\031ConstructionPlanCatalogue"
+    "\022)\n\020catalogue_sha256\030\001 \001(\014R\017catalogueSha"
+    "256\022\037\n\013goal_sha256\030\002 \001(\014R\ngoalSha256\022#\n\r"
+    "design_sha256\030\003 \001(\014R\014designSha256\022+\n\021req"
+    "uirement_names\030\004 \003(\tR\020requirementNames\022D"
+    "\n\005tasks\030\005 \003(\0132..engram.demo.v1.Construct"
+    "ionPlanTaskDefinitionR\005tasks\0220\n\024ancillar"
+    "y_task_names\030\006 \003(\tR\022ancillaryTaskNames\022`"
+    "\n\017ancillary_tasks\030\007 \003(\01327.engram.demo.v1"
+    ".ConstructionPlanAncillaryTaskDefinition"
+    "R\016ancillaryTasks\"{\n\'ConstructionPlanAnci"
+    "llaryTaskDefinition\022\033\n\ttask_name\030\001 \001(\tR\010"
+    "taskName\0223\n\025required_predecessors\030\002 \003(\tR"
+    "\024requiredPredecessors\"\307\001\n\036ConstructionPl"
+    "anTaskDefinition\022\033\n\ttask_name\030\001 \001(\tR\010tas"
+    "kName\022+\n\021requirement_names\030\002 \003(\tR\020requir"
+    "ementNames\0223\n\025required_predecessors\030\003 \003("
+    "\tR\024requiredPredecessors\022&\n\017stock_part_na"
+    "me\030\004 \001(\tR\rstockPartName\"\210\001\n\024Construction"
+    "PlanNode\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022\035\n"
+    "\ndepends_on\030\002 \003(\tR\tdependsOn\0224\n\026preferre"
+    "d_worker_names\030\003 \003(\tR\024preferredWorkerNam"
+    "es\"\360\001\n\026ConstructionPlanIntent\022%\n\016schema_"
+    "version\030\001 \001(\tR\rschemaVersion\022\035\n\nmission_"
+    "id\030\002 \001(\014R\tmissionId\022\'\n\017idempotency_key\030\003"
+    " \001(\tR\016idempotencyKey\022+\n\021expected_revisio"
+    "n\030\004 \001(\004R\020expectedRevision\022:\n\005nodes\030\005 \003(\013"
+    "2$.engram.demo.v1.ConstructionPlanNodeR\005"
+    "nodes\"\204\001\n\035ConstructionPlanWorkerBinding\022"
+    "\037\n\013worker_name\030\001 \001(\tR\nworkerName\022\031\n\010robo"
+    "t_id\030\002 \001(\014R\007robotId\022\'\n\017manifest_sha256\030\003"
+    " \001(\014R\016manifestSha256\"F\n!ConstructionPlan"
+    "WorkerCombination\022!\n\014worker_names\030\001 \003(\tR"
+    "\013workerNames\"\246\001\n!ConstructionPlanTaskQua"
+    "lification\022\033\n\ttask_name\030\001 \001(\tR\010taskName\022"
+    "d\n\024allowed_combinations\030\002 \003(\01321.engram.d"
+    "emo.v1.ConstructionPlanWorkerCombination"
+    "R\023allowedCombinations\"\233\002\n\035ConstructionPl"
+    "anNominalInputs\022#\n\rinputs_sha256\030\001 \001(\014R\014"
+    "inputsSha256\022G\n\007workers\030\002 \003(\0132-.engram.d"
+    "emo.v1.ConstructionPlanWorkerBindingR\007wo"
+    "rkers\022(\n\020stock_part_names\030\003 \003(\tR\016stockPa"
+    "rtNames\022b\n\023task_qualifications\030\004 \003(\01321.e"
+    "ngram.demo.v1.ConstructionPlanTaskQualif"
+    "icationR\022taskQualifications\"\240\002\n\030Construc"
+    "tionPlanAccepted\022)\n\020catalogue_sha256\030\001 \001"
+    "(\014R\017catalogueSha256\022+\n\021previous_revision"
+    "\030\002 \001(\004R\020previousRevision\022\032\n\010revision\030\003 \001"
+    "(\004R\010revision\022:\n\005nodes\030\004 \003(\0132$.engram.dem"
+    "o.v1.ConstructionPlanNodeR\005nodes\022T\n\016nomi"
+    "nal_inputs\030\005 \001(\0132-.engram.demo.v1.Constr"
+    "uctionPlanNominalInputsR\rnominalInputs\"\360"
+    "\003\n\027MissionPlanHistoryEvent\022%\n\016schema_ver"
+    "sion\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\013"
+    "2\025.engram.demo.v1.ScopeR\005scope\022)\n\020missio"
+    "n_sequence\030\003 \001(\004R\017missionSequence\0225\n\026coo"
+    "rdinator_generation\030\004 \001(\004R\025coordinatorGe"
+    "neration\022\031\n\010actor_id\030\005 \001(\014R\007actorId\022\'\n\017i"
+    "dempotency_key\030\006 \001(\tR\016idempotencyKey\022%\n\016"
+    "request_sha256\030\007 \001(\014R\rrequestSha256\022V\n\020c"
+    "atalogue_frozen\030\010 \001(\0132).engram.demo.v1.C"
+    "onstructionPlanCatalogueH\000R\017catalogueFro"
+    "zen\022O\n\rplan_accepted\030\t \001(\0132(.engram.demo"
+    ".v1.ConstructionPlanAcceptedH\000R\014planAcce"
+    "ptedB\013\n\toperation\"\261\001\n\036ConstructionPlanCo"
+    "ntextRequest\022\035\n\nmission_id\030\001 \001(\014R\tmissio"
+    "nId\022+\n\021expected_revision\030\002 \001(\004R\020expected"
+    "Revision\022&\n\017after_task_name\030\003 \001(\tR\rafter"
+    "TaskName\022\033\n\tmax_nodes\030\004 \001(\rR\010maxNodes\"\350\003"
+    "\n\027ConstructionPlanContext\022%\n\016schema_vers"
+    "ion\030\001 \001(\tR\rschemaVersion\022+\n\005scope\030\002 \001(\0132"
+    "\025.engram.demo.v1.ScopeR\005scope\022)\n\020mission"
+    "_sequence\030\003 \001(\004R\017missionSequence\022)\n\020cata"
+    "logue_sha256\030\004 \001(\014R\017catalogueSha256\022\037\n\013g"
+    "oal_sha256\030\005 \001(\014R\ngoalSha256\022#\n\rdesign_s"
+    "ha256\030\006 \001(\014R\014designSha256\022\032\n\010revision\030\007 "
+    "\001(\004R\010revision\022%\n\016required_count\030\010 \001(\rR\rr"
+    "equiredCount\022\035\n\ntask_count\030\t \001(\rR\ttaskCo"
+    "unt\022:\n\005nodes\030\n \003(\0132$.engram.demo.v1.Cons"
+    "tructionPlanNodeR\005nodes\022$\n\016next_task_nam"
+    "e\030\013 \001(\tR\014nextTaskName\022\031\n\010has_more\030\014 \001(\010R"
+    "\007hasMore\"\274\001\n\031ConstructionPlanCandidate\022+"
+    "\n\005scope\030\001 \001(\0132\025.engram.demo.v1.ScopeR\005sc"
+    "ope\022#\n\rintent_sha256\030\002 \001(\014R\014intentSha256"
+    "\022M\n\rproposed_plan\030\003 \001(\0132(.engram.demo.v1"
+    ".ConstructionPlanAcceptedR\014proposedPlan*"
+    "g\n\007RunMode\022\030\n\024RUN_MODE_UNSPECIFIED\020\000\022\032\n\026"
+    "RUN_MODE_DETERMINISTIC\020\001\022\021\n\rRUN_MODE_LIV"
+    "E\020\002\022\023\n\017RUN_MODE_REPLAY\020\003*~\n\nSourceKind\022\033"
+    "\n\027SOURCE_KIND_UNSPECIFIED\020\000\022\030\n\024SOURCE_KI"
+    "ND_AUTHORED\020\001\022\031\n\025SOURCE_KIND_GENERATED\020\002"
+    "\022\036\n\032SOURCE_KIND_MIXED_DECLARED\020\003*\353\001\n\013Pro"
+    "cessRole\022\034\n\030PROCESS_ROLE_UNSPECIFIED\020\000\022\031"
+    "\n\025PROCESS_ROLE_OPERATOR\020\001\022\033\n\027PROCESS_ROL"
+    "E_SUPERVISOR\020\002\022\027\n\023PROCESS_ROLE_WORKER\020\003\022"
+    "\027\n\023PROCESS_ROLE_DRIVER\020\004\022\031\n\025PROCESS_ROLE"
+    "_VERIFIER\020\005\022\035\n\031PROCESS_ROLE_PRESENTATION"
+    "\020\006\022\032\n\026PROCESS_ROLE_EVALUATOR\020\007*\276\002\n\014Missi"
+    "onPhase\022\035\n\031MISSION_PHASE_UNSPECIFIED\020\000\022\031"
+    "\n\025MISSION_PHASE_CREATED\020\001\022\032\n\026MISSION_PHA"
+    "SE_PLANNING\020\002\022\027\n\023MISSION_PHASE_READY\020\003\022\031"
+    "\n\025MISSION_PHASE_RUNNING\020\004\022\033\n\027MISSION_PHA"
+    "SE_VERIFYING\020\005\022\032\n\026MISSION_PHASE_COMPLETE"
+    "\020\006\022\030\n\024MISSION_PHASE_PAUSED\020\007\022\034\n\030MISSION_"
+    "PHASE_RECOVERING\020\010\022\031\n\025MISSION_PHASE_BLOC"
+    "KED\020\t\022\030\n\024MISSION_PHASE_FAILED\020\n*\304\002\n\tTask"
+    "State\022\032\n\026TASK_STATE_UNSPECIFIED\020\000\022\026\n\022TAS"
+    "K_STATE_BLOCKED\020\001\022\024\n\020TASK_STATE_READY\020\002\022"
+    "\027\n\023TASK_STATE_RESERVED\020\003\022\026\n\022TASK_STATE_R"
+    "UNNING\020\004\022\030\n\024TASK_STATE_VERIFYING\020\005\022\027\n\023TA"
+    "SK_STATE_VERIFIED\020\006\022\033\n\027TASK_STATE_NEEDS_"
+    "REPLAN\020\007\022\025\n\021TASK_STATE_FAILED\020\010\022\036\n\032TASK_"
+    "STATE_OUTCOME_UNKNOWN\020\t\022\033\n\027TASK_STATE_TR"
+    "ANSFERRING\020\n\022\030\n\024TASK_STATE_CANCELLED\020\013*\272"
+    "\002\n\017WorkerLifecycle\022 \n\034WORKER_LIFECYCLE_U"
+    "NSPECIFIED\020\000\022\033\n\027WORKER_LIFECYCLE_ACTIVE\020"
+    "\001\022\034\n\030WORKER_LIFECYCLE_DERATED\020\002\022%\n!WORKE"
+    "R_LIFECYCLE_SERVICE_REQUIRED\020\003\022\036\n\032WORKER"
+    "_LIFECYCLE_SERVICING\020\004\022!\n\035WORKER_LIFECYC"
+    "LE_REQUALIFYING\020\005\022\034\n\030WORKER_LIFECYCLE_RE"
+    "TIRED\020\006\022\031\n\025WORKER_LIFECYCLE_HOLD\020\007\022\'\n#WO"
+    "RKER_LIFECYCLE_PARKED_REPLACEMENT\020\010*\375\004\n\t"
+    "ErrorCode\022\032\n\026ERROR_CODE_UNSPECIFIED\020\000\022\037\n"
+    "\033ERROR_CODE_INVALID_ARGUMENT\020\001\022\033\n\027ERROR_"
+    "CODE_SCOPE_DENIED\020\002\022\035\n\031ERROR_CODE_STALE_"
+    "REVISION\020\003\022\034\n\030ERROR_CODE_RESOURCE_BUSY\020\004"
+    "\022\"\n\036ERROR_CODE_CAPABILITY_MISMATCH\020\005\022 \n\034"
+    "ERROR_CODE_ENERGY_INFEASIBLE\020\006\022 \n\034ERROR_"
+    "CODE_HEALTH_INELIGIBLE\020\007\022#\n\037ERROR_CODE_E"
+    "VIDENCE_UNAVAILABLE\020\010\022 \n\034ERROR_CODE_STAL"
+    "E_OBSERVATION\020\t\022\035\n\031ERROR_CODE_UNKNOWN_EF"
+    "FECT\020\n\022\"\n\036ERROR_CODE_UNSUPPORTED_PROFILE"
+    "\020\013\022 \n\034ERROR_CODE_DEPENDENCY_FAILED\020\014\022\033\n\027"
+    "ERROR_CODE_RATE_LIMITED\020\r\022 \n\034ERROR_CODE_"
+    "MODEL_UNAVAILABLE\020\016\022\037\n\033ERROR_CODE_BUDGET"
+    "_EXHAUSTED\020\017\022#\n\037ERROR_CODE_IDEMPOTENCY_C"
+    "ONFLICT\020\020\022\034\n\030ERROR_CODE_ASSET_MISSING\020\021\022"
+    "\"\n\036ERROR_CODE_PHYSICS_UNAVAILABLE\020\022*\223\002\n\014"
+    "AdapterPhase\022\035\n\031ADAPTER_PHASE_UNSPECIFIE"
+    "D\020\000\022\032\n\026ADAPTER_PHASE_ACCEPTED\020\001\022\031\n\025ADAPT"
+    "ER_PHASE_STARTED\020\002\022\036\n\032ADAPTER_PHASE_CHEC"
+    "KPOINTED\020\003\022 \n\034ADAPTER_PHASE_STOP_REQUEST"
+    "ED\020\004\022\031\n\025ADAPTER_PHASE_STOPPED\020\005\022\033\n\027ADAPT"
+    "ER_PHASE_COMPLETED\020\006\022\031\n\025ADAPTER_PHASE_UN"
+    "KNOWN\020\007\022\030\n\024ADAPTER_PHASE_FAILED\020\010*\203\001\n\rEf"
+    "fectVerdict\022\036\n\032EFFECT_VERDICT_UNSPECIFIE"
+    "D\020\000\022\033\n\027EFFECT_VERDICT_VERIFIED\020\001\022\031\n\025EFFE"
+    "CT_VERDICT_FAILED\020\002\022\032\n\026EFFECT_VERDICT_UN"
+    "KNOWN\020\003*\215\001\n\026GatewayGenerationPhase\022(\n$GA"
+    "TEWAY_GENERATION_PHASE_UNSPECIFIED\020\000\022\"\n\036"
+    "GATEWAY_GENERATION_PHASE_BEGIN\020\001\022%\n!GATE"
+    "WAY_GENERATION_PHASE_ACTIVATE\020\002*\326\001\n\024Comm"
+    "andDeliveryState\022&\n\"COMMAND_DELIVERY_STA"
+    "TE_UNSPECIFIED\020\000\022\"\n\036COMMAND_DELIVERY_STA"
+    "TE_PENDING\020\001\022%\n!COMMAND_DELIVERY_STATE_D"
+    "ISPATCHED\020\002\022\'\n#COMMAND_DELIVERY_STATE_AC"
+    "KNOWLEDGED\020\003\022\"\n\036COMMAND_DELIVERY_STATE_U"
+    "NKNOWN\020\004b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps[4] = {
@@ -26532,13 +26967,13 @@ static ::absl::once_flag descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_onc
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto = {
     false,
     false,
-    42232,
+    42856,
     descriptor_table_protodef_engram_2fdemo_2fv1_2fswarm_2eproto,
     "engram/demo/v1/swarm.proto",
     &descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_once,
     descriptor_table_engram_2fdemo_2fv1_2fswarm_2eproto_deps,
     4,
-    117,
+    119,
     schemas,
     file_message_globals,
     TableStruct_engram_2fdemo_2fv1_2fswarm_2eproto::offsets,
@@ -55707,6 +56142,19 @@ void GatewayFrame::set_allocated_generation_transition(::engram::demo::v1::Gatew
   }
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.generation_transition)
 }
+void GatewayFrame::set_allocated_freeze(::engram::demo::v1::GatewayFreeze* PROTOBUF_NULLABLE freeze) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_payload();
+  if (freeze) {
+    ::google::protobuf::Arena* submessage_arena = freeze->GetArena();
+    if (message_arena != submessage_arena) {
+      freeze = ::google::protobuf::internal::GetOwnedMessage(message_arena, freeze, submessage_arena);
+    }
+    set_has_freeze();
+    _impl_.payload_.freeze_ = freeze;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayFrame.freeze)
+}
 GatewayFrame::GatewayFrame(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, GatewayFrame_get_class_data()) {
@@ -55784,6 +56232,9 @@ GatewayFrame::GatewayFrame(
         break;
       case kGenerationTransition:
         _impl_.payload_.generation_transition_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.generation_transition_);
+        break;
+      case kFreeze:
+        _impl_.payload_.freeze_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.freeze_);
         break;
   }
 
@@ -55926,6 +56377,14 @@ void GatewayFrame::clear_payload() {
         delete _impl_.payload_.generation_transition_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.generation_transition_);
+      }
+      break;
+    }
+    case kFreeze: {
+      if (GetArena() == nullptr) {
+        delete _impl_.payload_.freeze_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.payload_.freeze_);
       }
       break;
     }
@@ -56150,6 +56609,12 @@ PROTOBUF_NOINLINE void GatewayFrame::Clear() {
           stream);
       break;
     }
+    case kFreeze: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          22, *this_._impl_.payload_.freeze_, this_._impl_.payload_.freeze_->GetCachedSize(), target,
+          stream);
+      break;
+    }
     default:
       break;
   }
@@ -56300,6 +56765,12 @@ PROTOBUF_NOINLINE void GatewayFrame::Clear() {
     case kGenerationTransition: {
       total_size += 2 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.generation_transition_);
+      break;
+    }
+    // .engram.demo.v1.GatewayFreeze freeze = 22 [json_name = "freeze"];
+    case kFreeze: {
+      total_size += 2 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.payload_.freeze_);
       break;
     }
     case PAYLOAD_NOT_SET: {
@@ -56491,6 +56962,14 @@ void GatewayFrame::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.payload_.generation_transition_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.generation_transition_);
         } else {
           _this->_impl_.payload_.generation_transition_->MergeFrom(*from._impl_.payload_.generation_transition_);
+        }
+        break;
+      }
+      case kFreeze: {
+        if (oneof_needs_init) {
+          _this->_impl_.payload_.freeze_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.payload_.freeze_);
+        } else {
+          _this->_impl_.payload_.freeze_->MergeFrom(*from._impl_.payload_.freeze_);
         }
         break;
       }
@@ -60125,6 +60604,695 @@ void GatewayGenerationState::InternalSwap(GatewayGenerationState* PROTOBUF_RESTR
 }
 // ===================================================================
 
+GatewayFreeze::GatewayFreeze(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFreeze_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayFreeze)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFreeze::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayFreeze& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        checkpoint_id_(arena, from.checkpoint_id_),
+        configuration_sha256_(arena, from.configuration_sha256_) {}
+
+GatewayFreeze::GatewayFreeze(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayFreeze& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFreeze_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayFreeze* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.expected_generation_ = from._impl_.expected_generation_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayFreeze)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFreeze::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        checkpoint_id_(arena),
+        configuration_sha256_(arena) {}
+
+inline void GatewayFreeze::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.expected_generation_ = {};
+}
+GatewayFreeze::~GatewayFreeze() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayFreeze)
+  SharedDtor(*this);
+}
+inline void GatewayFreeze::SharedDtor(MessageLite& self) {
+  GatewayFreeze& this_ = static_cast<GatewayFreeze&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.checkpoint_id_.Destroy();
+  this_._impl_.configuration_sha256_.Destroy();
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayFreeze_class_data_ =
+        GatewayFreeze::InternalGenerateClassData_(GatewayFreeze_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFreeze::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFreeze_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayFreeze_class_data_.tc_table);
+  return GatewayFreeze_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFreeze::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFreeze_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayFreeze_globals_));
+  return GatewayFreeze_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayFreeze::ParseTableT_
+    GatewayFreeze::_table_ =
+        GatewayFreeze::InternalGenerateParseTable_(GatewayFreeze_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayFreeze::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayFreeze)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.checkpoint_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.configuration_sha256_.ClearNonDefaultToEmpty();
+    }
+  }
+  _impl_.expected_generation_ = ::uint64_t{0u};
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayFreeze::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayFreeze& this_ = static_cast<const GatewayFreeze&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayFreeze::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayFreeze& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayFreeze)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (!this_._internal_checkpoint_id().empty()) {
+      const ::std::string& _s = this_._internal_checkpoint_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // bytes configuration_sha256 = 2 [json_name = "configurationSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_configuration_sha256().empty()) {
+      const ::std::string& _s = this_._internal_configuration_sha256();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // uint64 expected_generation = 3 [json_name = "expectedGeneration"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_expected_generation() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          3, this_._internal_expected_generation(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayFreeze)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayFreeze::ByteSizeLong(const MessageLite& base) {
+  const GatewayFreeze& this_ = static_cast<const GatewayFreeze&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayFreeze::ByteSizeLong() const {
+  const GatewayFreeze& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayFreeze)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!this_._internal_checkpoint_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_checkpoint_id());
+      }
+    }
+    // bytes configuration_sha256 = 2 [json_name = "configurationSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_configuration_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_configuration_sha256());
+      }
+    }
+    // uint64 expected_generation = 3 [json_name = "expectedGeneration"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_expected_generation() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_expected_generation());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayFreeze::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayFreeze*>(&to_msg);
+  auto& from = static_cast<const GatewayFreeze&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayFreeze)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (!from._internal_checkpoint_id().empty()) {
+        _this->_internal_set_checkpoint_id(from._internal_checkpoint_id());
+      } else {
+        if (_this->_impl_.checkpoint_id_.IsDefault()) {
+          _this->_internal_set_checkpoint_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_configuration_sha256().empty()) {
+        _this->_internal_set_configuration_sha256(from._internal_configuration_sha256());
+      } else {
+        if (_this->_impl_.configuration_sha256_.IsDefault()) {
+          _this->_internal_set_configuration_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_expected_generation() != 0) {
+        _this->_impl_.expected_generation_ = from._impl_.expected_generation_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayFreeze::CopyFrom(const GatewayFreeze& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayFreeze)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayFreeze::InternalSwap(GatewayFreeze* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.checkpoint_id_, &other->_impl_.checkpoint_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.configuration_sha256_, &other->_impl_.configuration_sha256_, arena);
+  swap(_impl_.expected_generation_, other->_impl_.expected_generation_);
+}
+
+::google::protobuf::Metadata GatewayFreeze::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GatewayFrozenCut::GatewayFrozenCut(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFrozenCut_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:engram.demo.v1.GatewayFrozenCut)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFrozenCut::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::engram::demo::v1::GatewayFrozenCut& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0},
+        reports_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::engram::demo::v1::GatewayFrozenCut,
+              PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.reports_)>()
+          , from.reports_
+        }
+        ,
+        checkpoint_id_(arena, from.checkpoint_id_),
+        cut_sha256_(arena, from.cut_sha256_),
+        original_boot_id_(arena, from.original_boot_id_),
+        configuration_sha256_(arena, from.configuration_sha256_) {}
+
+GatewayFrozenCut::GatewayFrozenCut(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const GatewayFrozenCut& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GatewayFrozenCut_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GatewayFrozenCut* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.time_ = (CheckHasBit(cached_has_bits, 0x00000020U))
+                ? ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.time_)
+                : nullptr;
+  _impl_.report_cursor_ = from._impl_.report_cursor_;
+
+  // @@protoc_insertion_point(copy_constructor:engram.demo.v1.GatewayFrozenCut)
+}
+PROTOBUF_NDEBUG_INLINE GatewayFrozenCut::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0},
+        reports_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::engram::demo::v1::GatewayFrozenCut,
+            PROTOBUF_FIELD_OFFSET(::engram::demo::v1::GatewayFrozenCut, _impl_.reports_)>()
+         }
+        ,
+        checkpoint_id_(arena),
+        cut_sha256_(arena),
+        original_boot_id_(arena),
+        configuration_sha256_(arena) {}
+
+inline void GatewayFrozenCut::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, time_),
+           0,
+           offsetof(Impl_, report_cursor_) -
+               offsetof(Impl_, time_) +
+               sizeof(Impl_::report_cursor_));
+}
+GatewayFrozenCut::~GatewayFrozenCut() {
+  // @@protoc_insertion_point(destructor:engram.demo.v1.GatewayFrozenCut)
+  SharedDtor(*this);
+}
+inline void GatewayFrozenCut::SharedDtor(MessageLite& self) {
+  GatewayFrozenCut& this_ = static_cast<GatewayFrozenCut&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.checkpoint_id_.Destroy();
+  this_._impl_.cut_sha256_.Destroy();
+  this_._impl_.original_boot_id_.Destroy();
+  this_._impl_.configuration_sha256_.Destroy();
+  delete this_._impl_.time_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GatewayFrozenCut_class_data_ =
+        GatewayFrozenCut::InternalGenerateClassData_(GatewayFrozenCut_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFrozenCut::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFrozenCut_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GatewayFrozenCut_class_data_.tc_table);
+  return GatewayFrozenCut_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GatewayFrozenCut::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GatewayFrozenCut_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GatewayFrozenCut_globals_));
+  return GatewayFrozenCut_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GatewayFrozenCut::ParseTableT_
+    GatewayFrozenCut::_table_ =
+        GatewayFrozenCut::InternalGenerateParseTable_(GatewayFrozenCut_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GatewayFrozenCut::Clear() {
+// @@protoc_insertion_point(message_clear_start:engram.demo.v1.GatewayFrozenCut)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.reports_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      _impl_.checkpoint_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      _impl_.cut_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      _impl_.original_boot_id_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      _impl_.configuration_sha256_.ClearNonDefaultToEmpty();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      ABSL_DCHECK(_impl_.time_ != nullptr);
+      _impl_.time_->Clear();
+    }
+  }
+  _impl_.report_cursor_ = ::uint64_t{0u};
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GatewayFrozenCut::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GatewayFrozenCut& this_ = static_cast<const GatewayFrozenCut&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GatewayFrozenCut::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GatewayFrozenCut& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:engram.demo.v1.GatewayFrozenCut)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (!this_._internal_checkpoint_id().empty()) {
+      const ::std::string& _s = this_._internal_checkpoint_id();
+      target = stream->WriteBytesMaybeAliased(1, _s, target);
+    }
+  }
+
+  // bytes cut_sha256 = 2 [json_name = "cutSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (!this_._internal_cut_sha256().empty()) {
+      const ::std::string& _s = this_._internal_cut_sha256();
+      target = stream->WriteBytesMaybeAliased(2, _s, target);
+    }
+  }
+
+  // bytes original_boot_id = 3 [json_name = "originalBootId"];
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (!this_._internal_original_boot_id().empty()) {
+      const ::std::string& _s = this_._internal_original_boot_id();
+      target = stream->WriteBytesMaybeAliased(3, _s, target);
+    }
+  }
+
+  // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (!this_._internal_configuration_sha256().empty()) {
+      const ::std::string& _s = this_._internal_configuration_sha256();
+      target = stream->WriteBytesMaybeAliased(4, _s, target);
+    }
+  }
+
+  // .engram.demo.v1.SimulationTime time = 5 [json_name = "time"];
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        5, *this_._impl_.time_, this_._impl_.time_->GetCachedSize(), target,
+        stream);
+  }
+
+  // repeated .engram.demo.v1.GatewayExecutionReconciliation reports = 6 [json_name = "reports"];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_reports_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_reports().Get(i);
+      target =
+          ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+              6, repfield, repfield.GetCachedSize(),
+              target, stream);
+    }
+  }
+
+  // uint64 report_cursor = 7 [json_name = "reportCursor"];
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (this_._internal_report_cursor() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          7, this_._internal_report_cursor(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:engram.demo.v1.GatewayFrozenCut)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GatewayFrozenCut::ByteSizeLong(const MessageLite& base) {
+  const GatewayFrozenCut& this_ = static_cast<const GatewayFrozenCut&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GatewayFrozenCut::ByteSizeLong() const {
+  const GatewayFrozenCut& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:engram.demo.v1.GatewayFrozenCut)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    // repeated .engram.demo.v1.GatewayExecutionReconciliation reports = 6 [json_name = "reports"];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_reports_size();
+      for (const auto& msg : this_._internal_reports()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // bytes checkpoint_id = 1 [json_name = "checkpointId"];
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!this_._internal_checkpoint_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_checkpoint_id());
+      }
+    }
+    // bytes cut_sha256 = 2 [json_name = "cutSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!this_._internal_cut_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_cut_sha256());
+      }
+    }
+    // bytes original_boot_id = 3 [json_name = "originalBootId"];
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!this_._internal_original_boot_id().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_original_boot_id());
+      }
+    }
+    // bytes configuration_sha256 = 4 [json_name = "configurationSha256"];
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!this_._internal_configuration_sha256().empty()) {
+        total_size += 1 + ::google::protobuf::internal::WireFormatLite::BytesSize(
+                                        this_._internal_configuration_sha256());
+      }
+    }
+    // .engram.demo.v1.SimulationTime time = 5 [json_name = "time"];
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.time_);
+    }
+    // uint64 report_cursor = 7 [json_name = "reportCursor"];
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (this_._internal_report_cursor() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_report_cursor());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GatewayFrozenCut::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GatewayFrozenCut*>(&to_msg);
+  auto& from = static_cast<const GatewayFrozenCut&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:engram.demo.v1.GatewayFrozenCut)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_reports()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_reports());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (!from._internal_checkpoint_id().empty()) {
+        _this->_internal_set_checkpoint_id(from._internal_checkpoint_id());
+      } else {
+        if (_this->_impl_.checkpoint_id_.IsDefault()) {
+          _this->_internal_set_checkpoint_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (!from._internal_cut_sha256().empty()) {
+        _this->_internal_set_cut_sha256(from._internal_cut_sha256());
+      } else {
+        if (_this->_impl_.cut_sha256_.IsDefault()) {
+          _this->_internal_set_cut_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (!from._internal_original_boot_id().empty()) {
+        _this->_internal_set_original_boot_id(from._internal_original_boot_id());
+      } else {
+        if (_this->_impl_.original_boot_id_.IsDefault()) {
+          _this->_internal_set_original_boot_id("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (!from._internal_configuration_sha256().empty()) {
+        _this->_internal_set_configuration_sha256(from._internal_configuration_sha256());
+      } else {
+        if (_this->_impl_.configuration_sha256_.IsDefault()) {
+          _this->_internal_set_configuration_sha256("");
+        }
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      ABSL_DCHECK(from._impl_.time_ != nullptr);
+      if (_this->_impl_.time_ == nullptr) {
+        _this->_impl_.time_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.time_);
+      } else {
+        _this->_impl_.time_->MergeFrom(*from._impl_.time_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (from._internal_report_cursor() != 0) {
+        _this->_impl_.report_cursor_ = from._impl_.report_cursor_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GatewayFrozenCut::CopyFrom(const GatewayFrozenCut& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:engram.demo.v1.GatewayFrozenCut)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GatewayFrozenCut::InternalSwap(GatewayFrozenCut* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  auto* arena = GetArena();
+  ABSL_DCHECK_EQ(arena, other->GetArena());
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.reports_.InternalSwap(&other->_impl_.reports_);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.checkpoint_id_, &other->_impl_.checkpoint_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.cut_sha256_, &other->_impl_.cut_sha256_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.original_boot_id_, &other->_impl_.original_boot_id_, arena);
+  ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.configuration_sha256_, &other->_impl_.configuration_sha256_, arena);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.report_cursor_)
+      + sizeof(GatewayFrozenCut::_impl_.report_cursor_)
+      - PROTOBUF_FIELD_OFFSET(GatewayFrozenCut, _impl_.time_)>(
+          reinterpret_cast<char*>(&_impl_.time_),
+          reinterpret_cast<char*>(&other->_impl_.time_));
+}
+
+::google::protobuf::Metadata GatewayFrozenCut::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 void GatewayReply::set_allocated_hello(::engram::demo::v1::GatewayHelloReply* PROTOBUF_NULLABLE hello) {
   ::google::protobuf::Arena* message_arena = GetArena();
   clear_result();
@@ -60242,6 +61410,19 @@ void GatewayReply::set_allocated_generation(::engram::demo::v1::GatewayGeneratio
   }
   // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.generation)
 }
+void GatewayReply::set_allocated_frozen_cut(::engram::demo::v1::GatewayFrozenCut* PROTOBUF_NULLABLE frozen_cut) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  clear_result();
+  if (frozen_cut) {
+    ::google::protobuf::Arena* submessage_arena = frozen_cut->GetArena();
+    if (message_arena != submessage_arena) {
+      frozen_cut = ::google::protobuf::internal::GetOwnedMessage(message_arena, frozen_cut, submessage_arena);
+    }
+    set_has_frozen_cut();
+    _impl_.result_.frozen_cut_ = frozen_cut;
+  }
+  // @@protoc_insertion_point(field_set_allocated:engram.demo.v1.GatewayReply.frozen_cut)
+}
 GatewayReply::GatewayReply(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::Message(arena, GatewayReply_get_class_data()) {
@@ -60308,6 +61489,9 @@ GatewayReply::GatewayReply(
         break;
       case kGeneration:
         _impl_.result_.generation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.generation_);
+        break;
+      case kFrozenCut:
+        _impl_.result_.frozen_cut_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.frozen_cut_);
         break;
   }
 
@@ -60420,6 +61604,14 @@ void GatewayReply::clear_result() {
         delete _impl_.result_.generation_;
       } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
         ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.generation_);
+      }
+      break;
+    }
+    case kFrozenCut: {
+      if (GetArena() == nullptr) {
+        delete _impl_.result_.frozen_cut_;
+      } else if (::google::protobuf::internal::DebugHardenClearOneofMessageOnArena()) {
+        ::google::protobuf::internal::MaybePoisonAfterClear(_impl_.result_.frozen_cut_);
       }
       break;
     }
@@ -60562,13 +61754,22 @@ PROTOBUF_NOINLINE void GatewayReply::Clear() {
         stream);
   }
 
-  // .engram.demo.v1.GatewayGenerationState generation = 11 [json_name = "generation"];
-  if (this_.result_case() == kGeneration) {
-    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
-        11, *this_._impl_.result_.generation_, this_._impl_.result_.generation_->GetCachedSize(), target,
-        stream);
+  switch (this_.result_case()) {
+    case kGeneration: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          11, *this_._impl_.result_.generation_, this_._impl_.result_.generation_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    case kFrozenCut: {
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          12, *this_._impl_.result_.frozen_cut_, this_._impl_.result_.frozen_cut_->GetCachedSize(), target,
+          stream);
+      break;
+    }
+    default:
+      break;
   }
-
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -60661,6 +61862,12 @@ PROTOBUF_NOINLINE void GatewayReply::Clear() {
     case kGeneration: {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.generation_);
+      break;
+    }
+    // .engram.demo.v1.GatewayFrozenCut frozen_cut = 12 [json_name = "frozenCut"];
+    case kFrozenCut: {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.result_.frozen_cut_);
       break;
     }
     case RESULT_NOT_SET: {
@@ -60782,6 +61989,14 @@ void GatewayReply::MergeImpl(::google::protobuf::MessageLite& to_msg,
           _this->_impl_.result_.generation_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.generation_);
         } else {
           _this->_impl_.result_.generation_->MergeFrom(*from._impl_.result_.generation_);
+        }
+        break;
+      }
+      case kFrozenCut: {
+        if (oneof_needs_init) {
+          _this->_impl_.result_.frozen_cut_ = ::google::protobuf::Message::CopyConstruct(arena, *from._impl_.result_.frozen_cut_);
+        } else {
+          _this->_impl_.result_.frozen_cut_->MergeFrom(*from._impl_.result_.frozen_cut_);
         }
         break;
       }

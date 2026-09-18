@@ -1007,6 +1007,7 @@ message GatewayFrame {
     GatewayReply reply = 19;
     GatewayRevoke revoke = 20;
     GatewayGenerationTransition generation_transition = 21;
+    GatewayFreeze freeze = 22;
   }
 }
 message GatewayHello { bytes client_nonce = 1; }
@@ -1086,6 +1087,29 @@ message GatewayGenerationState {
   // Fresh native reconciliation requirements, not permission or canonical truth.
   repeated GatewayExecutionReconciliation required_reconciliation = 4;
 }
+// Unreleased private operator checkpoint. Validate identity/configuration and
+// exact current generation before freezing. A pending authority transition
+// refuses. Once capture starts, every success or failure remains frozen:
+// no stepping, expiry, observation production or dispatch. No lease is renewed.
+message GatewayFreeze {
+  bytes checkpoint_id = 1; // UUIDv7; exact request retries retain the original cut.
+  bytes configuration_sha256 = 2;
+  uint64 expected_generation = 3;
+}
+// A standalone native/journal cut, not a terminal effect checkpoint or canonical
+// truth. The trusted coordinator reconciles original reports, then matches and
+// seals its current canonical watermark. This message grants no restore authority.
+message GatewayFrozenCut {
+  bytes checkpoint_id = 1;
+  bytes cut_sha256 = 2;
+  bytes original_boot_id = 3; // Never relabel original reports after reopening.
+  bytes configuration_sha256 = 4;
+  SimulationTime time = 5;
+  // Complete sorted unique accepted-ID set, at most 4096. Exact latest original
+  // AdapterReport hashes; zero accepted executions is a valid empty set.
+  repeated GatewayExecutionReconciliation reports = 6;
+  uint64 report_cursor = 7; // Global retained report cursor; zero only before reports.
+}
 message GatewayReply {
   uint64 gateway_monotonic_ns = 1;
   oneof result {
@@ -1098,6 +1122,7 @@ message GatewayReply {
     Error error = 8;
     GatewayAck ack = 9;
     GatewayGenerationState generation = 11;
+    GatewayFrozenCut frozen_cut = 12;
   }
   // Present only after an initialized owner-thread operation. Hello and
   // unavailable/pre-restore state omit it. Absence never means safe to dispatch.
