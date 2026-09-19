@@ -199,7 +199,10 @@ fn requirements(
                 resources,
             ))
         }
-        Operation::CooperativePickup(_) | Operation::CooperativePlace(_) | Operation::LoadedTransport(_) => Err(invalid("construction profile required")),
+        Operation::BatteryExchange(_)
+        | Operation::CooperativePickup(_)
+        | Operation::CooperativePlace(_)
+        | Operation::LoadedTransport(_) => Err(invalid("construction profile required")),
     }
 }
 

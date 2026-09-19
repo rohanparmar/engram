@@ -640,6 +640,7 @@ fn skill_zone(request: &demo::SkillRequest) -> Result<(&str, &str), BootstrapErr
         demo::skill_request::Operation::Lift(_)
         | demo::skill_request::Operation::Pickup(_)
         | demo::skill_request::Operation::Place(_)
+        | demo::skill_request::Operation::BatteryExchange(_)
         | demo::skill_request::Operation::CooperativePickup(_)
         | demo::skill_request::Operation::CooperativePlace(_)
         | demo::skill_request::Operation::LoadedTransport(_) => {
