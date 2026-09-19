@@ -965,7 +965,8 @@ export class FactoryWorld {
       for (const side of [-1, 1])
         box(
           this.physical,
-          [0.05, 0.36, 0.6],
+          // Inset guide ends to avoid coplanar faces with the receiving body.
+          [0.05, 0.36, 0.59],
           [x + side * 0.28, 0.36, 129.6],
           m.graphite,
           "battery-slot-guide",
