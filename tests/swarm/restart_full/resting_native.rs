@@ -117,14 +117,20 @@ impl Runtime {
 #[tokio::test]
 #[ignore = "requires owned PostgreSQL and real native kill/reopen through resting_native_run.py"]
 async fn resting_restore_verifies_fresh_execution_and_mixed_boot_reseal() {
-    Box::pin(exercise()).await;
+    Box::pin(exercise(false)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires owned DB and actual replacement travel through resting_native_run.py"]
+async fn restored_existing_zone_requires_actual_travel_and_mixed_boot_reseal() {
+    Box::pin(exercise(true)).await;
 }
 
 #[allow(
     clippy::too_many_lines,
     reason = "one actual native and owner transition with immutable original and mixed-boot checkpoint assertions"
 )]
-async fn exercise() {
+async fn exercise(moving: bool) {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -134,6 +140,12 @@ async fn exercise() {
     let mut second = f.definition.tasks[0].clone();
     second.task_name = "park-second".into();
     f.definition.tasks.push(second);
+    if moving {
+        let mut travel = f.definition.tasks[0].clone();
+        travel.task_name = "travel-third".into();
+        travel.resources = vec!["corridor.alpha".into(), "zone.work-c2".into()];
+        f.definition.tasks.push(travel);
+    }
     let identifier = Uuid::now_v7().simple().to_string();
     let directory = workspace
         .join(".cache/gw")
@@ -161,9 +173,11 @@ async fn exercise() {
     f.setup(&admin).await;
     let url = std::env::var("ENGRAM_SWARM_TEST_URL").unwrap();
     let request = demo::SkillRequest {
-        operation: Some(demo::skill_request::Operation::Navigate(demo::Navigate {
-            destination_zone: "work-c1".into(),
-        })),
+        operation: Some(if moving {
+            demo::skill_request::Operation::Park(demo::Park { parking_zone: "work-c1".into() })
+        } else {
+            demo::skill_request::Operation::Navigate(demo::Navigate { destination_zone: "work-c1".into() })
+        }),
     };
     let mut profile = f.execution_profile_for_skill(&url, request).await;
     profile.max_lease_duration_ns = 10_000_000_000;
@@ -183,6 +197,15 @@ async fn exercise() {
     second.binding_sha256.clear();
     second.binding_sha256 = Sha256::digest(second.encode_to_vec()).to_vec();
     profile.skills.push(second);
+    if moving {
+        let mut travel = profile.skills[0].clone();
+        travel.task_name = "travel-third".into();
+        travel.request = Some(demo::SkillRequest { operation: Some(demo::skill_request::Operation::Park(demo::Park { parking_zone:"work-c2".into() })) });
+        travel.target_pose.as_mut().unwrap().y_m = 0.0;
+        travel.binding_sha256.clear();
+        travel.binding_sha256 = Sha256::digest(travel.encode_to_vec()).to_vec();
+        profile.skills.push(travel);
+    }
     let config = configuration(&f, &profile, &metadata, &directory);
     let mut runtime = Runtime {
         directory: directory.clone(),
@@ -316,6 +339,11 @@ async fn exercise() {
     ))
     .await;
     assert_ne!(fresh.execution_id, original.execution_id);
+    if moving {
+        let travelled = Box::pin(effect(&runtime, &f, &profile, 2, &mut owner, &mut delivery, &mut native)).await;
+        assert_ne!(travelled.execution_id, fresh.execution_id);
+        runtime.save("travel-result.pb", &travelled);
+    }
     let recovered = original_result(&mut owner, &f, 2).await;
     assert_eq!(recovered.original_receipt, original_view.original_receipt);
     assert_eq!(recovered.original_intent, original_view.original_intent);
@@ -377,7 +405,7 @@ async fn exercise() {
         )
         .await
         .unwrap();
-    assert_eq!(resealed.native().reports.len(), 2);
+    assert_eq!(resealed.native().reports.len(), if moving {3} else {2});
     assert_eq!(resealed.native().original_boot_id, newboot.as_bytes());
     let checked = delivery
         .recheck_checkpoint(
@@ -393,7 +421,7 @@ async fn exercise() {
     runtime.save("seal-b-native.pb", resealed.native());
     runtime.save("original-result.pb", &original);
     runtime.save("replacement-result.pb", &fresh);
-    std::fs::write(evidence.join("restore-result.json"),serde_json::to_vec_pretty(&json!({"original_boot":f.boot,"replacement_boot":newboot,"native_exit":-9,"reports":2,"original_events_preserved":originals.len(),"recheck_no_event_append":true,"original_native_report_sha256":fixture::hex(&Sha256::digest(&old_native)),"seal_a":fixture::hex(&seal.sha256()),"seal_b":fixture::hex(&resealed.sha256()),"scope":"resting two-task fixture; replacement effect is newly verified bounded stop, not restored travel; held/service/LIVE not qualified"})).unwrap()).unwrap();
+    std::fs::write(evidence.join("restore-result.json"),serde_json::to_vec_pretty(&json!({"original_boot":f.boot,"replacement_boot":newboot,"native_exit":-9,"reports":resealed.native().reports.len(),"moving_continuation":moving,"original_events_preserved":originals.len(),"recheck_no_event_append":true,"original_native_report_sha256":fixture::hex(&Sha256::digest(&old_native)),"seal_a":fixture::hex(&seal.sha256()),"seal_b":fixture::hex(&resealed.sha256()),"scope":if moving {"Resting three-task fixture with actual replacement travel to existing work-c2; held/service/LIVE not qualified"} else {"resting two-task fixture; replacement effect is newly verified bounded stop, not restored travel; held/service/LIVE not qualified"}})).unwrap()).unwrap();
 }
 
 fn configuration(
@@ -559,6 +587,8 @@ async fn effect(
     assert_eq!(captured["phase"], "ADAPTER_PHASE_COMPLETED");
     if index == 0 {
         assert!(captured["displacement_m"].as_f64().unwrap() > 3.9);
+    } else if index == 2 {
+        assert!(captured["displacement_m"].as_f64().unwrap() > 1.9);
     }
     assert!(delivery.poll(owner).await.unwrap().admitted_reports >= 2);
     let verifier_actor = actor(f, ProcessRole::Verifier, generation);
@@ -575,7 +605,7 @@ async fn effect(
         .await
         .unwrap();
     assert_eq!(unknown.verdict, demo::EffectVerdict::Unknown as i32);
-    let path = runtime.directory.join(format!("observations-{generation}"));
+    let path = runtime.directory.join(format!("observations-{generation}-{index}"));
     private(&path);
     let s = &f.definition.scope;
     let sensor = AuthenticatedActor::from_authenticated_session(
