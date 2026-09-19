@@ -85,7 +85,7 @@ class LoadedTransport:
     POSITION_TOLERANCE = 0.02
     ANGLE_TOLERANCE = 0.025
 
-    def __init__(self, world, single_yaw_rate_rad_s=0.15):
+    def __init__(self, world, single_yaw_rate_rad_s=0.15, *, alignment_drift_recovery=False):
         self.world = world
         self._require(
             type(single_yaw_rate_rad_s) in {int, float}
@@ -94,6 +94,8 @@ class LoadedTransport:
             "INVALID_SINGLE_YAW_LIMIT",
         )
         self.single_yaw_rate_rad_s = single_yaw_rate_rad_s
+        self._require(type(alignment_drift_recovery) is bool, "INVALID_ALIGNMENT_DRIFT_RECOVERY")
+        self.alignment_drift_recovery = alignment_drift_recovery
         self._require(
             not world._model.opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_NATIVECCD),
             "NATIVE_CCD_REQUIRED",
@@ -420,6 +422,9 @@ class LoadedTransport:
             # final heading even if traction causes small drift during rotation.
             # The wider acceptance band is still checked on every settled sample.
             e.aligning = e.aligning or distance <= 0.005
+            if self.alignment_drift_recovery and distance > self.POSITION_TOLERANCE:
+                e.aligning = False
+                e.settling = False
             heading = angle_delta(
                 zone.yaw_rad
                 if e.aligning
@@ -502,6 +507,7 @@ class LoadedTransport:
     def checkpoint_state(self):
         return {
             "version": self.VERSION,
+            "alignment_drift_recovery": self.alignment_drift_recovery,
             "sensor_profile_id": "engram.swarm.ideal-loaded-surface-proximity.v1",
             "proximity_range_m": 0.5,
             "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

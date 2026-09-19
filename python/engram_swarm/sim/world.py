@@ -407,6 +407,7 @@ class World:
         support_targets: tuple[SupportTarget, ...] = (),
         carrier_supports: tuple[CarrierSupportTarget, ...] = (),
         loaded_single_yaw_rate_rad_s: float = 0.15,
+        loaded_alignment_drift_recovery: bool = False,
         stow_after_release: bool = False,
         release_stow_part_names: tuple[str, ...] | None = None,
         proximity_self_filter: bool = False,
@@ -456,6 +457,9 @@ class World:
         self._battery_service = None
         self._transport = None
         self._loaded_single_yaw_rate_rad_s = loaded_single_yaw_rate_rad_s
+        if type(loaded_alignment_drift_recovery) is not bool:
+            raise PhysicsError("UNSUPPORTED_PROFILE", "INVALID_ALIGNMENT_DRIFT_RECOVERY")
+        self._loaded_alignment_drift_recovery = loaded_alignment_drift_recovery
         if battery_layout is not None:
             from .batteries import MobileBatteryLayout
 
@@ -633,7 +637,11 @@ class World:
 
         self._require_healthy()
         if self._transport is None:
-            self._transport = LoadedTransport(self, self._loaded_single_yaw_rate_rad_s)
+            self._transport = LoadedTransport(
+                self,
+                self._loaded_single_yaw_rate_rad_s,
+                alignment_drift_recovery=self._loaded_alignment_drift_recovery,
+            )
         return self._transport.submit(command)
 
     def transport_status(self, execution_id):
@@ -1487,6 +1495,7 @@ class World:
             },
             "fault_reason": self._fault_reason,
             "sensor_profile_id": self.sensor_profile_id,
+            "loaded_alignment_drift_recovery": self._loaded_alignment_drift_recovery,
             "rng": "NOT_USED_BY_THIS_DETERMINISTIC_BASE_PROFILE",
             "plugins": [],
             "external_callbacks": [],
