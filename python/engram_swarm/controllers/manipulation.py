@@ -129,6 +129,7 @@ class ManipulationController:
         destinations=(),
         stow_after_release=False,
         release_stow_part_names=None,
+        pickup_clearance_part_names=(),
     ):
         self.model, self.data, self.bindings = model, data, bindings
         if type(stow_after_release) is not bool:
@@ -148,6 +149,14 @@ class ManipulationController:
             or not set(release_stow_part_names).issubset(self.parts)
         ):
             raise PhysicsError("INVALID_MECHANISM", "RELEASE_SCOPE")
+        if (
+            not isinstance(pickup_clearance_part_names, tuple)
+            or any(not isinstance(name, str) for name in pickup_clearance_part_names)
+            or tuple(sorted(set(pickup_clearance_part_names))) != pickup_clearance_part_names
+            or not set(pickup_clearance_part_names).issubset(self.parts)
+        ):
+            raise PhysicsError("INVALID_MECHANISM", "PICKUP_CLEARANCE_SCOPE")
+        self.pickup_clearance_part_names = pickup_clearance_part_names
         self.release_stow_part_names = release_stow_part_names
         self.destinations = {target.name: target for target in destinations}
         if len(self.destinations) != len(destinations) or len(destinations) > 64:
@@ -549,8 +558,22 @@ class ManipulationController:
         else:
             raise PhysicsError("INVALID_COMMAND", "UNKNOWN_SKILL")
         self._workspace(robot, execution.goal)
+        if command.kind == "pickup" and command.part_name in self.pickup_clearance_part_names:
+            self._plan_pickup_clearance(execution, robot)
         if command.kind == "place" and not execution.cooperative_id:
             self._plan_reorientation(execution, robot)
+
+    def _plan_pickup_clearance(self, execution, robot):
+        current = self.observe(robot.name).tool_pose
+        approach = normal_offset(execution.goal, 0.08)
+        height = max(current.xyz_m[2], approach.xyz_m[2]) + self.bindings.lift_clearance_m
+        first = Pose((*current.xyz_m[:2], height), current.quaternion_xyzw)
+        second = Pose(first.xyz_m, approach.quaternion_xyzw)
+        third = Pose((*approach.xyz_m[:2], height), approach.quaternion_xyzw)
+        for waypoint in (first, second, third):
+            self._workspace(robot, waypoint)
+        execution.reorientation_waypoints = (first, second, third)
+        execution.reorientation_pose = current
 
     def _plan_reorientation(self, execution, robot):
         current = self.observe(robot.name).tool_pose
@@ -627,12 +650,12 @@ class ManipulationController:
             if execution.reorientation_index == len(execution.reorientation_waypoints):
                 execution.reorientation_waypoints = ()
                 execution.transition(
-                    "STOP_REQUESTED" if execution.cancel_requested else "PLACE_APPROACH",
+                    "STOP_REQUESTED" if execution.cancel_requested else "APPROACH" if execution.command.kind == "pickup" else "PLACE_APPROACH",
                     tick,
                     execution.reason,
                 )
             else:
-                prefix = "STOP" if execution.cancel_requested else "PLACE"
+                prefix = "STOP" if execution.cancel_requested else "PICKUP" if execution.command.kind == "pickup" else "PLACE"
                 execution.transition(
                     prefix + ("_CLEARANCE", "_ROTATE", "_TRANSLATE")[execution.reorientation_index],
                     tick,
@@ -681,6 +704,7 @@ class ManipulationController:
                 if self.release_stow_part_names is not None
                 else {}
             ),
+            "pickup_clearance_profile": {"schema_version": "engram.swarm-demo/empty-pickup-clearance.v1", "part_names": list(self.pickup_clearance_part_names)},
             "trajectory_profile": {
                 "schema_version": self.TRAJECTORY_VERSION,
                 "clearance_margin_m": self.CLEARANCE_MARGIN_M,
@@ -1000,7 +1024,7 @@ class ManipulationController:
             )
         if e.phase == "ACCEPTED":
             e.transition(
-                "APPROACH"
+                ("PICKUP_CLEARANCE" if e.reorientation_waypoints else "APPROACH")
                 if e.command.kind == "pickup"
                 else "PLACE_CLEARANCE"
                 if e.reorientation_waypoints
@@ -1008,6 +1032,9 @@ class ManipulationController:
                 tick,
             )
         if e.reorientation_waypoints and e.phase in {
+            "PICKUP_CLEARANCE",
+            "PICKUP_ROTATE",
+            "PICKUP_TRANSLATE",
             "PLACE_CLEARANCE",
             "PLACE_ROTATE",
             "PLACE_TRANSLATE",
