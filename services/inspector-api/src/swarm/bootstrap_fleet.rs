@@ -39,14 +39,14 @@ pub fn prepare_installed_native_initialize(
     skills: &[demo::SimulationSkillBinding],
     manifests: &[ManifestInput],
 ) -> Result<demo::GatewayInitialize, BootstrapError> {
-    let staged = native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
-    if (!staged && native.execution_profile_version != "engram.swarm-demo/execution-profile.v4")
+    let staged_profile = native.execution_profile_version == "engram.swarm-demo/execution-profile.v5";
+    if (!staged_profile && native.execution_profile_version != "engram.swarm-demo/execution-profile.v4")
         || !native.skills.is_empty()
         || native.max_lease_duration_ns == 0
         || native.max_lease_duration_ns > 60_000_000_000
         || tasks.is_empty()
         || tasks.len() > 128
-        || (!staged && tasks.len() != skills.len())
+        || (!staged_profile && tasks.len() != skills.len())
         || skills.len() < tasks.len()
         || skills.len() > 512
     {
@@ -69,10 +69,9 @@ pub fn prepare_installed_native_initialize(
         let stage = skill
             .stage
             .as_ref()
-            .map(|s| s.stage_name.as_str())
-            .unwrap_or("");
-        if staged != !stage.is_empty()
-            || (!staged && skill.cooperative.is_some())
+            .map_or("", |s| s.stage_name.as_str());
+        if staged_profile == stage.is_empty()
+            || (!staged_profile && skill.cooperative.is_some())
             || !stages.insert((skill.task_name.as_str(), stage))
         {
             return Err(invalid("installed task stage"));
@@ -122,7 +121,7 @@ pub fn prepare_installed_native_initialize(
         }
         let mut binding = bind_manifest(skill, manifest, operation)?;
         if let Some(cooperative) = binding.cooperative.as_mut() {
-            if !staged
+            if !staged_profile
                 || cooperative.partner_robot_id == skill.robot_id
                 || !cooperative.partner_manifest_version.is_empty()
                 || !cooperative.partner_manifest_sha256.is_empty()
@@ -314,7 +313,7 @@ fn requirements(
             }
             Ok((name, resources))
         }
-        Operation::BatteryExchange(_) => Err(invalid("service profile required")),
+        Operation::BatteryExchange(_) | Operation::Inspect(_) => Err(invalid("service profile required")),
     }
 }
 
@@ -365,8 +364,8 @@ pub(super) fn candidate_policy(
         let permitted = serde_json::to_string(&bindings).map_err(|_| invalid("policy bindings"))?;
         writeln!(text, "permit (principal == EngramSwarm::Worker::\"{}\", action == EngramSwarm::Action::\"{operation}\", resource == EngramSwarm::Robot::\"{}\") when {{ {{{fields}}} == {fixed} && {permitted}.contains(context.binding_sha256) }};", id(&worker.actor_id)?, id(&robot)?).map_err(|_|invalid("policy formatting"))?;
     }
-    let staged = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
-    let mut schema: Value = serde_json::from_str(if staged {
+    let staged_profile = profile.schema_version == "engram.swarm-demo/execution-profile.v5";
+    let mut schema: Value = serde_json::from_str(if staged_profile {
         engram_hub::mission::SIMULATION_CEDAR_CONSTRUCTION_SCHEMA
     } else {
         engram_hub::mission::SIMULATION_CEDAR_MIXED_SCHEMA
@@ -381,7 +380,7 @@ pub(super) fn candidate_policy(
             .map_err(|_| invalid("mixed policy schema"))?,
         cedar_policy_text: text,
         engine_version: "cedar-policy/4.12.0".into(),
-        context_mapping_version: if staged {
+        context_mapping_version: if staged_profile {
             "engram-simulation-cedar-context-v5"
         } else {
             "engram-simulation-cedar-context-v4"
