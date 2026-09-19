@@ -19529,3 +19529,17 @@ Final native re-export and independent source review are still pending here.
   verified balance is 1,225. Prior full-batch generation remains paused.
 - Full corrected capture and native Final 13 exports are in progress. Source
   checkpoint review does not constitute photorealism, film or LIVE acceptance.
+
+### 2026-09-19 — SW-33 charging dock finish
+
+- Following PR 297, temporal image review found coplanar battery-guide faces.
+  Insetting their ends 5 mm clears the flicker without changing support rails;
+  matched images confirm the fix. The 65–72-second shot is rerendered at its
+  existing camera cuts, with unchanged survey/CAD/registry evidence and explicit
+  frame provenance. Earlier captures and media are preserved.
+- All 65 focused tests and TypeScript pass. Required root gates reran on the
+  rebased follow-up and retain the existing dependency/archive failures; exact
+  results and downstream NOT_RUN boundaries are in the SW-33 report.
+- The second new Seedance pilot improves materials but changes canopy/load/camera
+  geometry and is rejected. No generated footage is adopted; no additional paid
+  job is active. Native media finishing continues with photorealism unaccepted.

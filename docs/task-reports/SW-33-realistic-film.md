@@ -214,3 +214,34 @@ are in progress. Repeated captures can differ slightly in SSAO sampling; the
 delivery therefore uses one fresh full capture rather than splicing a partial
 correction into the earlier capture. Final moving, muted phone-width and
 photorealism acceptance remain open. The approved mark remains user-deferred.
+
+## Battery dock finish follow-up
+
+PR 297 merged the machinery checkpoint as
+`2360b66494baf95e8ab7ff5833477bdff2ec66cf`. Subsequent temporal frame review found
+flickering black/white strips on the charging slots: guide ends shared the exact
+front/back planes of the receiving body. Insetting the guide ends by 5 mm removes
+that coplanarity without increasing their envelope or changing the supporting
+rails. Three matched full-resolution frames confirm clean faces. The full
+65–72-second shot was rerendered (210 frames, 73.258547 seconds, zero browser
+errors); all seven observation/feedback/inspection/registry/world JSON artifacts
+remain byte-identical. The replacement joins at existing hard camera cuts, with
+an explicit per-frame source map and preserved earlier capture/movie.
+
+All 65 focused tests and TypeScript pass. Required gates reran on
+`4501eb58a088e98978d7cbbc9d946b889622d435`, tracked-tree SHA-256
+`ba9307ee9fbe3b4b1d2e27a1412bda066aec05766b1b8ece9bff6caa5288ded0`.
+Fmt/lint/test exited 1 after 5.445337/24.520788/73.199662 seconds respectively at
+the retained pnpm no-TTY/oversized-ZIP/ZIP-preempted fixture blockers. Downstream
+recipe checks are NOT_RUN; no tracked bytes or dependency links changed. Logs:
+local `engram-dimensional/validation/root-gates-final-13g/`. Attempt 13f instead
+stopped lint/test at DCO ancestry after main advanced; rebasing the follow-up
+onto the actual merge corrected that issue before the recorded 13g rerun.
+
+The dual-reference Seedance pilot is rejected: photographic materials improve,
+but the open canopy becomes a solid roof, the load shifts upward and registration
+drifts. Native output fully decodes (89 frames, 24 fps, 3.708333 seconds); the
+diagnostic comparison explicitly holds its short tail rather than disguising a
+time stretch. No generated appearance is adopted, no further paid job is active,
+and the recovered balance is 1,225 credits. The film remains visibly CG; this
+finish correction and source checkpoint do not establish photorealism acceptance.
