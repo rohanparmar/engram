@@ -14,35 +14,23 @@
     "grasp_name": "solar-01.mast.grasp.0",
     "destination_name": "solar-01.base-to-mast",
     "tool_pose": {
-      "xyz_m": [
-        -8.010276945816033,
-        6.886989209725145,
-        0.5400012824891521
-      ],
+      "xyz_m": [-8.010276945816033, 6.886989209725145, 0.5400012824891521],
       "quaternion_xyzw": [
-        0.7071068543839256,
-        9.750932856773605e-07,
-        -7.551679823041967e-07,
+        0.7071068543839256, 9.750932856773605e-7, -7.551679823041967e-7,
         0.7071067079880862
       ]
     },
     "part_pose": {
-      "xyz_m": [
-        -8.000000001424683,
-        7.000000160746558,
-        0.03999854899991144
-      ],
+      "xyz_m": [-8.000000001424683, 7.000000160746558, 0.03999854899991144],
       "quaternion_xyzw": [
-        -8.384375646723834e-09,
-        1.2705676154120463e-08,
-        1.6309787883205145e-08,
+        -8.384375646723834e-9, 1.2705676154120463e-8, 1.6309787883205145e-8,
         0.9999999999999989
       ]
     },
     "position_error_m": 0.07373069967669278,
-    "orientation_error_rad": 2.447751709836218e-06,
-    "relative_speed_m_s": 1.3872827079506421e-06,
-    "part_speed_m_s": 3.1677113075012636e-07,
+    "orientation_error_rad": 2.447751709836218e-6,
+    "relative_speed_m_s": 1.3872827079506421e-6,
+    "part_speed_m_s": 3.1677113075012636e-7,
     "tool_contact_force_n": 0,
     "support_force_n": 0.0,
     "support_name": "solar-01.base",
@@ -51,15 +39,15 @@
     "grasp_connector_force_n": 0.0,
     "support_connector_active": true,
     "support_connector_binding_valid": true,
-    "support_position_error_m": 5.698401370010509e-07,
-    "support_orientation_error_rad": 3.8317144297075496e-08,
+    "support_position_error_m": 5.698401370010509e-7,
+    "support_orientation_error_rad": 3.8317144297075496e-8,
     "support_contact_force_n": 0.305998932299534,
-    "support_relative_speed_m_s": 1.0230719476383473e-08,
-    "support_relative_angular_speed_rad_s": 6.326399796538846e-07,
+    "support_relative_speed_m_s": 1.0230719476383473e-8,
+    "support_relative_angular_speed_rad_s": 6.326399796538846e-7,
     "support_observed": true,
     "support_latch_fault": false,
-    "relative_angular_speed_rad_s": 7.39410128632682e-07,
-    "part_angular_speed_rad_s": 6.329798522063376e-07,
+    "relative_angular_speed_rad_s": 7.39410128632682e-7,
+    "part_angular_speed_rad_s": 6.329798522063376e-7,
     "physical_effect_verified": false
   },
   "artifacts": [
