@@ -1,0 +1,62 @@
+{
+  "scope": "Exact registered carrier-v3 profile and robot starts; six public entry commands and mast tail; six prior base poses constructor NOT_EXECUTED; original empty failure NOT_REPRODUCED",
+  "source": "ec78e8190fec7ace29ecb90015215aeadcb625b0",
+  "result": "PASS",
+  "elapsed_seconds": 593.2494034999982,
+  "source_pins": 1538,
+  "source_before_after_git_equal": true,
+  "artifacts": [
+    {
+      "path": "result.json.gz",
+      "stored_bytes": 124577,
+      "stored_sha256": "f5bf46c2166cf50a1be953b09b0f937df481c5342239815c311548c26e84677e",
+      "raw_bytes": 465911,
+      "raw_sha256": "1b5ef9091843eea0fd86fd24500552b2075cb610901e861eb468192788d679c5"
+    },
+    {
+      "path": "engram-carrier-v3-empty-component.py.gz",
+      "stored_bytes": 1751,
+      "stored_sha256": "dabc3388220936ac8039b1515b6d5729c2b42fc868b68e40ec25eab1d8eb93d0",
+      "raw_bytes": 4216,
+      "raw_sha256": "989ed0b62e57b858b0b4e2979b9530a72f8e66773f0d353b2198c55723e95ecf"
+    },
+    {
+      "path": "engram-carrier-v3-empty-component.log.gz",
+      "stored_bytes": 6979,
+      "stored_sha256": "587ac671655b7c96ab036b4187ea1e891dab2efdc4dfcbf89774c813ee8e06cb",
+      "raw_bytes": 33937,
+      "raw_sha256": "6fe54da8cf2fb923ed5f939fc6f028a670272d150e672709ac4e7204c91557f3"
+    },
+    {
+      "path": "source.json.gz",
+      "stored_bytes": 62565,
+      "stored_sha256": "85920648b9205ce161546be3f2a9b4d3a75dc345fe42241be4127092ec056bc4",
+      "raw_bytes": 238076,
+      "raw_sha256": "671cca26735cd91da2d37cc26c724dfa4cf302126ca063fb748e15bf6b9165ad"
+    },
+    {
+      "path": "presentation.jsonl.gz",
+      "stored_bytes": 88832,
+      "stored_sha256": "c99d56880f53b40cf8e582a6e2daabb834074aa175e0c5e9ca3e08ac7387f227",
+      "raw_bytes": 429632,
+      "raw_sha256": "1dafdf8fe2a6fff1703ef0aabd5877324cf744ac692117d23839332828bbeb35"
+    },
+    {
+      "path": "package-carrier-empty-nonreproduction.py.gz",
+      "stored_bytes": 1193,
+      "stored_sha256": "cab0b479b8123c7b97051ace0e1a052c238b84f780c1af884a958010dc7d5e4f",
+      "raw_bytes": 2480,
+      "raw_sha256": "6d009fd7ea7b61da965163ea12695faba884d335e71ab4214618779ef7cbb793"
+    }
+  ],
+  "secret_findings": 0,
+  "canonical": "NOT_RUN",
+  "goal_evaluator": "NOT_RUN",
+  "full_goal": "NOT_COMPLETE",
+  "original_start": "Original robot starts and public entry; six base constructor poses do not qualify original occupied prefix",
+  "root_gates": "Coordinator-owned combined pending",
+  "original_full_failure": "PRESERVED_NOT_FIXED",
+  "final_tick": 163500,
+  "mast_completed_tick": 160400,
+  "profile_sha256": "04390f3e3744a3cd1cb0bb3268cfc190f5afb3790aa6ac2ab6905506931b89ac"
+}
