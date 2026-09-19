@@ -1,0 +1,12 @@
+test_original_panel_turns_and_carries_to_actual_worksite_then_releases (tests.swarm.mechanisms.test_transport_route.LoadedRouteTests.test_original_panel_turns_and_carries_to_actual_worksite_then_releases) ... route stage LoadedTransportStatus(execution_id='route-stock-retreat', robot_names=('A1', 'L1'), part_name='solar-01.panel', phase='COMPLETED', reason=None, accepted_tick=8000, updated_tick=15440)
+route stage LoadedTransportStatus(execution_id='route-stock-face-east', robot_names=('A1', 'L1'), part_name='solar-01.panel', phase='COMPLETED', reason=None, accepted_tick=15500, updated_tick=23410)
+route stage LoadedTransportStatus(execution_id='route-worksite-south', robot_names=('A1', 'L1'), part_name='solar-01.panel', phase='COMPLETED', reason=None, accepted_tick=23500, updated_tick=46680)
+route stage LoadedTransportStatus(execution_id='route-worksite-face-north', robot_names=('A1', 'L1'), part_name='solar-01.panel', phase='COMPLETED', reason=None, accepted_tick=46700, updated_tick=54550)
+route stage LoadedTransportStatus(execution_id='route-solar-01-approach', robot_names=('A1', 'L1'), part_name='solar-01.panel', phase='COMPLETED', reason=None, accepted_tick=54600, updated_tick=78900)
+route physically placed 83200 Pose(x_m=-7.9999931788164345, y_m=6.999973102008814, z_m=-5.323138396605789e-05, quaternion_xyzw=(3.4328943085706554e-12, 2.341685636429216e-12, 4.879375698885506e-06, 0.9999999999880949))
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 703.308s
+
+OK
