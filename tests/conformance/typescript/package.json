@@ -11,12 +11,12 @@
     "test:coverage": "node --import tsx --test --experimental-test-coverage src/*.test.ts"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "2.14.1",
+    "@bufbuild/protobuf": "2.15.0",
     "@noble/hashes": "2.4.0"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
-    "tsx": "4.23.13",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   },
   "engines": {
