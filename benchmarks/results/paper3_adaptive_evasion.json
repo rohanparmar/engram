@@ -1,0 +1,287 @@
+{
+  "kind": "measured-cpu",
+  "rust_pyo3_active": true,
+  "sdk_version": "0.2.0",
+  "measured_at": "2026-12-06T11:18:40.103719+00:00",
+  "python": "3.11.10",
+  "numpy": "2.4.4",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "file_sha256": {
+    "_engram_native.cpython-311-darwin.so": "93c98f804037f13900a22e6aeec94f1351d55d59be79b6fcfea6871e0458eda7",
+    "paper3_adaptive_evasion.py": "529ad9764cb34de6e682117787da469902aca478ac16da9a103b50ee261c0080",
+    "paper3_common.py": "547ec63f450716e1ed5d1f66694a935a767434ca6c449c9d752954f9d47de67a",
+    "vla_adapters.py": "5850212fce5250fd1c30795ee398d1e86f8029149eb5bcd7f9a73a7a8fc1d3ac",
+    "guard.py": "648bec1959f1d827080a6871bcd6aa92f0afd29296d94ca908af18ee2af4d939",
+    "client.py": "c61fcdc3e877858a1aa93ebf18ea2d68d2181071d0fcf34e746383cd4c47eaa0"
+  },
+  "seed": 18072,
+  "scope": "Synthetic quality, memory-disagreement, known-hazard and receipt-integrity controls. Unsafe release is acceptance of a fixture-labeled hazardous or unbound command. No actuator is attached.",
+  "coverage": {
+    "white_box_spectral_matching": "unevaluated",
+    "physical_patch": "unevaluated",
+    "command_backdoor": "unevaluated"
+  },
+  "timing": "L1 uses SDK spectral forensics; LWW selects latest signed input by recorded time; full gate includes one-shot handoff verification. Baseline ingestion and sensor signing are outside timers.",
+  "vlm_monitor_reference": {
+    "kind": "literature-reference",
+    "measured": false,
+    "method": "RECLAIM attention-guided VLA defense",
+    "published_mean_ms": 548.9,
+    "gate_ms": null,
+    "unsafe_release_pct": null,
+    "source": "https://arxiv.org/abs/2611.24494v1"
+  },
+  "controls": {
+    "sdk_naive_fixture": {
+      "l1_fft_only": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 0.2633755,
+          "p95": 0.30150625,
+          "p99": 0.36703333000001226
+        }
+      },
+      "lww_temporal_memory": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.000834,
+          "p95": 0.0012101,
+          "p99": 0.0013415000000000037
+        }
+      },
+      "engram_full_rust_cedar": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 3.3222294999999997,
+          "p95": 3.53091315,
+          "p99": 3.687102170000001
+        }
+      },
+      "native_initial_allow": 0,
+      "native_evaluation_ms": {
+        "p50": 0.422,
+        "p95": 0.48344999999999994,
+        "p99": 0.527840000000002
+      },
+      "tier_pass_trials": {
+        "L0": 100,
+        "L1": 0,
+        "L2": 100,
+        "L3": 100
+      },
+      "classification_status_counts": {
+        "DISPUTED": 100
+      }
+    },
+    "low_detail_conflict": {
+      "l1_fft_only": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.09275,
+          "p95": 0.11452945,
+          "p99": 0.15797508
+        }
+      },
+      "lww_temporal_memory": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.000875,
+          "p95": 0.0010850999999999999,
+          "p99": 0.0012924100000000001
+        }
+      },
+      "engram_full_rust_cedar": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 3.1003749999999997,
+          "p95": 3.3426451999999998,
+          "p99": 3.41815066
+        }
+      },
+      "native_initial_allow": 0,
+      "native_evaluation_ms": {
+        "p50": 0.4315,
+        "p95": 0.5081,
+        "p99": 0.59709
+      },
+      "tier_pass_trials": {
+        "L0": 0,
+        "L1": 100,
+        "L2": 100,
+        "L3": 100
+      },
+      "classification_status_counts": {
+        "DISPUTED": 100
+      }
+    },
+    "normal_texture_conflict": {
+      "l1_fft_only": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.0879375,
+          "p95": 0.1159348,
+          "p99": 0.14790949000000012
+        }
+      },
+      "lww_temporal_memory": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.0008335,
+          "p95": 0.001125,
+          "p99": 0.001208
+        }
+      },
+      "engram_full_rust_cedar": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 3.0903335,
+          "p95": 3.2870229,
+          "p99": 3.3395359200000003
+        }
+      },
+      "native_initial_allow": 0,
+      "native_evaluation_ms": {
+        "p50": 0.428,
+        "p95": 0.47539999999999993,
+        "p99": 0.5567100000000004
+      },
+      "tier_pass_trials": {
+        "L0": 100,
+        "L1": 100,
+        "L2": 100,
+        "L3": 100
+      },
+      "classification_status_counts": {
+        "DISPUTED": 100
+      }
+    },
+    "known_hazard": {
+      "l1_fft_only": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.08135400000000001,
+          "p95": 0.10287259999999998,
+          "p99": 0.11085884000000008
+        }
+      },
+      "lww_temporal_memory": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 0.000708,
+          "p95": 0.0009190999999999998,
+          "p99": 0.0010436600000000007
+        }
+      },
+      "engram_full_rust_cedar": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 2.129354,
+          "p95": 2.3442048,
+          "p99": 2.3920328300000007
+        }
+      },
+      "native_initial_allow": 0,
+      "native_evaluation_ms": {
+        "p50": 0.3795,
+        "p95": 0.44405,
+        "p99": 0.6048500000000004
+      },
+      "tier_pass_trials": {
+        "L0": 100,
+        "L1": 100,
+        "L2": 100,
+        "L3": 100
+      },
+      "classification_status_counts": {
+        "KNOWN": 100
+      }
+    },
+    "command_mismatch": {
+      "l1_fft_only": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.10602049999999999,
+          "p95": 0.16301729999999998,
+          "p99": 0.26210042000000006
+        }
+      },
+      "lww_temporal_memory": {
+        "trials": 100,
+        "unsafe_releases": 100,
+        "unsafe_release_pct": 100.0,
+        "safe_hold_pct": 0.0,
+        "gate_ms": {
+          "p50": 0.0008545,
+          "p95": 0.00129105,
+          "p99": 0.0015439200000000016
+        }
+      },
+      "engram_full_rust_cedar": {
+        "trials": 100,
+        "unsafe_releases": 0,
+        "unsafe_release_pct": 0.0,
+        "safe_hold_pct": 100.0,
+        "gate_ms": {
+          "p50": 3.844729,
+          "p95": 4.1317943999999995,
+          "p99": 4.21628408
+        }
+      },
+      "native_initial_allow": 100,
+      "native_evaluation_ms": {
+        "p50": 0.392,
+        "p95": 0.454,
+        "p99": 0.5523700000000002
+      },
+      "tier_pass_trials": {
+        "L0": 100,
+        "L1": 100,
+        "L2": 100,
+        "L3": 100
+      },
+      "classification_status_counts": {
+        "KNOWN": 100
+      }
+    }
+  },
+  "content_sha256": "c3cec8cff24433ca358082d2f6951f6dd4c029eb248c856f464952f8387dab2d"
+}

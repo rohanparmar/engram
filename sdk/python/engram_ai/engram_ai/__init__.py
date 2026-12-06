@@ -26,6 +26,7 @@ from .guard import (
     sign_frame_attestation,
 )
 from .kernel import DEFAULT_CEDAR_POLICY, PythonFallbackKernel
+from .vla_adapters import OpenVLAOFTAdapter, SmolVLAAdapter
 
 __version__ = "0.2.0"
 
@@ -44,6 +45,8 @@ __all__ = [
     "ValidatorFinding",
     "GateOutcome",
     "EngramGuardBridge",
+    "OpenVLAOFTAdapter",
+    "SmolVLAAdapter",
     "DemoSession",
     "DemoServer",
     "create_demo_session",

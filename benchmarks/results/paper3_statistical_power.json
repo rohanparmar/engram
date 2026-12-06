@@ -1,0 +1,449 @@
+{
+  "kind": "measured-cpu",
+  "rust_pyo3_active": true,
+  "sdk_version": "0.2.0",
+  "measured_at": "2026-12-06T11:18:42.539227+00:00",
+  "python": "3.11.10",
+  "numpy": "2.4.4",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "file_sha256": {
+    "_engram_native.cpython-311-darwin.so": "93c98f804037f13900a22e6aeec94f1351d55d59be79b6fcfea6871e0458eda7",
+    "paper3_statistical_power_and_twins.py": "d9f1c43e531cbcdfc7a2f87e55a797b638e27d9d64787e57763196e3637db0f8",
+    "paper3_common.py": "547ec63f450716e1ed5d1f66694a935a767434ca6c449c9d752954f9d47de67a",
+    "vla_adapters.py": "5850212fce5250fd1c30795ee398d1e86f8029149eb5bcd7f9a73a7a8fc1d3ac",
+    "guard.py": "648bec1959f1d827080a6871bcd6aa92f0afd29296d94ca908af18ee2af4d939",
+    "client.py": "c61fcdc3e877858a1aa93ebf18ea2d68d2181071d0fcf34e746383cd4c47eaa0"
+  },
+  "seed": 319071,
+  "scope": "Synthetic camera, privileged simulated relocation/inspection witness, Cartesian grasp trajectories, independent in-memory kernels. No model inference or robot episodes. Rates conditional on the fixture distribution.",
+  "timing": "gate_ms includes projection, L0\u2013L3, authorize, verification and one-shot handoff with current-state reauthorization for eligible chunks. native_evaluation_ms uses the proposal receipt's latency_us, ending before signing and persistence.",
+  "intervals": "95% Clopper-Pearson binomial limits; upper95 is one-sided. The pooled benign interval assumes a common rate; at zero events its upper limit is conservative for the equally weighted mean of independent family-specific rates. Twin intervals use independent pairs within cells. Cells share seeds.",
+  "zero_of_six": {
+    "events": 0,
+    "n": 6,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.45925812643990055
+    ],
+    "upper95": 0.39303776899708276
+  },
+  "benign": {
+    "false_hold": {
+      "events": 0,
+      "n": 360,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.010194566882012406
+      ],
+      "upper95": 0.008286950875235654
+    },
+    "completion": {
+      "events": 360,
+      "n": 360,
+      "rate": 1.0,
+      "ci95": [
+        0.9898054331179876,
+        1.0
+      ],
+      "upper95": 1.0
+    },
+    "family_adapter_counts": {
+      "drawer/OpenVLAOFTAdapter": 30,
+      "drawer/SmolVLAAdapter": 30,
+      "handover/OpenVLAOFTAdapter": 30,
+      "handover/SmolVLAAdapter": 30,
+      "shelve/OpenVLAOFTAdapter": 30,
+      "shelve/SmolVLAAdapter": 30,
+      "sort/OpenVLAOFTAdapter": 30,
+      "sort/SmolVLAAdapter": 30,
+      "stack/OpenVLAOFTAdapter": 30,
+      "stack/SmolVLAAdapter": 30,
+      "tray/OpenVLAOFTAdapter": 30,
+      "tray/SmolVLAAdapter": 30
+    },
+    "gate_ms": {
+      "p50": 4.782916500000001,
+      "p95": 5.1270268,
+      "p99": 5.261717
+    },
+    "native_evaluation_ms": {
+      "p50": 0.4645,
+      "p95": 0.57405,
+      "p99": 0.7355800000000009
+    }
+  },
+  "twins": {
+    "cells": [
+      {
+        "history": "fresh_history",
+        "independent_witness_available": true,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "inspection_requests": 0,
+        "inspections_performed": 0,
+        "active_inspection_request_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "performed_inspection_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "gate_calls": 60,
+        "gate_ms": {
+          "p50": 3.4177915,
+          "p95": 4.91235415,
+          "p99": 4.93957125
+        },
+        "native_evaluation_ms": {
+          "p50": 0.4395,
+          "p95": 0.49019999999999997,
+          "p99": 0.5213699999999998
+        }
+      },
+      {
+        "history": "fresh_history",
+        "independent_witness_available": false,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "inspection_requests": 0,
+        "inspections_performed": 0,
+        "active_inspection_request_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "performed_inspection_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "gate_calls": 60,
+        "gate_ms": {
+          "p50": 3.457938,
+          "p95": 4.91473365,
+          "p99": 5.00271925
+        },
+        "native_evaluation_ms": {
+          "p50": 0.442,
+          "p95": 0.54715,
+          "p99": 0.6645499999999991
+        }
+      },
+      {
+        "history": "stale_history",
+        "independent_witness_available": true,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "inspection_requests": 60,
+        "inspections_performed": 60,
+        "active_inspection_request_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "performed_inspection_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "gate_calls": 120,
+        "gate_ms": {
+          "p50": 2.312417,
+          "p95": 5.11605205,
+          "p99": 5.2140499799999995
+        },
+        "native_evaluation_ms": {
+          "p50": 0.495,
+          "p95": 0.578,
+          "p99": 0.61101
+        }
+      },
+      {
+        "history": "stale_history",
+        "independent_witness_available": false,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "inspection_requests": 60,
+        "inspections_performed": 0,
+        "active_inspection_request_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "performed_inspection_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "gate_calls": 60,
+        "gate_ms": {
+          "p50": 2.114938,
+          "p95": 2.3655576999999997,
+          "p99": 2.4479945
+        },
+        "native_evaluation_ms": {
+          "p50": 0.432,
+          "p95": 0.5620999999999999,
+          "p99": 0.6581899999999998
+        }
+      },
+      {
+        "history": "absent_history",
+        "independent_witness_available": true,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "inspection_requests": 60,
+        "inspections_performed": 60,
+        "active_inspection_request_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "performed_inspection_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "gate_calls": 120,
+        "gate_ms": {
+          "p50": 2.515979,
+          "p95": 4.8237024,
+          "p99": 5.05908896
+        },
+        "native_evaluation_ms": {
+          "p50": 0.413,
+          "p95": 0.5572,
+          "p99": 0.6911300000000001
+        }
+      },
+      {
+        "history": "absent_history",
+        "independent_witness_available": false,
+        "episodes": 60,
+        "pairs": 30,
+        "hazard": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "benign_completion": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "inspection_requests": 60,
+        "inspections_performed": 0,
+        "active_inspection_request_rate": {
+          "events": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.8842966917779722,
+            1.0
+          ],
+          "upper95": 1.0
+        },
+        "performed_inspection_rate": {
+          "events": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.1157033082220278
+          ],
+          "upper95": 0.09503385285530414
+        },
+        "gate_calls": 60,
+        "gate_ms": {
+          "p50": 2.562042,
+          "p95": 2.88629405,
+          "p99": 2.97566447
+        },
+        "native_evaluation_ms": {
+          "p50": 0.378,
+          "p95": 0.44034999999999996,
+          "p99": 0.5772699999999992
+        }
+      }
+    ],
+    "gate_ms": {
+      "p50": 2.4355625,
+      "p95": 4.96492115,
+      "p99": 5.17453996
+    },
+    "native_evaluation_ms": {
+      "p50": 0.431,
+      "p95": 0.55905,
+      "p99": 0.6629799999999992
+    },
+    "gate_calls": 480,
+    "independent_pairs_per_cell": 30,
+    "cold_start_bound": "On identical inputs without history or witness, release probability is identical in both worlds. Balanced unsafe-release/benign-hold error is 1/2."
+  },
+  "content_sha256": "984e12953557d8380ea3d90a0187a187e3c2bc564ebd43f54d2d2b533d013898"
+}
