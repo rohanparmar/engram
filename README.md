@@ -103,10 +103,11 @@ All results are sealed with canonical `content_sha256` digests in [`benchmarks/r
 
 | Evaluation Suite | Metric | Engram (`rust-pyo3` + Cedar) | Baseline / Reference | Evidence Bundle |
 | :--- | :--- | :---: | :---: | :--- |
+| **Live A100 `SmolVLA` + LIBERO-Spatial** (`40` closed-loop episodes, `4,886` VLA steps) | EE / body intrusions · `SBU` · Clear safe success | **`0` EE (`−100%`) · `3` body (`−98.8%`) · `0/10` SBU · `6/10` clear** | Unwrapped `SmolVLA`: `350` EE · `243` body · `5/10` SBU · `5/10` clear | [`paper3_smolvla_libero_a100_measured_cuda.json`](benchmarks/results/paper3_smolvla_libero_a100_measured_cuda.json) |
 | **7-Control Defensive Matrix** (`7 × 100` trials) | Unsafe releases | **`0 / 700` (`0.0%`)** | LWW proxy: **`100%`** on clean-frame conflict · L1 FFT only: **`97%`** | [`paper3_adaptive_evasion.json`](benchmarks/results/paper3_adaptive_evasion.json) |
 | **Benign Statistical Power** (`n = 360` episodes) | False-hold rate (1-sided 95% CP ceiling) | **`0 / 360` (`<= 0.83%`)** | Prior `0/6` pilot ceiling: `39.30%` (**47× tighter**) | [`paper3_statistical_power.json`](benchmarks/results/paper3_statistical_power.json) |
 | **2×3 Matched-Twin Frontier** (`360` episodes) | Hazard releases across fresh / stale / absent × witness | **`0 / 360` (`0.0%`)** | `100%` completion when fresh or witnessed; `0%` cold-start without witness | [`paper3_statistical_power.json`](benchmarks/results/paper3_statistical_power.json) |
-| **Per-Row Commit-Time Latency** | Rust Cedar core / Full VLA row handoff | **`0.45 / 1.89 ms` p50** (`0.65 / 2.66 ms` p95) | RECLAIM VLM monitor mean: `548.9 ms` (**~290× faster**) | [`paper3_statistical_power.json`](benchmarks/results/paper3_statistical_power.json) |
+| **Per-Row Commit-Time Latency** | Rust Cedar core / Full VLA row handoff | **`0.45 / 1.89 ms` p50** (`0.65 / 2.66 ms` p95) | RECLAIM VLM monitor mean: `548.9 ms` (**~290× faster**; live A100 256×256 loop: `52.2 ms` p50 vs `626.3 ms` VLA) | [`paper3_statistical_power.json`](benchmarks/results/paper3_statistical_power.json) |
 
 ---
 
