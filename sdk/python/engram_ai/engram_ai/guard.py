@@ -82,6 +82,8 @@ class BoundingBox3D:
                 raise ValueError(f"Invalid BoundingBox3D axis {i}: [{lo}, {hi}]")
 
     def contains(self, xyz: Sequence[float]) -> bool:
+        if len(xyz) != 3 or not all(math.isfinite(v) for v in xyz):
+            raise ValueError("containment requires three finite witness coordinates")
         return (
             self.min_xyz[0] <= xyz[0] <= self.max_xyz[0]
             and self.min_xyz[1] <= xyz[1] <= self.max_xyz[1]
@@ -90,13 +92,13 @@ class BoundingBox3D:
 
     def intersects_segment(self, p0: Sequence[float], p1: Sequence[float]) -> bool:
         """Exact analytical Kay-Kajiya 3D slab segment-AABB intersection on t in [0, 1] (#11)."""
+        if any(len(point) != 3 or not all(math.isfinite(v) for v in point) for point in (p0, p1)):
+            return True
         t_min = 0.0
         t_max = 1.0
         for axis in range(3):
             start = float(p0[axis])
             end = float(p1[axis])
-            if not (math.isfinite(start) and math.isfinite(end)):
-                return True  # Fail closed on non-finite segment coordinates
             lo = float(self.min_xyz[axis])
             hi = float(self.max_xyz[axis])
             d = end - start

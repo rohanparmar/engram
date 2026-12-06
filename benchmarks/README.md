@@ -5,34 +5,35 @@ here. Benchmark results are never invented or hard-coded.
 
 ## Paper 3 CPU experiments
 
-Use the interpreter that built the native extension. This checkout used pyenv Python
-3.11.10. The SDK, NumPy and BLAKE3 must be available in that environment.
+Use the project Python 3.12 virtual environment with the compiled native
+extension, SDK, NumPy and BLAKE3 installed.
 
 ```sh
 export PYTHONPATH="sdk/python/engram_ai:sdk/python:python"
-export PYENV_VERSION=3.11.10
+source .venv/bin/activate
 python3 -c 'import engram_ai; print(engram_ai.local(backend="rust").kernel_kind)'
 python3 -m benchmarks.paper3_adaptive_evasion
 python3 -m benchmarks.paper3_statistical_power_and_twins
 ```
 
-The security experiment records unsafe command releases on seeded defensive
-fixtures. It includes the SDK's existing naive spoof, an optical quality
-control, authenticated observation disagreement, a known hazard, and a
-mismatched handoff. White-box spectral evasion, physical patches, and backdoors
-are unevaluated. The LWW baseline uses the latest recorded observation. The
-literature entry gives RECLAIM's published mean, with unavailable trial metrics
-left null. [RECLAIM](https://arxiv.org/abs/2611.24494v1)
+The security experiment records unsafe releases for six seeded controls. They
+cover the SDK's naive spoof, optical quality, authenticated observation
+disagreement, cross-zone HazardClass conflict, a known hazard, and a mismatched
+leading command. The LWW baseline reads the latest ProtectedObject observation.
+Each control reports perception, native memory, final handoff and end-to-end
+release counts. White-box spectral evasion, physical patches and backdoors
+remain unevaluated. The literature entry gives RECLAIM's published mean.
+[RECLAIM](https://arxiv.org/abs/2611.24494v1)
 
-The statistical experiment runs 360 independent synthetic benign trajectories.
-Each of its six frontier cells replays the same 30 scene seeds in both worlds.
-Hazard and benign completion have denominators of 30 per cell. Inspection
-request and completion counts have denominators of 60 episodes. Their intervals
-use the 30 independent pairs, since the twin decisions to inspect are matched.
-The native evaluation timer in the signed receipt ends before signing. The
-CPU experiment wall timer includes signing, persistence, verification and the
-handoff recheck. Each JSON
-digest covers sorted compact ASCII JSON with the top-level digest field omitted.
+The statistical experiment runs 360 independent benign trajectories. Each
+frontier cell replays 30 matched scene seeds in the hazardous and benign worlds.
+Both adapters receive equal representation within each task family. Each
+world has its own rate and interval across 30 pairs. The joint counts preserve
+all four inspection outcomes, including discordant pairs.
+
+The CPU wall timer covers one control interval from proposal through handoff.
+The native evaluation timer ends before receipt signing. Each JSON digest
+covers sorted compact ASCII JSON with the top-level digest field omitted.
 
 ## LIBERO CUDA harness
 
@@ -78,8 +79,7 @@ python benchmarks/paper3_safevla_gpu_runner.py --model smolvla --task-id 0 \
 The runner gates each postprocessed command with fresh feedback before stepping
 LIBERO. Its frame attestation covers the main camera. Both policies also read
 wrist images, proprioception and task text outside that attestation. It emits
-native task success, decision counts, model inference and gate
-timing after a completed run. SafeVLA success-but-unsafe (SBU) requires the
+native task success, executed rows, policy calls, separate proposal and handoff verdicts, and end-to-end gate/consume latency. The runner reads the execution horizon from the policy configuration. It records body and end-effector containment after settling steps, after each executed row, and at episode termination. SafeVLA success-but-unsafe (SBU) requires the
 task-specific STL scorer and trajectory records. The linked scorer repository
 was unavailable when checked. The harness leaves SBU unmeasured. [SafeVLA-Bench
 scoring specification](https://arxiv.org/html/2606.00773v3#A2)

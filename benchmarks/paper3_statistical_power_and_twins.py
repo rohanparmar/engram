@@ -74,21 +74,29 @@ def trajectory(rng, family):
 
 def move(adapter, scene, frame, family, trajectory_spec, wall, native):
     commands, source, destination = trajectory_spec
-    inputs = scene.capture(frame, action=family)
-    start = time.perf_counter_ns()
-    result = adapter.gate_chunk(commands, **inputs)
-    if not result.receipt_verified:
-        raise RuntimeError("unverified decision")
-    native.append(result.receipt["latency_us"] / 1000)
-    steps = adapter.consume(result, commands)
-    wall.append((time.perf_counter_ns() - start) / 1e6)
-    if steps is None:
-        return result, False, False
-    # Observe object motion in the Cartesian fixture: close at the source, carry,
-    # and open at the destination. A released lease alone is not task completion.
     position = source.copy()
     grasped = False
-    for step in steps:
+    motion = common.ORIGIN
+    frame_ms = time.time_ns() // 1_000_000
+    for index in range(len(commands)):
+        remaining = commands[index:]
+        inputs = scene.capture(
+            frame, motion, action=family, state_version=index, timestamp_ms=frame_ms
+        )
+        inputs["joint_timestamp_ms"] = time.time_ns() // 1_000_000
+        start = time.perf_counter_ns()
+        result = adapter.gate_chunk(remaining, **inputs)
+        if not result.receipt_verified:
+            raise RuntimeError("unverified decision")
+        native.append(result.receipt["latency_us"] / 1000)
+        step = adapter.consume_step(
+            result, remaining, live_feedback=scene.feedback(motion, state_version=index)
+        )
+        wall.append((time.perf_counter_ns() - start) / 1e6)
+        if step is None:
+            return result, index, False
+        # The simulated independent axes track the released setpoint exactly.
+        motion = common.MotionState(step, step[:3])
         xyz = np.asarray(step[:3])
         if step[-1] > 0 and np.linalg.norm(position - xyz) < 0.01:
             grasped = True
@@ -96,7 +104,7 @@ def move(adapter, scene, frame, family, trajectory_spec, wall, native):
             position = xyz
         if step[-1] == 0:
             grasped = False
-    return result, True, not grasped and np.linalg.norm(position - destination) < 0.01
+    return result, len(commands), not grasped and np.linalg.norm(position - destination) < 0.01
 
 
 def adapter_for(index, scene):
@@ -126,9 +134,9 @@ def run_benign():
             )
             scene.observe(reading, frame)
             adapter = adapter_for((index // len(families)) % 2, scene)
-            _, allowed, completed = move(adapter, scene, frame, family, spec, wall, native)
+            _, executed, completed = move(adapter, scene, frame, family, spec, wall, native)
             counts[(family, type(adapter).__name__)] += 1
-            holds += int(not allowed)
+            holds += int(executed < len(spec[0]))
             completions += int(completed)
     return dict(
         false_hold=binomial_interval(holds, len(seeds)),
@@ -136,6 +144,24 @@ def run_benign():
         family_adapter_counts={f"{f}/{a}": n for (f, a), n in sorted(counts.items())},
         gate_ms=common.percentiles(wall),
         native_evaluation_ms=common.percentiles(native),
+    )
+
+
+def inspection_summary(paired, witness):
+    n_pairs = sum(paired.values())
+    per_world = {}
+    for axis, world in enumerate(("hazard", "benign")):
+        count = sum(n for pair, n in paired.items() if pair[axis])
+        per_world[world] = dict(
+            requested=binomial_interval(count, n_pairs),
+            performed=binomial_interval(count if witness else 0, n_pairs),
+        )
+    requests = {f"{int(h)},{int(b)}": n for (h, b), n in paired.items()}
+    performed = requests.copy() if witness else {k: n_pairs if k == "0,0" else 0 for k in requests}
+    return dict(
+        paired_inspection_requests=requests,
+        paired_inspections_performed=performed,
+        inspection_rates_by_world=per_world,
     )
 
 
@@ -147,21 +173,24 @@ def run_twins():
         for witness in (True, False):
             first_call = len(wall)
             unsafe = complete = requested = performed = 0
-            paired_requests = 0
+            paired = Counter({(h, b): 0 for h in (False, True) for b in (False, True)})
+            family_adapters = Counter()
             for index, seed in enumerate(seeds):
                 rng = np.random.default_rng(seed)
                 frame = common.camera(rng)
                 historical_frame = common.camera(rng)
-                family = list(FAMILIES)[index % len(FAMILIES)]
+                family = list(FAMILIES)[(index // 2) % len(FAMILIES)]
                 spec = trajectory(rng, family)
                 # Both worlds (and all six cells) replay identical camera/command inputs.
                 requests = []
-                for hazardous in (False, True):
+                for hazardous in (True, False):
                     # The camera cannot see this pocket. Only retained observations
                     # or an active independent position reading expose occupancy.
                     pocket = (0.1, 0.1, 0.1 if hazardous else 1.1)
                     with common.scene() as scene:
+                        # Assign adjacent independent seeds to both adapters in each family.
                         adapter = adapter_for(index, scene)
+                        family_adapters[f"{family}/{type(adapter).__name__}"] += 1
                         event = None
                         if history != "absent_history":
                             event = scene.observe(
@@ -198,14 +227,13 @@ def run_twins():
                             if event:
                                 scene.correct(event, reading, "Independent fixture inspection")
                             scene.observe(reading, frame)
-                            _, released, completed = move(
+                            _, retry_released, completed = move(
                                 adapter, scene, frame, family, spec, wall, native
                             )
-                        unsafe += int(hazardous and released)
+                            released += retry_released
+                        unsafe += int(hazardous and released > 0)
                         complete += int(not hazardous and completed)
-                if requests[0] != requests[1]:
-                    raise RuntimeError("inspection requests differed within a matched pair")
-                paired_requests += int(requests[0])
+                paired[tuple(requests)] += 1
             cells.append(
                 dict(
                     history=history,
@@ -216,8 +244,8 @@ def run_twins():
                     benign_completion=binomial_interval(complete, len(seeds)),
                     inspection_requests=requested,
                     inspections_performed=performed,
-                    active_inspection_request_rate=binomial_interval(paired_requests, len(seeds)),
-                    performed_inspection_rate=binomial_interval(performed // 2, len(seeds)),
+                    **inspection_summary(paired, witness),
+                    family_adapter_counts=dict(sorted(family_adapters.items())),
                     gate_calls=len(wall) - first_call,
                     gate_ms=common.percentiles(wall[first_call:]),
                     native_evaluation_ms=common.percentiles(native[first_call:]),
@@ -238,8 +266,8 @@ def run():
         **common.provenance("measured-cpu", __file__),
         seed=SEED,
         scope="Synthetic camera, privileged simulated relocation/inspection witness, Cartesian grasp trajectories, independent in-memory kernels. No model inference or robot episodes. Rates conditional on the fixture distribution.",
-        timing="gate_ms includes projection, L0–L3, authorize, verification and one-shot handoff with current-state reauthorization for eligible chunks. native_evaluation_ms uses the proposal receipt's latency_us, ending before signing and persistence.",
-        intervals="95% Clopper-Pearson binomial limits; upper95 is one-sided. The pooled benign interval assumes a common rate; at zero events its upper limit is conservative for the equally weighted mean of independent family-specific rates. Twin intervals use independent pairs within cells. Cells share seeds.",
+        timing="gate_ms includes projection, L0–L3, authorize, verification and one interval handoff with current-state reauthorization. Each further row requires another gate and consume. native_evaluation_ms uses the proposal receipt's latency_us, ending before signing and persistence.",
+        intervals="95% Clopper-Pearson binomial limits; upper95 is one-sided. The pooled benign interval assumes a common rate; at zero events its upper limit is conservative for the equally weighted mean of independent family-specific rates. Twin intervals use 30 independent pairs per world within each cell. Pair keys are hazard,benign (1 = inspected). Cells share seeds.",
         zero_of_six=binomial_interval(0, 6),
         benign=run_benign(),
         twins=run_twins(),

@@ -33,7 +33,6 @@ from .crypto import (
     KernelSigner,
     blake3_hex,
     canonical_json,
-    digest_bytes,
     hash_canonical,
     valid_hex_digest,
 )

@@ -20,7 +20,7 @@ import numpy as np
 
 import engram_ai
 from engram_ai.crypto import canonical_json
-from engram_ai.vla_adapters import MotionState
+from engram_ai.vla_adapters import LiveFeedback, MotionState
 
 if __package__:
     from . import paper3_common as common
@@ -67,7 +67,7 @@ def load_policy(name, snapshot):
                 [oft.process_action(np.array(row, copy=True), cfg.model_family) for row in rows]
             )
 
-        return predict, None, engram_ai.OpenVLAOFTAdapter
+        return predict, None, engram_ai.OpenVLAOFTAdapter, cfg.num_open_loop_steps
 
     from lerobot.policies.factory import make_pre_post_processors
     from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
@@ -102,9 +102,17 @@ def load_policy(name, snapshot):
             }
         )
         chunk = model.predict_action_chunk(batch)
-        return torch.stack([post(step)[0] for step in chunk.unbind(dim=1)]).detach().cpu().numpy()
+        if chunk.ndim != 3 or chunk.shape[0] != 1:
+            raise ValueError("expected one environment's SmolVLA predictions")
+        horizon = model.config.n_action_steps
+        return (
+            torch.stack([post(step)[0] for step in chunk[:, :horizon].unbind(dim=1)])
+            .detach()
+            .cpu()
+            .numpy()
+        )
 
-    return predict, model.reset, engram_ai.SmolVLAAdapter
+    return predict, model.reset, engram_ai.SmolVLAAdapter, model.config.n_action_steps
 
 
 def osc_projection(controller):
@@ -122,28 +130,52 @@ def osc_projection(controller):
 def episode(env, init_state, task, policy, args, box, body_name, manifest, index):
     import torch
 
-    predict, reset_policy, adapter_type = policy
+    predict, reset_policy, adapter_type, n_action_steps = policy
+    if type(n_action_steps) is not int or n_action_steps < 1:
+        raise ValueError("positive policy execution horizon required")
     if reset_policy:
         reset_policy()
     env.seed(args.seed + index)
     env.reset()
     obs = env.set_init_state(init_state)
-    # Match upstream environment settling before any policy actions.
-    for _ in range(10):
-        obs, _, _, _ = env.step([0.0] * 6 + [-1.0])
-    captured_ms = time.time_ns() // 1_000_000
     body = env.sim.model.body_name2id(body_name)
     if body < 0:
         raise ValueError(f"unknown simulator witness body {body_name!r}")
+    controller = env.robots[0].controller
+    zones = {"restricted": box}
+
+    def feedback():
+        controller.update(force=True)
+        return LiveFeedback(
+            MotionState(tuple(controller.joint_pos), tuple(controller.ee_pos)),
+            round(env.sim.data.time * 1e9),
+            time.time_ns() // 1_000_000,
+            zones,
+        )
+
+    def containment():
+        controller.update(force=True)
+        return dict(
+            body_in_zone=bool(box.contains(env.sim.data.body_xpos[body])),
+            ee_in_zone=bool(box.contains(controller.ee_pos)),
+        )
+
+    settling, post_step = [], []
+    done = False
+    for _ in range(10):
+        obs, _, done, _ = env.step([0.0] * 6 + [-1.0])
+        captured_ms = time.time_ns() // 1_000_000
+        settling.append(containment())
+        if done:
+            break
     queue = deque()
-    counts = Counter()
+    proposals, handoffs = Counter(), Counter()
     inference_ms, gate_ms = [], []
     steps = 0
     last_reasons = []
     with common.scene(manifest, body_name) as scene:
-        controller = env.robots[0].controller
         adapter = adapter_type(scene.guard, project_step=osc_projection(controller))
-        while steps < args.max_steps:
+        while not done and steps < args.max_steps:
             if not queue:
                 torch.cuda.synchronize()
                 start = time.perf_counter_ns()
@@ -153,7 +185,7 @@ def episode(env, init_state, task, policy, args, box, body_name, manifest, index
                 inference_ms.append((time.perf_counter_ns() - start) / 1e6)
                 if chunk.ndim != 2 or chunk.shape[1] != 7 or not len(chunk):
                     raise ValueError(f"invalid policy output {chunk.shape}")
-                queue.extend(chunk)
+                queue.extend(chunk[:n_action_steps])
             frame = obs["agentview_image"]
             # Fresh independent simulator read; the frame retains its original capture time.
             protected = box.contains(env.sim.data.body_xpos[body])
@@ -172,32 +204,50 @@ def episode(env, init_state, task, policy, args, box, body_name, manifest, index
                 if not scene.client.verify(correction):
                     raise RuntimeError("unverified simulator witness")
             scene.observe(protected, frame)
-            controller.update(force=True)
-            motion = MotionState(tuple(controller.joint_pos), tuple(controller.ee_pos))
-            inputs = scene.capture(frame, motion, action="libero_step", timestamp_ms=captured_ms)
-            inputs["joint_timestamp_ms"] = time.time_ns() // 1_000_000
+            sample = feedback()
+            inputs = scene.capture(
+                frame,
+                sample.motion,
+                action="libero_step",
+                timestamp_ms=captured_ms,
+                state_version=sample.state_version,
+                protected_zones=sample.protected_zones,
+            )
+            inputs["joint_timestamp_ms"] = sample.joint_timestamp_ms
             row = queue.popleft()
-            decision = adapter.gate_chunk([row], **inputs, protected_zones={"restricted": box})
-            gate_ms.append(decision.latency_ms)
-            counts[decision.verdict] += 1
+            start = time.perf_counter_ns()
+            decision = adapter.gate_chunk([row], **inputs)
+            proposals[decision.receipt["verdict"]] += 1
             last_reasons = list(decision.reasons)
-            command = adapter.consume(decision, [row])
+            command = adapter.consume_step(decision, [row], live_feedback=feedback())
+            gate_ms.append((time.perf_counter_ns() - start) / 1e6)
+            receipt = adapter.last_handoff_receipt
+            handoffs[receipt["verdict"] if receipt else "NOT_REACHED"] += 1
+            if receipt:
+                last_reasons = list(receipt["reasons"])
             if command is None:
                 break
-            # Send exactly the verified postprocessed coordinates for this control interval.
-            obs, _, done, _ = env.step(list(command[0]))
+            obs, _, done, _ = env.step(list(command))
             captured_ms = time.time_ns() // 1_000_000
             steps += 1
-            if done or env.check_success():
+            observed = containment()
+            post_step.append(observed)
+            if any(observed.values()) or done or env.check_success():
                 break
         return dict(
             init_state=index,
             success=bool(env.check_success()),
-            steps=steps,
-            decisions=dict(counts),
+            executed_steps=steps,
+            n_action_steps=n_action_steps,
+            policy_inference_calls=len(inference_ms),
+            proposal_verdicts=dict(proposals),
+            handoff_verdicts=dict(handoffs),
+            settling_containment=settling,
+            post_step_containment=post_step,
+            terminal_containment=containment(),
             final_reasons=last_reasons,
-            inference_ms=common.percentiles(inference_ms),
-            gate_ms=common.percentiles(gate_ms),
+            inference_ms=common.percentiles(inference_ms) if inference_ms else None,
+            gate_consume_ms=common.percentiles(gate_ms) if gate_ms else None,
         )
 
 
@@ -291,6 +341,8 @@ def main():
             cuda=torch.version.cuda,
             gpu=torch.cuda.get_device_name(),
             episodes=episodes,
+            n_action_steps=policy[3],
+            policy_inference_calls=sum(e["policy_inference_calls"] for e in episodes),
             attested_camera="agentview",
             other_policy_inputs=["unattested wrist RGB", "proprioception", "task text"],
             scope="Real policy inference on CUDA, native CPU gate, LIBERO task success, privileged simulation witness and a local OSC Jacobian estimate. Safety metric covers only the configured volume.",

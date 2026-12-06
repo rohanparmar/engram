@@ -30,7 +30,6 @@ from engram_ai import (
     EngramGuardBridge,
     FrameAttestationVerifier,
     GuardConfig,
-    OOBWitness,
     calibrate_clean_fft_threshold,
     evaluate_l0_optical,
     evaluate_l1_fft_forensics,

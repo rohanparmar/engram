@@ -3,6 +3,8 @@ mod controls;
 mod guard;
 mod robot;
 mod signing;
+mod vla;
+use vla::DecisionStage;
 
 use engram_decision::local::{
     valid_digest, EmbeddedCedarEvaluator, GuardEvidence, LocalCommitRequest, RiskClass,
@@ -56,6 +58,7 @@ struct NativeKernel {
     policy_epoch: i64,
     registry: PredicateRegistry,
     loaded: BTreeSet<String>,
+    pending_vla: Option<(Value, Instant)>,
 }
 
 fn events(
@@ -190,6 +193,7 @@ impl NativeKernel {
             policy_epoch,
             registry: PredicateRegistry::default(),
             loaded: BTreeSet::new(),
+            pending_vla: None,
         };
         kernel.refresh()?;
         Ok(kernel)
@@ -555,6 +559,15 @@ impl NativeKernel {
         {
             return Err(py("stored proof integrity failure"));
         }
+        if let Some(digest) = receipt.get("preview_digest") {
+            let preview = &bundle["proposal_receipt"];
+            if preview["blake3_hash"] != *digest
+                || preview["decision_id"] != decision_id
+                || !self.owner.verify(preview.clone()).map_err(py)?
+            {
+                return Err(py("proposal receipt integrity failure"));
+            }
+        }
         if let Some(ancestor) = bundle.get("expired_receipt") {
             if ancestor["decision_id"] != receipt["expired_decision_id"]
                 || !self.owner.verify(ancestor.clone()).map_err(py)?
@@ -618,10 +631,46 @@ impl NativeKernel {
     }
 
     fn authorize_action(&mut self, request_json: &str) -> PyResult<String> {
+        self.decide(&json_input(request_json)?, &DecisionStage::Direct)
+    }
+
+    fn preview_vla_action(&mut self, request_json: &str) -> PyResult<String> {
+        self.pending_vla = None;
+        self.decide(&json_input(request_json)?, &DecisionStage::Preview)
+    }
+
+    #[pyo3(signature=(proposal_id, feedback_json, confirm, rejection=None))]
+    fn finish_vla_action(
+        &mut self,
+        proposal_id: &str,
+        feedback_json: &str,
+        confirm: &Bound<'_, PyAny>,
+        rejection: Option<&str>,
+    ) -> PyResult<String> {
+        let Some((preview, deadline)) = &self.pending_vla else {
+            return Err(py("no outstanding VLA proposal"));
+        };
+        if preview["decision_id"] != proposal_id {
+            return Err(py("superseded VLA proposal"));
+        }
+        let stage = DecisionStage::Handoff {
+            preview: preview.clone(),
+            feedback: json_input(feedback_json)?,
+            confirm,
+            deadline: *deadline,
+            rejection,
+        };
+        let request = preview["request"].clone();
+        self.pending_vla = None;
+        self.decide(&request, &stage)
+    }
+}
+
+impl NativeKernel {
+    fn decide(&mut self, request_value: &Value, stage: &DecisionStage<'_, '_>) -> PyResult<String> {
         self.refresh()?;
         let start = Instant::now();
-        let request_value = json_input(request_json)?;
-        let mut req = self.robot.parse_request(&request_value)?;
+        let mut req = self.robot.parse_request(request_value)?;
         let tx = self
             .db
             .get_mut()
@@ -638,7 +687,7 @@ impl NativeKernel {
             &self.policy.policy_digest,
         )
         .map_err(py)?;
-        let (mut chain, snapshot) = guard::read_snapshot(
+        let (chain, snapshot) = guard::read_snapshot(
             &tx,
             &self.owner,
             &self.registry,
@@ -648,34 +697,35 @@ impl NativeKernel {
             authority_current,
         )
         .map_err(py)?;
+        let (chain, claims_digest) =
+            guard::proof_claims(chain, snapshot.support.clone()).map_err(py)?;
+        let limits = stage.check(
+            &req,
+            &snapshot,
+            &claims_digest,
+            (self.policy_epoch, &self.policy.policy_digest),
+            now,
+            lease_start,
+        )?;
         let decision = self.policy.evaluate(&req, &snapshot.evidence, lease_start);
-        guard::retain_lineage(&mut chain, snapshot.support);
-        let lease_expires_ns = decision
-            .lease
-            .as_ref()
-            .and_then(|l| i64::try_from(l.ttl.as_nanos()).ok())
-            .and_then(|d| now.checked_add(d));
+        let lease_expires_ns = limits.lease_expiry(&decision, now);
         let expired = || {
-            decision
-                .lease
-                .as_ref()
-                .is_some_and(|lease| !lease.valid_at(Instant::now(), &decision.action_digest))
+            limits.expired()
+                || decision
+                    .lease
+                    .as_ref()
+                    .is_some_and(|lease| !lease.valid_at(Instant::now(), &decision.action_digest))
         };
-        let mut verdict = decision.verdict;
         let mut reasons = decision.reasons;
-        if expired() {
-            verdict = "DENY";
-            reasons.push("LEASE_EXPIRED");
-        }
-        let id = Uuid::now_v7().to_string();
-        let receipt = self.owner.sign_decision(json!({
+        let verdict = limits.verdict(decision.verdict, &mut reasons, expired());
+        let id = &limits.id;
+        let mut body = json!({
             "decision_id": id,
             "allow": verdict == "ALLOW",
             "verdict": verdict,
             "reasons": reasons,
             "degraded_mode": req.degraded_mode,
             "policy_engine": "cedar-rust",
-            "belief_snapshot": snapshot.facts,
             "lease_expires_ns": if verdict == "ALLOW" { lease_expires_ns } else { None },
             "evaluated_at_ns": now,
             "latency_us": start.elapsed().as_micros(),
@@ -685,36 +735,75 @@ impl NativeKernel {
             "effective_risk_class": req.risk_class,
             "action_digest": decision.action_digest,
             "request": request_value,
-            "estop_belief": snapshot.estop,
-            "manifest_belief": snapshot.manifest,
-            "guard_mode_belief": snapshot.mode,
-            "classification_beliefs": snapshot.classification,
-            "claims_digest": blake3::hash(&signing::canonical_bytes(&json!(chain)).map_err(py)?).to_hex().to_string()
-        })).map_err(py)?;
-        let proof = json!({
+            "claims_digest": claims_digest
+        });
+        snapshot.bind(&mut body);
+        stage.bind(&mut body);
+        let receipt = self.owner.sign_decision(body).map_err(py)?;
+        if verdict == "READY" {
+            self.pending_vla = Some((receipt.clone(), limits.deadline.expect("VLA deadline")));
+            return Ok(receipt.to_string());
+        }
+        let mut proof = json!({
             "decision_id": id,
             "claims": chain,
             "beliefs": snapshot.facts,
             "policy": {"cedar": self.policy_text, "digest": self.policy.policy_digest},
             "receipt": receipt
         });
-        tx.execute(
-            "INSERT INTO kernel_decision VALUES (?1,?2)",
-            params![id, proof.to_string()],
-        )
-        .map_err(py)?;
-        tx.commit().map_err(py)?;
-        if verdict == "ALLOW" && expired() {
+        if let DecisionStage::Handoff { preview, .. } = stage {
+            proof["proposal_receipt"] = preview.clone();
+        }
+        let receipt = persist_final_decision(tx, &self.owner, &mut proof, receipt, |r| {
+            stage.final_restriction(&self.owner, r, expired)
+        })?;
+        if matches!(stage, DecisionStage::Direct) && verdict == "ALLOW" && expired() {
             return record_expiry(
                 self.db.get_mut().map_err(py)?,
                 &self.owner,
-                &id,
+                id,
                 receipt,
                 proof,
             );
         }
         Ok(receipt.to_string())
     }
+}
+
+fn persist_final_decision(
+    mut tx: rusqlite::Transaction<'_>,
+    owner: &Identity,
+    proof: &mut Value,
+    mut receipt: Value,
+    reject: impl FnOnce(&Value) -> PyResult<Option<&'static str>>,
+) -> PyResult<Value> {
+    let id = receipt["decision_id"]
+        .as_str()
+        .expect("decision ID")
+        .to_owned();
+    let insert = "INSERT INTO kernel_decision VALUES (?1,?2)";
+    if receipt.get("preview_digest").is_some() && receipt["allow"] == true {
+        let mut candidate = tx.savepoint().map_err(py)?;
+        candidate
+            .execute(insert, params![id, proof.to_string()])
+            .map_err(py)?;
+        // Even uncommitted decisions are immutable. On refusal discard this
+        // candidate insert and write only the signed denial in the outer transaction.
+        if let Some(reason) = reject(&receipt)? {
+            candidate.rollback().map_err(py)?;
+            receipt = vla::refused_receipt(owner, receipt, reason)?;
+            proof["receipt"] = receipt.clone();
+            candidate
+                .execute(insert, params![id, proof.to_string()])
+                .map_err(py)?;
+        }
+        candidate.commit().map_err(py)?;
+    } else {
+        tx.execute(insert, params![id, proof.to_string()])
+            .map_err(py)?;
+    }
+    tx.commit().map_err(py)?;
+    Ok(receipt)
 }
 
 fn record_expiry(

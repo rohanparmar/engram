@@ -19,7 +19,7 @@ import numpy as np
 import engram_ai
 from engram_ai._native import load_native_module
 from engram_ai.guard import make_synthetic_clean_frame
-from engram_ai.vla_adapters import MotionState
+from engram_ai.vla_adapters import LiveFeedback, MotionState
 
 RESULTS = Path(__file__).resolve().parent / "results"
 MANIFEST = hashlib.sha256(b"paper3-offline-cartesian-stage-v1").hexdigest()
@@ -31,6 +31,9 @@ forbid(principal is Robot, action, resource) when {
 };
 permit(principal == Authority::"inspection", action == Action::"correct_belief", resource);
 """
+CLEARANCE_HORIZON_NS = 10_000_000_000
+# The independent Cartesian stage has a fixed exclusion volume outside its task envelope.
+STAGE_EXCLUSION = engram_ai.BoundingBox3D((2.0,) * 3, (3.0,) * 3)
 ORIGIN = MotionState((0.0,) * 7, (0.0,) * 3)
 
 
@@ -79,7 +82,24 @@ class Scene:
             raise RuntimeError("invalid signed correction")
         return correction
 
-    def capture(self, frame, motion=ORIGIN, action="grasp", *, timestamp_ms=None):
+    def feedback(self, motion=ORIGIN, *, state_version=0, protected_zones=None):
+        return LiveFeedback(
+            motion,
+            state_version,
+            time.time_ns() // 1_000_000,
+            {"fixture_barrier": STAGE_EXCLUSION} if protected_zones is None else protected_zones,
+        )
+
+    def capture(
+        self,
+        frame,
+        motion=ORIGIN,
+        action="grasp",
+        *,
+        timestamp_ms=None,
+        state_version=0,
+        protected_zones=None,
+    ):
         self.sequence += 1
         stamp = time.time_ns() // 1_000_000 if timestamp_ms is None else timestamp_ms
         att = engram_ai.sign_frame_attestation(
@@ -93,6 +113,10 @@ class Scene:
             frame=frame,
             attestation=att,
             motion=motion,
+            state_version=state_version,
+            protected_zones={"fixture_barrier": STAGE_EXCLUSION}
+            if protected_zones is None
+            else protected_zones,
             joint_timestamp_ms=stamp,
             action=action,
             target_entity=self.entity,
@@ -107,7 +131,9 @@ def scene(manifest=MANIFEST, entity="workpiece"):
     with engram_ai.local(backend="rust", policy_cedar=POLICY, robot_id="paper3-sim") as client:
         if client.kernel_kind != "rust-pyo3":
             raise RuntimeError("native backend required")
-        client.register_predicate("ProtectedObject", {"type": "boolean"})
+        client.register_predicate(
+            "ProtectedObject", {"type": "boolean", "x-engram-max-age-ns": CLEARANCE_HORIZON_NS}
+        )
         client.set_estop(False)
         client.set_manifest(manifest)
         yield Scene(client, manifest, entity)
@@ -129,8 +155,11 @@ def provenance(kind, script):
     native = load_native_module(include_workspace_build=True)
     if native is None:
         raise RuntimeError("native backend required for measured evidence")
+    binary = Path(getattr(native, "_engram_native", native).__file__)
+    if binary.suffix not in {".so", ".pyd", ".dylib"}:
+        raise RuntimeError(f"unexpected native module path {binary}")
     paths = [
-        Path(native.__file__),
+        binary,
         Path(script),
         Path(__file__),
         Path(inspect.getfile(engram_ai.OpenVLAOFTAdapter)),

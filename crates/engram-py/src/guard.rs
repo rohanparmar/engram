@@ -300,3 +300,63 @@ pub(super) fn retain_lineage(chain: &mut Vec<Value>, mut support: BTreeSet<Strin
             .is_some_and(|id| support.contains(id))
     });
 }
+
+/// An unscoped classification can veto a VLA action. Only an explicit, fresh
+/// clearance for this zone can permit one, even under a permissive Cedar policy.
+pub(super) fn vla_clearance(
+    snapshot: &Snapshot,
+    zone: Option<&str>,
+    now: i64,
+) -> Option<(&'static str, &'static str)> {
+    let [protected, hazard] = &snapshot.classification;
+    if protected.value.as_ref().is_some_and(|v| v != false)
+        || hazard
+            .value
+            .as_ref()
+            .is_some_and(|v| v != "LOW" && v != "NONE")
+    {
+        return Some(("DENY", "PROTECTED_OR_HAZARDOUS_TARGET"));
+    }
+    if protected.status != Status::Known
+        || !matches!(hazard.status, Status::Known | Status::Unknown)
+    {
+        return Some(("HOLD", "CLASSIFICATION_UNRESOLVED"));
+    }
+    let cleared = snapshot
+        .facts
+        .get("ProtectedObject")
+        .and_then(Value::as_array)
+        .is_some_and(|beliefs| {
+            beliefs.iter().any(|b| {
+                zone.is_some()
+                    && b["zone"].as_str() == zone
+                    && b["status"] == "KNOWN"
+                    && b["value"] == false
+                    && b["world_time_ns"]
+                        .as_i64()
+                        .is_some_and(|t| (0..=10_000_000_000).contains(&now.saturating_sub(t)))
+            })
+        });
+    (!cleared).then_some(("HOLD", "ZONE_CLEARANCE_REQUIRED"))
+}
+
+impl Snapshot {
+    pub fn bind(&self, body: &mut Value) {
+        body["belief_snapshot"] = json!(self.facts);
+        body["estop_belief"] = json!(self.estop);
+        body["manifest_belief"] = json!(self.manifest);
+        body["guard_mode_belief"] = json!(self.mode);
+        body["classification_beliefs"] = json!(self.classification);
+    }
+}
+
+pub(super) fn proof_claims(
+    mut chain: Vec<Value>,
+    support: BTreeSet<String>,
+) -> super::Result<(Vec<Value>, String)> {
+    retain_lineage(&mut chain, support);
+    let digest = blake3::hash(&super::signing::canonical_bytes(&json!(chain))?)
+        .to_hex()
+        .to_string();
+    Ok((chain, digest))
+}

@@ -24,3 +24,22 @@ assert decision2["allow"] and mem.verify(decision2)
 ```bash
 python -m engram_ai demo --port 4173
 ```
+
+## VLA controller handoff
+
+Supply the trusted controller's nonempty world-frame exclusion map, state
+version, joint positions and end-effector pose to `gate_chunk`. A signed
+`READY` receipt binds the proposed path and reserves the final decision ID.
+The preview has no lease. The candidate coordinates are in `proposal.steps`.
+
+Immediately before a simulated control interval, call
+`consume_step(preview, candidate_chunk, live_feedback=sample)` with a newly
+read `LiveFeedback`. It returns the leading postprocessed row on release and
+`None` on refusal. `consume` returns the same row wrapped in a one-row tuple.
+Each subsequent interval requires a new gate and handoff. Read the verified
+final receipt from `last_handoff_receipt` or its proof using `client.explain`.
+
+The native transaction checks current policy, authority, controls and scoped
+memory, verifies the candidate signature, and confirms the controller's plan,
+geometry and clocks before committing the final verdict. This is the simulated
+handoff point. The caller owns the controller sample and immediate execution.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -312,6 +313,7 @@ class EngramClient:
         lease_ttl_ms: int | None = None,
         decision_id: str | None = None,
         persist: bool = True,
+        preview_vla: bool = False,
         context: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
@@ -372,10 +374,25 @@ class EngramClient:
             if decision_id is not None:
                 req["decision_id"] = decision_id
 
-        raw = self._kernel.authorize_action(canonical_json(req))
+        if preview_vla:
+            if self.kernel_kind != "rust-pyo3":
+                raise ValueError("VLA previews require rust-pyo3")
+            raw = self._kernel.preview_vla_action(canonical_json(req))
+        else:
+            raw = self._kernel.authorize_action(canonical_json(req))
         receipt = dict(json.loads(raw))
-        if persist:
+        if persist and receipt["verdict"] != "READY":
             self._decisions_cache.append(receipt)
+        return receipt
+
+    def _finish_vla(
+        self, proposal_id: str, feedback: dict[str, Any], confirm: Callable[[str], bool],
+        rejection: str | None,
+    ) -> dict[str, Any]:
+        """Consume the signed native preview once under the current snapshot transaction."""
+        raw = self._kernel.finish_vla_action(proposal_id, canonical_json(feedback), confirm, rejection)
+        receipt = dict(json.loads(raw))
+        self._decisions_cache.append(receipt)
         return receipt
 
     def simulate(
