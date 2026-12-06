@@ -232,10 +232,13 @@ def main():
     os.environ.update(
         MUJOCO_GL="egl",
         PYOPENGL_PLATFORM="egl",
+        MPLBACKEND="Agg",
+        QT_QPA_PLATFORM="offscreen",
         PYTHONNOUSERSITE="1",
         ENGRAM_LIBERO_ASSETS_REVISION="0b3ea86be5fe169d0fd036ae63d1070ec09e90f6",
     )
     os.environ.pop("PYTHONPATH", None)
+    os.environ.pop("DISPLAY", None)
     CACHE.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="paper3-wheel-") as wheel_dir:
         install(wheel_dir)

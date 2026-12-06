@@ -1020,3 +1020,36 @@ def test_libero_reset_surfaces_renderer_errors(monkeypatch):
     wrapped = SimpleNamespace(env=SimpleNamespace(reset=reset))
     with pytest.raises(RuntimeError, match="EGL unavailable"):
         reset_simulator(wrapped)
+
+
+def test_gpu_runner_overrides_colab_inline_mplbackend(monkeypatch, tmp_path):
+    import os
+    from types import SimpleNamespace
+    from benchmarks import paper3_safevla_gpu_runner as runner
+
+    monkeypatch.setenv("MPLBACKEND", "module://matplotlib_inline.backend_inline")
+    monkeypatch.setitem(
+        sys.modules,
+        "torch",
+        SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False)),
+    )
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(snapshot_download=None))
+    monkeypatch.setitem(sys.modules, "libero.libero", SimpleNamespace(benchmark=None))
+    monkeypatch.setitem(sys.modules, "libero.libero.envs", SimpleNamespace(OffScreenRenderEnv=None))
+    with pytest.raises(RuntimeError, match="CUDA is required"):
+        runner.main(
+            [
+                "--model",
+                "smolvla",
+                "--protected-box",
+                "0",
+                "0",
+                "0",
+                "1",
+                "1",
+                "1",
+                "--output",
+                str(tmp_path / "out.json"),
+            ]
+        )
+    assert os.environ["MPLBACKEND"] == "Agg"

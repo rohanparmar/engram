@@ -454,6 +454,9 @@ def main(argv=None):
 
     os.environ.setdefault("MUJOCO_GL", "egl")
     os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
+    # Colab/Jupyter kernels export MPLBACKEND=module://matplotlib_inline.backend_inline,
+    # which breaks LIBERO's matplotlib.cm import inside a headless venv without matplotlib-inline.
+    os.environ["MPLBACKEND"] = "Agg"
     import torch
     from huggingface_hub import snapshot_download
     from libero.libero import benchmark
