@@ -1,7 +1,0 @@
-test_actual_held_mast_provides_two_seconds_of_observed_stability (tests.swarm.mechanisms.test_held_stability.HeldStabilityTests.test_actual_held_mast_provides_two_seconds_of_observed_stability) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 44.213s
-
-OK
-held stability {'longest_observed_ticks': 2092, 'angular_max_rad_s': [0.030734402906402534, 0.0052470644403178205], 'minimum_contact_n': 25.900060547907486}

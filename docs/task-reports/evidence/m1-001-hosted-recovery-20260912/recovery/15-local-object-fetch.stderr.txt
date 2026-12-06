@@ -1,5 +1,0 @@
-From /Users/rohanparmar/Desktop/engram
- * branch            241906bf970f144ce331ec6c90afb6473d8d87f6 -> FETCH_HEAD
- * branch            0f7db102ff509a89478af6d43a5577ac8606c639 -> FETCH_HEAD
- * branch            44835b3be305664525a8da4e8380d34dd00967bf -> FETCH_HEAD
- * branch            5257b1a20bf2936cec07a28a135046fc19b44bc5 -> FETCH_HEAD

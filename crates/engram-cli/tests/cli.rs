@@ -205,3 +205,41 @@ impl Drop for TemporaryPath {
         }
     }
 }
+
+#[test]
+fn init_and_replay_alias_use_the_same_robot_without_changing_edge_schema() {
+    let path =
+        std::env::temp_dir().join(format!("engram-cli-alias-{}.sqlite", uuid::Uuid::now_v7()));
+    let db = path.to_str().unwrap();
+    let cli = env!("CARGO_BIN_EXE_engram");
+    assert!(Command::new(cli)
+        .args([
+            "init",
+            "--db",
+            db,
+            "--robot-id",
+            "robot-a",
+            "--robot-uuid",
+            ROBOT_ID
+        ])
+        .status()
+        .unwrap()
+        .success());
+    let outcome = Command::new(cli)
+        .args([
+            "replay",
+            "--db",
+            db,
+            "--robot-id",
+            "robot-a",
+            "--boot-id",
+            BOOT_ID,
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(outcome.status.success(), "{:?}", outcome.stderr);
+    assert!(engram_ledger::EdgeLedger::open(&path).is_ok());
+    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_file(format!("{db}.aliases.sqlite")).unwrap();
+}

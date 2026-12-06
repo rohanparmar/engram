@@ -181,10 +181,37 @@ impl Config {
                 .map_err(|_| "source-policy configuration must be UTF-8".to_owned())?;
             policy.insert(name, value);
         }
-        Self::from_reader(|name| match policy.get(name) {
+        let args: Vec<_> = std::env::args().skip(1).collect();
+        let (bind, dev) = match args.as_slice() {
+            [] => (None, false),
+            [flag] if flag == "--dev-insecure-loopback" => (None, true),
+            [flag, addr] if flag == "--bind" => (Some(addr), false),
+            [flag, addr, dev] if flag == "--bind" && dev == "--dev-insecure-loopback" => {
+                (Some(addr), true)
+            }
+            _ => {
+                return Err(
+                    "usage: engram hub [--bind <grpc-address>] [--dev-insecure-loopback]".into(),
+                )
+            }
+        };
+        let mut config = Self::from_reader(|name| match policy.get(name) {
             Some(value) => value.clone(),
+            None if bind.is_some() && name == GRPC_BIND => Some("127.0.0.1:0".into()),
             None => std::env::var(name).ok(),
-        })
+        })?;
+        if let Some(bind) = bind {
+            let addr: SocketAddr = bind
+                .parse()
+                .map_err(|_| "--bind requires a literal socket address")?;
+            if !addr.ip().is_loopback() && (dev || config.workload_tls.is_none()) {
+                return Err(
+                    "non-loopback gRPC requires complete workload mTLS configuration".into(),
+                );
+            }
+            config.grpc_bind = addr;
+        }
+        Ok(config)
     }
 
     fn from_reader(mut read: impl FnMut(&str) -> Option<String>) -> Result<Self, String> {
@@ -522,8 +549,23 @@ async fn run() -> Result<(), String> {
     let (grpc_listener, http_listener) = bind_listeners(&config).await?;
     let grpc_address = listener_address(&grpc_listener, "gRPC")?;
     let http_address = listener_address(&http_listener, "HTTP")?;
-    let append = Arc::new(AppendEvents::new(sink));
-    let mut http = http_router(Arc::clone(&append), config.scope.clone());
+    let append = Arc::new(AppendEvents::new(sink.clone()));
+    let mut http = http_router(Arc::clone(&append), config.scope.clone()).route(
+        "/healthz",
+        axum::routing::get(move || {
+            let sink = sink.clone();
+            async move {
+                if matches!(
+                    tokio::time::timeout(Duration::from_secs(2), sink.check_ready()).await,
+                    Ok(Ok(()))
+                ) {
+                    axum::http::StatusCode::OK
+                } else {
+                    axum::http::StatusCode::SERVICE_UNAVAILABLE
+                }
+            }
+        }),
+    );
     if let Some(homewalk) = homewalk_store {
         let store = Arc::new(tokio::sync::Mutex::new(homewalk));
         http = http.merge(match receiving {
@@ -552,6 +594,8 @@ async fn run() -> Result<(), String> {
         let (server_tls, authorizer) = load_workload_tls(&tls, scope).await?;
         let fallback =
             GrpcAppendEvents::new(Arc::clone(&append), config.scope.clone()).into_server();
+        let interceptor =
+            engram_hub::sync::workload_identity::workload_interceptor(authorizer.clone(), scope);
         let mut handler = LocalSyncHandler::new(
             config.database_url.clone(),
             config.sync_scope.clone(),
@@ -568,6 +612,7 @@ async fn run() -> Result<(), String> {
             fallback,
             AuthenticatedSyncHandler::new(handler, authorizer, scope),
         );
+        let service = tonic::service::interceptor::InterceptedService::new(service, interceptor);
         eprintln!("warning=local-development-only sync_authentication=workload_mtls");
         println!("grpc=https://{grpc_address}");
         tokio::spawn(async move {

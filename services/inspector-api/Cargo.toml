@@ -10,11 +10,9 @@ publish = false
 name = "engram-http"
 path = "src/main.rs"
 
-[[test]]
-name = "swarm_presentation_api"
-path = "../../tests/swarm/presentation_api/routes.rs"
-
 [dependencies]
+axum-server = { version = "=0.8.0", features = ["tls-rustls-no-provider"] }
+rustls = { version = "=0.23.43", default-features = false, features = ["ring","std","tls12"] }
 axum = "=0.8.9"
 base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
 blake3 = "=1.8.7"

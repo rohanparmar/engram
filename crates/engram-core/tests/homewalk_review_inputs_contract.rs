@@ -14,7 +14,7 @@ fn unhex(value: &str) -> Vec<u8> {
 #[test]
 fn independent_observed_identity_assertions_are_closed_not_qualification() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/review-inputs.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/review-inputs.json"
     ))
     .unwrap();
     for case in corpus["cases"].as_array().unwrap() {
@@ -47,7 +47,7 @@ fn separate_source_registrations_enforce_closed_profile_and_caller_budgets() {
         5
     );
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/review-inputs.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/review-inputs.json"
     ))
     .unwrap();
     for (index, kind) in ["declaration", "effect", "teaching", "measurement"]

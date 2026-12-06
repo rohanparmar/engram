@@ -48,7 +48,7 @@ fn id(number: u64) -> Uuid {
 }
 pub(super) fn fixture_data() -> Value {
     serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/native-mapping.json"
+        "../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-mapping.json"
     ))
     .unwrap()
 }

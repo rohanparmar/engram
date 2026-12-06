@@ -24,7 +24,7 @@ fn episode_query_is_typed_bounded_and_does_not_accept_a_posted_narrative() {
 fn shared_operation_requests_responses_and_negatives() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../specs/homewalk-demo/v1/fixtures/operations.json"
+        "/../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
     )))
     .unwrap();
     for case in corpus["cases"].as_array().unwrap() {
@@ -48,7 +48,7 @@ fn shared_operation_requests_responses_and_negatives() {
 fn replies_bind_the_original_request_and_caller_scope() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../specs/homewalk-demo/v1/fixtures/operations.json"
+        "/../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
     )))
     .unwrap();
     let bytes = |value: &serde_json::Value| -> Vec<u8> {

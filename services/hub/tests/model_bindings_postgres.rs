@@ -320,7 +320,7 @@ async fn model_binding_concurrent_exact_retry_ignores_restrictive_session_defaul
 
 fn golden(kind: &str) -> Vec<u8> {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     let case = corpus["cases"]
@@ -340,7 +340,7 @@ fn golden(kind: &str) -> Vec<u8> {
 fn batch() -> engram_core::proto::HomewalkCandidateBatch {
     use engram_core::proto::{homewalk_operation, HomewalkOperation};
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/operations.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
     ))
     .unwrap();
     let hex = corpus["cases"]

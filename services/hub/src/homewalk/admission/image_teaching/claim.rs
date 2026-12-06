@@ -25,7 +25,7 @@ use uuid::Uuid;
 const VERSION: &str = "engram.human-image-normal-location-claim/v1";
 const ARTIFACT: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../specs/homewalk-demo/v1/human-image-source-claim-v1.json"
+    "/../../crates/engram-core/fixtures/homewalk/v1/human-image-source-claim-v1.json"
 ));
 
 pub(super) async fn append(

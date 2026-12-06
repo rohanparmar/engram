@@ -46,7 +46,7 @@ use super::setup;
 
 pub fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/native-import.json"
+        "../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-import.json"
     ))
     .unwrap()
 }
@@ -206,7 +206,7 @@ pub fn source_policy(all: &Value) -> SourceAdmissionPolicySnapshot {
 
 fn golden(kind: &str) -> Vec<u8> {
     let values: Value = serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     setup::unhex(
@@ -223,7 +223,7 @@ fn golden(kind: &str) -> Vec<u8> {
 
 fn candidate_batch() -> HomewalkCandidateBatch {
     let values: Value = serde_json::from_str(include_str!(
-        "../../../../specs/homewalk-demo/v1/fixtures/operations.json"
+        "../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
     ))
     .unwrap();
     let wire = setup::unhex(

@@ -233,7 +233,7 @@ async fn no_claim_for_identity_decision(decision: engram_core::proto::HomewalkRe
 
 fn with_exact_budget(delta: u64) -> serde_json::Value {
     let budget: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-budget.json"
+        "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-budget.json"
     ))
     .unwrap();
     let mut all = proposal_fixture();

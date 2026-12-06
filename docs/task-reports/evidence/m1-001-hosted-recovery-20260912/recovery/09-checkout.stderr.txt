@@ -1,1 +1,0 @@
-HEAD is now at 9d3b26b M1-001: retain immutable JSON and YAML evidence as raw text

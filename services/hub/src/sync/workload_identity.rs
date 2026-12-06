@@ -39,7 +39,7 @@ impl<H: RawSyncHandler> RawSyncHandler for AuthenticatedSyncHandler<H> {
 
     fn open_stream(&self, mut context: RawSyncStreamContext) -> Self::StreamHandler {
         let denial = authorize_context(
-            &context,
+            context.extensions(),
             &self.authorizer,
             self.expected_scope,
             SystemTime::now(),
@@ -87,14 +87,25 @@ impl AuthorizationDenial {
     }
 }
 
+/// Apply the same workload identity scope to unary gRPC calls.
+pub fn workload_interceptor(
+    authorizer: CertificateWorkloadAuthorizer,
+    scope: RobotWorkloadScope,
+) -> impl FnMut(tonic::Request<()>) -> Result<tonic::Request<()>, Status> + Clone {
+    move |request| {
+        authorize_context(request.extensions(), &authorizer, scope, SystemTime::now())
+            .map_err(AuthorizationDenial::status)?;
+        Ok(request)
+    }
+}
+
 fn authorize_context(
-    context: &RawSyncStreamContext,
+    extensions: &tonic::codegen::http::Extensions,
     authorizer: &CertificateWorkloadAuthorizer,
     expected_scope: RobotWorkloadScope,
     now: SystemTime,
 ) -> Result<(), AuthorizationDenial> {
-    let connect_info = context
-        .extensions()
+    let connect_info = extensions
         .get::<TlsConnectInfo<TcpConnectInfo>>()
         .ok_or(AuthorizationDenial::MissingCertificate)?;
     let certificates = connect_info

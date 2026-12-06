@@ -19,7 +19,6 @@ use crate::homewalk::native_profile::NativeProfile;
 /// Independently selected app source registry; historical receipts remain exact.
 pub struct AppSourceAdmissionStore {
     store: HomewalkAdmissionStore<'static>,
-    profile: NativeProfile,
 }
 
 impl AppSourceAdmissionStore {
@@ -125,50 +124,7 @@ impl AppSourceAdmissionStore {
                 policy,
             )
             .await?,
-            profile,
         })
-    }
-
-    pub(crate) async fn authorize(
-        &mut self,
-        secret: &CapabilitySecret,
-        current_2271d48: bool,
-    ) -> Result<(), Error> {
-        self.authorize_profile(
-            secret,
-            if current_2271d48 {
-                NativeProfile::App2271d48
-            } else {
-                NativeProfile::App8f16d1b
-            },
-        )
-        .await
-    }
-
-    pub(crate) async fn authorize_personal(
-        &mut self,
-        secret: &CapabilitySecret,
-        profile: NativeProfile,
-    ) -> Result<(), Error> {
-        if !profile.is_personal() {
-            return Err(Error::AccessDenied);
-        }
-        self.authorize_profile(secret, profile).await
-    }
-
-    async fn authorize_profile(
-        &mut self,
-        secret: &CapabilitySecret,
-        profile: NativeProfile,
-    ) -> Result<(), Error> {
-        if self.profile != profile {
-            return Err(Error::AccessDenied);
-        }
-        let source = self.store.authorize(secret, CapabilityKind::Import).await?;
-        if source.role() != SourceRole::Bridge {
-            return Err(Error::AccessDenied);
-        }
-        Ok(())
     }
 
     /// Retain the exact complete signed BRIDGE Event through the canonical owner.

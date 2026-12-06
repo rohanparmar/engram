@@ -16,7 +16,7 @@ fn unhex(value: &str) -> Vec<u8> {
 #[test]
 fn independent_v2_receipts_bind_outer_request_scope_and_complete_effects() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/verified-responses.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/verified-responses.json"
     ))
     .unwrap();
     for case in corpus["cases"].as_array().unwrap() {

@@ -13,7 +13,7 @@ fn hex(value: &[u8]) -> String {
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-access-receipts.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-access-receipts.json"
     ))
     .unwrap()
 }

@@ -14,13 +14,16 @@ node bytes, and event ID to produce one stable total extension. Inputs and graph
 operations use ordered standard-library collections, so hash or arrival
 iteration cannot choose the result.
 
-`ReplayMode::ObservedTime` uses the symmetric interval
-`observed_at +/- clock_uncertainty_ms`. It is deliberately **not** Engram
-World-valid time: World-valid time applies to Claims, and this candidate does
-not project or adjudicate Claims. `ReplayMode::RecordTime` uses exact immutable
-`recorded_at`, including nanoseconds. `ReplayMode::WorldTime` makes the source
-gap representable but returns `ReplayError::UnsupportedWorldTime` before
-resource or event-set validation; it does not invent Event world-time semantics.
+`ReplayMode::ObservedTime` orders producer observations using their clock
+uncertainty windows. `RecordTime` orders immutable nanosecond record times.
+`WorldTime` orders the start of each independently supplied Claim validity
+interval. Attach the interval with `ReplayEvent::with_world_interval` and
+use `recorded_claim_at` if the Claim was learned after the source Event.
+`ReplayRequest::at_cut(world_ns, record_ns)` includes Claims valid at the
+world instant and known by the inclusive record horizon. Use `add_claim_interval`
+for Events that source multiple Claims. Each Event appears once, ordered by
+the earliest valid start among its visible Claims. An absent interval
+returns `UnsupportedWorldTime`.
 
 When causally unrelated observation intervals overlap, or causally unrelated
 record times are equal, the total plan remains deterministic but returns each
@@ -34,8 +37,7 @@ conflict receipts), and ambiguity receipts as a tighter output cap. `UUIDv7`
 shape and replay-critical envelope metadata are checked before planning. Missing
 parents, duplicates, equivocation, mixed scope, resource overflow, and causal
 cycles are typed failures. Cycle evidence is one deterministic closed causal
-path; complete cyclic-SCC evidence and time cutoffs remain outside this bounded
-implementation.
+path; complete cyclic-SCC evidence remains outside this bounded implementation.
 
 This is an M1-008 candidate, not formal task completion. M1-003 and M1-004 are
 still task dependencies, and Hub/edge storage adapters are outside this crate.

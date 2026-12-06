@@ -14,7 +14,7 @@ engram-state = { path = "../../crates/engram-state", version = "=0.1.0-dev.0" }
 engram-validators = { path = "../../validators", version = "=0.1.0-dev.0" }
 serde_json = "=1.0.151"
 sha2 = "=0.10.9"
-tokio = { version = "=1.53.1", features = ["rt"] }
+tokio = { version = "=1.53.1", features = ["macros", "rt", "time"] }
 tokio-postgres = { version = "=0.7.18", features = ["with-serde_json-1", "with-uuid-1"] }
 uuid = "=1.26.0"
 

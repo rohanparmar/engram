@@ -14,7 +14,7 @@ use prost::Message;
 
 fn verification() -> HomewalkSourceVerification {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     let value = corpus["cases"]

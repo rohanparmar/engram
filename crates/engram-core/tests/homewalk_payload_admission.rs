@@ -19,7 +19,7 @@ fn hex(value: &str) -> Vec<u8> {
 
 fn batch() -> Vec<u8> {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/operations.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
     ))
     .unwrap();
     let case = corpus["cases"]
@@ -89,7 +89,7 @@ fn typed_candidate_and_review_registrations_preserve_exact_envelope_wire() {
 #[test]
 fn registered_review_reuses_the_existing_closed_contract_vectors() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/commands.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/commands.json"
     ))
     .unwrap();
     let registration = review_schema_registration();
@@ -112,7 +112,7 @@ fn registered_review_reuses_the_existing_closed_contract_vectors() {
 #[test]
 fn native_and_model_assertions_have_separate_closed_registrations() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     for (kind, registration, event_type, payload_type, schema) in [
@@ -163,7 +163,7 @@ fn native_and_model_assertions_have_separate_closed_registrations() {
 #[test]
 fn ingest_assertions_count_nested_fields_before_typed_allocation() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     // Independent counts from the wire generator: assessment has 12 root
@@ -234,7 +234,7 @@ fn ingest_assertions_count_nested_fields_before_typed_allocation() {
 #[test]
 fn packed_verification_aspects_are_bounded_before_typed_allocation() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     let case = corpus["cases"]

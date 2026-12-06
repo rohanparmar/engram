@@ -1,8 +1,0 @@
-{
-  "archive_sha256": "7ce32373a86de35bc8c9ee321f465b636eafd6d1969b46dff84ad9fe8ced292a",
-  "files": 1740,
-  "public_observation_preimages_rehashed": 1724,
-  "original_reports_checked": 6,
-  "private_artifacts_excluded": true,
-  "qualification_source_matches_manifest": true
-}

@@ -1,5 +1,5 @@
 //! Actual producer bytes with a synthetic Engram assertion, never current authority.
-#[path = "../../../tests/homewalk_demo/personal_bounded_original.rs"]
+#[path = "support/personal_bounded_original.rs"]
 mod original;
 
 use engram_core::homewalk_ingest::decode_personal_bounded_source_verification;
@@ -85,7 +85,7 @@ fn bounded_assertion_keeps_exact_pair_unsigned_mode_and_all_personal_roles() {
     // Engram-authored shape only, derived from the existing synthetic selector vector.
     let mut value = HomewalkSourceVerification::decode(
         include_bytes!(
-            "../../../specs/homewalk-demo/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
         )
         .as_slice(),
     )

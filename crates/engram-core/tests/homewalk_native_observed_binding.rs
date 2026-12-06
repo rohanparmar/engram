@@ -11,7 +11,7 @@ use serde_json::Value;
 
 fn vectors() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-observed-binding.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-observed-binding.json"
     ))
     .unwrap()
 }

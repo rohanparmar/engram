@@ -16,7 +16,11 @@ ENGRAM_LOCAL_EVIDENCE_CAPABILITY='local-inspector-capability-replace-me-01234567
 ```
 
 The default bind is `127.0.0.1:8081`. `--listen` accepts only a literal
-loopback address. The evidence root must be absolute. `--evidence-catalog` is
+loopback address. To listen on another interface, pass `--bind <address:port>`
+together with `--tls-cert <pem>`, `--tls-key <pem>` and `--tls-client-ca <pem>`.
+The listener verifies client certificates against the configured operator CA.
+Use `--dev-insecure-loopback` for plaintext development. Route-specific
+capabilities still apply over mTLS. The evidence root must be absolute. `--evidence-catalog` is
 optional, but when present its manifest path must also be absolute and
 `ENGRAM_LOCAL_EVIDENCE_CAPABILITY` must contain 32 to 256 printable ASCII bytes
 without spaces. The capability without the catalog is also rejected as
@@ -1499,10 +1503,9 @@ contracts; the present assessment Interface refines effect rows only.
 
 ## Import-scoped native identity explanations
 
-See the [draft native identity explanation contract](../../specs/homewalk-demo/v1/native-identity-explanation.md) for the
-Inspector route, selected-import UI, server-installed MemoryRead startup settings,
-response limits and remaining acceptance boundaries. This addition does not change
-the historical proof or qualification status above.
+The archived draft identity explanation contract and its response limits are
+available in the `pre-god-mode-archive` tag under
+`specs/homewalk-demo/v1/native-identity-explanation.md`.
 
 Native identity startup also requires the separately pinned
 `ENGRAM_INSPECTOR_NATIVE_IDENTITY_PROFILE_FILE` /
@@ -1522,6 +1525,6 @@ measurement read. Missing uncertainty remains unavailable; the response never
 claims canonical observations. Install both
 `ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_FILE` and
 `ENGRAM_INSPECTOR_NATIVE_MEASUREMENT_PROFILE_SHA256` alongside the existing native
-reader opt-ins. Partial settings refuse startup. See
-`specs/homewalk-demo/v1/native-measurement-explanation.md` for the closed draft
-contract, pinned descriptor, limits and rollback.
+reader opt-ins. Partial settings refuse startup. The archived contract, descriptor, limits
+and rollback procedure are available in the `pre-god-mode-archive` tag under
+`specs/homewalk-demo/v1/native-measurement-explanation.md`.

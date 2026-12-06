@@ -65,12 +65,13 @@ the transport boundary with stable metadata. The same boundary emits the
 allowlisted `hub.persist` server span; the Draft does not invent an unowned
 product metric.
 
-`engram-hub-local` is the runnable local-only composition. It requires explicit
-loopback gRPC/HTTP binds, a loopback or Unix-socket PostgreSQL URL, and trusted
-Scope fields through `ENGRAM_HUB_LOCAL_*` environment variables. Plaintext is
-the default; the sync listener has an optional all-or-nothing workload-mTLS
-configuration. It refuses non-loopback listeners and is not a production
-deployment entrypoint.
+`engram-hub-local` uses the `ENGRAM_HUB_LOCAL_*` settings for its local
+HTTP listener, PostgreSQL endpoint and trusted tenant, site and robot scope.
+The default gRPC listener uses a literal loopback address. To expose gRPC
+on another interface, pass `--bind <address:port>` and configure the complete
+workload mTLS certificate, key, client CA and registration settings. Every
+gRPC method checks the authenticated workload against the installed scope.
+Use `--dev-insecure-loopback` for a plaintext loopback development listener.
 
 The binary can optionally expose the durable local MCAP catalog through the
 same loopback HTTP listener. The following three settings are all-or-nothing:

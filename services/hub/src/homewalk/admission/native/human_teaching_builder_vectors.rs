@@ -69,7 +69,7 @@ fn source(prior: f64) -> HumanTeachingSource {
 fn actual_human_append_builder_matches_independent_signed_zero_vectors() {
     let all: serde_json::Value = serde_json::from_slice(include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../specs/homewalk-demo/v1/fixtures/native-human-source-claim-v1.json"
+        "/../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-human-source-claim-v1.json"
     )))
     .unwrap();
     let context = LocalHomewalkContext::new(

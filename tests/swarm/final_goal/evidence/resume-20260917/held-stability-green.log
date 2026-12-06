@@ -1,8 +1,0 @@
-test_actual_held_mast_provides_two_seconds_of_observed_stability (tests.swarm.mechanisms.test_held_stability.HeldStabilityTests.test_actual_held_mast_provides_two_seconds_of_observed_stability) ... ok
-test_profile_rejects_undeclared_fields_and_unsafe_velocity (tests.swarm.mechanisms.test_mechanisms.MechanismNativeTests.test_profile_rejects_undeclared_fields_and_unsafe_velocity) ... ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 55.547s
-
-OK
-held stability {'longest_observed_ticks': 2824, 'angular_max_rad_s': [0.030412709325574848, 0.0051121713672137616]}

@@ -50,11 +50,11 @@ mod tests {
     fn restore_reply_matches_python_canonical_wire_and_separates_transport_boot() {
         let expected = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/swarm/restart_full/restore-frame.pb"
+            "/../../services/hub/fixtures/swarm/restart_full/restore-frame.pb"
         ));
         let binding_wire = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/swarm/restart_full/restore-binding.pb"
+            "/../../services/hub/fixtures/swarm/restart_full/restore-binding.pb"
         ));
         let frame = demo::GatewayFrame::decode(expected.as_slice()).unwrap();
         let binding = demo::SimulationRestoreBinding::decode(binding_wire.as_slice()).unwrap();
@@ -85,7 +85,7 @@ mod tests {
     fn frozen_reply_matches_python_canonical_wire_and_preserves_original_boot() {
         let expected = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/swarm/restart_full/frozen-frame.pb"
+            "/../../services/hub/fixtures/swarm/restart_full/frozen-frame.pb"
         ));
         let frame = demo::GatewayFrame::decode(expected.as_slice()).unwrap();
         assert_eq!(canonical(&frame), expected);
@@ -107,7 +107,7 @@ mod tests {
     fn generation_reply_matches_python_canonical_wire_and_preserves_status() {
         let expected = include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/swarm/g1/generation-frame.pb"
+            "/../../services/hub/fixtures/swarm/g1/generation-frame.pb"
         ));
         let frame = demo::GatewayFrame::decode(expected.as_slice()).unwrap();
         assert_eq!(canonical(&frame), expected);

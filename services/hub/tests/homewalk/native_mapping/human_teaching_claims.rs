@@ -242,7 +242,7 @@ async fn normalization_inventory() -> [i64; 3] {
 async fn human_claim_with_model_opt_in_preserves_model_and_mapping_on_exact_retry() {
     let mut all = teaching_fixture();
     let overlay: Value = serde_json::from_str(include_str!(
-        "../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-claims.json"
+        "../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-claims.json"
     ))
     .unwrap();
     for (key, value) in overlay.as_object().unwrap() {

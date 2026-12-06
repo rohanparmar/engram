@@ -1,9 +1,0 @@
-{
-  "execution": "AST syntax parsing only. No tool execution/repository mutation/scan/runtime.",
-  "script_sha256": {
-    "retain-final.py": "01a1dd6826248b3dce8565eff09b266f8086f36028b731f749e05e01161263e0",
-    "verify-final.py": "fe898799865110e41a4ac9c7fd1742a9b4505fe58a1448a5ec5067947d6c55fc"
-  },
-  "original_retainer_sha256": "19441ff7d41215a43bbd4c59180217a807ed3d183108bf985fd43984fefb3291",
-  "correction": "Allow only known macOS /tmp -> /private/tmp system alias for explicitly supplied evidence; other ancestor/leaf links refuse."
-}

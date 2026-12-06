@@ -63,7 +63,7 @@ struct Case {
 impl Case {
     fn from_vector(vector: &Value) -> Self {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/fixtures/native-composition.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-composition.json"
         ))
         .unwrap();
         let bundle = if vector["scope"] == "other" {
@@ -94,11 +94,11 @@ impl Case {
     }
     fn base() -> Self {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/fixtures/native-composition.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-composition.json"
         ))
         .unwrap();
         let vector: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
         ))
         .unwrap();
         Self {
@@ -157,11 +157,11 @@ impl Case {
 #[test]
 fn exact_assertion_and_all_native_material_compose_without_current_permission() {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-composition.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-composition.json"
     ))
     .unwrap();
     let vector: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     let assertion = unhex(vector["assertion_hex"].as_str().unwrap());
@@ -201,7 +201,7 @@ fn broader_owner_document_budget_does_not_expand_bounded_receipt_families() {
 #[test]
 fn independent_scopes_rehashed_substitutions_and_all_asserted_hashes_reach_the_real_consumer() {
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     for vector in vectors["cases"].as_array().unwrap() {
@@ -254,7 +254,7 @@ fn independent_scopes_rehashed_substitutions_and_all_asserted_hashes_reach_the_r
 #[test]
 fn aggregate_budget_charges_repeated_original_bytes_before_any_parsing() {
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     let row = vectors["cases"]
@@ -348,7 +348,7 @@ fn complete_corpus_ceiling_cannot_be_expanded_by_owner_or_aggregate_budget() {
 #[test]
 fn manifest_artifact_privacy_cannot_be_downgraded_by_a_fully_rehashed_index() {
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     let cases = vectors["cases"].as_array().unwrap();
@@ -375,7 +375,7 @@ fn manifest_artifact_privacy_cannot_be_downgraded_by_a_fully_rehashed_index() {
 #[test]
 fn native_evidence_stream_binds_manifest_identity_without_generic_artifact_duplicate() {
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     let case = Case::from_vector(
@@ -407,7 +407,7 @@ fn native_evidence_stream_binds_manifest_identity_without_generic_artifact_dupli
 fn aa9_material_is_explicit_and_preserves_complete_material_and_authentication_checks() {
     // Synthetic profile-isolation regression, not a producer or capture result.
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     for vector in vectors["cases"].as_array().unwrap() {
@@ -473,7 +473,7 @@ fn aa9_material_is_explicit_and_preserves_complete_material_and_authentication_c
 fn app_document_material_preserves_original_checks_and_requires_unsigned_native_mode() {
     // Synthetic profile-isolation regression, not a producer or capture result.
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-material.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-material.json"
     ))
     .unwrap();
     for vector in vectors["cases"].as_array().unwrap() {

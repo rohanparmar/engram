@@ -8,9 +8,9 @@ use tokio_postgres::{IsolationLevel, Transaction};
 use uuid::Uuid;
 
 use super::{
-    CorrectionAuthorizationPolicy, CorrectionCandidate, CorrectionCanonicalStatus, CorrectionError,
-    CorrectionProjectionRequest, CorrectionProjectionStatus, CorrectionProjector,
-    CorrectionReceipt, PreparedCorrection,
+    CorrectionAuthorizationInput, CorrectionAuthorizationPolicy, CorrectionCandidate,
+    CorrectionCanonicalStatus, CorrectionError, CorrectionProjectionRequest,
+    CorrectionProjectionStatus, CorrectionProjector, CorrectionReceipt, PreparedCorrection,
 };
 use crate::claims::postgres::{
     append_claim_evidence_relation_in_transaction, append_claim_relation_in_transaction,
@@ -88,13 +88,7 @@ impl<'registry> CorrectionStore<'registry> {
             local_candidate.exact_bytes().to_vec().into_boxed_slice(),
         )
         .map_err(|_| CorrectionError::InvalidRequest)?;
-        let event_context = SiteEventContext::new(
-            context.tenant_id(),
-            context.site_id(),
-            context.actor_id(),
-            context.purpose(),
-        )
-        .map_err(map_event_error)?;
+        let event_context = event_scope(&context)?;
         let event_ledger = SiteEventLedger::open_local_candidate(
             database_url,
             event_context,
@@ -107,6 +101,26 @@ impl<'registry> CorrectionStore<'registry> {
             event_ledger,
             claim_context: context,
             local_candidate: candidate_copy,
+        })
+    }
+
+    /// Opens the CLI's correction connection without provisioning any policy.
+    /// Source admission checks the installed policy inside the authorized write.
+    /// # Errors
+    /// Rejects an invalid context, schema registry or local database connection.
+    pub async fn open_for_signed_grant(
+        database_url: &str,
+        context: ClaimStoreContext,
+        registry: &'registry [EventSchemaRegistration<'registry>],
+        local_candidate: SourceAdmissionPolicySnapshot,
+    ) -> Result<Self, CorrectionError> {
+        let event_ledger = SiteEventLedger::open(database_url, event_scope(&context)?, registry)
+            .await
+            .map_err(map_event_error)?;
+        Ok(Self {
+            event_ledger,
+            claim_context: context,
+            local_candidate,
         })
     }
 
@@ -145,14 +159,23 @@ impl<'registry> CorrectionStore<'registry> {
             .await
             .map_err(|_| CorrectionError::Database)?;
         scope_claim_transaction(&transaction, &self.claim_context).await?;
-        candidate.authorize_target_discovery(authorization).await?;
-        let target = ClaimStore::get_canonical_claim_in_transaction(
-            &transaction,
-            candidate.target_claim_id(),
-        )
-        .await?
-        .ok_or(CorrectionError::NotFound)?;
-        let current_authority_receipt = candidate.authorize_target(&target, authorization).await?;
+        authorization
+            .authorize(CorrectionAuthorizationInput::in_transaction(
+                &candidate,
+                None,
+                &transaction,
+            ))
+            .await?;
+        let target = get_correction_target(&transaction, &candidate)
+            .await?
+            .ok_or(CorrectionError::NotFound)?;
+        let current_authority_receipt = authorization
+            .authorize(CorrectionAuthorizationInput::in_transaction(
+                &candidate,
+                Some(&target),
+                &transaction,
+            ))
+            .await?;
 
         append_event(
             &transaction,
@@ -218,6 +241,42 @@ impl<'registry> CorrectionStore<'registry> {
             projection_status,
         ))
     }
+}
+
+fn event_scope(context: &ClaimStoreContext) -> Result<SiteEventContext, CorrectionError> {
+    SiteEventContext::new(
+        context.tenant_id(),
+        context.site_id(),
+        context.actor_id(),
+        context.purpose(),
+    )
+    .map_err(map_event_error)
+}
+
+// Bind the lookup to the signed axis before disclosing existence. Claims
+// outside any additional signed scope dimensions also look absent.
+async fn get_correction_target(
+    tx: &Transaction<'_>,
+    candidate: &CorrectionCandidate,
+) -> Result<Option<engram_core::claim::Claim>, CorrectionError> {
+    use crate::claims::{canonical_claim_from_row, CANONICAL_CLAIM_SELECT_COLUMNS};
+    let sql = format!("SELECT {CANONICAL_CLAIM_SELECT_COLUMNS} FROM engram.claims
+        WHERE claim_id=$1 AND subject_entity_id=$2 AND predicate='owned_by' AND claim_contract_version=1
+        AND tenant_id=engram.current_tenant_id() AND site_id=engram.current_site_id()
+        AND purpose_scope=ARRAY[$3::text]");
+    let row = tx
+        .query_opt(
+            &sql,
+            &[
+                &Uuid::from_bytes(candidate.target_claim_id.into_bytes()),
+                &Uuid::from_bytes(candidate.subject.into_bytes()),
+                &candidate.context.purpose(),
+            ],
+        )
+        .await
+        .map_err(|_| CorrectionError::Database)?;
+    let target = row.as_ref().map(canonical_claim_from_row).transpose()?;
+    Ok(target.filter(|claim| super::scope_matches(&candidate.requested_scope, claim.scope())))
 }
 
 impl Debug for CorrectionStore<'_> {
@@ -535,11 +594,11 @@ mod tests {
             .nth(1)
             .and_then(|rest| rest.split("impl Debug for CorrectionStore").next())
             .expect("correction operation source");
-        let discovery = operation.find("authorize_target_discovery").unwrap();
-        let target_read = operation
-            .find("get_canonical_claim_in_transaction")
+        let discovery = operation
+            .find("CorrectionAuthorizationInput::in_transaction")
             .unwrap();
-        let target_authority = operation.find("authorize_target(&target").unwrap();
+        let target_read = operation.find("get_correction_target").unwrap();
+        let target_authority = operation.find("Some(&target)").unwrap();
         let event_append = operation.find("append_event(").unwrap();
         let original_authority = operation.find("existing_authority_receipt(").unwrap();
         let prepare = operation.find("candidate.prepare(").unwrap();

@@ -463,7 +463,7 @@ mod quota_tests {
         // Original public report from the failed full-v7 owned fixture. The old
         // human-readable exception must remain rejected, never rewritten in place.
         let original = demo::AdapterReport::decode(
-            &include_bytes!("../../../../tests/swarm/full_material/evidence/canonical-service/v7-stand-lost-native-report.pb")[..],
+            &include_bytes!("../../../../services/hub/fixtures/swarm/full_material/evidence/canonical-service/v7-stand-lost-native-report.pb")[..],
         )
         .unwrap();
         let directory = std::env::temp_dir()

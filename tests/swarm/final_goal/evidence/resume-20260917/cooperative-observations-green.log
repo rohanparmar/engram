@@ -1,6 +1,0 @@
-test_both_observed_grasps_are_required_for_a_valid_joint_binding (tests.swarm.mechanisms.test_cooperative_observations.CooperativeObservationTests.test_both_observed_grasps_are_required_for_a_valid_joint_binding) ... ok
-
-----------------------------------------------------------------------
-Ran 1 test in 39.804s
-
-OK

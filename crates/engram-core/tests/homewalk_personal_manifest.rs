@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/personal-device-manifest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/personal-device-manifest.json"
     ))
     .unwrap()
 }
@@ -127,7 +127,7 @@ fn personal_manifest_rejects_another_policy_and_participant_mode() {
         );
     }
     let legacy: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-manifest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-manifest.json"
     ))
     .unwrap();
     let legacy_wire = legacy["vectors"][0]["raw_json"]

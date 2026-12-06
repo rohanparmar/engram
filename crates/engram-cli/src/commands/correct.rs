@@ -641,3 +641,216 @@ fn valid_environment_name(value: &str) -> bool {
         .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
+
+/// A local operator grants one exact correction. The independently installed
+/// Ed25519 key authenticates the grant, including the allowed source policy.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LocalCorrectionGrant {
+    authority_id: String,
+    epoch: u64,
+    expires_at_unix_seconds: i64,
+    event_content_hash: String,
+    new_claim_id: String,
+    corrects_edge_id: String,
+    source_policy: String,
+    evidence: Option<GrantEvidence>,
+}
+
+#[derive(serde::Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct GrantEvidence {
+    event_id: String,
+    ordinal: u32,
+    edge_id: String,
+}
+
+struct ScopedCorrectionAuthority {
+    receipt: engram_core::claim::AuthorityReceipt,
+    expires: i64,
+    signer: [u8; 32],
+    event_hash: [u8; 32],
+}
+
+impl engram_hub::corrections::CorrectionAuthorizationPolicy for ScopedCorrectionAuthority {
+    fn authorize<'a>(
+        &'a self,
+        input: engram_hub::corrections::CorrectionAuthorizationInput<'a>,
+    ) -> engram_hub::corrections::CorrectionAuthorizationFuture<'a> {
+        use engram_hub::corrections::CorrectionAuthorizationStage;
+        Box::pin(async move {
+            let subject = Uuid::from_bytes(input.subject().into_bytes());
+            let lock = match (input.stage(), input.target()) {
+                (CorrectionAuthorizationStage::TargetDiscovery, None) => false,
+                (CorrectionAuthorizationStage::CorrectTarget, Some(claim))
+                    if claim.claim_id() == input.target_claim_id()
+                        && claim.proposition().subject() == input.subject()
+                        && claim.proposition().predicate().as_str() == "owned_by"
+                        && claim.scope().tenant_id().into_bytes()
+                            == *input.context().tenant_id().as_bytes()
+                        && claim.scope().site_id().into_bytes()
+                            == *input.context().site_id().as_bytes()
+                        && claim.scope().purpose().as_str() == input.context().purpose() =>
+                {
+                    true
+                }
+                _ => return Err(CorrectionError::Unauthorized),
+            };
+            if &self.event_hash != input.event_content_hash()
+                || chrono::Utc::now().timestamp() >= self.expires
+            {
+                return Err(CorrectionError::Unauthorized);
+            }
+            let transaction = input
+                .transaction()
+                .ok_or(CorrectionError::AuthorityUnavailable)?;
+            let authorized: bool = transaction.query_one(
+                "SELECT engram_local_authority.permits_correction($1,$2,$3::text::numeric,$4,$5,$6)",
+                &[&Uuid::from_bytes(self.receipt.authority_id().into_bytes()), &&self.signer[..],
+                  &self.receipt.epoch().get().to_string(), &subject, &"owned_by", &lock],
+            ).await.map_err(|_| CorrectionError::AuthorityUnavailable)?
+             .try_get(0).map_err(|_| CorrectionError::AuthorityUnavailable)?;
+            if authorized && chrono::Utc::now().timestamp() < self.expires {
+                Ok(self.receipt)
+            } else {
+                Err(CorrectionError::Unauthorized)
+            }
+        })
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignedGrant {
+    grant_json: String,
+    signature_hex: String,
+}
+
+fn load_local_grant() -> Result<(LocalCorrectionGrant, [u8; 32]), CorrectionCommandOperationError> {
+    use std::io::Read;
+    use CorrectionCommandOperationError::{AuthorityUnavailable, Unauthorized};
+    let path = std::env::var_os("ENGRAM_CORRECTION_GRANT").ok_or(AuthorityUnavailable)?;
+    let anchor =
+        std::env::var("ENGRAM_CORRECTION_TRUST_KEY_HEX").map_err(|_| AuthorityUnavailable)?;
+    let anchor: [u8; 32] = hex::decode(anchor)
+        .map_err(|_| Unauthorized)?
+        .try_into()
+        .map_err(|_| Unauthorized)?;
+    let key = ed25519_dalek::VerifyingKey::from_bytes(&anchor).map_err(|_| Unauthorized)?;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .map_err(|_| AuthorityUnavailable)?
+        .take(2_097_153)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Unauthorized)?;
+    if bytes.len() > 2_097_152 {
+        return Err(Unauthorized);
+    }
+    let signed: SignedGrant = serde_json::from_slice(&bytes).map_err(|_| Unauthorized)?;
+    let sig = ed25519_dalek::Signature::from_slice(
+        &hex::decode(signed.signature_hex).map_err(|_| Unauthorized)?,
+    )
+    .map_err(|_| Unauthorized)?;
+    let preimage = [
+        b"engram.local-correction-grant/v1\0".as_slice(),
+        signed.grant_json.as_bytes(),
+    ]
+    .concat();
+    key.verify_strict(&preimage, &sig)
+        .map_err(|_| Unauthorized)?;
+    let grant: LocalCorrectionGrant =
+        serde_json::from_str(&signed.grant_json).map_err(|_| Unauthorized)?;
+    Ok((grant, anchor))
+}
+
+/// Applies a signed, single-correction grant to the local scoped Hub store.
+/// The installer sets `ENGRAM_CORRECTION_GRANT` and `ENGRAM_CORRECTION_TRUST_KEY_HEX`.
+/// The signature covers the domain prefix followed by the exact `grant_json` bytes.
+/// # Errors
+/// Fails closed on missing authority, invalid scope or source, expiry and storage errors.
+pub async fn apply_local_correction(
+    request: CorrectionCliRequest,
+    candidate: CorrectionCandidate,
+) -> Result<CorrectionReceipt, CorrectionCommandOperationError> {
+    use engram_core::claim::{AuthorityEpoch, AuthorityId, AuthorityReceipt, ExactTimestamp};
+    use engram_core::event::{correction_schema_registration, decode_and_validate};
+    use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+    use engram_hub::corrections::{CorrectionProjectionStatus, CorrectionStore};
+    use engram_projection_engine::{PostgresCorrectionProjector, PostgresProjectionRepository};
+    use CorrectionCommandOperationError::{Database, InvalidEvent, Unauthorized};
+
+    let (grant, signer) = load_local_grant()?;
+    if grant.epoch == 0
+        || chrono::Utc::now().timestamp() >= grant.expires_at_unix_seconds
+        || grant.event_content_hash != hex::encode(candidate.event_content_hash())
+        || grant.new_claim_id != request.new_claim_id().to_string()
+        || grant.corrects_edge_id != request.corrects_edge_id().to_string()
+        || grant.evidence
+            != request.evidence.map(|e| GrantEvidence {
+                event_id: e.event_id.to_string(),
+                ordinal: e.reference_ordinal,
+                edge_id: e.edge_id.to_string(),
+            })
+    {
+        return Err(Unauthorized);
+    }
+    let policy =
+        SourceAdmissionPolicySnapshot::compile(grant.source_policy.into_bytes().into_boxed_slice())
+            .map_err(|_| Unauthorized)?;
+    let registry = [correction_schema_registration()];
+    policy
+        .evaluate(
+            decode_and_validate(candidate.exact_event_wire(), &registry)
+                .map_err(|_| InvalidEvent)?,
+        )
+        .map_err(|_| InvalidEvent)?;
+    let authority_id = AuthorityId::from_bytes(
+        Uuid::parse_str(&grant.authority_id)
+            .map_err(|_| Unauthorized)?
+            .into_bytes(),
+    )
+    .map_err(|_| Unauthorized)?;
+    let authority = ScopedCorrectionAuthority {
+        receipt: AuthorityReceipt::new(authority_id, AuthorityEpoch::new(grant.epoch)),
+        expires: grant.expires_at_unix_seconds,
+        signer,
+        event_hash: *candidate.event_content_hash(),
+    };
+    let mut store = CorrectionStore::open_for_signed_grant(
+        request.database_url(),
+        candidate.context().clone(),
+        &registry,
+        policy,
+    )
+    .await
+    .map_err(map_hub_correction_error)?;
+    let (client, connection) =
+        tokio_postgres::connect(request.database_url(), tokio_postgres::NoTls)
+            .await
+            .map_err(|_| Database)?;
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    let now = chrono::Utc::now();
+    let at =
+        ExactTimestamp::new(now.timestamp(), now.timestamp_subsec_nanos()).map_err(|_| Database)?;
+    let mut projector =
+        PostgresCorrectionProjector::new(PostgresProjectionRepository::new(client), at, Vec::new())
+            .map_err(|_| Database)?;
+    let receipt = store
+        .correct(candidate, &authority, &mut projector)
+        .await
+        .map_err(map_hub_correction_error)?;
+    let render = match receipt.projection_status() {
+        CorrectionProjectionStatus::Projected => CorrectionReceipt::projected,
+        CorrectionProjectionStatus::AcceptedPendingProjection => {
+            CorrectionReceipt::accepted_pending_projection
+        }
+    };
+    render(
+        Uuid::from_bytes(receipt.correction_event_id().into_bytes()),
+        Uuid::from_bytes(receipt.new_claim_id().into_bytes()),
+        Uuid::from_bytes(receipt.target_claim_id().into_bytes()),
+        Uuid::from_bytes(receipt.corrects_edge_id().into_bytes()),
+    )
+}

@@ -4,8 +4,9 @@ use engram_hub::homewalk::consent::InstalledConsentAuthority;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-const PROFILE: &[u8] =
-    include_bytes!("../../../specs/homewalk-demo/v1/fixtures/current-consent-profile.json");
+const PROFILE: &[u8] = include_bytes!(
+    "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/current-consent-profile.json"
+);
 
 fn rejected(value: &Value) {
     assert!(InstalledConsentAuthority::decode(&serde_json::to_vec(value).unwrap()).is_err());

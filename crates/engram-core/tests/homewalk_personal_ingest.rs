@@ -11,7 +11,7 @@ use prost::Message;
 fn assertion() -> HomewalkSourceVerification {
     let mut value = HomewalkSourceVerification::decode(
         include_bytes!(
-            "../../../specs/homewalk-demo/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
         )
         .as_slice(),
     )
@@ -88,7 +88,7 @@ fn participant_decoders_never_inherit_personal_document_meanings() {
         assert!(decoder(&personal).is_err());
     }
     let original = include_bytes!(
-        "../../../specs/homewalk-demo/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/app-source-2271d48/synthetic-assertion.binpb"
     );
     assert!(decode_app_2271d48_source_verification(original).is_ok());
     assert!(decode_personal_source_verification(original).is_err());

@@ -537,7 +537,10 @@ async fn lock_scoped_claim_id(
     Ok(())
 }
 
-fn local_database_config(database_url: &str) -> Result<Config, ClaimStoreError> {
+/// Parses a local database connection string and validates every host before dialing.
+/// # Errors
+/// Rejects invalid configuration and non-local plaintext endpoints.
+pub fn local_database_config(database_url: &str) -> Result<Config, ClaimStoreError> {
     let config = Config::from_str(database_url).map_err(|_| ClaimStoreError::Database)?;
     let hosts_are_local = !config.get_hosts().is_empty()
         && config.get_hosts().iter().all(|host| match host {

@@ -35,14 +35,6 @@ impl Aa9SourceAdmissionStore {
         })
     }
 
-    pub(crate) async fn authorize(&mut self, secret: &CapabilitySecret) -> Result<(), Error> {
-        let source = self.store.authorize(secret, CapabilityKind::Import).await?;
-        if source.role() != SourceRole::Bridge {
-            return Err(Error::AccessDenied);
-        }
-        Ok(())
-    }
-
     /// Retain the exact complete signed BRIDGE Event through the canonical owner.
     ///
     /// # Errors

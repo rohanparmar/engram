@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "engram-ai"
+version = "0.2.0"
+description = "Embedded Physical AI memory, bitemporal belief projection, L0-L3 perception guardrails, and signed action authorization."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Engram Contributors" }]
+keywords = ["robotics", "physical-ai", "memory", "safety", "vla", "ros2", "lerobot"]
+dependencies = []
+
+[project.optional-dependencies]
+fast = [
+  "numpy>=1.26",
+  "blake3>=1.0",
+  "cryptography>=42.0",
+]
+lerobot = [
+  "numpy>=1.26",
+  "pyarrow>=15.0",
+]
+dev = [
+  "pytest>=8.0",
+  "numpy>=1.26",
+]
+
+[project.scripts]
+engram-py = "engram_ai.cli:main"
+engram-demo = "engram_ai.demo:main"
+
+[tool.setuptools]
+packages = ["engram_ai", "engram_ai.integrations"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+engram_ai = ["*.so", "*.pyd", "py.typed"]

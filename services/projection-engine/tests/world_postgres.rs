@@ -96,6 +96,14 @@ async fn check_world_profiles() {
         .unwrap();
         let first = repository.project_key(request.clone()).await.unwrap();
         assert_eq!(first.status(), ProjectKeyStatus::Changed);
+        let claim = claims.get_canonical_claim(claim_id).await.unwrap().unwrap();
+        let scan = repository
+            .reconcile_claim(&context(), &claim)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(scan.status(), ProjectKeyStatus::Unchanged);
+        assert_eq!(scan.belief_history_id(), first.belief_history_id());
         let retry = repository.project_key(request).await.unwrap();
         assert_eq!(retry.status(), ProjectKeyStatus::Unchanged);
         assert_eq!(first.belief_history_id(), retry.belief_history_id());

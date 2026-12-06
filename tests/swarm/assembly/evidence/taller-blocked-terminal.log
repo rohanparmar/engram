@@ -1,6 +1,0 @@
-blocked native terminal CommandStatus(execution_id='blocked', robot_name='A1', phase='FAILED', reason='UNEXPECTED_MECHANISM_CONTACT', accepted_tick=500, updated_tick=6437)
-.
-----------------------------------------------------------------------
-Ran 1 test in 27.694s
-
-OK

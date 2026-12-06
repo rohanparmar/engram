@@ -3,7 +3,7 @@
 //! Crash-safe local `SQLite` storage for source-policy-matched robot events.
 //!
 //! [`EdgeLedger::open`] is the production-shaped entry point and deliberately
-//! has no policy activation authority yet: [`EdgeLedger::append`] fails closed.
+//! fails closed without an explicitly installed, signed local grant.
 //! [`EdgeLedger::open_local_candidate`] and
 //! [`EdgeLedger::append_local_candidate`] form an explicitly local-development
 //! seam for the repository's unapproved Draft fixture. They prove storage
@@ -279,9 +279,9 @@ pub struct DurableAcknowledgement {
 /// Future-safe outcome for production-shaped append.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppendOutcome {
-    /// A new production-authorized row committed.
+    /// A new row committed under the installed append authority.
     Accepted(DurableAcknowledgement),
-    /// The exact production-authorized event was already durable.
+    /// The exact authorized event was already durable.
     Duplicate(DurableAcknowledgement),
 }
 
@@ -443,17 +443,63 @@ pub fn validate_existing_offline_queue_schema(path: impl AsRef<Path>) -> Result<
     Ok(())
 }
 
+/// An offline signature delegates local append for exactly one policy snapshot
+/// and half-open UTC validity window. The anchor is supplied by the installer.
+#[derive(Clone, Copy)]
+pub struct LocalAuthorityGrant {
+    digest: [u8; 32],
+    epoch: u64,
+    not_before: i64,
+    expires: i64,
+}
+
+impl LocalAuthorityGrant {
+    #[must_use]
+    pub fn new(policy: &SourceAdmissionPolicySnapshot, not_before: i64, expires: i64) -> Self {
+        Self {
+            digest: *policy.sha256(),
+            epoch: policy.policy_epoch(),
+            not_before,
+            expires,
+        }
+    }
+    #[must_use]
+    pub fn signing_bytes(&self) -> Vec<u8> {
+        [
+            b"engram.local-append-grant/v1\0".as_slice(),
+            &self.digest,
+            &self.epoch.to_be_bytes(),
+            &self.not_before.to_be_bytes(),
+            &self.expires.to_be_bytes(),
+        ]
+        .concat()
+    }
+    fn check_current(self) -> Result<(), LedgerError> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()
+            .and_then(|d| i64::try_from(d.as_secs()).ok())
+            .ok_or(LedgerError::PolicyAuthorityUnavailable)?;
+        if (self.not_before..self.expires).contains(&now) {
+            Ok(())
+        } else {
+            Err(LedgerError::PolicyAuthorityUnavailable)
+        }
+    }
+}
+
 /// A local `SQLite` event ledger.
 pub struct EdgeLedger {
     connection: Connection,
     local_candidate: Option<PolicyIdentity>,
+    local_grant: Option<LocalAuthorityGrant>,
 }
 
 impl EdgeLedger {
     /// Opens or creates a `SQLite` ledger in WAL mode.
     ///
     /// This production-shaped mode can read events, but append fails closed
-    /// until a separately authenticated active-policy authority is implemented.
+    /// until an installer supplies a verified local grant via [`Self::open_with_local_grant`].
     ///
     /// # Errors
     ///
@@ -485,6 +531,7 @@ impl EdgeLedger {
         Ok(Self {
             connection,
             local_candidate: None,
+            local_grant: None,
         })
     }
 
@@ -512,6 +559,28 @@ impl EdgeLedger {
         Ok(ledger)
     }
 
+    /// Opens a locally authorized ledger. Stored events retain their local admission scope.
+    /// # Errors
+    /// Rejects mismatched policies, invalid signatures and expired grants.
+    pub fn open_with_local_grant(
+        path: impl AsRef<Path>,
+        policy: &SourceAdmissionPolicySnapshot,
+        grant: LocalAuthorityGrant,
+        signature: &ed25519_dalek::Signature,
+        trusted_key: &ed25519_dalek::VerifyingKey,
+    ) -> Result<Self, LedgerError> {
+        trusted_key
+            .verify_strict(&grant.signing_bytes(), signature)
+            .map_err(|_| LedgerError::PolicyAuthorityUnavailable)?;
+        if grant.digest != *policy.sha256() || grant.epoch != policy.policy_epoch() {
+            return Err(LedgerError::StalePolicyMatch);
+        }
+        grant.check_current()?;
+        let mut ledger = Self::open_local_candidate(path, policy)?;
+        ledger.local_grant = Some(grant);
+        Ok(ledger)
+    }
+
     /// Atomically appends a source-policy-matched robot event.
     ///
     /// Freshness is checked inside the same `BEGIN IMMEDIATE` transaction as
@@ -525,9 +594,15 @@ impl EdgeLedger {
     /// cannot commit the transaction.
     pub fn append(
         &mut self,
-        _matched: SourcePolicyMatchedEventEnvelope,
+        matched: SourcePolicyMatchedEventEnvelope,
     ) -> Result<AppendOutcome, LedgerError> {
-        Err(LedgerError::PolicyAuthorityUnavailable)
+        self.local_grant
+            .ok_or(LedgerError::PolicyAuthorityUnavailable)?
+            .check_current()?;
+        match self.append_local_candidate(matched)? {
+            LocalCandidateAppendOutcome::Accepted(ack) => Ok(AppendOutcome::Accepted(ack)),
+            LocalCandidateAppendOutcome::Duplicate(ack) => Ok(AppendOutcome::Duplicate(ack)),
+        }
     }
 
     /// Exercises append mechanics under the explicit local Draft candidate.
@@ -591,6 +666,9 @@ impl EdgeLedger {
         matched: &SourcePolicyMatchedEventEnvelope,
         local_locator: &str,
     ) -> Result<Option<DurableAcknowledgement>, LedgerError> {
+        if let Some(grant) = self.local_grant {
+            grant.check_current()?;
+        }
         let selected = self.current_local_candidate_for(matched)?;
         let event = prepare_candidate_event(matched)?;
         let evidence = prepare_local_evidence(matched, &event, local_locator)?;
@@ -616,6 +694,9 @@ impl EdgeLedger {
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if let Some(grant) = self.local_grant {
+            grant.check_current()?;
+        }
         ensure_local_candidate_current(&transaction, selected)?;
         let duplicate = classify_duplicate(&transaction, &event)?;
         if duplicate.is_none() {
@@ -1649,3 +1730,5 @@ fn encode_source_policy_receipt(receipt: &SourcePolicyMatchReceipt) -> Vec<u8> {
     });
     encoded
 }
+
+pub mod embedded;

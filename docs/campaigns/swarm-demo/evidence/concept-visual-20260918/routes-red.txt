@@ -1,8 +1,0 @@
-### Error
-Error: page.evaluate: Error: C1 drives over unpicked solar-03.panel at 75.65s
-C1 drives over unpicked rack-01.tray-upper at 112.40s
-C2 drives over unpicked rack-02.tray-upper at 112.40s
-C2 drives over unpicked rack-02.side-left at 114.05s
-C1 crosses the lane barrier at 114.50s
-    at checkWorldGeometry (http://127.0.0.1:5191/tests/concept-world.browser.ts:238:30)
-    at async <anonymous>:337:30

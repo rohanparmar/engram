@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/personal-device-bounded-manifest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/personal-device-bounded-manifest.json"
     ))
     .unwrap()
 }
@@ -504,7 +504,7 @@ fn bounded_decoders_keep_closed_shapes_exact_budgets_and_self_hashes() {
         );
     }
     let legacy: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/personal-device-manifest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/personal-device-manifest.json"
     ))
     .unwrap();
     let legacy_manifest = decode_personal_session_manifest(

@@ -18,7 +18,7 @@ use serde_json::Value;
 
 fn corpus() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/personal-source-import.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/personal-source-import.json"
     ))
     .unwrap()
 }

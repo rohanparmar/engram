@@ -12,11 +12,16 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use uuid::Uuid;
 
-const PROFILE: &[u8] = include_bytes!("../../../../demo/swarm/physics/g1-profile.json");
-const VISUALS: &[u8] = include_bytes!("../../../../demo/swarm/robots/g1-visuals.json");
-const STATIC: &[u8] =
-    include_bytes!("../../../../demo/swarm/assets/authored-worksite-v1/scene.xml");
-const MISSION: &[u8] = include_bytes!("../../../../demo/swarm/missions/g1-c1-navigate-v1.json");
+const PROFILE: &[u8] =
+    include_bytes!("../../../../services/inspector-api/fixtures/swarm/physics/g1-profile.json");
+const VISUALS: &[u8] =
+    include_bytes!("../../../../services/inspector-api/fixtures/swarm/robots/g1-visuals.json");
+const STATIC: &[u8] = include_bytes!(
+    "../../../../services/inspector-api/fixtures/swarm/assets/authored-worksite-v1/scene.xml"
+);
+const MISSION: &[u8] = include_bytes!(
+    "../../../../services/inspector-api/fixtures/swarm/missions/g1-c1-navigate-v1.json"
+);
 
 /// Installed authored inputs; never populated from worker/model arguments.
 #[derive(Clone, Copy)]

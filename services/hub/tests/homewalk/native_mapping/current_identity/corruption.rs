@@ -86,7 +86,7 @@ async fn current_identity_subject_only_scalar_covers_identity_without_qualifying
 async fn current_identity_missing_first_normalization_does_not_hide_later_corruption() {
     let mut all = proposed_claims::with_proposal(fixture_data());
     let overlay: Value = serde_json::from_str(include_str!(
-        "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json"
+        "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-multiselector.json"
     ))
     .unwrap();
     for (key, value) in overlay.as_object().unwrap() {

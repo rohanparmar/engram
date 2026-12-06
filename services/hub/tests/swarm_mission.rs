@@ -27,9 +27,14 @@ fn registered_history_requires_bounded_known_only_payload() {
         (registration.validator)(&vec![0; 1_048_577], DEFAULT_PAYLOAD_RESOURCE_LIMITS).is_err()
     );
     for payload in [
-        include_bytes!("../../../tests/swarm/contracts/goldens/mission-created.pb").as_slice(),
-        include_bytes!("../../../tests/swarm/contracts/goldens/task-assigned.pb").as_slice(),
-        include_bytes!("../../../tests/swarm/contracts/goldens/supervisor-replaced.pb").as_slice(),
+        include_bytes!("../../../services/hub/fixtures/swarm/contracts/goldens/mission-created.pb")
+            .as_slice(),
+        include_bytes!("../../../services/hub/fixtures/swarm/contracts/goldens/task-assigned.pb")
+            .as_slice(),
+        include_bytes!(
+            "../../../services/hub/fixtures/swarm/contracts/goldens/supervisor-replaced.pb"
+        )
+        .as_slice(),
     ] {
         (registration.validator)(payload, DEFAULT_PAYLOAD_RESOURCE_LIMITS).unwrap();
         let mut unknown = payload.to_vec();

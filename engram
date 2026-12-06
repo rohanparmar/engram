@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-exec "$repo_root/scripts/version.sh" "$@"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+target="${CARGO_TARGET_DIR:-$root/target}"
+export PYTHONPATH="$root/sdk/python/engram_ai${PYTHONPATH:+:$PYTHONPATH}"
+for binary in "$target/release/engram" "$target/debug/engram"; do
+  if [[ -x "$binary" ]]; then exec "$binary" "$@"; fi
+done
+if [[ "${1:-}" == demo ]]; then
+  shift
+  exec "${ENGRAM_PYTHON:-python3}" -m engram_ai.demo "$@"
+fi
+if [[ "${1:-}" == version ]]; then exec "$root/scripts/version.sh" "$@"; fi
+echo "Build the Engram CLI with cargo build -p engram-cli." >&2
+exit 127

@@ -1,5 +1,0 @@
-{
-  "source": "/tmp/engram-swarm-physics-evidence/settled-presentation.json",
-  "source_sha256": "7f9d2dcf68ab77eea1b4e20e72b570ed94ef015581209a0f50b745050af45f43",
-  "adaptation": "Fields renamed into canonical protobuf JSON projection; fixture-scoped UUIDv7 bytes, fixed cursor1, PAUSED, DETERMINISTIC, counts21 bodies6active1parked0agents0calls; poses copied exactly. No motion/mission outcome invented."
-}

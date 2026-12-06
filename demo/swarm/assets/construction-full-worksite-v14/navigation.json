@@ -1,1 +1,0 @@
-{"corridors":[{"from_m":[5,0,0],"height_m":2.8,"id":"service-door","to_m":[9,0,0],"width_m":4}],"gaussian_count":98684,"qualification":"UNQUALIFIED_DESIGN_METADATA","schema_version":"engram.swarm-demo/authored-navigation.v1","static_box_count":22,"units":"m","up_axis":"Z"}

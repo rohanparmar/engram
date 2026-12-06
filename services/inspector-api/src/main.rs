@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod listener_tls;
 mod native_identity_startup;
 
 mod actions;
@@ -107,7 +108,7 @@ const TIMELINE_AUTHORIZATION_PROFILE: &str = "engram.local-event-timeline-capabi
 const MEMORY_CAPABILITY_ENV: &str = "ENGRAM_LOCAL_MEMORY_CAPABILITY";
 const RERUN_EXECUTABLE_ENV: &str = "ENGRAM_RERUN_BIN";
 const RERUN_ARTIFACT_ROOT_ENV: &str = "ENGRAM_RERUN_ARTIFACT_ROOT";
-const USAGE: &str = "usage: engram-http [--listen 127.0.0.1:8081] --database <sqlite-path> [--evidence-root <absolute-directory>] [--evidence-catalog <manifest.json>]";
+const USAGE: &str = "usage: engram-http [--bind <address> --tls-cert <pem> --tls-key <pem> --tls-client-ca <pem> | --dev-insecure-loopback] --database <sqlite-path> [--evidence-root <absolute-directory>] [--evidence-catalog <manifest.json>]";
 const SOURCE_POLICY: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../config/event-source-admission/draft-m1-002-source-profile.json"
@@ -151,6 +152,7 @@ enum AssessmentJournal {
 #[derive(Debug)]
 struct Config {
     listen: SocketAddr,
+    tls: Option<listener_tls::OperatorTls>,
     database: PathBuf,
     evidence_root: Option<PathBuf>,
     evidence_catalog: Option<PathBuf>,
@@ -166,6 +168,11 @@ async fn main() {
 
 async fn run() -> Result<(), String> {
     let config = Config::from_args()?;
+    let tls = config
+        .tls
+        .as_ref()
+        .map(listener_tls::OperatorTls::load)
+        .transpose()?;
     let event_timeline = local_event_timeline()?.map(Arc::new);
     let source_policy = Arc::new(
         SourceAdmissionPolicySnapshot::compile(SOURCE_POLICY.into())
@@ -234,15 +241,36 @@ async fn run() -> Result<(), String> {
         .merge(sync_controls::router(sync_control_state))
         .fallback(not_found)
         .layer(middleware::from_fn(cors));
-    let listener = tokio::net::TcpListener::bind(config.listen)
+    serve_inspector(config.listen, tls, app).await
+}
+
+async fn serve_inspector(
+    address: SocketAddr,
+    tls: Option<axum_server::tls_rustls::RustlsConfig>,
+    app: Router,
+) -> Result<(), String> {
+    let listener = tokio::net::TcpListener::bind(address)
         .await
         .map_err(|_| "localhost bind failed".to_owned())?;
     println!(
-        "listening=http://{}",
+        "listening={}://{}",
+        if tls.is_some() { "https" } else { "http" },
         listener
             .local_addr()
             .map_err(|_| "listener address failed")?
     );
+    if let Some(tls) = tls {
+        return axum_server::from_tcp_rustls(
+            listener
+                .into_std()
+                .map_err(|_| "TLS listener unavailable")?,
+            tls,
+        )
+        .map_err(|_| "TLS listener unavailable")?
+        .serve(app.into_make_service())
+        .await
+        .map_err(|_| "TLS server failed".into());
+    }
     axum::serve(listener, app)
         .await
         .map_err(|_| "HTTP server failed".to_owned())
@@ -253,28 +281,57 @@ impl Config {
         let mut listen = DEFAULT_LISTEN
             .parse::<SocketAddr>()
             .expect("constant listen address must parse");
+        let (mut cert, mut key, mut ca) = (None, None, None);
+        let mut dev = false;
+        let mut explicit_bind = false;
         let mut database = None;
         let mut evidence_root = None;
         let mut evidence_catalog = None;
         let mut arguments = std::env::args_os().skip(1);
         while let Some(flag) = arguments.next() {
             let flag = flag.into_string().map_err(|_| USAGE.to_owned())?;
+            if flag == "--dev-insecure-loopback" {
+                dev = true;
+                continue;
+            }
             let value = arguments.next().ok_or_else(|| USAGE.to_owned())?;
             match flag.as_str() {
-                "--listen" => {
+                "--tls-cert" => cert = Some(PathBuf::from(value)),
+                "--tls-key" => key = Some(PathBuf::from(value)),
+                "--tls-client-ca" => ca = Some(PathBuf::from(value)),
+                "--listen" | "--bind" => {
+                    explicit_bind = flag == "--bind";
                     listen = value
                         .into_string()
                         .map_err(|_| USAGE.to_owned())?
                         .parse()
                         .map_err(|_| "--listen must be a socket address".to_owned())?;
                 }
-                "--database" => database = Some(PathBuf::from(value)),
+                "--database" | "--db" => database = Some(PathBuf::from(value)),
                 "--evidence-root" => evidence_root = Some(PathBuf::from(value)),
                 "--evidence-catalog" => evidence_catalog = Some(PathBuf::from(value)),
                 _ => return Err(USAGE.to_owned()),
             }
         }
-        validate_listen(listen)?;
+        let tls = match (cert, key, ca) {
+            (None, None, None) => None,
+            (Some(certificate), Some(private_key), Some(client_ca)) if !dev => {
+                Some(listener_tls::OperatorTls {
+                    certificate,
+                    private_key,
+                    client_ca,
+                })
+            }
+            _ => {
+                return Err(
+                    "TLS requires --tls-cert, --tls-key and --tls-client-ca together".into(),
+                )
+            }
+        };
+        if !explicit_bind || tls.is_none() || dev {
+            validate_listen(listen)?;
+        }
+
         let database = database.ok_or_else(|| USAGE.to_owned())?;
         if evidence_root
             .as_ref()
@@ -293,6 +350,7 @@ impl Config {
         }
         Ok(Self {
             listen,
+            tls,
             database,
             evidence_root,
             evidence_catalog,

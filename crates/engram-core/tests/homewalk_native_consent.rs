@@ -8,7 +8,7 @@ use std::fmt::Write;
 
 fn vectors() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-consent.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-consent.json"
     ))
     .unwrap()
 }
@@ -92,7 +92,7 @@ fn authority_identity_consistency_is_intrinsic_and_never_a_use_permit() {
 #[test]
 fn supplied_corpus_reproduces_historical_receipt_without_current_authority() {
     let vector: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-consent.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-consent.json"
     ))
     .unwrap();
     let wire = serde_json::to_vec(&vector["corpus"]).unwrap();

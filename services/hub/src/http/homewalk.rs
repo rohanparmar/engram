@@ -1,7 +1,5 @@
 //! Additive signed-source HTTP boundary. Legacy robot append is unchanged.
 
-mod aa9_source;
-mod app_source;
 mod human_claim;
 mod identity_review;
 mod image_correction;
@@ -14,13 +12,6 @@ pub use image_identity::{image_identity_router, IMAGE_IDENTITY_ADMISSION_CONTRAC
 pub use image_correction::{image_correction_router, IMAGE_CORRECTION_ADMISSION_CONTRACT};
 
 pub use image_teaching::{image_teaching_router, IMAGE_TEACHING_ADMISSION_CONTRACT};
-
-pub use aa9_source::{aa9_source_router, AA9_SOURCE_CONTRACT};
-pub use app_source::{
-    app_2271d48_source_router, app_source_router, personal_b830c82_source_router,
-    personal_bounded_source_router, personal_source_router, APP_SOURCE_CONTRACT,
-    PERSONAL_SOURCE_CONTRACT,
-};
 
 use std::sync::Arc;
 use std::time::Duration;

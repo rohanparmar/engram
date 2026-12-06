@@ -1,1 +1,0 @@
-{"decoded_bytes": 30006702, "index_sha256": "8811c8c00eaa960a693a7a7c5fcebc051fe922f5e85a8061c4d9aed2a7b62ab0", "members": 257, "original_source_files_required": false, "result": "PASS", "stored_bytes": 14034265}

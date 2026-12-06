@@ -1,7 +1,0 @@
-test_exact_source_inventory_and_native_mass_properties (test_design.NativeDesignTests.test_exact_source_inventory_and_native_mass_properties) ... ok
-test_step_reimport_and_glb_vertices_match_exact_bom (test_design.NativeDesignTests.test_step_reimport_and_glb_vertices_match_exact_bom) ... ok
-
-----------------------------------------------------------------------
-Ran 2 tests in 0.506s
-
-OK

@@ -5,7 +5,9 @@ pub(crate) mod postgres;
 
 pub(crate) use edges::append_claim_evidence_relation_in_transaction;
 pub use edges::{canonical_v1_lineage_from_row, CANONICAL_V1_LINEAGE_SELECT_COLUMNS};
-pub use postgres::{canonical_claim_from_row, ClaimStore, CANONICAL_CLAIM_SELECT_COLUMNS};
+pub use postgres::{
+    canonical_claim_from_row, local_database_config, ClaimStore, CANONICAL_CLAIM_SELECT_COLUMNS,
+};
 
 use std::error::Error;
 use std::fmt::{self, Debug, Display, Formatter};

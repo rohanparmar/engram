@@ -20,9 +20,9 @@ use engram_core::source_admission::SourceAdmissionPolicySnapshot;
 use tokio::sync::Mutex;
 
 use super::admission::{
-    Aa9SourceAdmissionStore, AppSourceAdmissionStore, HomewalkAdmissionStore,
-    HumanTeachingAdmissionStore, ImageCorrectionAdmissionStore, ImageIdentityAdmissionStore,
-    ImageTeachingAdmissionStore, LocalHomewalkContext, MeasurementProfile, NativeImportOwner,
+    HomewalkAdmissionStore, HumanTeachingAdmissionStore, ImageCorrectionAdmissionStore,
+    ImageIdentityAdmissionStore, ImageTeachingAdmissionStore, LocalHomewalkContext,
+    MeasurementProfile, NativeImportOwner,
 };
 use super::consent::{CurrentConsentJournal, InstalledConsentAuthority};
 use super::native_installation::{
@@ -51,10 +51,6 @@ pub struct LocalReceivingStartup {
     image_identity: Option<ImageIdentityAdmissionStore>,
     image_history: bool,
     image_scope: Option<engram_core::entity::PrivacyScope>,
-    aa9: Option<Aa9SourceAdmissionStore>,
-    app: Option<AppSourceAdmissionStore>,
-    app_2271d48: Option<AppSourceAdmissionStore>,
-    personal: Option<(NativeProfile, AppSourceAdmissionStore)>,
 }
 
 impl LocalReceivingStartup {
@@ -272,10 +268,6 @@ impl LocalReceivingStartup {
         )
         .await
         .map_err(|_| Error)?;
-        let personal_profile = match &config.native_import {
-            Some(wire::ConfiguredNative::Personal { profile, .. }) => Some(*profile),
-            _ => None,
-        };
         let native = match config.native_import {
             Some(wire::ConfiguredNative::Personal {
                 config: native,
@@ -365,95 +357,6 @@ impl LocalReceivingStartup {
         } else {
             None
         };
-        let aa9 = if config.aa9_source_verification && !native_read_only {
-            let policy = SourceAdmissionPolicySnapshot::compile(
-                policy.exact_bytes().to_vec().into_boxed_slice(),
-            )
-            .map_err(|_| Error)?;
-            Some(
-                Aa9SourceAdmissionStore::open_local_candidate(
-                    app_database,
-                    context.clone(),
-                    policy,
-                )
-                .await
-                .map_err(|_| Error)?,
-            )
-        } else {
-            None
-        };
-        let app = if config.app_source_verification && !native_read_only {
-            let policy = SourceAdmissionPolicySnapshot::compile(
-                policy.exact_bytes().to_vec().into_boxed_slice(),
-            )
-            .map_err(|_| Error)?;
-            Some(
-                AppSourceAdmissionStore::open_local_candidate(
-                    app_database,
-                    context.clone(),
-                    policy,
-                )
-                .await
-                .map_err(|_| Error)?,
-            )
-        } else {
-            None
-        };
-        let app_2271d48 = if config.app_2271d48_source_verification && !native_read_only {
-            let policy = SourceAdmissionPolicySnapshot::compile(
-                policy.exact_bytes().to_vec().into_boxed_slice(),
-            )
-            .map_err(|_| Error)?;
-            Some(
-                AppSourceAdmissionStore::open_local_2271d48_candidate(
-                    app_database,
-                    context.clone(),
-                    policy,
-                )
-                .await
-                .map_err(|_| Error)?,
-            )
-        } else {
-            None
-        };
-        let personal = if config.personal_source_verification && !native_read_only {
-            let policy = SourceAdmissionPolicySnapshot::compile(
-                policy.exact_bytes().to_vec().into_boxed_slice(),
-            )
-            .map_err(|_| Error)?;
-            let profile = personal_profile.ok_or(Error)?;
-            let owner = match profile {
-                NativeProfile::Personal3def75f => {
-                    AppSourceAdmissionStore::open_local_personal_candidate(
-                        app_database,
-                        context.clone(),
-                        policy,
-                    )
-                    .await
-                }
-                NativeProfile::PersonalB830c82 => {
-                    AppSourceAdmissionStore::open_local_personal_b830c82_candidate(
-                        app_database,
-                        context.clone(),
-                        policy,
-                    )
-                    .await
-                }
-                NativeProfile::PersonalBounded22ba9d8 => {
-                    AppSourceAdmissionStore::open_local_personal_bounded_candidate(
-                        app_database,
-                        context.clone(),
-                        policy,
-                    )
-                    .await
-                }
-                _ => return Err(Error),
-            }
-            .map_err(|_| Error)?;
-            Some((profile, owner))
-        } else {
-            None
-        };
         Ok(Self {
             native,
             human,
@@ -462,10 +365,6 @@ impl LocalReceivingStartup {
             image_identity,
             image_history: config.image_history,
             image_scope,
-            aa9,
-            app,
-            app_2271d48,
-            personal,
         })
     }
 
@@ -509,34 +408,6 @@ impl LocalReceivingStartup {
             router = router.merge(crate::http::homewalk::human_teaching_router(Arc::new(
                 Mutex::new(human),
             )));
-        }
-        if let Some(aa9) = self.aa9 {
-            router = router.merge(crate::http::homewalk::aa9_source_router(Arc::new(
-                Mutex::new(aa9),
-            )));
-        }
-        if let Some(app) = self.app {
-            router = router.merge(crate::http::homewalk::app_source_router(Arc::new(
-                Mutex::new(app),
-            )));
-        }
-        if let Some(app) = self.app_2271d48 {
-            router = router.merge(crate::http::homewalk::app_2271d48_source_router(Arc::new(
-                Mutex::new(app),
-            )));
-        }
-        if let Some((profile, personal)) = self.personal {
-            let mount = match profile {
-                NativeProfile::Personal3def75f => crate::http::homewalk::personal_source_router,
-                NativeProfile::PersonalB830c82 => {
-                    crate::http::homewalk::personal_b830c82_source_router
-                }
-                NativeProfile::PersonalBounded22ba9d8 => {
-                    crate::http::homewalk::personal_bounded_source_router
-                }
-                _ => unreachable!("startup constructs only closed personal source owners"),
-            };
-            router = router.merge(mount(Arc::new(Mutex::new(personal))));
         }
         router
     }

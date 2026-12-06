@@ -18,3 +18,7 @@ workspace = true
 [[bin]]
 name = "engram-ledger-demo"
 path = "src/main.rs"
+
+[dependencies.uuid]
+version = "=1.26.0"
+features = ["v5","v7"]

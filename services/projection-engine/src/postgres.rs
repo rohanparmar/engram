@@ -364,6 +364,7 @@ impl PostgresProjectionRepository {
     async fn project_key_inner(
         &mut self,
         request: ProjectKeyRequest,
+        reconcile: bool,
     ) -> ProjectionAttemptResult<ProjectKeyOutcome> {
         let transaction = self
             .client
@@ -372,7 +373,7 @@ impl PostgresProjectionRepository {
             .start()
             .await
             .map_err(map_database_attempt_error)?;
-        let (context, target, validator_results) = request.into_parts();
+        let (context, mut target, validator_results) = request.into_parts();
         scope_and_lock_subject(&transaction, &context, target.subject()).await?;
         let claims = load_claims(
             &transaction,
@@ -383,6 +384,62 @@ impl PostgresProjectionRepository {
         .await?;
         require_nonempty_claim_input(&claims)?;
         let (relations, evidence_relations) = load_lineage(&transaction, &claims).await?;
+        if reconcile {
+            let prior = transaction
+                .query_opt(
+                    SELECT_CURRENT_SQL,
+                    &[
+                        &target.key_hash().into_bytes().as_slice(),
+                        &target.canonical_key_bytes(),
+                    ],
+                )
+                .await
+                .map_err(map_database_attempt_error)?;
+            let mut time = claims
+                .iter()
+                .map(|c| c.recorded_at().timestamp())
+                .chain(relations.iter().map(|r| r.recorded_at().timestamp()))
+                .chain(
+                    evidence_relations
+                        .iter()
+                        .map(|r| r.recorded_at().timestamp()),
+                )
+                .max()
+                .ok_or(ProjectionError::NotFound)?;
+            if let Some(row) = prior {
+                let history = row_uuid(&row, 1)?;
+                let count: i32 = transaction.query_one(
+                    "SELECT replay_input_validator_count FROM engram.belief_history WHERE belief_history_id=$1 AND tenant_id=engram.current_tenant_id() AND site_id=engram.current_site_id()",
+                    &[&history]).await.map_err(map_database_attempt_error)?.try_get(0).map_err(|_| ProjectionError::InvalidStoredState)?;
+                if count != 0 {
+                    // A validator batch is bound to the exact claim/edge input.
+                    // Changed inputs must remain pending for a trusted caller.
+                    require_archived_members(
+                        &transaction,
+                        history,
+                        &claims,
+                        &relations,
+                        &evidence_relations,
+                    )
+                    .await?;
+                    return Ok(ProjectKeyOutcome::new(
+                        ProjectKeyStatus::Unchanged,
+                        row_uuid(&row, 0)?,
+                        history,
+                        revision_from_row(&row, 2)?,
+                        digest_from_row(&row, 3)?,
+                    ));
+                }
+                time = time.max(exact_timestamp_from_row(&row, 4, 5)?);
+            }
+            target = engram_state::starter::StarterProjectionTarget::new(
+                target.subject(),
+                target.predicate().clone(),
+                target.scope().clone(),
+                target.profile(),
+                time,
+            );
+        }
         preflight_validators(&validator_results, &claims, &relations)?;
         let pure_request = StarterProjectionRequest::new(
             target,
@@ -402,19 +459,100 @@ impl PostgresProjectionRepository {
     }
 }
 
-impl ProjectionRepository for PostgresProjectionRepository {
-    async fn project_key(
+impl PostgresProjectionRepository {
+    /// Refreshes a worker-discovered key from committed inputs. Previously
+    /// validated revisions require a fresh explicit validator batch.
+    /// # Errors
+    /// Returns the bounded projector's scoped storage or adjudication errors.
+    pub async fn reconcile_claim(
+        &mut self,
+        context: &ClaimStoreContext,
+        claim: &Claim,
+    ) -> Result<Option<ProjectKeyOutcome>, ProjectionError> {
+        use engram_state::starter::{StarterProfile as P, StarterProjectionTarget};
+        let proposition = claim.proposition();
+        let Some(profile) = [
+            P::OwnedByV1,
+            P::NormalLocationV1,
+            P::ObservedAtV1,
+            P::InsideV1,
+            P::OnV1,
+            P::InRoomV1,
+            P::TraversableV1,
+        ]
+        .into_iter()
+        .find(|p| p.predicate() == proposition.predicate().as_str()) else {
+            return Ok(None);
+        };
+        let target = StarterProjectionTarget::new(
+            proposition.subject(),
+            proposition.predicate().clone(),
+            claim.scope().clone(),
+            profile,
+            claim.recorded_at().timestamp(),
+        );
+        self.project_with_retry(
+            ProjectKeyRequest::new(context.clone(), target, Vec::new())?,
+            true,
+        )
+        .await
+        .map(Some)
+    }
+
+    async fn project_with_retry(
         &mut self,
         request: ProjectKeyRequest,
+        reconcile: bool,
     ) -> Result<ProjectKeyOutcome, ProjectionError> {
         for attempt in 0..MAX_PROJECTION_ATTEMPTS {
-            match self.project_key_inner(request.clone()).await {
+            match self.project_key_inner(request.clone(), reconcile).await {
                 Ok(outcome) => return Ok(outcome),
                 Err(error) if attempt_consumes_retry_budget(error, attempt) => {}
                 Err(error) => return Err(error.into_public()),
             }
         }
         unreachable!("the final projection attempt always returns")
+    }
+}
+
+async fn require_archived_members(
+    tx: &Transaction<'_>,
+    history: Uuid,
+    claims: &[Claim],
+    relations: &[ClaimRelation],
+    evidence: &[ClaimEvidenceRelation],
+) -> ProjectionAttemptResult<()> {
+    let mut claim_ids = claims
+        .iter()
+        .map(|c| claim_uuid(c.claim_id()))
+        .collect::<Vec<_>>();
+    let mut edge_ids = relations
+        .iter()
+        .map(|e| edge_uuid(e.edge_id()))
+        .chain(evidence.iter().map(|e| edge_uuid(e.edge_id())))
+        .collect::<Vec<_>>();
+    claim_ids.sort_unstable();
+    edge_ids.sort_unstable();
+    let row = tx.query_one("SELECT
+        ARRAY(SELECT claim_id FROM engram.belief_history_replay_claims WHERE belief_history_id=$1 AND tenant_id=engram.current_tenant_id() AND site_id=engram.current_site_id() ORDER BY claim_id)=$2::uuid[] AND
+        ARRAY(SELECT edge_id FROM engram.belief_history_replay_claim_edges WHERE belief_history_id=$1 AND tenant_id=engram.current_tenant_id() AND site_id=engram.current_site_id() ORDER BY edge_id)=$3::uuid[]",
+        &[&history,&claim_ids,&edge_ids]).await.map_err(map_database_attempt_error)?;
+    if row
+        .try_get(0)
+        .map_err(|_| ProjectionError::InvalidStoredState)?
+    {
+        Ok(())
+    } else {
+        Err(ProjectionError::IneligibleValidatorInput.into())
+    }
+}
+
+impl ProjectionRepository for PostgresProjectionRepository {
+    async fn project_key(
+        &mut self,
+        request: ProjectKeyRequest,
+    ) -> Result<ProjectKeyOutcome, ProjectionError> {
+        self.project_with_retry(request, false).await
     }
 }
 

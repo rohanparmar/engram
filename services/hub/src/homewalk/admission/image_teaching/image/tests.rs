@@ -30,7 +30,7 @@ fn string(value: &[u8]) -> Vec<u8> {
 fn original_rgb() -> Vec<u8> {
     let archive = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../specs/homewalk-demo/v1/fixtures/app-source-2271d48/capture.homewalk"),
+            .join("../../crates/engram-core/fixtures/homewalk/v1/fixtures/app-source-2271d48/capture.homewalk"),
     )
     .unwrap();
     let archive = decode_native_archive(

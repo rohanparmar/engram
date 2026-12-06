@@ -36,7 +36,7 @@ const ROLES: [&str; 10] = [
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-composition.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-composition.json"
     ))
     .unwrap()
 }

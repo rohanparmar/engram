@@ -14,7 +14,7 @@ fn unhex(value: &str) -> Vec<u8> {
 #[test]
 fn bounded_checkpoint_chain_has_separate_exact_byte_ceiling_and_keeps_legacy_limit() {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/bounded-checkpoint-vectors.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/bounded-checkpoint-vectors.json"
     ))
     .unwrap();
     for vector in fixture["vectors"].as_array().unwrap() {
@@ -49,7 +49,7 @@ fn bounded_checkpoint_chain_has_separate_exact_byte_ceiling_and_keeps_legacy_lim
 #[test]
 fn bounded_checkpoint_chain_refuses_corrupt_bytes_head_and_caller_budgets() {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/bounded-checkpoint-vectors.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/bounded-checkpoint-vectors.json"
     ))
     .unwrap();
     let vector = &fixture["vectors"][1];

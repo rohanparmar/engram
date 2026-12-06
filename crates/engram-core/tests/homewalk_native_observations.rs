@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 
 fn vectors() -> serde_json::Value {
     serde_json::from_slice(include_bytes!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-observations.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-observations.json"
     ))
     .unwrap()
 }

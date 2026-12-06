@@ -90,8 +90,8 @@ fn candidate(metadata: StructuredValue, prior: f64) -> NewClaim {
 
 #[test]
 fn human_transformation_has_independent_exact_vectors_for_both_signed_zeros() {
-    let root =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../specs/homewalk-demo/v1");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/engram-core/fixtures/homewalk/v1");
     let artifact = std::fs::read(root.join("native-human-source-claim-v1.json")).unwrap();
     let all: serde_json::Value = serde_json::from_slice(
         &std::fs::read(root.join("fixtures/native-human-source-claim-v1.json")).unwrap(),

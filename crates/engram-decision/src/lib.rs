@@ -1044,3 +1044,6 @@ fn validate_exact_text(value: &str) -> Result<(), ()> {
         Ok(())
     }
 }
+
+pub mod local;
+pub use local::{EmbeddedCedarEvaluator, GuardCommitRequest, LocalCommitRequest};

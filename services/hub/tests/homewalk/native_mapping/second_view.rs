@@ -24,7 +24,7 @@ use super::{
 
 pub(crate) fn two_anchor_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../../../specs/homewalk-demo/v1/fixtures/native-mapping-second-view.json"
+        "../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-mapping-second-view.json"
     ))
     .unwrap()
 }

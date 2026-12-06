@@ -336,7 +336,7 @@ impl ManifestValidationInputs {
     #[must_use]
     pub fn pinned_fceb11b() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs.json"
         ))
         .expect("compiled source pins");
         Self {
@@ -350,7 +350,7 @@ impl ManifestValidationInputs {
     #[must_use]
     pub fn pinned_aa9aad6() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-aa9aad6.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-aa9aad6.json"
         ))
         .expect("compiled aa9 source pins");
         Self {
@@ -363,7 +363,7 @@ impl ManifestValidationInputs {
     #[must_use]
     pub fn pinned_8f16d1b() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-8f16d1b.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-8f16d1b.json"
         ))
         .expect("compiled app source pins");
         Self {
@@ -376,7 +376,7 @@ impl ManifestValidationInputs {
     #[must_use]
     pub fn pinned_2271d48() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-2271d48.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-2271d48.json"
         ))
         .expect("compiled 2271d48 source pins");
         Self {
@@ -392,7 +392,7 @@ impl ManifestValidationInputs {
 
     pub(crate) fn personal_29ffae6() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-29ffae6.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-personal-29ffae6.json"
         ))
         .expect("compiled personal validator pins");
         Self {
@@ -402,7 +402,7 @@ impl ManifestValidationInputs {
 
     pub(crate) fn personal_b830c82() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-b830c82.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-personal-b830c82.json"
         ))
         .expect("compiled b830 personal validator pins");
         Self {
@@ -412,7 +412,7 @@ impl ManifestValidationInputs {
 
     pub(crate) fn personal_bounded_ba715806() -> Self {
         let pins: Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/native-manifest-inputs-personal-bounded-ba715806.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/native-manifest-inputs-personal-bounded-ba715806.json"
         ))
         .expect("compiled bounded personal validator pins");
         Self {

@@ -1,7 +1,0 @@
-.
-----------------------------------------------------------------------
-Ran 1 test in 32.519s
-
-OK
-side-facing pickup CommandStatus(execution_id='side', robot_name='A1', phase='HELD', reason=None, accepted_tick=500, updated_tick=5327) MechanismObservation(robot_name='A1', tick=5327, joint_positions=(0.30057303003742863, 0.34099143585094693, -0.5399639391167848, 1.5628575156747315, -0.004157002526020943, -1.5707513167357796), joint_velocities=(-0.0001718058293206421, 0.00019452339303931233, 0.0011264209170813505, 0.0014491720420740256, 7.441775326314757e-05, 7.471769841838149e-05), actuator_efforts=(-0.08632120022768071, 0.07039386057469842, 50.76921373135223, 9.171001316078527, 0.03169125301731031, 0.0013124394202867551), tool_pose=Pose(xyz_m=(-9.649971293589282, 3.1599705650284893, 0.25814881141130885), quaternion_xyzw=(0.4979608617526688, 0.4979142313221353, -0.5020439311515813, 0.5020640293859865)), tool_force_n=(-37.11162495536389, -0.4096699436111411, 0.20621444696471633), tool_torque_nm=(-0.01086536585827102, 0.6823580248798802, -2.7557498703381347), attached_part_name='solar-01.mast', physical_effect_verified=False)
-side-facing return CommandStatus(execution_id='side', robot_name='A1', phase='STOPPED', reason='CANCELLED', accepted_tick=500, updated_tick=7329)

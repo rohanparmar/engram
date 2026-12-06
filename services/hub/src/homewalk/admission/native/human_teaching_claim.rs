@@ -35,7 +35,7 @@ use crate::homewalk::identities::NormalizedIdentityEvidence;
 pub(super) const VERSION: &str = "engram.native-human-normal-location-claim/v1";
 const ARTIFACT: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../specs/homewalk-demo/v1/native-human-source-claim-v1.json"
+    "/../../crates/engram-core/fixtures/homewalk/v1/native-human-source-claim-v1.json"
 ));
 
 pub(super) struct HumanClaimAppend<'a> {

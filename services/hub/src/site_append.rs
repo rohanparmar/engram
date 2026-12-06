@@ -2,6 +2,7 @@
 
 use engram_core::event::EventSchemaRegistration;
 use engram_core::source_admission::SourceAdmissionPolicySnapshot;
+use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -15,8 +16,9 @@ use crate::events::{
 };
 
 /// Real `PostgreSQL` batch sink, constructed from transport's trusted Scope.
+#[derive(Clone)]
 pub struct SiteEventBatchSink<'registry> {
-    ledger: Mutex<SiteEventLedger<'registry>>,
+    ledger: Arc<Mutex<SiteEventLedger<'registry>>>,
     scope: TrustedEventScope,
 }
 
@@ -44,9 +46,38 @@ impl<'registry> SiteEventBatchSink<'registry> {
                 .await
                 .map_err(open_error)?;
         Ok(Self {
-            ledger: Mutex::new(ledger),
+            ledger: Arc::new(Mutex::new(ledger)),
             scope,
         })
+    }
+
+    /// Checks the same connection, RLS scope and source policy used by append.
+    /// # Errors
+    /// Returns a redacted failure if the sink cannot read its live prerequisites.
+    pub async fn check_ready(&self) -> Result<(), AppendError> {
+        let mut ledger = self.ledger.lock().await;
+        let SiteEventLedger {
+            client,
+            context,
+            local_candidate,
+            ..
+        } = &mut *ledger;
+        let candidate = local_candidate
+            .as_ref()
+            .ok_or(AppendError::SinkUnavailable)?;
+        let tx = client
+            .transaction()
+            .await
+            .map_err(|_| AppendError::SinkUnavailable)?;
+        crate::events::scope_transaction(&tx, context)
+            .await
+            .map_err(open_error)?;
+        crate::events::require_current_local_candidate(&tx, context, candidate)
+            .await
+            .map_err(open_error)?;
+        tx.batch_execute("SELECT event_id FROM engram.events LIMIT 0; SELECT event_id FROM engram.event_admission_records LIMIT 0; SELECT event_id FROM engram.event_projection_outbox LIMIT 0")
+            .await.map_err(|_| AppendError::SinkUnavailable)?;
+        tx.commit().await.map_err(|_| AppendError::SinkUnavailable)
     }
 
     async fn append_batch(

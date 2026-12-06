@@ -43,7 +43,7 @@ pub enum ReplayMode {
     RecordTime,
     /// Claim-valid world time, which `EventEnvelope` cannot supply.
     ///
-    /// Requests in this mode fail with [`ReplayError::UnsupportedWorldTime`].
+    /// Envelopes without attached Claim intervals fail with [`ReplayError::UnsupportedWorldTime`].
     WorldTime,
 }
 
@@ -97,6 +97,13 @@ struct ReplayHlc {
     source_clock_uncertainty_ms: u32,
 }
 
+#[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
+struct ClaimInterval {
+    start: ExactTime,
+    end: Option<ExactTime>,
+    recorded: ExactTime,
+}
+
 /// Replay-critical immutable metadata projected from an `EventEnvelope`.
 #[derive(Clone, Eq, PartialEq)]
 pub struct ReplayEvent {
@@ -104,6 +111,7 @@ pub struct ReplayEvent {
     scope: Scope,
     observed_at: ExactTime,
     recorded_at: ExactTime,
+    claims: BTreeSet<ClaimInterval>,
     clock_uncertainty_ms: u32,
     hlc: ReplayHlc,
     causal_parent_ids: Vec<EventId>,
@@ -125,6 +133,60 @@ impl fmt::Debug for ReplayEvent {
 }
 
 impl ReplayEvent {
+    /// Attach the independently supplied Claim validity interval [start, end).
+    /// # Errors
+    /// Rejects an empty or reversed interval.
+    pub fn with_world_interval(
+        mut self,
+        start_ns: i128,
+        end_ns: Option<i128>,
+    ) -> Result<Self, ReplayEventError> {
+        self.claims.clear();
+        self.add_claim_interval(start_ns, end_ns, self.recorded_at.0)?;
+        Ok(self)
+    }
+
+    /// Attach another canonical Claim for this Event with its own knowledge time.
+    /// # Errors
+    /// Rejects an empty or reversed validity interval.
+    pub fn add_claim_interval(
+        &mut self,
+        start_ns: i128,
+        end_ns: Option<i128>,
+        record_ns: i128,
+    ) -> Result<(), ReplayEventError> {
+        if end_ns.is_some_and(|end| end <= start_ns) {
+            return Err(ReplayEventError::InvalidWorldInterval);
+        }
+        self.claims.insert(ClaimInterval {
+            start: ExactTime(start_ns),
+            end: end_ns.map(ExactTime),
+            recorded: ExactTime(record_ns),
+        });
+        Ok(())
+    }
+
+    /// Set the knowledge time of a single interval installed with `with_world_interval`.
+    #[must_use]
+    pub fn recorded_claim_at(mut self, record_ns: i128) -> Self {
+        self.claims = self
+            .claims
+            .into_iter()
+            .map(|c| ClaimInterval {
+                recorded: ExactTime(record_ns),
+                ..c
+            })
+            .collect();
+        self
+    }
+
+    fn world_start(&self) -> ExactTime {
+        self.claims
+            .first()
+            .expect("world intervals validated before planning")
+            .start
+    }
+
     #[must_use]
     pub const fn event_id(&self) -> EventId {
         self.event_id
@@ -167,6 +229,7 @@ impl TryFrom<&EventEnvelope> for ReplayEvent {
             scope,
             observed_at,
             recorded_at,
+            claims: BTreeSet::new(),
             clock_uncertainty_ms: event.clock_uncertainty_ms,
             hlc: ReplayHlc {
                 physical_time_ms: hlc.physical_time_ms,
@@ -186,15 +249,24 @@ pub struct ReplayRequest {
     mode: ReplayMode,
     limits: ReplayLimits,
     events: Vec<ReplayEvent>,
+    cut: Option<(ExactTime, ExactTime)>,
 }
 
 impl ReplayRequest {
+    /// Select claims valid at world time and known by the inclusive record horizon.
+    #[must_use]
+    pub const fn at_cut(mut self, world_ns: i128, record_ns: i128) -> Self {
+        self.cut = Some((ExactTime(world_ns), ExactTime(record_ns)));
+        self
+    }
+
     #[must_use]
     pub const fn new(mode: ReplayMode, limits: ReplayLimits, events: Vec<ReplayEvent>) -> Self {
         Self {
             mode,
             limits,
             events,
+            cut: None,
         }
     }
 }
@@ -204,6 +276,7 @@ impl ReplayRequest {
 pub enum ReplayAmbiguityReason {
     OverlappingObservedTime,
     EqualRecordedTime,
+    EqualWorldTime,
 }
 
 /// Why the emitted member of an ambiguous pair precedes the other member.
@@ -344,6 +417,7 @@ pub enum ReplayEventError {
     EmptyHybridLogicalClockNodeId,
     NonCanonicalCausalParents,
     InvalidContentHash,
+    InvalidWorldInterval,
 }
 
 impl fmt::Display for ReplayEventError {
@@ -355,6 +429,7 @@ impl fmt::Display for ReplayEventError {
             Self::MissingHybridLogicalClock => "replay HLC is missing",
             Self::EmptyHybridLogicalClockNodeId => "replay HLC node is empty",
             Self::NonCanonicalCausalParents => "replay causal parents are not canonical",
+            Self::InvalidWorldInterval => "invalid world interval",
             Self::InvalidContentHash => "replay content hash is invalid",
         })
     }
@@ -453,22 +528,53 @@ pub fn plan(request: ReplayRequest) -> Result<ReplayPlan, ReplayError> {
         mode,
         limits,
         events,
+        cut,
     } = request;
-    if mode == ReplayMode::WorldTime {
+    if (mode == ReplayMode::WorldTime || cut.is_some())
+        && events.iter().any(|e| e.claims.is_empty())
+    {
         return Err(ReplayError::UnsupportedWorldTime);
     }
     validate_resources(&events, limits)?;
-    let events = canonical_events(events)?;
+    let mut events = canonical_events(events)?;
     let CausalGraph {
         indegrees,
         children,
     } = causal_graph(&events)?;
+    let mut order = order_events(&events, &children, indegrees, mode)?;
+    let mut reachability = causal_reachability(&order.event_ids, &children);
+    if let Some((world, record)) = cut {
+        events.retain(|_, e| {
+            e.claims.retain(|claim| {
+                claim.recorded <= record
+                    && claim.start <= world
+                    && claim.end.is_none_or(|t| world < t)
+            });
+            e.recorded_at <= record && !e.claims.is_empty()
+        });
+        // Preserve transitive causality through filtered parents without letting
+        // invisible competitors determine the selected events' temporal frontier.
+        let visible: BTreeSet<_> = events.keys().copied().collect();
+        reachability.retain(|id, _| visible.contains(id));
+        for descendants in reachability.values_mut() {
+            descendants.retain(|id| visible.contains(id));
+        }
+        let mut indegrees = visible
+            .into_iter()
+            .map(|id| (id, 0))
+            .collect::<BTreeMap<_, usize>>();
+        for children in reachability.values() {
+            for child in children {
+                *indegrees.entry(*child).or_default() += 1;
+            }
+        }
+        order = order_events(&events, &reachability, indegrees, mode)?;
+    }
     let ReplayOrder {
         event_ids: ordered_event_ids,
         ready_at,
         time_frontier_boundaries,
-    } = order_events(&events, &children, indegrees, mode)?;
-    let reachability = causal_reachability(&ordered_event_ids, &children);
+    } = order;
     let ambiguities = collect_ambiguities(
         &events,
         &reachability,
@@ -479,7 +585,6 @@ pub fn plan(request: ReplayRequest) -> Result<ReplayPlan, ReplayError> {
         limits.ambiguities,
     )?;
     let causal_time_conflicts = collect_causal_time_conflicts(&events, &reachability, mode);
-
     Ok(ReplayPlan {
         mode,
         ordered_event_ids,
@@ -829,9 +934,7 @@ fn ambiguity_tie_breaker(
         && match mode {
             ReplayMode::ObservedTime => observed_window(emitted_second).0 <= time_frontier_boundary,
             ReplayMode::RecordTime => emitted_second.recorded_at == time_frontier_boundary,
-            ReplayMode::WorldTime => {
-                unreachable!("WorldTime is rejected before replay planning")
-            }
+            ReplayMode::WorldTime => emitted_second.world_start() == time_frontier_boundary,
         };
     if !emitted_second_is_co_finalized {
         return ReplayTieBreaker::TraversalReadiness;
@@ -854,7 +957,8 @@ fn ambiguity_reason(
         .then_some(ReplayAmbiguityReason::OverlappingObservedTime),
         ReplayMode::RecordTime => (first.recorded_at == second.recorded_at)
             .then_some(ReplayAmbiguityReason::EqualRecordedTime),
-        ReplayMode::WorldTime => unreachable!("WorldTime is rejected before replay planning"),
+        ReplayMode::WorldTime => (first.world_start() == second.world_start())
+            .then_some(ReplayAmbiguityReason::EqualWorldTime),
     }
 }
 
@@ -872,9 +976,7 @@ fn select_next(
             match mode {
                 ReplayMode::ObservedTime => observed_window(event).1,
                 ReplayMode::RecordTime => event.recorded_at,
-                ReplayMode::WorldTime => {
-                    unreachable!("WorldTime is rejected before replay planning")
-                }
+                ReplayMode::WorldTime => event.world_start(),
             }
         })
         .min()
@@ -889,9 +991,7 @@ fn select_next(
             match mode {
                 ReplayMode::ObservedTime => observed_window(event).0 <= time_frontier_boundary,
                 ReplayMode::RecordTime => event.recorded_at == time_frontier_boundary,
-                ReplayMode::WorldTime => {
-                    unreachable!("WorldTime is rejected before replay planning")
-                }
+                ReplayMode::WorldTime => event.world_start() == time_frontier_boundary,
             }
         })
         .min_by(|left_id, right_id| {
@@ -912,7 +1012,7 @@ fn definitely_before(left: &ReplayEvent, right: &ReplayEvent, mode: ReplayMode) 
     match mode {
         ReplayMode::ObservedTime => observed_window(left).1 < observed_window(right).0,
         ReplayMode::RecordTime => left.recorded_at < right.recorded_at,
-        ReplayMode::WorldTime => unreachable!("WorldTime is rejected before replay planning"),
+        ReplayMode::WorldTime => left.world_start() < right.world_start(),
     }
 }
 

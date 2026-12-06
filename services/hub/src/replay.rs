@@ -12,6 +12,7 @@ use uuid::{Uuid, Variant};
 use crate::events::{encode_schema_receipt, scope_transaction, SiteEventLedger};
 
 const MAX_SITE_REPLAY_EVENTS: usize = 64;
+const MAX_SITE_REPLAY_INTERVALS: i64 = 4096;
 const MAX_SITE_REPLAY_WIRE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SITE_REPLAY_CAUSAL_EDGES: usize = MAX_SITE_REPLAY_EVENTS * MAX_CAUSAL_PARENT_IDS;
 const MAX_SITE_REPLAY_PAIRWISE_RELATIONS: usize =
@@ -25,6 +26,7 @@ pub enum SiteReplayError {
     DuplicateEventId,
     TooManyEvents,
     EventSetTooLarge,
+    TooManyClaimIntervals,
     AdmissionProfileMismatch,
     UnsupportedWorldTime,
     IncompleteEventSet,
@@ -41,6 +43,7 @@ impl fmt::Debug for SiteReplayError {
             Self::DuplicateEventId => "SiteReplayError::DuplicateEventId",
             Self::TooManyEvents => "SiteReplayError::TooManyEvents",
             Self::EventSetTooLarge => "SiteReplayError::EventSetTooLarge",
+            Self::TooManyClaimIntervals => "SiteReplayError::TooManyClaimIntervals",
             Self::AdmissionProfileMismatch => "SiteReplayError::AdmissionProfileMismatch",
             Self::UnsupportedWorldTime => "SiteReplayError::UnsupportedWorldTime",
             Self::IncompleteEventSet => "SiteReplayError::IncompleteEventSet",
@@ -59,10 +62,11 @@ impl fmt::Display for SiteReplayError {
             Self::DuplicateEventId => "site replay event set contains a duplicate ID",
             Self::TooManyEvents => "site replay event set exceeds 64 events",
             Self::EventSetTooLarge => "site replay exact event bytes exceed 4194304 bytes",
+            Self::TooManyClaimIntervals => "site replay exceeds 4096 Claim validity intervals",
             Self::AdmissionProfileMismatch => {
                 "site replay admission profile does not match stored provenance"
             }
-            Self::UnsupportedWorldTime => "site replay world-time mode is unsupported",
+            Self::UnsupportedWorldTime => "site replay requires canonical Claim validity metadata",
             Self::IncompleteEventSet => "site replay event set is incomplete",
             Self::InvalidStoredState => "site replay stored event state is invalid",
             Self::Database => "site replay database operation failed",
@@ -78,7 +82,7 @@ impl SiteEventLedger<'_> {
     ///
     /// The bounded metadata preflight and wire read share one read-only,
     /// repeatable-read snapshot. Planning runs only after that snapshot closes.
-    /// World-time requests fail before event-ID validation or storage access.
+    /// World-time replay requires canonical Claim validity for each event.
     ///
     /// # Errors
     ///
@@ -90,7 +94,20 @@ impl SiteEventLedger<'_> {
         event_ids: &[Uuid],
         mode: ReplayMode,
     ) -> Result<ReplayPlan, SiteReplayError> {
-        let event_ids = validate_replay_request(event_ids, mode)?;
+        self.replay_at_cut(event_ids, mode, None).await
+    }
+
+    /// Bitemporal replay of a bounded, RLS-scoped Event set. Claim metadata
+    /// and admission receipts are read from the same repeatable snapshot.
+    /// # Errors
+    /// Returns a scoped replay error for missing Claim metadata or exceeded replay limits.
+    pub async fn replay_at_cut(
+        &mut self,
+        event_ids: &[Uuid],
+        mode: ReplayMode,
+        cut: Option<(i128, i128)>,
+    ) -> Result<ReplayPlan, SiteReplayError> {
+        let event_ids = validate_event_ids(event_ids)?;
         let transaction = self
             .client
             .build_transaction()
@@ -153,15 +170,16 @@ impl SiteEventLedger<'_> {
             )
             .await
             .map_err(|_| SiteReplayError::Database)?;
+        let mut replay_events =
+            decode_replay_rows(&self.schema_admission, rows, &event_ids, total_wire_bytes)?;
+        if mode == ReplayMode::WorldTime || cut.is_some() {
+            attach_claim_intervals(&transaction, &event_ids, &mut replay_events).await?;
+        }
         transaction
             .commit()
             .await
             .map_err(|_| SiteReplayError::Database)?;
-
-        let replay_events =
-            decode_replay_rows(&self.schema_admission, rows, &event_ids, total_wire_bytes)?;
-
-        plan(ReplayRequest::new(
+        let request = ReplayRequest::new(
             mode,
             ReplayLimits::new(
                 MAX_SITE_REPLAY_EVENTS,
@@ -171,9 +189,53 @@ impl SiteEventLedger<'_> {
                 MAX_SITE_REPLAY_AMBIGUITIES,
             ),
             replay_events,
-        ))
+        );
+        plan(match cut {
+            Some((w, r)) => request.at_cut(w, r),
+            None => request,
+        })
         .map_err(map_replay_error)
     }
+}
+
+async fn attach_claim_intervals(
+    transaction: &tokio_postgres::Transaction<'_>,
+    event_ids: &[Uuid],
+    replay_events: &mut [ReplayEvent],
+) -> Result<(), SiteReplayError> {
+    let rows = transaction.query(
+        "SELECT DISTINCT ON (source_event_id,valid_from_seconds,valid_from_nanos,valid_until_seconds,valid_until_nanos)
+                source_event_id,valid_from_seconds,valid_from_nanos,valid_until_seconds,valid_until_nanos,recorded_at_seconds,recorded_at_nanos
+         FROM engram.claims
+         WHERE tenant_id=engram.current_tenant_id() AND site_id=engram.current_site_id()
+               AND claim_contract_version=1 AND source_event_id=ANY($1::uuid[])
+         ORDER BY source_event_id,valid_from_seconds,valid_from_nanos,valid_until_seconds,valid_until_nanos,recorded_at_seconds,recorded_at_nanos
+         LIMIT $2", &[&event_ids, &(MAX_SITE_REPLAY_INTERVALS+1)]
+    ).await.map_err(|_|SiteReplayError::Database)?;
+    if i64::try_from(rows.len()).unwrap_or(i64::MAX) > MAX_SITE_REPLAY_INTERVALS {
+        return Err(SiteReplayError::TooManyClaimIntervals);
+    }
+    let mut by_event: std::collections::BTreeMap<_, _> = replay_events
+        .iter_mut()
+        .map(|e| (Uuid::from_bytes(e.event_id().into_bytes()), e))
+        .collect();
+    let ns = |seconds: i64, nanos: i32| i128::from(seconds) * 1_000_000_000 + i128::from(nanos);
+    for row in rows {
+        let id: Uuid = row
+            .try_get(0)
+            .map_err(|_| SiteReplayError::InvalidStoredState)?;
+        let event = by_event
+            .get_mut(&id)
+            .ok_or(SiteReplayError::InvalidStoredState)?;
+        let end = row
+            .get::<_, Option<i64>>(3)
+            .zip(row.get::<_, Option<i32>>(4))
+            .map(|(s, n)| ns(s, n));
+        event
+            .add_claim_interval(ns(row.get(1), row.get(2)), end, ns(row.get(5), row.get(6)))
+            .map_err(|_| SiteReplayError::InvalidStoredState)?;
+    }
+    Ok(())
 }
 
 fn decode_replay_rows(
@@ -272,16 +334,6 @@ fn map_replay_error(error: ReplayError) -> SiteReplayError {
     }
 }
 
-fn validate_replay_request(
-    event_ids: &[Uuid],
-    mode: ReplayMode,
-) -> Result<Vec<Uuid>, SiteReplayError> {
-    match mode {
-        ReplayMode::WorldTime => Err(SiteReplayError::UnsupportedWorldTime),
-        ReplayMode::ObservedTime | ReplayMode::RecordTime => validate_event_ids(event_ids),
-    }
-}
-
 fn validate_event_ids(event_ids: &[Uuid]) -> Result<Vec<Uuid>, SiteReplayError> {
     if event_ids.is_empty() {
         return Err(SiteReplayError::EmptyEventSet);
@@ -352,15 +404,7 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_world_time_precedes_event_id_validation() {
-        assert!(matches!(
-            validate_replay_request(&[], ReplayMode::WorldTime),
-            Err(SiteReplayError::UnsupportedWorldTime)
-        ));
-        assert!(matches!(
-            validate_replay_request(&[], ReplayMode::ObservedTime),
-            Err(SiteReplayError::EmptyEventSet)
-        ));
+    fn missing_claim_interval_maps_to_world_time_error() {
         assert!(matches!(
             map_replay_error(ReplayError::UnsupportedWorldTime),
             SiteReplayError::UnsupportedWorldTime

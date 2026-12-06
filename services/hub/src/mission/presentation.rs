@@ -215,7 +215,9 @@ mod tests {
 
     #[test]
     fn public_journal_keeps_original_sequence_and_assignment_is_not_success() {
-        let payload = include_bytes!("../../../../tests/swarm/contracts/goldens/task-assigned.pb");
+        let payload = include_bytes!(
+            "../../../../services/hub/fixtures/swarm/contracts/goldens/task-assigned.pb"
+        );
         let record = demo::MissionHistoryEvent::decode(payload.as_slice()).unwrap();
         let event = project(
             wire::EVENT_TYPE,

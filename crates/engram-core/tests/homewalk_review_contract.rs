@@ -20,7 +20,7 @@ fn unhex(value: &str) -> Vec<u8> {
 
 fn golden(kind: &str) -> Vec<u8> {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     let case = corpus["cases"]
@@ -69,7 +69,7 @@ struct Inputs {
 impl Inputs {
     fn new() -> Self {
         let corpus: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/fixtures/operations.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/operations.json"
         ))
         .unwrap();
         let case = corpus["cases"]

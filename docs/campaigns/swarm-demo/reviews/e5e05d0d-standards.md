@@ -1,5 +1,0 @@
-Standards follow-up: `git diff edcbc035c9dcc238631041e67a468b2b26b2da16...e5e05d0d9c006c20a6f3ed2d234cba953ef64ba9`. One DCO-signed fix commit; checkout clean.
-
-**Previous P2 closed.** `budget.py:154-157` now truncates and fsyncs an invalid record before writing the replacement, retaining the same locked inode. Interrupted refund cannot splice replacement digits onto the old valid JSON. Incomplete records refuse startup instead of resetting the allowance. The new actual-child-process regression reproduces the same short-write/process-loss boundary, and all seven budget tests passed during this read-only review (`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/swarm/agents -p test_budget.py -v`). The additional zero-progress write check also fails closed.
-
-No new confirmed documented-standard violation or useful smell-baseline finding in this fix. Recovery after incomplete writes remains explicit operator work, as disclosed. This closes the accounting defect only; production driver deadline enforcement, model preflight, complete isolation and integrated root gates remain pending.

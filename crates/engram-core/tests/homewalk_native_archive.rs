@@ -22,7 +22,7 @@ fn decode(encoded: &str) -> Vec<u8> {
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-archive.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-archive.json"
     ))
     .unwrap()
 }
@@ -269,9 +269,9 @@ fn runtime_boundary(name: &str) -> Vec<u8> {
     let result = std::process::Command::new("python3")
         .arg(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/homewalk_demo/generate_native_archive.py"
+            "/tests/support/native_oracle.py"
         ))
-        .args(["--boundary", name])
+        .args(["generate_native_archive", "--boundary", name])
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .output()
         .expect("Python standard-library synthetic archive generator");

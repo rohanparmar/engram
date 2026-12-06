@@ -555,3 +555,6 @@ fn snapshot(
         }
     }
 }
+
+pub mod registry;
+pub use registry::{PredicateRegistry, PredicateSpec};

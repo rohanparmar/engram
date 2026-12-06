@@ -471,12 +471,14 @@ async fn accepted_history_can_report_pending_projection_without_claiming_project
 }
 
 #[test]
-fn binary_routes_correction_fail_closed_until_authority_adapter_is_wired() {
+fn binary_refuses_correction_without_an_installed_authority_grant() {
     let output = Command::new(env!("CARGO_BIN_EXE_engram"))
         .args(["correct", "memory"])
         .args(valid_arguments())
         .arg("--json")
         .env(DATABASE_ENV, DATABASE_URL)
+        .env_remove("ENGRAM_CORRECTION_GRANT")
+        .env_remove("ENGRAM_CORRECTION_TRUST_KEY_HEX")
         .output()
         .expect("run correction CLI");
 
@@ -486,6 +488,109 @@ fn binary_routes_correction_fail_closed_until_authority_adapter_is_wired() {
         String::from_utf8(output.stderr).expect("UTF-8 stderr"),
         "{\"error\":{\"code\":\"CORRECTION_AUTHORITY_UNAVAILABLE\",\"message\":\"correction authority is unavailable\"}}\n"
     );
+}
+
+#[test]
+fn only_an_exact_independently_signed_grant_reaches_storage() {
+    check_signed_grant(None);
+}
+
+#[test]
+#[ignore = "disposable PostgreSQL via crates/engram-cli/tests/live_authority.py"]
+fn signed_grant_is_checked_before_discovering_a_live_target() {
+    check_signed_grant(Some(
+        &std::env::var("ENGRAM_CLI_AUTHORITY_TEST_DSN").unwrap(),
+    ));
+}
+
+fn check_signed_grant(live_dsn: Option<&str>) {
+    use ed25519_dalek::Signer as _;
+    use serde_json::{json, Value};
+
+    let wire = correction_event_wire(ACTOR_ID);
+    let event = EventEnvelope::decode(wire.as_slice()).unwrap();
+    let event_path = write_input("bound-authority-event", &wire);
+    let anchor = SigningKey::from_bytes(&[0x73; 32]);
+    let mut policy: Value = serde_json::from_slice(include_bytes!(
+        "../../../config/event-source-admission/draft-m1-002-source-profile.json"
+    ))
+    .unwrap();
+    let src = &mut policy["sources"][0];
+    src["tenant_id"] = json!(hex::encode(event.tenant_id));
+    src["site_id"] = json!(hex::encode(event.site_id));
+    src["source_actor_id"] = json!(hex::encode(event.source_actor_id));
+    src["robot_id"] = json!(hex::encode(event.robot_id));
+    src["allowed_event_types"] = json!([CORRECTION_EVENT_TYPE]);
+    src["keys"][0]["public_key"] = json!(hex::encode(
+        SigningKey::from_bytes(&[0x42; 32])
+            .verifying_key()
+            .to_bytes()
+    ));
+    let grant = json!({
+        "authority_id": ACTOR_ID, "epoch": 1, "expires_at_unix_seconds": chrono::Utc::now().timestamp()+600,
+        "event_content_hash": hex::encode(event.content_hash), "new_claim_id": NEW_CLAIM_ID,
+        "corrects_edge_id": CORRECTS_EDGE_ID, "source_policy": policy.to_string()
+    }).to_string();
+    let message = [
+        b"engram.local-correction-grant/v1\0".as_slice(),
+        grant.as_bytes(),
+    ]
+    .concat();
+    let grant_path = write_input(
+        "authority-grant",
+        &serde_json::to_vec(&json!({
+            "grant_json": grant, "signature_hex": hex::encode(anchor.sign(&message).to_bytes())
+        }))
+        .unwrap(),
+    );
+    let missing_socket = format!("host={} dbname=engram user=fixture", event_path.display());
+    let invoke = |key: &SigningKey| {
+        let out = Command::new(env!("CARGO_BIN_EXE_engram"))
+            .args(["correct", "memory"])
+            .args(arguments_with_event_file(&event_path))
+            .arg("--json")
+            .env(DATABASE_ENV, live_dsn.unwrap_or(&missing_socket))
+            .env("ENGRAM_CORRECTION_GRANT", &grant_path)
+            .env(
+                "ENGRAM_CORRECTION_TRUST_KEY_HEX",
+                hex::encode(key.verifying_key().to_bytes()),
+            )
+            .output()
+            .unwrap();
+        serde_json::from_slice::<Value>(&out.stderr).unwrap()["error"]["code"].clone()
+    };
+    assert_eq!(
+        invoke(&SigningKey::from_bytes(&[0x74; 32])),
+        "CORRECTION_UNAUTHORIZED"
+    );
+    if let Some(dsn) = live_dsn {
+        // This fixture deliberately has no claims or policy tables. A revoked
+        // signed grant must be rejected before either can be read or written.
+        let install = format!("INSERT INTO engram_local_authority.authority VALUES ('{TENANT_ID}','{SITE_ID}','{ACTOR_ID}',decode('{}','hex'),2,true);
+            INSERT INTO engram_local_authority.correction_scope VALUES ('{TENANT_ID}','{SITE_ID}','{ACTOR_ID}','{ACTOR_ID}','memory-correction','{SUBJECT_ENTITY_ID}','owned_by');",
+            hex::encode(anchor.verifying_key().to_bytes()));
+        let sql = |query: &str| {
+            assert!(Command::new("psql")
+                .args(["-Xq", "-v", "ON_ERROR_STOP=1", "-d", dsn, "-c", query])
+                .status()
+                .unwrap()
+                .success());
+        };
+        sql(&install);
+        assert_eq!(invoke(&anchor), "CORRECTION_UNAUTHORIZED");
+        sql(&format!(
+            "UPDATE engram_local_authority.authority SET epoch=1 WHERE authority_id='{ACTOR_ID}'"
+        ));
+        assert_eq!(invoke(&anchor), "CORRECTION_DATABASE_FAILED");
+        sql(&format!(
+            "DELETE FROM engram_local_authority.correction_scope WHERE authority_id='{ACTOR_ID}'"
+        ));
+        assert_eq!(invoke(&anchor), "CORRECTION_UNAUTHORIZED");
+    } else {
+        assert_eq!(invoke(&anchor), "CORRECTION_DATABASE_FAILED");
+    }
+    std::fs::remove_file(grant_path).unwrap();
+    std::fs::remove_file(event_path).unwrap();
 }
 
 #[test]

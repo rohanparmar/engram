@@ -1,1 +1,0 @@
-{"tested_source": "e5fde900f35703150dd90c726132ad7c40c2602d", "source_log_sha256": "b7c75d8db472911f01d3d824b28d67371d3c9e08a6f458ad9c1690661b0be48f", "elapsed_seconds": 2603.083938249998, "selected_acceptance_counts": {"site-ledger": 367, "projection-guard": 35}, "ordinary_ignored_count": 526, "raw_skip_match_count": 1114}

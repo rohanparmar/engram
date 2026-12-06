@@ -34,8 +34,8 @@ use commands::rebuild::{
     RebuildCommandResult, RebuildOutputMode, RebuildVerification,
 };
 use engram_cli::correction::{
-    correct_memory_help, run_correct_memory, CorrectionCommandOperationError,
-    CorrectionCommandResult, CorrectionOutputMode, CorrectionReceipt,
+    apply_local_correction, correct_memory_help, run_correct_memory, CorrectionCommandResult,
+    CorrectionOutputMode,
 };
 use scope::LocalScope;
 
@@ -53,6 +53,35 @@ async fn main() -> ExitCode {
     else {
         return render_error(&CliError::usage("arguments must be valid UTF-8"));
     };
+    if let [cmd, rest @ ..] = raw_arguments.as_slice() {
+        let sibling = match cmd.as_str() {
+            "edge" => Some("engramd"),
+            "hub" => Some("engram-hub-local"),
+            "inspect" => Some("engram-http"),
+            _ => None,
+        };
+        if let Some(binary) = sibling {
+            if matches!(rest, [flag] if is_help(flag)) {
+                println!(
+                    "engram {cmd} runs {binary}. Config and arguments are passed to that service."
+                );
+                return ExitCode::SUCCESS;
+            }
+            let path = env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|dir| dir.join(binary)));
+            let Some(path) = path else {
+                return render_error(&CliError::usage("cannot locate service binary"));
+            };
+            return launch(std::process::Command::new(path).args(rest));
+        }
+        if cmd == "demo" {
+            let mut proc = std::process::Command::new(
+                env::var_os("ENGRAM_PYTHON").unwrap_or_else(|| "python3".into()),
+            );
+            return launch(proc.args(["-m", "engram_ai.demo"]).args(rest));
+        }
+    }
     let (mode, arguments) = match OutputMode::extract(&raw_arguments) {
         Ok(parsed) => parsed,
         Err(error) => return render_error(&error),
@@ -77,6 +106,29 @@ async fn main() -> ExitCode {
             ExitCode::from(output.exit_code)
         }
         Err(error) => render_error(&error),
+    }
+}
+
+fn launch(command: &mut std::process::Command) -> ExitCode {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let error = command.exec();
+        eprintln!(
+            "could not launch {}: {error}",
+            command.get_program().to_string_lossy()
+        );
+        ExitCode::from(127)
+    }
+    #[cfg(not(unix))]
+    {
+        match command.status() {
+            Ok(s) => ExitCode::from(u8::try_from(s.code().unwrap_or(1)).unwrap_or(1)),
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(127)
+            }
+        }
     }
 }
 
@@ -109,6 +161,23 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
         {
             Ok(CommandOutput::help(correct_memory_help()))
         }
+        [cmd] if cmd == "version" || cmd == "--version" => {
+            let info = engram_version::BuildInfo::current();
+            let value = serde_json::from_str(&info.to_json())
+                .map_err(|_| CliError::operation("VERSION_INVALID", "build metadata invalid"))?;
+            Ok(CommandOutput::new(value, format!("Engram {}", info.build_version)))
+        }
+        [cmd, flag, peer] if cmd == "version" && flag == "--check-protocol" => {
+            let version = engram_version::ensure_protocol_compatible(peer)
+                .map_err(|_| CliError { code: "INCOMPATIBLE_PROTOCOL", message: "incompatible protocol version".into(), exit_code: 3 })?;
+            Ok(CommandOutput::new(json!({"compatible":true,"protocol":peer}),format!("compatible protocol version: {version}")))
+        }
+        [cmd, help] if cmd == "init" && is_help(help) => Ok(CommandOutput::help(
+            "Usage: engram init --db <sqlite> [--robot-id <uuidv7-or-alias>] [--robot-uuid <existing-wire-id>]"
+        )),
+        [cmd, rest @ ..] if cmd == "init" => init_local(rest),
+        [cmd, help] if cmd == "verify" && is_help(help) => Ok(CommandOutput::help(verify_help())),
+        [cmd, rest @ ..] if cmd == "verify" => verify_event(rest),
         [command, rest @ ..] if command == "ingest" => ingest(rest).await,
         [event, command, rest @ ..] if event == "event" && command == "verify" => {
             verify_event(rest)
@@ -121,6 +190,54 @@ async fn run(arguments: &[String]) -> Result<CommandOutput, CliError> {
     }
 }
 
+fn init_local(args: &[String]) -> Result<CommandOutput, CliError> {
+    use engram_ledger::embedded::{alias_key, open, resolve_robot};
+
+    let options = parse_options(args, &["--db", "--robot-id", "--robot-uuid"])?;
+    let path = required(&options, "--db")?;
+    let name = options
+        .get("--robot-id")
+        .map_or("robot-default", String::as_str);
+    let alias = alias_key(name);
+    if alias.is_none() || uuid::Uuid::parse_str(name).is_ok() {
+        parse_uuid(name)?;
+    }
+    let binding = if let Some(wire) = options.get("--robot-uuid") {
+        parse_uuid(wire)?;
+        Some((
+            alias.ok_or_else(|| CliError::usage("invalid robot alias"))?,
+            wire,
+        ))
+    } else {
+        None
+    };
+    EdgeLedger::open(path).map_err(|_| {
+        CliError::operation("LEDGER_OPEN_FAILED", "could not initialize edge ledger")
+    })?;
+    let db = open(Some(&scope::alias_path(Path::new(path)))).map_err(|_| {
+        CliError::operation("LEDGER_OPEN_FAILED", "could not initialize robot aliases")
+    })?;
+    if let Some((alias, wire)) = binding {
+        db.execute(
+            "INSERT INTO kernel_alias(alias,robot) VALUES (?1,?2) ON CONFLICT(alias) DO NOTHING",
+            rusqlite::params![alias, wire],
+        )
+        .map_err(|_| CliError::usage("conflicting robot alias"))?;
+    }
+    let id =
+        resolve_robot(&db, name, true).map_err(|_| CliError::usage("invalid robot identity"))?;
+    if options
+        .get("--robot-uuid")
+        .is_some_and(|wire| *wire != id.to_string())
+    {
+        return Err(CliError::usage("conflicting robot alias"));
+    }
+    Ok(CommandOutput::new(
+        json!({"database":path,"robot_id":name,"robot_uuid":id.to_string()}),
+        format!("Initialized {path} for {name} ({id})"),
+    ))
+}
+
 async fn run_correction_command(arguments: &[String], mode: OutputMode) -> ExitCode {
     let result = run_correct_memory(
         arguments,
@@ -129,9 +246,7 @@ async fn run_correction_command(arguments: &[String], mode: OutputMode) -> ExitC
             OutputMode::Json => CorrectionOutputMode::Json,
         },
         |name| env::var_os(name),
-        |_, _| async {
-            Err::<CorrectionReceipt, _>(CorrectionCommandOperationError::AuthorityUnavailable)
-        },
+        apply_local_correction,
     )
     .await;
     render_correction_result(&result)
@@ -236,8 +351,11 @@ async fn ingest(arguments: &[String]) -> Result<CommandOutput, CliError> {
         ],
     )?;
     let database = required(&options, "--db")?;
-    let scope = LocalScope::load(Path::new(required(&options, "--scope")?))
-        .map_err(|error| CliError::operation("LOCAL_SCOPE_INVALID", error.to_string()))?;
+    let scope = LocalScope::load(
+        Path::new(required(&options, "--scope")?),
+        Path::new(required(&options, "--db")?),
+    )
+    .map_err(|error| CliError::operation("LOCAL_SCOPE_INVALID", error.to_string()))?;
     let (kind, input_path) = exactly_one_input(&options)?;
     let parsed = read_input(kind, Path::new(input_path))
         .map_err(|error| CliError::operation("INGEST_INPUT_INVALID", error.to_string()))?;
@@ -428,7 +546,12 @@ fn replay(arguments: &[String]) -> Result<CommandOutput, CliError> {
             "--at",
         ],
     )?;
-    let robot_id = parse_uuid(required(&options, "--robot-id")?)?;
+    let robot_id = scope::resolve_robot(
+        Path::new(required(&options, "--db")?),
+        required(&options, "--robot-id")?,
+    )
+    .map_err(|_| CliError::usage("ID must be a canonical UUIDv7"))?
+    .into_bytes();
     let robot_boot_id = parse_uuid(required(&options, "--boot-id")?)?;
     let after_sequence = optional_sequence(&options, "--after-sequence")?;
     let through_sequence = optional_sequence(&options, "--through-sequence")?;
@@ -693,7 +816,7 @@ fn is_help(value: &str) -> bool {
 }
 
 fn root_help() -> &'static str {
-    "Engram CLI\n\nCommands:\n  ingest         append exact event wires from Event, JSONL, Protobuf batch, or MCAP\n  event verify   verify one exact signed EventEnvelope\n  event get      get one immutable event by event ID\n  replay         replay one robot boot in source-sequence order\n  rebuild beliefs verify materialize and compare scoped Beliefs\n  correct memory append a signed non-destructive Claim correction\n\nUse '<command> --help' for command options. Add --json anywhere for stable JSON output."
+    "Engram CLI\n\nCommands:\n  version        show build and protocol versions\n  init           initialize a local database and robot alias\n  demo           run the local Python demo\n  edge           run the edge service\n  hub            run the hub service\n  inspect        run the inspector API\n  verify         verify a signed EMP event\n  ingest         append exact event wires from Event, JSONL, Protobuf batch, or MCAP\n  event verify   verify one exact signed EventEnvelope\n  event get      get one immutable event by event ID\n  replay         replay one robot boot in source-sequence order\n  rebuild beliefs verify materialize and compare scoped Beliefs\n  correct memory append a signed non-destructive Claim correction\n\nUse '<command> --help' for command options. Add --json anywhere for stable JSON output."
 }
 
 fn ingest_help() -> &'static str {

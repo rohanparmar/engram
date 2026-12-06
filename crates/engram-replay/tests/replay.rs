@@ -1019,3 +1019,58 @@ fn seeded_shuffle<T>(values: &mut [T], seed: u64) {
         values.swap(upper, target);
     }
 }
+
+#[test]
+fn late_records_and_closed_world_intervals_are_cut_independently() {
+    let first = ReplayEvent::try_from(&event(1, &[], 90, 0, 10, 1))
+        .unwrap()
+        .with_world_interval(20, Some(40))
+        .unwrap();
+    let late = ReplayEvent::try_from(&event(2, &[], 90, 0, 30, 1))
+        .unwrap()
+        .with_world_interval(15, None)
+        .unwrap();
+    let run = |world, record| {
+        plan(
+            ReplayRequest::new(
+                ReplayMode::WorldTime,
+                ReplayLimits::new(2, 0, 0, 1, 1),
+                vec![first.clone(), late.clone()],
+            )
+            .at_cut(world, record),
+        )
+        .unwrap()
+        .ordered_event_ids()
+        .to_vec()
+    };
+    assert_eq!(run(25, 20_000_000_000), [EventId::from_bytes(id(1))]);
+    assert_eq!(
+        run(25, 30_000_000_000),
+        [EventId::from_bytes(id(2)), EventId::from_bytes(id(1))]
+    );
+    assert_eq!(run(40, 30_000_000_000), [EventId::from_bytes(id(2))]);
+}
+
+#[test]
+fn claims_from_one_event_keep_independent_validity_and_knowledge_times() {
+    let mut e = ReplayEvent::try_from(&event(1, &[], 1, 0, 1, 1)).unwrap();
+    e.add_claim_interval(10, Some(20), 2_000_000_000).unwrap();
+    e.add_claim_interval(25, None, 4_000_000_000).unwrap();
+    let selected = |w, r| {
+        !plan(
+            ReplayRequest::new(
+                ReplayMode::WorldTime,
+                ReplayLimits::new(1, 0, 0, 0, 0),
+                vec![e.clone()],
+            )
+            .at_cut(w, r),
+        )
+        .unwrap()
+        .ordered_event_ids()
+        .is_empty()
+    };
+    assert!(selected(15, 2_000_000_000));
+    assert!(!selected(20, 8_000_000_000));
+    assert!(!selected(26, 3_000_000_000));
+    assert!(selected(26, 4_000_000_000));
+}

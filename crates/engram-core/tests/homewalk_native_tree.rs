@@ -24,7 +24,7 @@ fn decode(encoded: &str) -> Vec<u8> {
 
 fn cases() -> Vec<Value> {
     serde_json::from_str::<Value>(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-tree.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-tree.json"
     ))
     .unwrap()["cases"]
         .as_array()
@@ -269,7 +269,7 @@ fn unknown_duplicate_missing_and_noninteger_json_fail_closed() {
 #[test]
 fn final_payload_is_checked_even_when_all_native_hashes_and_receipts_agree() {
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-tree.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-tree.json"
     ))
     .unwrap();
     for c in vectors["invalid_final_payload_cases"].as_array().unwrap() {
@@ -292,7 +292,7 @@ fn actual_eighth_leaf_and_1025th_parent_do_not_bypass_collection_limits() {
         NativeTreeError::ResourceLimit
     );
     let vectors: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-tree.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-tree.json"
     ))
     .unwrap();
     for c in vectors["invalid_collection_cases"].as_array().unwrap() {
@@ -424,7 +424,7 @@ fn limits() -> NativeTreeLimits {
 #[test]
 fn independently_rebuilds_all_leaf_classes_and_all_three_final_payload_profiles() {
     let vectors: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-tree.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-tree.json"
     ))
     .unwrap();
     for case in vectors["cases"].as_array().unwrap() {

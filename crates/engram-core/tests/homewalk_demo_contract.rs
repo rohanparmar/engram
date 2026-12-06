@@ -126,7 +126,7 @@ struct Case {
 fn cases() -> Vec<Case> {
     serde_json::from_str::<Corpus>(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../specs/homewalk-demo/v1/fixtures/commands.json"
+        "/../../crates/engram-core/fixtures/homewalk/v1/fixtures/commands.json"
     )))
     .unwrap()
     .cases
@@ -136,7 +136,7 @@ fn cases() -> Vec<Case> {
 fn response_corpus_rejects_incomplete_effects_even_with_a_valid_receipt_hash() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../specs/homewalk-demo/v1/fixtures/responses.json"
+        "/../../crates/engram-core/fixtures/homewalk/v1/fixtures/responses.json"
     )))
     .unwrap();
     let request =

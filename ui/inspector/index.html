@@ -5,447 +5,539 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Engram's local evidence, memory, decision, outcome, and procedure product spine."
+      content="Engram Time-Travel Studio — Bitemporal belief debugger, L0-L3 perceptual guardrails, causal proof DAG, and signed decision inspector."
     />
-    <title>Product spine · Engram Inspector</title>
+    <title>Engram Studio · Time-Travel Belief &amp; Evidence Debugger</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./studio.css" />
   </head>
   <body>
-    <main class="shell">
-      <nav class="topbar" aria-label="Inspector views">
-        <a class="wordmark" href="./" aria-current="page">
-          <span class="mark" aria-hidden="true">E</span>
-          <span>Engram Inspector</span>
-        </a>
-        <div class="nav-links">
-          <a href="./app/events/">Events</a>
-          <a href="./app/models/">Models</a>
-          <a href="./app/proposals/">Proposals</a>
-          <a href="./app/robots/">Robots</a>
-          <a href="./app/sync/">Sync</a>
-          <a href="./app/ownership/">Ownership</a>
-          <a href="./app/entities/">Entities</a>
-          <a href="./app/identity/">Identity</a>
-          <a href="./app/claims/">Claims</a>
-          <a href="./app/beliefs/">Beliefs</a>
-          <a href="./app/compiler/">Compiler</a>
-          <a href="./app/decisions/">Decisions</a>
-          <a href="./app/procedures/">Procedures</a>
-        </div>
-      </nav>
-
-      <header class="hero">
-        <div class="hero-copy">
-          <div class="overline">
-            <span class="pulse" aria-hidden="true"></span>
-            LOCAL PRODUCT SPINE / FUNCTIONALITY PROTOTYPE
-          </div>
-          <h1>One memory.<br /><span>Every choice traceable.</span></h1>
-          <p>
-            Engram keeps physical-AI evidence, beliefs, authorization decisions,
-            outcomes, and portable procedures in one inspectable chain—without
-            confusing memory with permission or a decision with execution.
-          </p>
-          <div class="hero-actions">
-            <a class="primary-action" href="./app/decisions/">
-              Inspect an action <span aria-hidden="true">↗</span>
-            </a>
-            <a class="secondary-action" href="./app/beliefs/">
-              Trace a belief
-            </a>
+    <div class="studio-app">
+      <!-- 1. TOP COMMAND BAR -->
+      <header class="topbar" role="banner">
+        <div class="brand-cluster">
+          <div class="brand-logo" aria-hidden="true">E</div>
+          <div class="brand-titles">
+            <div class="brand-row">
+              <span class="brand-name">Engram Studio</span>
+              <span id="mode-pill" class="mode-pill" data-mode="connecting">
+                <span class="dot"></span>
+                <span id="mode-label">Probing Local Kernel…</span>
+              </span>
+            </div>
+            <p class="brand-subtitle">
+              Bitemporal Robot Memory · L0–L3 Guardrails · Signed Cedar Receipts
+            </p>
           </div>
         </div>
 
-        <aside class="runtime-card" aria-labelledby="runtime-title">
-          <div class="runtime-heading">
-            <div>
-              <p>LOCAL RUNTIME</p>
-              <h2 id="runtime-title">Connect to Engram</h2>
-            </div>
-            <span id="runtime-chip" class="runtime-chip" data-state="idle">
-              NOT CHECKED
-            </span>
-          </div>
-          <form id="runtime-form">
-            <label for="api-base">API base URL</label>
-            <div class="runtime-control">
-              <input
-                id="api-base"
-                name="api_base"
-                type="url"
-                value="http://127.0.0.1:8081"
-                autocomplete="url"
-                spellcheck="false"
-                required
-              />
-              <button type="submit">Probe</button>
-            </div>
-          </form>
-          <p
-            id="runtime-message"
-            class="runtime-message"
-            role="status"
-            aria-live="polite"
+        <div class="picker-cluster" role="group" aria-label="Scope selectors">
+          <label class="compact-field">
+            <span>Robot</span>
+            <select id="robot-picker" aria-label="Select robot"></select>
+          </label>
+          <label class="compact-field">
+            <span>Entity</span>
+            <select id="entity-picker" aria-label="Select entity"></select>
+          </label>
+          <label class="compact-field">
+            <span>Predicate</span>
+            <select id="predicate-picker" aria-label="Select predicate">
+              <option value="ProtectedObject">ProtectedObject</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="action-cluster">
+          <button
+            id="btn-open-correction"
+            class="btn btn-amber"
+            type="button"
+            title="Append a signed human/operator belief correction"
           >
-            Start a localhost demo, then probe its health endpoint.
-          </p>
-          <dl class="runtime-facts">
-            <div>
-              <dt>Transport</dt>
-              <dd>Loopback HTTP</dd>
-            </div>
-            <div>
-              <dt>State</dt>
-              <dd>Disposable local DB</dd>
-            </div>
-            <div>
-              <dt>Models required</dt>
-              <dd>None</dd>
-            </div>
-          </dl>
-        </aside>
+            ✎ Correct Belief
+          </button>
+          <button
+            id="btn-reset-demo"
+            class="btn btn-ghost"
+            type="button"
+            title="Reset tabletop scenario to pristine episode state"
+          >
+            ↺ Reset Demo
+          </button>
+          <button
+            id="btn-toggle-auth"
+            class="btn btn-outline"
+            type="button"
+            aria-expanded="false"
+            aria-controls="auth-drawer"
+          >
+            ⚙ Auth &amp; Hub
+          </button>
+        </div>
       </header>
 
-      <section class="loop" aria-labelledby="loop-title">
-        <div class="section-heading">
-          <div>
-            <p>THE CONSEQUENTIAL LOOP</p>
-            <h2 id="loop-title">From observation to accountable action</h2>
+      <!-- COLLAPSIBLE SESSION AUTH & HUB DRAWER (origin-bound in sessionStorage) -->
+      <section
+        id="auth-drawer"
+        class="auth-drawer"
+        hidden
+        aria-label="Session authentication and Hub endpoint settings"
+      >
+        <form id="auth-form" class="auth-grid">
+          <label class="drawer-field">
+            <span>Explicit API Origin (`Demo :4173` or `Hub :8081`)</span>
+            <input
+              id="auth-api-base"
+              type="url"
+              placeholder="http://127.0.0.1:4173 or http://127.0.0.1:8081"
+              spellcheck="false"
+            />
+          </label>
+          <label class="drawer-field">
+            <span>Hub Robot UUID (Timeline Scope)</span>
+            <input
+              id="auth-hub-robot-id"
+              type="text"
+              autocomplete="off"
+              placeholder="UUIDv7 for Hub /v1/events"
+              spellcheck="false"
+            />
+          </label>
+          <label class="drawer-field">
+            <span>Hub Boot UUID (Timeline Scope)</span>
+            <input
+              id="auth-hub-boot-id"
+              type="text"
+              autocomplete="off"
+              placeholder="UUIDv7 for Hub /v1/events"
+              spellcheck="false"
+            />
+          </label>
+          <label class="drawer-field">
+            <span>Memory Capability (`X-Engram-Memory-Capability`)</span>
+            <input
+              id="auth-memory-cap"
+              type="password"
+              autocomplete="off"
+              placeholder="Origin-bound for memory routes only"
+              spellcheck="false"
+            />
+          </label>
+          <label class="drawer-field">
+            <span>Evidence Capability (`X-Engram-Evidence-Capability`)</span>
+            <input
+              id="auth-evidence-cap"
+              type="password"
+              autocomplete="off"
+              placeholder="Origin-bound for evidence routes only"
+              spellcheck="false"
+            />
+          </label>
+          <label class="drawer-field">
+            <span>Timeline Capability (`X-Engram-Timeline-Capability`)</span>
+            <input
+              id="auth-timeline-cap"
+              type="password"
+              autocomplete="off"
+              placeholder="Origin-bound for /v1/events only"
+              spellcheck="false"
+            />
+          </label>
+          <div class="drawer-actions">
+            <button class="btn btn-primary" type="submit">
+              Save &amp; Bind Origin
+            </button>
+            <button id="btn-probe-hub" class="btn btn-ghost" type="button">
+              Probe `/healthz`
+            </button>
+            <button id="btn-clear-auth" class="btn btn-ghost" type="button">
+              Clear Session
+            </button>
           </div>
-          <p>
-            Each boundary has its own receipt. History stays available even when
-            the current projection changes.
-          </p>
+        </form>
+        <div id="auth-status" class="drawer-status" role="status">
+          Capabilities are bound strictly to the explicit API origin above and sent only to their matching route—never sent on <code>/healthz</code> probes.
         </div>
-
-        <ol class="loop-flow">
-          <li>
-            <a href="./app/events/">
-              <span class="step-number">01</span>
-              <span class="step-icon" aria-hidden="true">◉</span>
-              <strong>Evidence</strong>
-              <small>Signed events + MCAP</small>
-            </a>
-          </li>
-          <li>
-            <a href="./app/claims/">
-              <span class="step-number">02</span>
-              <span class="step-icon" aria-hidden="true">◇</span>
-              <strong>Claims</strong>
-              <small>Immutable proposals</small>
-            </a>
-          </li>
-          <li>
-            <a href="./app/beliefs/">
-              <span class="step-number">03</span>
-              <span class="step-icon" aria-hidden="true">◆</span>
-              <strong>Beliefs</strong>
-              <small>Defeasible projections</small>
-            </a>
-          </li>
-          <li>
-            <a href="./app/decisions/">
-              <span class="step-number">04</span>
-              <span class="step-icon" aria-hidden="true">⌁</span>
-              <strong>Decision</strong>
-              <small>Fixed-order gates</small>
-            </a>
-          </li>
-          <li>
-            <a href="./app/decisions/">
-              <span class="step-number">05</span>
-              <span class="step-icon" aria-hidden="true">✓</span>
-              <strong>Outcome</strong>
-              <small>Observed, not assumed</small>
-            </a>
-          </li>
-          <li>
-            <a href="./app/procedures/">
-              <span class="step-number">06</span>
-              <span class="step-icon" aria-hidden="true">⇄</span>
-              <strong>Procedure</strong>
-              <small>Portable semantics</small>
-            </a>
-          </li>
-        </ol>
       </section>
 
-      <section class="capabilities" aria-labelledby="capabilities-title">
-        <div class="section-heading">
-          <div>
-            <p>WORKING CAPABILITIES</p>
-            <h2 id="capabilities-title">The local product spine</h2>
-          </div>
-          <p>
-            These are runtime-backed prototype slices. Formal roadmap acceptance
-            and release hardening remain separate.
-          </p>
-        </div>
-
-        <div class="capability-grid">
-          <article class="capability-card evidence-card">
-            <div class="card-topline">
-              <span>ROBOT MANIFEST</span><span class="state">WORKING</span>
-            </div>
-            <h3>What can this robot safely claim?</h3>
-            <p>
-              Inspect one active immutable capability version, its monotonic
-              cache generation, and explicit Draft integrity gaps.
-            </p>
-            <dl>
-              <div>
-                <dt>Versions</dt>
-                <dd>Immutable</dd>
-              </div>
-              <div>
-                <dt>Active</dt>
-                <dd>One per robot</dd>
-              </div>
-              <div>
-                <dt>Integrity</dt>
-                <dd>Unverified Draft</dd>
-              </div>
-            </dl>
-            <a href="./app/robots/">Open robot registry <span>↗</span></a>
-          </article>
-
-          <article class="capability-card evidence-card">
-            <div class="card-topline">
-              <span>HUB SYNCHRONIZATION</span
-              ><span class="state">BOUNDED READ</span>
-            </div>
-            <h3>What has the Hub durably observed?</h3>
-            <p>
-              Inspect local sync heads, exact cursor progress, Event results,
-              Evidence transfer receipts, and the Edge facts that are not yet
-              centrally reported.
-            </p>
-            <dl>
-              <div>
-                <dt>Connectivity</dt>
-                <dd>Unknown</dd>
-              </div>
-              <div>
-                <dt>Receipts</dt>
-                <dd>Local development only</dd>
-              </div>
-              <div>
-                <dt>Controls</dt>
-                <dd>Unavailable</dd>
-              </div>
-            </dl>
-            <a href="./app/sync/">Open sync Inspector <span>↗</span></a>
-          </article>
-
-          <article class="capability-card evidence-card">
-            <div class="card-topline">
-              <span>EVENT / EVIDENCE</span><span class="state">WORKING</span>
-            </div>
-            <h3>What did the robot actually observe?</h3>
-            <p>
-              Validate a signed envelope, append it exactly once, replay its
-              timeline, and inspect the referenced MCAP segment.
-            </p>
-            <dl>
-              <div>
-                <dt>Replay</dt>
-                <dd>ACCEPTED → DUPLICATE</dd>
-              </div>
-              <div>
-                <dt>Sequence</dt>
-                <dd>Exact unsigned 64-bit</dd>
-              </div>
-              <div>
-                <dt>Evidence</dt>
-                <dd>SHA-256 + timestamp</dd>
-              </div>
-            </dl>
-            <a href="./app/events/">Open event timeline <span>↗</span></a>
-          </article>
-
-          <article class="capability-card belief-card">
-            <div class="card-topline">
-              <span>MODEL / PROPOSAL</span><span class="state">WORKING</span>
-            </div>
-            <h3>What did the model propose—and why is it not truth?</h3>
-            <p>
-              Inspect the exact model, prompt, schema, output, confidence,
-              usage, policy receipt, and signed Evidence window without
-              conflating a proposal with an accepted Belief.
-            </p>
-            <dl>
-              <div>
-                <dt>Output</dt>
-                <dd>PROPOSED</dd>
-              </div>
-              <div>
-                <dt>Belief</dt>
-                <dd>NOT ASSERTED</dd>
-              </div>
-              <div>
-                <dt>Evidence</dt>
-                <dd>EXACT JUMP</dd>
-              </div>
-            </dl>
-            <a href="./app/proposals/"
-              >Open proposal Inspector <span>↗</span></a
+      <!-- 2. DUAL-AXIS BITEMPORAL TIME-TRAVEL SCRUBBER -->
+      <section
+        class="scrubber-panel card"
+        aria-label="Dual-axis bitemporal time-travel scrubber"
+      >
+        <div class="scrubber-header">
+          <div class="scrubber-playback">
+            <button
+              id="btn-play-pause"
+              class="btn btn-primary btn-play"
+              type="button"
+              aria-label="Play or pause episode"
             >
-          </article>
+              ▶ Play
+            </button>
+            <label class="lock-toggle">
+              <input id="chk-sync-record" type="checkbox" checked />
+              <span>Sync Record Time (<code>t_r = t_w</code>)</span>
+            </label>
+            <div id="keyframe-markers" class="keyframe-pills" role="group" aria-label="Episode keyframes"></div>
+          </div>
 
-          <article class="capability-card belief-card">
-            <div class="card-topline">
-              <span>CLAIM / BELIEF</span><span class="state">WORKING</span>
-            </div>
-            <h3>Why does Engram believe this now?</h3>
-            <p>
-              Trace Alice-to-Bob ownership across world time, immutable Claims,
-              explicit supersession, validator reasons, and late evidence.
-            </p>
-            <dl>
-              <div>
-                <dt>Current</dt>
-                <dd>Bob</dd>
-              </div>
-              <div>
-                <dt>History</dt>
-                <dd>Alice → Bob</dd>
-              </div>
-              <div>
-                <dt>Replay</dt>
-                <dd>UNCHANGED</dd>
-              </div>
-            </dl>
-            <a href="./app/beliefs/">Open Belief Inspector <span>↗</span></a>
-          </article>
+          <div class="belief-live-summary">
+            <span class="summary-kicker">PROJECTED BELIEF:</span>
+            <span id="belief-status-badge" class="status-badge" data-status="UNKNOWN">
+              UNKNOWN
+            </span>
+            <code id="belief-value-pill" class="mono-pill">—</code>
+            <span id="belief-diff-note" class="diff-note">0 supporting · 0 conflicts</span>
+          </div>
+        </div>
 
-          <article class="capability-card compiler-card">
-            <div class="card-topline">
-              <span>MEMORY COMPILER</span><span class="state">WORKING</span>
+        <div class="sliders-stack">
+          <div class="slider-row">
+            <div class="slider-label">
+              <span class="axis-tag axis-world">WORLD TIME <code>t_w</code></span>
+              <span class="axis-desc">When fact was true in physical reality</span>
             </div>
-            <h3>What memory does this planner receive?</h3>
-            <p>
-              Compile one consumer-bounded snapshot into structured facts,
-              grounded text, and a behavior-tree blackboard while preserving
-              expiry, citations, uncertainty, omissions, and verification.
-            </p>
-            <dl>
-              <div>
-                <dt>Snapshot</dt>
-                <dd>ONE / TIED</dd>
-              </div>
-              <div>
-                <dt>Views</dt>
-                <dd>JSON / TEXT / BT</dd>
-              </div>
-              <div>
-                <dt>Disputed</dt>
-                <dd>BLOCKED</dd>
-              </div>
-            </dl>
-            <a href="./app/compiler/">Open memory compiler <span>↗</span></a>
-          </article>
+            <input
+              id="slider-world"
+              class="time-slider world-slider"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              aria-label="World time slider"
+            />
+            <code id="label-world-time" class="time-readout">t = +0.0s</code>
+          </div>
 
-          <article class="capability-card decision-card">
-            <div class="card-topline">
-              <span>DECISION / OUTCOME</span><span class="state">WORKING</span>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span class="axis-tag axis-record">RECORD TIME <code>t_r</code></span>
+              <span class="axis-desc">What ledger knew as-of receipt timestamp</span>
             </div>
-            <h3>Should this robot act on this memory now?</h3>
-            <p>
-              Evaluate Safety → Policy → Authority → Memory → Planner, recheck
-              the exact snapshot at commit, then record what happened.
-            </p>
-            <dl>
-              <div>
-                <dt>Known Bob</dt>
-                <dd>USE</dd>
-              </div>
-              <div>
-                <dt>Disputed</dt>
-                <dd>INSPECT / ASK</dd>
-              </div>
-              <div>
-                <dt>Protected</dt>
-                <dd>DENY</dd>
-              </div>
-            </dl>
-            <a href="./app/decisions/">Open decision trace <span>↗</span></a>
-          </article>
+            <input
+              id="slider-record"
+              class="time-slider record-slider"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              aria-label="Record time slider"
+            />
+            <code id="label-record-time" class="time-readout">t = +0.0s</code>
+          </div>
+        </div>
+      </section>
 
-          <article class="capability-card procedure-card">
-            <div class="card-topline">
-              <span>SKILL IR</span><span class="state">WORKING</span>
+      <!-- MAIN WORKSPACE GRID: VIEWPORT (3) + CAUSAL DAG & INSPECTOR (4) -->
+      <main class="workspace-grid">
+        <!-- 3. CAMERA FRAME & EVIDENCE VIEWPORT -->
+        <section class="viewport-card card" aria-labelledby="viewport-heading">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">01 · MULTIMODAL EVIDENCE &amp; L0–L3 GUARDRAILS</span>
+              <h2 id="viewport-heading">Camera Frame &amp; Perceptual Telemetry</h2>
             </div>
-            <h3>Can another robot reuse the procedure safely?</h3>
-            <p>
-              Bind one semantic procedure to different robot-local skills while
-              retaining guards and excluding trajectories or controller state.
-            </p>
-            <dl>
+            <span id="degraded-mode-pill" class="degraded-pill" data-mode="NORMAL">
+              MODE: NORMAL
+            </span>
+          </div>
+
+          <div class="frame-stage" id="frame-stage">
+            <img
+              id="camera-frame-img"
+              class="camera-frame-img"
+              alt="Tabletop robot camera frame synchronized to scrubber"
+              hidden
+            />
+            <div id="frame-fallback-svg" class="frame-fallback-svg"></div>
+          </div>
+
+          <div class="validator-badges" id="validator-badges" aria-label="L0 to L3 perceptual guardrail status">
+            <div class="v-badge" data-tier="L0" data-pass="true">
+              <span class="v-tier">L0</span>
               <div>
-                <dt>Robot A</dt>
-                <dd>Parallel jaw</dd>
+                <strong>Blur &amp; Exposure</strong>
+                <small id="v-l0-detail">—</small>
               </div>
+            </div>
+            <div class="v-badge" data-tier="L1" data-pass="true">
+              <span class="v-tier">L1</span>
               <div>
-                <dt>Robot B</dt>
-                <dd>Vacuum + omni</dd>
+                <strong>FFT Spoof Forensics</strong>
+                <small id="v-l1-detail">—</small>
               </div>
+            </div>
+            <div class="v-badge" data-tier="L2" data-pass="true">
+              <span class="v-tier">L2</span>
               <div>
-                <dt>Semantics</dt>
-                <dd>Same source hash</dd>
+                <strong>Kinematics &amp; Zone</strong>
+                <small id="v-l2-detail">—</small>
               </div>
-            </dl>
-            <a href="./app/procedures/"
-              >Open procedure binding <span>↗</span></a
+            </div>
+            <div class="v-badge" data-tier="L3" data-pass="true">
+              <span class="v-tier">L3</span>
+              <div>
+                <strong>Provenance &amp; OOB</strong>
+                <small id="v-l3-detail">—</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="evidence-meta-bar">
+            <div>
+              <span class="meta-key">Frame ID</span>
+              <code id="meta-frame-id">—</code>
+            </div>
+            <div>
+              <span class="meta-key">Zone</span>
+              <code id="meta-zone">—</code>
+            </div>
+            <div class="meta-hash-wrap">
+              <span class="meta-key">BLAKE3 Frame Digest</span>
+              <code id="meta-frame-hash">—</code>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. INTERACTIVE SVG CAUSAL DAG & DECISION INSPECTOR -->
+        <section class="dag-card card" aria-labelledby="dag-heading">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">02 · CAUSAL LINEAGE &amp; COMMIT AUTHORIZATION</span>
+              <h2 id="dag-heading">Epistemic DAG &amp; Signed Decision Receipt</h2>
+            </div>
+            <div class="decision-picker-wrap">
+              <label class="compact-field">
+                <span>Decision</span>
+                <select id="decision-picker" aria-label="Select decision receipt"></select>
+              </label>
+              <button id="btn-explain-decision" class="btn btn-outline" type="button">
+                🔍 Explain
+              </button>
+              <button id="btn-download-proof" class="btn btn-primary" type="button" disabled>
+                ⬇ Proof JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Causal DAG -->
+          <div class="dag-canvas-wrap" aria-label="Causal decision lineage graph">
+            <svg
+              id="causal-dag-svg"
+              viewBox="0 0 880 185"
+              role="img"
+              aria-label="Sensor Claim to L0-L3 Validators to Bitemporal Belief to Cedar Policy to Signed Decision Receipt"
+            ></svg>
+          </div>
+
+          <!-- Selected Node / Proof Inspector + Counterfactual Replay Tabs -->
+          <div class="inspector-tabs-bar" role="tablist">
+            <button
+              type="button"
+              class="tab-btn active"
+              data-tab="node"
+              role="tab"
+              aria-selected="true"
             >
-          </article>
+              Receipt &amp; Node Inspector
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              data-tab="counterfactual"
+              role="tab"
+              aria-selected="false"
+            >
+              ⚡ Counterfactual Simulation Replay
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              data-tab="proof"
+              role="tab"
+              aria-selected="false"
+            >
+              📜 Raw Signed Proof Bundle
+            </button>
+          </div>
+
+          <!-- TAB 1: Node & Receipt Summary -->
+          <div id="tab-pane-node" class="tab-pane active">
+            <div class="receipt-summary-grid">
+              <div class="kv-box">
+                <span class="kv-label">Decision Verdict</span>
+                <strong id="rcpt-verdict" class="verdict-text" data-verdict="UNKNOWN">—</strong>
+              </div>
+              <div class="kv-box">
+                <span class="kv-label">Gate Latency</span>
+                <code id="rcpt-latency">—</code>
+              </div>
+              <div class="kv-box">
+                <span class="kv-label">Proof Verification</span>
+                <span id="rcpt-sig-badge" class="sig-badge unverified">⚠ Proof Unavailable</span>
+              </div>
+              <div class="kv-box">
+                <span class="kv-label">Clicked DAG Node</span>
+                <code id="selected-dag-node-title">Decision Receipt</code>
+              </div>
+            </div>
+            <pre id="node-detail-json" class="code-inspector" tabindex="0"></pre>
+          </div>
+
+          <!-- TAB 2: Live Counterfactual Simulation Replay (POST /api/v1/authorize) -->
+          <div id="tab-pane-counterfactual" class="tab-pane" hidden>
+            <form id="counterfactual-form" class="cf-form">
+              <div class="cf-controls">
+                <label class="compact-field">
+                  <span>Action</span>
+                  <input id="cf-action" type="text" value="wipe_zone_b" required />
+                </label>
+                <label class="compact-field">
+                  <span>Risk Class</span>
+                  <select id="cf-risk">
+                    <option value="PROTECTED" selected>PROTECTED</option>
+                    <option value="HAZARDOUS">HAZARDOUS</option>
+                    <option value="LOW">LOW</option>
+                  </select>
+                </label>
+                <label class="compact-field">
+                  <span>Degraded Mode Override</span>
+                  <select id="cf-degraded">
+                    <option value="NORMAL">NORMAL</option>
+                    <option value="CAUTION">CAUTION</option>
+                    <option value="ABSTAIN_PROTECTED">ABSTAIN_PROTECTED</option>
+                    <option value="FAIL_CLOSED">FAIL_CLOSED</option>
+                  </select>
+                </label>
+                <button class="btn btn-primary" type="submit">
+                  ▶ Simulate at Scrubber Cut
+                </button>
+              </div>
+              <label class="cf-policy-label">
+                <span>Optional Cedar Policy Override (Simulation Only — Never Mints Executable Lease)</span>
+                <textarea
+                  id="cf-policy"
+                  rows="3"
+                  spellcheck="false"
+                  placeholder='forbid(principal, action, resource) when { context.risk == "PROTECTED" && context.protected_object == true }; permit(principal, action, resource) when { context.degraded_mode == "NORMAL" };'
+                ></textarea>
+              </label>
+            </form>
+            <div id="cf-result" class="cf-result">
+              Adjust degraded mode, risk, or Cedar rules above to run a non-executable counterfactual simulation at the current <code>(t_w, t_r)</code> cut.
+            </div>
+          </div>
+
+          <!-- TAB 3: Full Raw Proof Bundle JSON -->
+          <div id="tab-pane-proof" class="tab-pane" hidden>
+            <pre id="proof-bundle-json" class="code-inspector" tabindex="0">No verified proof bundle loaded.</pre>
+          </div>
+        </section>
+      </main>
+
+      <!-- 5. UN-CAPPED EVENT & RECEIPT TIMELINE -->
+      <section class="timeline-card card" aria-labelledby="timeline-heading">
+        <div class="card-header timeline-header">
+          <div>
+            <span class="eyebrow">03 · APPEND-ONLY CAUSAL LEDGER (UN-CAPPED STREAM)</span>
+            <h2 id="timeline-heading">
+              Signed Event &amp; Decision Receipt Log
+              <span id="event-count-pill" class="count-pill">0 items</span>
+            </h2>
+          </div>
+
+          <div class="timeline-controls">
+            <div class="filter-pills" role="group" aria-label="Filter ledger stream">
+              <button type="button" class="filter-pill active" data-filter="all">All</button>
+              <button type="button" class="filter-pill" data-filter="observation">Observations</button>
+              <button type="button" class="filter-pill" data-filter="correction">Corrections</button>
+              <button type="button" class="filter-pill" data-filter="decision">Decisions</button>
+              <button type="button" class="filter-pill" data-filter="alert">Spoof / HOLD</button>
+            </div>
+            <input
+              id="timeline-search"
+              class="search-input"
+              type="search"
+              placeholder="Search entity, robot, reason, hash…"
+              aria-label="Search event and receipt log"
+            />
+          </div>
+        </div>
+
+        <div class="timeline-table-wrap">
+          <table class="timeline-table">
+            <thead>
+              <tr>
+                <th>Seq / Kind</th>
+                <th>World <code>t_w</code></th>
+                <th>Record <code>t_r</code></th>
+                <th>Actor / Robot</th>
+                <th>Subject &amp; Assertion / Action</th>
+                <th>Outcome / Status</th>
+                <th>Receipt Digest</th>
+              </tr>
+            </thead>
+            <tbody id="timeline-tbody"></tbody>
+          </table>
         </div>
       </section>
+    </div>
 
-      <section class="boundary" aria-labelledby="boundary-title">
-        <div>
-          <p>HONEST BOUNDARY</p>
-          <h2 id="boundary-title">
-            Working locally is not the same as production-ready.
-          </h2>
-        </div>
-        <div class="boundary-columns">
+    <!-- LIVE AUTHORIZED BELIEF CORRECTION MODAL (POST /api/v1/correct) -->
+    <div id="correction-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
           <div>
-            <h3>Proven in the product spine</h3>
-            <ul>
-              <li>
-                Deterministic evidence, belief, query, decision, and binding
-                seams
-              </li>
-              <li>
-                Fresh SQLite/PostgreSQL state and localhost Inspector views
-              </li>
-              <li>
-                Fail-closed mismatch, dispute, denial, and stale-snapshot paths
-              </li>
-            </ul>
+            <span class="eyebrow">NON-DESTRUCTIVE BITEMPORAL LINEAGE</span>
+            <h3 id="modal-title">Submit Signed Belief Correction</h3>
           </div>
-          <div>
-            <h3>Deliberately later</h3>
-            <ul>
-              <li>
-                Full policy/Authority materialization and physical dispatch
-              </li>
-              <li>Broad fault, scale, security, CI, and release hardening</li>
-              <li>
-                Real pilot data and learned models after deterministic baselines
-              </li>
-            </ul>
-          </div>
+          <button id="btn-close-modal" class="btn btn-ghost" type="button" aria-label="Close modal">✕</button>
         </div>
-      </section>
+        <p class="modal-note">
+          Appends an immutable, authority-signed correction event without erasing historical claims. Earlier record-time cuts remain auditable.
+        </p>
+        <form id="correction-form" class="modal-form">
+          <label class="drawer-field">
+            <span>Entity ID</span>
+            <input id="corr-entity" type="text" value="pill_bottle_01" required />
+          </label>
+          <label class="drawer-field">
+            <span>Predicate</span>
+            <input id="corr-predicate" type="text" value="ProtectedObject" required />
+          </label>
+          <label class="drawer-field">
+            <span>Corrected JSON Value</span>
+            <select id="corr-value">
+              <option value="false">false (Zone cleared / relocated)</option>
+              <option value="true">true (Protected occupant present)</option>
+            </select>
+          </label>
+          <label class="drawer-field">
+            <span>Authority Principal ID</span>
+            <input id="corr-authority" type="text" value="operator:safety_lead_01" required />
+          </label>
+          <label class="drawer-field">
+            <span>Audit Reason</span>
+            <input
+              id="corr-reason"
+              type="text"
+              value="Witnessed manual relocation of medication bottle to locked cabinet"
+              required
+            />
+          </label>
+          <div id="corr-feedback" class="modal-feedback" role="status"></div>
+          <div class="modal-actions">
+            <button id="btn-cancel-modal" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-amber" type="submit">✓ Sign &amp; Append Correction</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
-      <footer>
-        <span>ENGRAM / LOCALHOST ALPHA</span>
-        <span>Evidence before interpretation. History before convenience.</span>
-      </footer>
-    </main>
+    <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./studio.js"></script>
   </body>
 </html>

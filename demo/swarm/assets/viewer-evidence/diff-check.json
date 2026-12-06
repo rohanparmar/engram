@@ -1,7 +1,0 @@
-{
-  "command": ["git", "diff", "--check"],
-  "cwd": "/Users/rohanparmar/Desktop/engram-swarm-viewer",
-  "started_utc": "2026-09-16T20:17:37.748888+00:00",
-  "elapsed_seconds": 0.01667237502988428,
-  "exit_code": 0
-}

@@ -1,9 +1,0 @@
-### Result
-{"frames":[{"time":0.014205,"paused":false},{"time":6.040189,"paused":false},{"time":12.04015,"paused":false},{"time":18.041608,"paused":false},{"time":24.040884,"paused":false},{"time":27.040395,"paused":false},{"time":30.040538,"paused":false},{"time":35.84209,"paused":false}],"ended":true,"visualPlaybackOnly":true,"audioMuted":true}
-### Ran Playwright code
-```js
-await (async page => { await page.goto("http://127.0.0.1:5193/renders/engram-swarm-v2.mp4?final=3"); await page.waitForFunction(()=>document.querySelector("video")?.readyState>=2); await page.evaluate(async()=>{const v=document.querySelector("video");v.muted=true;v.currentTime=0;await v.play();}); const frames=[]; for(const t of [0,6,12,18,24,27,30,35.8]) { await page.waitForFunction(t=>document.querySelector("video").currentTime>=t,t,{timeout:45000}); await page.screenshot({path:`/tmp/engram-final-playback-${t}.jpg`,type:"jpeg",quality:95}); frames.push(await page.evaluate(()=>({time:document.querySelector("video").currentTime,paused:document.querySelector("video").paused}))); } await page.waitForFunction(()=>document.querySelector("video").ended,null,{timeout:10000}); return {frames,ended:await page.evaluate(()=>document.querySelector("video").ended),visualPlaybackOnly:true,audioMuted:true}; })(page);
-```
-### Page
-- Page URL: http://127.0.0.1:5193/renders/engram-swarm-v2.mp4?final=3
-

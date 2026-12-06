@@ -80,6 +80,7 @@ pub struct CorrectionAuthorizationInput<'a> {
     candidate: &'a CorrectionCandidate,
     target: Option<&'a Claim>,
     stage: CorrectionAuthorizationStage,
+    transaction: Option<&'a tokio_postgres::Transaction<'a>>,
 }
 
 impl<'a> CorrectionAuthorizationInput<'a> {
@@ -92,7 +93,47 @@ impl<'a> CorrectionAuthorizationInput<'a> {
             candidate,
             target,
             stage,
+            transaction: None,
         }
+    }
+
+    fn in_transaction(
+        candidate: &'a CorrectionCandidate,
+        target: Option<&'a Claim>,
+        transaction: &'a tokio_postgres::Transaction<'a>,
+    ) -> Self {
+        let stage = if target.is_some() {
+            CorrectionAuthorizationStage::CorrectTarget
+        } else {
+            CorrectionAuthorizationStage::TargetDiscovery
+        };
+        Self {
+            candidate,
+            target,
+            stage,
+            transaction: Some(transaction),
+        }
+    }
+
+    /// The scoped write transaction, when checking durable authority.
+    #[must_use]
+    pub const fn transaction(&self) -> Option<&'a tokio_postgres::Transaction<'a>> {
+        self.transaction
+    }
+
+    #[must_use]
+    pub const fn subject(&self) -> EntityId {
+        self.candidate.subject
+    }
+
+    #[must_use]
+    pub const fn target_claim_id(&self) -> ClaimId {
+        self.candidate.target_claim_id()
+    }
+
+    #[must_use]
+    pub const fn event_content_hash(&self) -> &[u8; 32] {
+        self.candidate.event_content_hash()
     }
 
     #[must_use]

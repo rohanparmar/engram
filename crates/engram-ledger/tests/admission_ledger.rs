@@ -145,3 +145,46 @@ fn remove_database(path: &std::path::Path) {
         let _ = std::fs::remove_file(candidate);
     }
 }
+
+#[test]
+fn only_the_pinned_authority_can_grant_local_append() {
+    use ed25519_dalek::{Signer, SigningKey};
+    use engram_ledger::{AppendOutcome, LocalAuthorityGrant};
+    let database = tempfile("grant");
+    let policy = SourceAdmissionPolicySnapshot::compile(POLICY.into()).unwrap();
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let grant = LocalAuthorityGrant::new(&policy, 0, i64::MAX);
+    let signature = key.sign(&grant.signing_bytes());
+    assert!(EdgeLedger::open_with_local_grant(
+        &database,
+        &policy,
+        grant,
+        &signature,
+        &SigningKey::from_bytes(&[41; 32]).verifying_key()
+    )
+    .is_err());
+    let mut ledger = EdgeLedger::open_with_local_grant(
+        &database,
+        &policy,
+        grant,
+        &signature,
+        &key.verifying_key(),
+    )
+    .unwrap();
+    let matched = || {
+        policy
+            .evaluate(
+                decode_and_validate(GOLDEN_WIRE, &[evidence_object_schema_registration()]).unwrap(),
+            )
+            .unwrap()
+    };
+    assert!(matches!(
+        ledger.append(matched()).unwrap(),
+        AppendOutcome::Accepted(_)
+    ));
+    assert!(matches!(
+        ledger.append(matched()).unwrap(),
+        AppendOutcome::Duplicate(_)
+    ));
+    remove_database(&database);
+}

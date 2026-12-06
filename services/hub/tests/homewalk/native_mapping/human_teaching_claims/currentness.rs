@@ -7,7 +7,7 @@ use super::*;
 async fn human_with_new_model_opt_in_never_creates_first_model_claim() {
     let mut all = teaching_fixture();
     let overlay: Value = serde_json::from_str(include_str!(
-        "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-claims.json"
+        "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-claims.json"
     ))
     .unwrap();
     for (key, value) in overlay.as_object().unwrap() {

@@ -42,7 +42,11 @@ fn site_replay_errors_are_stable_and_debug_redacted() {
         ),
         (
             SiteReplayError::UnsupportedWorldTime,
-            "site replay world-time mode is unsupported",
+            "site replay requires canonical Claim validity metadata",
+        ),
+        (
+            SiteReplayError::TooManyClaimIntervals,
+            "site replay exceeds 4096 Claim validity intervals",
         ),
         (
             SiteReplayError::IncompleteEventSet,

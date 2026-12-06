@@ -1,7 +1,7 @@
 [project]
 name = "engram-workspace"
 version = "0.1.0-dev.0"
-description = "Python workspace for Engram model, validation, and benchmark packages"
+description = "Python workspace for Engram SDK, runtime guardrails, adapters, and model proposers"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 dependencies = [
@@ -36,29 +36,25 @@ conformance = [
 docs = [
   "mkdocs==1.6.1",
 ]
-swarm = [
-  "cadquery==2.8.0",
-  "cadquery-ocp==7.9.3.1.1",
-  "jsonschema==4.26.0",
-  "mujoco==3.13.0",
-]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["python/*"]
+members = [
+  "sdk/python/engram_ai",
+  "python/*",
+]
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]
-# Keep the pre-0.16 default baseline explicit; new rule families need a reviewed migration.
 select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
-testpaths = ["python", "tests"]
+testpaths = ["sdk/python/engram_ai", "python", "tests/python"]
 
 [tool.mypy]
 python_version = "3.12"

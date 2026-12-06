@@ -1,1 +1,0 @@
-{"head": "9d3b26bd67b1a5309c7f53a61168f43e9d35ca5b", "commits": 7, "unique_full_blobs": 83, "bytes": 6517569, "binary": 0, "findings": 0, "report": "/tmp/engram-m1-hosted-enable-20260912/source-publication-audit.json", "sha256": "7ed53cfaedf51a2d390fd399ff30630368f1ccc47b50adcec5fe655df9312dd1"}

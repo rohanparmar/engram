@@ -30,7 +30,7 @@ pub(crate) struct LocalScope {
 }
 
 impl LocalScope {
-    pub(crate) fn load(path: &Path) -> Result<Self, ScopeError> {
+    pub(crate) fn load(path: &Path, ledger: &Path) -> Result<Self, ScopeError> {
         let metadata = path.metadata().map_err(|_| ScopeError::Unavailable)?;
         if !metadata.is_file() || metadata.len() > MAX_SCOPE_BYTES {
             return Err(ScopeError::Invalid);
@@ -51,7 +51,7 @@ impl LocalScope {
         let tenant_id = parse_uuid(&document.tenant_id)?;
         let site_id = parse_uuid(&document.site_id)?;
         let principal_id = parse_uuid(&document.principal_id)?;
-        let robot_id = parse_uuid(&document.robot_id)?;
+        let robot_id = resolve_robot(ledger, &document.robot_id)?;
         let robot_boot_id = parse_uuid(&document.robot_boot_id)?;
         let trusted =
             TrustedEventScope::new(tenant_id, site_id, principal_id, robot_id, document.purpose)
@@ -80,6 +80,25 @@ impl LocalScope {
             ..RequestContext::default()
         }
     }
+}
+
+pub(crate) fn alias_path(ledger: &Path) -> std::path::PathBuf {
+    let mut path = ledger.as_os_str().to_owned();
+    path.push(".aliases.sqlite");
+    path.into()
+}
+
+pub(crate) fn resolve_robot(ledger: &Path, value: &str) -> Result<Uuid, ScopeError> {
+    if let Ok(id) = parse_uuid(value) {
+        return Ok(id);
+    }
+    engram_ledger::embedded::alias_key(value).ok_or(ScopeError::Invalid)?;
+    let db = rusqlite::Connection::open_with_flags(
+        alias_path(ledger),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(|_| ScopeError::Invalid)?;
+    engram_ledger::embedded::resolve_robot(&db, value, false).map_err(|_| ScopeError::Invalid)
 }
 
 fn parse_uuid(value: &str) -> Result<Uuid, ScopeError> {

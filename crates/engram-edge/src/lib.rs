@@ -892,6 +892,72 @@ struct DegradedCanonicalWriteGate {
     degraded_modes: DegradedModes,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignedAppendBundle {
+    source_policy: String,
+    not_before_unix_seconds: i64,
+    expires_at_unix_seconds: i64,
+    signature_hex: String,
+}
+
+fn adapter_ledger(
+    path: &std::path::Path,
+) -> Result<(EdgeLedger, SourceAdmissionPolicySnapshot), DaemonError> {
+    use engram_ledger::LocalAuthorityGrant;
+    use std::io::Read;
+    let error = || DaemonError::AdapterOpenFailed;
+    match (
+        std::env::var_os("ENGRAM_EDGE_APPEND_BUNDLE"),
+        std::env::var_os("ENGRAM_EDGE_APPEND_TRUST_KEY_HEX"),
+    ) {
+        (None, None) => {
+            let policy = SourceAdmissionPolicySnapshot::compile(LOCAL_CANDIDATE_POLICY.into())
+                .map_err(|_| error())?;
+            Ok((
+                EdgeLedger::open_local_candidate(path, &policy).map_err(|_| error())?,
+                policy,
+            ))
+        }
+        (Some(bundle), Some(anchor)) => {
+            let mut bytes = Vec::new();
+            std::fs::File::open(bundle)
+                .map_err(|_| error())?
+                .take(2_097_153)
+                .read_to_end(&mut bytes)
+                .map_err(|_| error())?;
+            if bytes.len() > 2_097_152 {
+                return Err(error());
+            }
+            let bundle: SignedAppendBundle = serde_json::from_slice(&bytes).map_err(|_| error())?;
+            let policy = SourceAdmissionPolicySnapshot::compile(
+                bundle.source_policy.into_bytes().into_boxed_slice(),
+            )
+            .map_err(|_| error())?;
+            let key_bytes = hex::decode(anchor.to_str().ok_or_else(error)?)
+                .map_err(|_| error())?
+                .try_into()
+                .map_err(|_| error())?;
+            let key = ed25519_dalek::VerifyingKey::from_bytes(&key_bytes).map_err(|_| error())?;
+            let sig = ed25519_dalek::Signature::from_slice(
+                &hex::decode(bundle.signature_hex).map_err(|_| error())?,
+            )
+            .map_err(|_| error())?;
+            let grant = LocalAuthorityGrant::new(
+                &policy,
+                bundle.not_before_unix_seconds,
+                bundle.expires_at_unix_seconds,
+            );
+            Ok((
+                EdgeLedger::open_with_local_grant(path, &policy, grant, &sig, &key)
+                    .map_err(|_| error())?,
+                policy,
+            ))
+        }
+        _ => Err(error()),
+    }
+}
+
 struct LocalMcapEventAppender {
     evidence_root: Option<PathBuf>,
     sync_scope: Option<LocalSyncScope>,
@@ -1060,10 +1126,7 @@ async fn prepare_adapter_ingress(
     let bind = listener
         .local_addr()
         .map_err(|_| DaemonError::AdapterBindFailed)?;
-    let policy = SourceAdmissionPolicySnapshot::compile(LOCAL_CANDIDATE_POLICY.into())
-        .map_err(|_| DaemonError::AdapterOpenFailed)?;
-    let adapter_ledger = EdgeLedger::open_local_candidate(ledger_path, &policy)
-        .map_err(|_| DaemonError::AdapterOpenFailed)?;
+    let (adapter_ledger, policy) = adapter_ledger(ledger_path)?;
     let mut sink = EdgeEventBatchSink::new(
         adapter_ledger,
         vec![

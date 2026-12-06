@@ -1,4 +1,0 @@
-# Contract-only examples
-All examples are synthetic shapes. Referenced assets, hashes, IDs, model credentials, decisions and leases are NOT executable or authenticated. No binary world, robot or CAD file is supplied here. The implementation must generate/import actual artifacts and receipts, then validate their meaning and bytes before a run. A schema pass alone does not prove current access, matching identity, finite physics, normalized quaternion, metric accuracy, asset rights, physical feasibility or completion.
-
-profile.json defaults to DETERMINISTIC and deliberately has no LIVE spend cap. It must not be automatically converted to LIVE. The operator must explicitly configure the private runtime, credentials and budget. The implementation must add profile semantic validation beyond shape checks.

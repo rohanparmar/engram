@@ -62,7 +62,7 @@ fn canonical_hypothesis(
 #[test]
 fn accepted_assessments_pass_unchanged_canonical_identity_mass_checks() {
     let corpus: Corpus = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     for case in corpus.cases.iter().filter(|case| case.kind == "assessment") {
@@ -115,7 +115,7 @@ fn unhex(value: &str) -> Vec<u8> {
 #[test]
 fn independently_generated_ingest_vectors_match_rust_consumer() {
     let corpus: Corpus = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/ingest.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/ingest.json"
     ))
     .unwrap();
     for case in &corpus.cases {

@@ -1,1 +1,0 @@
-The first read-only report parser assumed checker failures were stdout and raised AssertionError before writing diagnosis.md. Canonical checker errors are stderr; corrected parser reads retained14 stderr. No product/check rerun or source change. Tool output was a traceback; no separate raw parser receipt was captured.

@@ -13,7 +13,7 @@ mod cold_owner;
 fn fixture() -> Value {
     let mut all = proposal_fixture();
     let overlay: Value = serde_json::from_str(include_str!(
-        "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json"
+        "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-multiselector.json"
     ))
     .unwrap();
     for (key, value) in overlay.as_object().unwrap() {

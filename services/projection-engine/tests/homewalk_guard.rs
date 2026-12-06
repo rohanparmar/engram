@@ -973,7 +973,7 @@ fn signed_source(homewalk: bool) -> Vec<u8> {
     let payload = event.payload.as_mut().unwrap();
     if homewalk {
         let corpus: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../specs/homewalk-demo/v1/fixtures/commands.json"
+            "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/commands.json"
         ))
         .unwrap();
         payload.value = unhex(

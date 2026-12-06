@@ -8,10 +8,10 @@ fn two_sources() -> Value {
     let mut all = teaching_fixture();
     for bytes in [
         include_str!(
-            "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-claims.json"
+            "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-claims.json"
         ),
         include_str!(
-            "../../../../../../specs/homewalk-demo/v1/fixtures/native-proposed-multiselector.json"
+            "../../../../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-proposed-multiselector.json"
         ),
     ] {
         let overlay: Value = serde_json::from_str(bytes).unwrap();

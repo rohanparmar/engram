@@ -4,8 +4,9 @@ use engram_core::homewalk_app_inventory::verify_app_checkpoint_journal;
 use engram_core::homewalk_native_archive::{decode_native_archive, NativeArchiveLimits};
 use sha2::{Digest, Sha256};
 
-const ORIGINAL: &[u8] =
-    include_bytes!("../../../specs/homewalk-demo/v1/fixtures/app-source-8f16d1b/capture.homewalk");
+const ORIGINAL: &[u8] = include_bytes!(
+    "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/app-source-8f16d1b/capture.homewalk"
+);
 fn head() -> [u8; 32] {
     let hex = "7fd4bb7c464eb169320c199de0f80d88869d34ebf4068ee5c73d08b969bf9dfe";
     std::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())

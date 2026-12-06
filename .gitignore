@@ -1,14 +1,29 @@
-# Rust
+# Rust & PyO3 Build Outputs
 /target/
+/crates/engram-py/build/
 
-# Python
+# Python & Native Extension Build Caches
 /.venv/
 .cache/
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+*.so
+*.dylib
+/sdk/python/engram_ai/engram_ai/_engram_native*.so
+/sdk/python/engram_ai/_engram_native*.so
+
+# On-Demand Generated C++ Protobufs & Archive Bloat
+/gen/cpp/
+*.tar.gz
+*.tar.gz.*
+*.part*
+*.tmp
 
 # JavaScript / TypeScript
 node_modules/
@@ -16,13 +31,13 @@ node_modules/
 coverage/
 
 # CMake / colcon
-/build/
 /install/
 /log/
 CMakeFiles/
 CMakeCache.txt
 
 # Local runtime state and secrets
+/.engram-demo/
 /.engram-demo*
 .env
 .env.*
@@ -30,6 +45,10 @@ CMakeCache.txt
 *.db
 *.db-shm
 *.db-wal
+*.engram
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
 
 # Editors and operating systems
 .DS_Store

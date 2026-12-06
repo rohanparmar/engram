@@ -8,7 +8,7 @@ use prost::Message;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-#[path = "../../../tests/homewalk_demo/personal_original.rs"]
+#[path = "support/personal_original.rs"]
 mod personal_original;
 use personal_original::{limits, Original};
 

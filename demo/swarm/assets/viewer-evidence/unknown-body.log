@@ -1,6 +1,0 @@
-### Result
-{"tick":"250","rows":21,"reason":"body absent from immutable visual model: unregistered-test-body. Last verified body poses remain frozen."}
-### Ran Playwright code
-```js
-await (async (page) => { await page.waitForFunction(() => document.querySelector("#connection").textContent === "Presentation blocked", null, {timeout:5000}); const s=await page.evaluate(() => ({tick:document.querySelector("#world").dataset.poseTick,rows:document.querySelectorAll("#pose-list li").length,reason:document.querySelector("#stale").textContent})); if(s.tick!=="250" || s.rows!==21 || !s.reason.includes("unregistered-test-body")) throw new Error("partial invalid snapshot applied"); return s; })(page);
-```

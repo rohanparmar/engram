@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 #[test]
 fn independent_python_corpus_preserves_exact_manifest_identity_and_denies_negatives() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/model-bindings.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/model-bindings.json"
     ))
     .unwrap();
     let unhex = |text: &str| {

@@ -592,6 +592,7 @@ impl From<engram_replay::ReplayAmbiguity> for TimelineAmbiguity {
             mode: replay_mode_name(value.mode()),
             reason: match value.reason() {
                 ReplayAmbiguityReason::OverlappingObservedTime => "OVERLAPPING_OBSERVED_TIME",
+                ReplayAmbiguityReason::EqualWorldTime => "EQUAL_WORLD_TIME",
                 ReplayAmbiguityReason::EqualRecordedTime => "EQUAL_RECORDED_TIME",
             },
             emitted_first_event_id: event_id_text(value.emitted_first_event_id()),

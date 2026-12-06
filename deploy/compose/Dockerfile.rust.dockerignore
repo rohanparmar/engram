@@ -1,0 +1,14 @@
+.git
+.git/**
+target
+target/**
+.cache
+.cache/**
+.venv
+.venv/**
+node_modules
+node_modules/**
+.engram-demo*
+*.db
+*.sqlite
+*.engram

@@ -68,16 +68,16 @@ impl NativeVariant {
             Self::G1 | Self::ConstructionFull => G1_TUPLE,
             Self::ConstructionV1 => AuthoredTuple {
                 profile: include_bytes!(
-                    "../../../../demo/swarm/physics/construction-v1/profile.json"
+                    "../../../../services/inspector-api/fixtures/swarm/physics/construction-v1/profile.json"
                 ),
                 visuals: include_bytes!(
-                    "../../../../demo/swarm/assets/construction-worksite-v1/native-visuals.json"
+                    "../../../../services/inspector-api/fixtures/swarm/assets/construction-worksite-v1/native-visuals.json"
                 ),
                 mission: include_bytes!(
-                    "../../../../demo/swarm/missions/construction-c1-navigate-v1.json"
+                    "../../../../services/inspector-api/fixtures/swarm/missions/construction-c1-navigate-v1.json"
                 ),
                 static_scene: include_bytes!(
-                    "../../../../demo/swarm/assets/construction-worksite-v1/scene.xml"
+                    "../../../../services/inspector-api/fixtures/swarm/assets/construction-worksite-v1/scene.xml"
                 ),
             },
         }
@@ -270,7 +270,7 @@ impl PreparedRun {
             skills: vec![material.skill],
             goal_preimage: material.goal_preimage,
             design_preimage: include_bytes!(
-                "../../../../demo/swarm/cad/design-v1/export/manifest.json"
+                "../../../../services/inspector-api/fixtures/swarm/cad/design-v1/export/manifest.json"
             )
             .to_vec(),
             verification: material.verification,

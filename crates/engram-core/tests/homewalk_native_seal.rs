@@ -29,7 +29,7 @@ fn decode(encoded: &str) -> Vec<u8> {
 
 fn fixture() -> Value {
     serde_json::from_str::<Value>(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-seal.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-seal.json"
     ))
     .unwrap()["composition"]
         .clone()
@@ -314,7 +314,7 @@ fn full_tree_result_cannot_be_rebound_to_another_archive() {
 #[test]
 fn relabelled_archive_digest_cannot_substitute_another_checked_index_and_member_set() {
     let all: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-seal.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-seal.json"
     ))
     .unwrap();
     let substitute = &all["cross_index_substitution"];
@@ -386,7 +386,7 @@ fn relabelled_archive_digest_cannot_substitute_another_checked_index_and_member_
 #[test]
 fn destination_directory_cannot_supply_the_required_nonempty_file_basename() {
     let all: Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-seal.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-seal.json"
     ))
     .unwrap();
     let receipt = &all["empty_basename_receipt"];
@@ -429,8 +429,9 @@ fn actual_65536_member_receipt_and_complete_65537_member_counterexample() {
             .args([
                 concat!(
                     env!("CARGO_MANIFEST_DIR"),
-                    "/../../tests/homewalk_demo/generate_native_seal.py"
+                    "/tests/support/native_oracle.py"
                 ),
+                "generate_native_seal",
                 "--boundary",
                 name,
             ])
@@ -468,8 +469,9 @@ fn actual_64_mib_archive_receipts_compose_at_native_byte_endpoint() {
         .args([
             concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../tests/homewalk_demo/generate_native_seal.py"
+                "/tests/support/native_oracle.py"
             ),
+            "generate_native_seal",
             "--boundary",
             "archive",
         ])
@@ -504,12 +506,13 @@ fn bounded_fixture() -> Value {
             "-c",
             r#"import json, sys
 sys.path.insert(0, sys.argv[1])
+import native_oracle
 from generate_native_seal import composition, receipts
 v = composition()
 v["receipts"] = [receipts(v, key=key, seal_changes={"schema_version": "1.1.0"})
                  for key in (None, bytes(range(32)), bytes(range(64)), bytes(range(65)), bytes(range(128)))]
 print(json.dumps(v))"#,
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/homewalk_demo"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/support"),
         ])
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .output()

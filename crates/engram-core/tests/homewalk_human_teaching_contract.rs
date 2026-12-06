@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 
 fn corpus() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/human-teaching.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/human-teaching.json"
     ))
     .unwrap()
 }

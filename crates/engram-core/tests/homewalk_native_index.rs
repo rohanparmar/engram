@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 
 fn golden() -> Vec<u8> {
     decode_fixture(include_bytes!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-package-index.base64"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-package-index.base64"
     ))
 }
 
@@ -30,7 +30,7 @@ fn decode_fixture(encoded: &[u8]) -> Vec<u8> {
 #[test]
 fn independent_vectors_preserve_native_metadata_without_inventing_artifact_uniqueness() {
     let cases: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../specs/homewalk-demo/v1/fixtures/native-index-vectors.json"
+        "../../../crates/engram-core/fixtures/homewalk/v1/fixtures/native-index-vectors.json"
     ))
     .unwrap();
     for case in cases["cases"].as_array().unwrap() {
