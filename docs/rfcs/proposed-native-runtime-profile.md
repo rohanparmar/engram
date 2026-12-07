@@ -35,11 +35,11 @@ expansion with the existing locks. The [delivery plan](../planning/2026-09-10-in
 places source reconciliation and accepted boundary decisions before dependent
 public runtime contracts.
 
-The supplied [Native/DimOS specification archive](../campaigns/native-runtime/sources/native-dimos-spec-20260907.tar.gz)
+The supplied Native/DimOS specification archive (`docs/campaigns/native-runtime/sources/native-dimos-spec-20260907.tar.gz`)
 contains the relevant requirements in members `docs/01_SCOPE_AND_AUDIT.md`,
 `docs/02_ARCHITECTURE.md`, `docs/03_RUNTIME_IO.md`, `docs/08_HARDWARE_SIMULATION.md`
 and `tasks/agent_tasks.jsonl` (NP-GOV-02/03/05, NP-IO-03 and NP-SIM-02).
-The [archive manifest](../campaigns/native-runtime/sources/native-dimos-spec-20260907.manifest.json)
+The archive manifest (`docs/campaigns/native-runtime/sources/native-dimos-spec-20260907.manifest.json`)
 preserves exact source hashes. Archive retention is not adoption of proposed
 contracts or approval of third-party artifacts.
 
@@ -149,7 +149,7 @@ existing fixture allowlist or authorize a physical command.
 
 ### Distinct simulation references
 
-The [Homewalk implementation source](../campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md),
+The Homewalk implementation source (`docs/campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md`),
 section 3.5, retains LiDAR-first metric qualification, LingBot-Map's source/runtime
 boundary, canonical OpenUSD, GLB preview and Habitat reference simulation.
 The native profile proposes actual MuJoCo dynamics and declared sensor/control
@@ -187,7 +187,7 @@ remove retained history to make an older runtime appear compatible.
 
 ### Existing approval versus new decisions
 
-The [2026-09-05 approval record](../campaigns/persistent-memory/APPROVALS.md)
+The 2026-09-05 approval record (`docs/campaigns/persistent-memory/APPROVALS.md`)
 records Rohan Parmar's approval following the C-01 handoff at
 `4a0cbb3b54797824b45ac6cbbff59a235da1b731`. It covers that bounded Engram-only
 campaign, additive interfaces, seven-predicate ontology, conservative

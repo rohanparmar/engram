@@ -76,7 +76,7 @@ evidence is not replaced by that approval.
 
 ## Validation and observability
 
-The [scoped report](../task-reports/E-03-current-consent.md) retains genuine
+The scoped report (`docs/task-reports/E-03-current-consent.md`) retains genuine
 RED/GREEN outputs, source snapshots and exact command/head/elapsed-time/hash
 receipts. Public PostgreSQL tests exercise actual signed source admission,
 enrollment, revised manifests, withdrawal/outbox identity, suspension, callback

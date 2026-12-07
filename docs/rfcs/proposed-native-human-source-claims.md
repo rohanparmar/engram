@@ -35,7 +35,7 @@ The operation is separate and opt-in by invocation. Preserve old requests,
 receipts, five/nine/one-entry registries, accepted migrations, canonical
 schema/proto and statuses. The original 8 September owner-only checkpoint made
 no route or client changes. The bounded 12 September
-[public interface slice](../task-reports/E-05-homewalk-memory-loop-20260912.md)
+public interface slice (`docs/task-reports/E-05-homewalk-memory-loop-20260912.md`)
 adds a configured Hub POST, keyless Inspector GET, and Node SDK/CLI operation
 through that same canonical owner. Its additive draft OpenAPI/startup schemas
 do not change generated protocol bindings or protocol negotiation. The exact
@@ -51,7 +51,7 @@ authority, not locked-decision, protocol-release or campaign acceptance.
 
 ## Validation and observability
 
-The [task report](../task-reports/E-05-human-source-claims.md) retains compiler and
+The task report (`docs/task-reports/E-05-human-source-claims.md`) retains compiler and
 real PostgreSQL REDs, exact source snapshots, independently encoded signed-zero
 vectors, current-use/rollback/retry tests, operational setup failures and unrun
 checks. Source-fixed independent review/full gates are separate from development.

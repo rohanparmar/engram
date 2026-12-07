@@ -42,14 +42,14 @@ The following source conflicts/gaps motivate an explicit versioned design:
 | [Signed observation measurement](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/proto/engram/v1/homewalk_review_inputs.proto), `HomewalkObservationMeasurement` | Optional `clock_uncertainty_ns` preserves absence and forbids caller root IDs/qualification flags. |
 | [Rust](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/crates/engram-core/src/homewalk_operations.rs) and [Python](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/python/engram/homewalk_operations.py) observation validators | Current populated public observations require uncertainty even for UNKNOWN freshness. Missing uncertainty cannot truthfully become a zero Duration. |
 | [Existing dependency coordinates](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/services/hub/src/homewalk/admission/qualification/evidence.rs) | Retained content/channel/order/log-time coordinates are explicitly not an independent-root count. Container identity is not original-observation identity. |
-| [Campaign interfaces](../campaigns/persistent-memory/sources/INTERFACES.md) and [implementation requirements](../campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md) | C02/C03 and E05/E07 need honest observation age, source/projection versions and alternatives; an absent Belief cannot be populated with candidate measurements. |
+| Campaign interfaces (`docs/campaigns/persistent-memory/sources/INTERFACES.md`) and implementation requirements (`docs/campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md`) | C02/C03 and E05/E07 need honest observation age, source/projection versions and alternatives; an absent Belief cannot be populated with candidate measurements. |
 
 The [claim lineage proposal](proposed-claim-lineage-contract.md) also defers the
 broader graph; it is Draft, not approval for a digest recipe. The structural
 [operations fixture generator](https://github.com/rohanparmar/engram/blob/52cd5e47d1199133f56444306c6323c9a3984121/tests/homewalk_demo/generate_operations.py)
 uses repeated `0x33` root bytes, which are not a derivation fixture. This proposal
 adds a decision artifact alongside the [persistent-world proposal](proposed-persistent-world-memory.md)
-and does not replace either. The [campaign approval](../campaigns/persistent-memory/APPROVALS.md)
+and does not replace either. The campaign approval (`docs/campaigns/persistent-memory/APPROVALS.md`)
 authorizes bounded design work, not stable EMP publication, changed retention,
 model/policy promotion or native architecture approval.
 
@@ -206,4 +206,4 @@ maintainer must record status, date, reviewers, required human approvals,
 rationale and follow-up tasks under GOVERNANCE.md. Existing contracts remain
 normative until that process and the required implementation/release gates
 complete. Source provenance and documentation checks are retained in the
-[task report](../task-reports/M5-009-observation-lineage-rfc-20260910.md).
+task report (`docs/task-reports/M5-009-observation-lineage-rfc-20260910.md`).

@@ -52,31 +52,31 @@ SENSORS
 
 ### How to use this bundle
 
-A coding agent should read the files in this order:
+A coding agent should read the specification chapters (concatenated in order inside this file) and companion repository contracts in this order:
 
-1. [`docs/01_PRODUCT_SPEC.md`](docs/01_PRODUCT_SPEC.md)
-2. [`docs/02_ARCHITECTURE.md`](docs/02_ARCHITECTURE.md)
-3. [`docs/03_DOMAIN_AND_DATA_MODEL.md`](docs/03_DOMAIN_AND_DATA_MODEL.md)
-4. [`docs/04_API_AND_PROTOCOL.md`](docs/04_API_AND_PROTOCOL.md)
-5. [`docs/05_AGENTIC_VALIDATION.md`](docs/05_AGENTIC_VALIDATION.md)
-6. [`docs/06_MEMTRUST_AND_AUTHORIZATION.md`](docs/06_MEMTRUST_AND_AUTHORIZATION.md)
-7. [`docs/07_MEMORY_COMPILER_AND_SKILL_IR.md`](docs/07_MEMORY_COMPILER_AND_SKILL_IR.md)
-8. [`docs/08_UI_CLI_AND_DEVEX.md`](docs/08_UI_CLI_AND_DEVEX.md)
-9. [`docs/09_SECURITY_PRIVACY_AND_SAFETY.md`](docs/09_SECURITY_PRIVACY_AND_SAFETY.md)
-10. [`docs/10_DEPLOYMENT_OPERATIONS_AND_SLOS.md`](docs/10_DEPLOYMENT_OPERATIONS_AND_SLOS.md)
-11. [`docs/11_TESTING_BENCHMARKS_AND_ACCEPTANCE.md`](docs/11_TESTING_BENCHMARKS_AND_ACCEPTANCE.md)
-12. [`docs/12_ROADMAP_AND_DELIVERY.md`](docs/12_ROADMAP_AND_DELIVERY.md)
-13. [`docs/13_OPEN_SOURCE_LAUNCH.md`](docs/13_OPEN_SOURCE_LAUNCH.md)
-14. [`docs/14_CODING_AGENT_INSTRUCTIONS.md`](docs/14_CODING_AGENT_INSTRUCTIONS.md)
-15. [`docs/15_REFERENCE_REPOSITORIES.md`](docs/15_REFERENCE_REPOSITORIES.md)
-16. [`docs/16_LOCKED_DECISIONS_AND_OPEN_QUESTIONS.md`](docs/16_LOCKED_DECISIONS_AND_OPEN_QUESTIONS.md)
-17. [`docs/17_REQUIREMENTS_TRACEABILITY.md`](docs/17_REQUIREMENTS_TRACEABILITY.md)
-18. [`CODING_AGENT_START_HERE.md`](CODING_AGENT_START_HERE.md)
-19. [`tasks/agent_tasks.yaml`](tasks/agent_tasks.yaml)
+1. `docs/01_PRODUCT_SPEC.md`
+2. `docs/02_ARCHITECTURE.md`
+3. `docs/03_DOMAIN_AND_DATA_MODEL.md`
+4. `docs/04_API_AND_PROTOCOL.md`
+5. `docs/05_AGENTIC_VALIDATION.md`
+6. `docs/06_MEMTRUST_AND_AUTHORIZATION.md`
+7. `docs/07_MEMORY_COMPILER_AND_SKILL_IR.md`
+8. `docs/08_UI_CLI_AND_DEVEX.md`
+9. `docs/09_SECURITY_PRIVACY_AND_SAFETY.md`
+10. `docs/10_DEPLOYMENT_OPERATIONS_AND_SLOS.md`
+11. `docs/11_TESTING_BENCHMARKS_AND_ACCEPTANCE.md`
+12. `docs/12_ROADMAP_AND_DELIVERY.md`
+13. `docs/13_OPEN_SOURCE_LAUNCH.md`
+14. `docs/14_CODING_AGENT_INSTRUCTIONS.md`
+15. `docs/15_REFERENCE_REPOSITORIES.md`
+16. `docs/16_LOCKED_DECISIONS_AND_OPEN_QUESTIONS.md`
+17. `docs/17_REQUIREMENTS_TRACEABILITY.md`
+18. [`Engram_Coding_Agent_Start_Here.md`](Engram_Coding_Agent_Start_Here.md)
+19. [`Engram_Agent_Task_Graph_v1.0.yaml`](Engram_Agent_Task_Graph_v1.0.yaml)
 
-For a single-file context window, use [`MASTER_SPEC.md`](MASTER_SPEC.md). It concatenates the human-readable specification.
+For a single-file context window, use [`Engram_Product_Spec_v1.0.md`](Engram_Product_Spec_v1.0.md). It concatenates the human-readable specification.
 
-For the simple execution sequence, use [`BUILD_ORDER.md`](BUILD_ORDER.md).
+For the simple execution sequence, use [`Engram_Build_Order.md`](Engram_Build_Order.md).
 
 ### Machine-readable contracts
 
@@ -11111,7 +11111,7 @@ A requirement is complete only when:
 4. no higher-order safety or privacy invariant is weakened;
 5. the result is recorded in release traceability.
 
-The machine-readable source is [`../requirements/requirements.yaml`](requirements/requirements.yaml).
+The machine-readable source is [`Engram_Requirements_v1.0.yaml`](Engram_Requirements_v1.0.yaml).
 
 <!-- END docs/17_REQUIREMENTS_TRACEABILITY.md -->
 

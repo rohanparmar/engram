@@ -65,7 +65,7 @@ The library operation is
 `readNativeHumanTeaching(apiBase, importId, assertionEventId, memoryCapability)`;
 optional fetch and AbortSignal arguments follow. It reads the actual canonical
 HUMAN `PROPOSED` Claim through the
-[public teaching owner](../../../specs/homewalk-demo/v1/native-human-source-claims.md#public-append-and-current-read).
+archived public teaching owner contract (`specs/homewalk-demo/v1/native-human-source-claims.md#public-append-and-current-read`).
 The response carries subject/PLACE/Claim/source/actor IDs, valid and record times,
 the attributed prior and its exact IEEE-754 hex bits, and original evidence
 selections. `independently_observed` remains false. JSON numeric zero can lose its

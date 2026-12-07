@@ -2,7 +2,7 @@
 
 - Status: unreleased implementation draft under the approved bounded campaign.
 - Scope: new import/review command schemas and compatibility fixtures only.
-- Human gate: [maintainer campaign approval](../campaigns/persistent-memory/APPROVALS.md), 2026-09-05.
+- Human gate: maintainer campaign approval (`docs/campaigns/persistent-memory/APPROVALS.md`), 2026-09-05.
 - Canonical source: `proto/engram/v1/homewalk_demo.proto`.
 - Full contract and limitations: `specs/homewalk-demo/v1/README.md`.
 
@@ -58,7 +58,7 @@ presented as implemented HTTP import or actual Swift interoperability.
 This draft does not freeze all of C-02, C-03, canonical milestone acceptance or
 EMP release policy. Remaining operation families, source admission, durable
 stages and Homewalk runtime evidence are separately listed in the
-[C-02 report](../task-reports/C-02.md). The maintainer's approval is recorded;
+C-02 report (`docs/task-reports/C-02.md`). The maintainer's approval is recorded;
 no repeated human-approval request is introduced by this staged implementation.
 
 ## Additive operation-contract continuation

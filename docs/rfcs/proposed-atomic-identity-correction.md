@@ -106,7 +106,7 @@ separate dependencies. Neither is implied by this guard extension.
 ## Decision
 
 The maintainer's existing bounded campaign authorization is recorded in
-[APPROVALS.md](../campaigns/persistent-memory/APPROVALS.md). The coordinator
+`docs/campaigns/persistent-memory/APPROVALS.md`. The coordinator
 reserved0035 for this source-traced correction after observing the regression.
 This document does not self-approve formal RFC acceptance, assign an EMP RFC
 number, promote canonical task status or claim a reviewed release. Independent

@@ -20,7 +20,7 @@ positive Homewalk projection or grant access/Authority.
 Actual public canonical CONTRADICTS and exact Event-target DERIVED_FROM writers
 commit while an RC reader holds the existing subject Entity lock and all four
 cycle-family latches. The SUPPORT control actually waits on the family latch.
-The [counterexample report](../task-reports/E-05-rc-edge-exclusion-2fe7840.md)
+The counterexample report (`docs/task-reports/E-05-rc-edge-exclusion-2fe7840.md`)
 retains the signed/admitted fixture provenance, exact REDs and characterization
 checks. This is a missing prerequisite for a NEW RC owner, not evidence that the
 existing SERIALIZABLE projector is defective.
@@ -113,7 +113,7 @@ There is no production deployment in this assignment.
 
 All-kind adversarial latch acceptance is not yet established at the
 counterexample checkpoint. The subsequent
-[latch development report](../task-reports/E-05-claim-edge-scope-latch.md)
+latch development report (`docs/task-reports/E-05-claim-edge-scope-latch.md`)
 records actual all-kind, privilege, isolation, restore and correction-lock
 checks; independent review and fixed integrated gates remain required.
 A safe positive RC reader still requires the full

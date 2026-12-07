@@ -16,7 +16,7 @@ This document records a read-only audit of the local Git checkout and retained s
 
 The candidate has 47 commits not on main. Its diff against main comprises 178 files, 21,827 insertions and 94 deletions, including tests, generated snapshots, source and retained evidence. These counts describe integration size; they are not completion, value or effort measures.
 
-Source: local `git status`, `git rev-parse`, `git for-each-ref`, `git log`, `git rev-list`, `git diff`; [delivered gate report](../../task-reports/E-03-native-gate-3efe969.md); native bundle `baseline.json`.
+Source: local `git status`, `git rev-parse`, `git for-each-ref`, `git log`, `git rev-list`, `git diff`; delivered gate report (`docs/task-reports/E-03-native-gate-3efe969.md`); native bundle `baseline.json`.
 
 ## 2. What exists and what it earns
 
@@ -39,7 +39,7 @@ A capability can have useful implementation without task acceptance. Conversely,
 | Episodes, procedures, recovery and data | Existing task/procedure/outcome primitives and limited demo flows. | Source/revocation safeguards reduce integration risk, but do not complete these workflows. | E-09 through E-14 and E-17, dataset episode lifecycle, time alignment, LeRobot v3/HDF5 exports and provenance/readback remain. Training handoff is separate from training/promotion qualification. |
 | Fleet, cloud equivalent and operations | Early scoped robot/sync views and cross-robot fixture binding. | No measured fleet throughput or production cloud service added. | One authoritative task commitment owner, handoffs, coordinate/source-qualified shared observations, per-robot broadcast results, device login/data service equivalence, install/recovery and supported-profile qualification. |
 
-Primary delivered sources: [README](https://github.com/rohanparmar/engram/blob/9e93795/README.md), [campaign README](../../campaigns/persistent-memory/README.md), [3efe969 requirement delta](../../campaigns/persistent-memory/REQUIREMENT_DELTA_3efe969.md), task reports [M0-011](../../task-reports/M0-011.md), [M3-005](../../task-reports/M3-005.md), [M3-006](../../task-reports/M3-006.md), [M3-008](../../task-reports/M3-008.md), [M3-010](../../task-reports/M3-010.md), [M3-011](../../task-reports/M3-011.md), [M4-006](../../task-reports/M4-006.md), [M4-007](../../task-reports/M4-007.md), [M6-007](../../task-reports/M6-007.md), [M10-003](../../task-reports/M10-003.md), [E-06](../../task-reports/E-06.md), [E-07](../../task-reports/E-07.md). Native scope: supplied `MASTER_SPEC.md` chapters 2–12 and `CAPABILITY_CATALOG.md`.
+Primary delivered sources: [README](https://github.com/rohanparmar/engram/blob/9e93795/README.md), campaign README (`docs/campaigns/persistent-memory/README.md`), 3efe969 requirement delta (`docs/campaigns/persistent-memory/REQUIREMENT_DELTA_3efe969.md`), task reports M0-011 (`docs/task-reports/M0-011.md`), M3-005 (`docs/task-reports/M3-005.md`), M3-006 (`docs/task-reports/M3-006.md`), M3-008 (`docs/task-reports/M3-008.md`), M3-010 (`docs/task-reports/M3-010.md`), M3-011 (`docs/task-reports/M3-011.md`), M4-006 (`docs/task-reports/M4-006.md`), M4-007 (`docs/task-reports/M4-007.md`), M6-007 (`docs/task-reports/M6-007.md`), M10-003 (`docs/task-reports/M10-003.md`), E-06 (`docs/task-reports/E-06.md`), E-07 (`docs/task-reports/E-07.md`). Native scope: supplied `MASTER_SPEC.md` chapters 2–12 and `CAPABILITY_CATALOG.md`.
 
 ## 3. Pending branch inventory
 

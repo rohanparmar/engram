@@ -2,18 +2,18 @@
 
 - Status: bounded, unreleased refusal prerequisite; not qualified projection.
 - Base: `a82b3f6c2a48bddc85d7acdeaeb883d21e464c7b`.
-- Approval: maintainer's [campaign approval](../campaigns/persistent-memory/APPROVALS.md),
+- Approval: maintainer's campaign approval (`docs/campaigns/persistent-memory/APPROVALS.md`),
   with explicit review of the additive 0037 privilege and historical-compatibility design.
 - Supersedes: none. Starter validator identities, outputs and replay hashes are unchanged.
 
 ## Requirement and scope
 
-[E-05](../campaigns/persistent-memory/sources/DEMO_TASKS.jsonl) requires actual
+E-05 (`docs/campaigns/persistent-memory/sources/DEMO_TASKS.jsonl`) requires actual
 source-bound observation/teaching validation and keeps model-only proposals out
 of accepted Beliefs. Its dependencies E-04/C-03 are not accepted by this change.
 The assigned prerequisite closes a downgrade: four valid generic starter
 Supports do not establish Homewalk review, geometry, identity, independent roots,
-or current consent. The [original trust chain](../campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md)
+or current consent. The original trust chain (`docs/campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md`)
 also says an attributed HUMAN Event does not bypass type, evidence, scope or
 conflict handling. This is a refusal rule, never a qualification permit.
 
@@ -103,5 +103,5 @@ Source qualification must eventually be connected by its own owned path with
 current identity/privacy/consent checks, not by removing this refusal or
 reinterpreting generic Supports. E-03 COMPLETE, E-04 acceptance, Homewalk device
 and cross-repository acceptance, policy release and real deployment are not
-claimed. See the [task report](../task-reports/E-05-homewalk-projection-guard.md)
+claimed. See the task report (`docs/task-reports/E-05-homewalk-projection-guard.md`)
 for observed evidence and remaining gates.

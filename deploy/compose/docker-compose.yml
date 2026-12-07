@@ -1,7 +1,7 @@
 name: ${ENGRAM_DEV_PROJECT:-engram-dev}
 
 x-rust-service: &rust-service
-  image: ${ENGRAM_RUST_IMAGE:-engram-services:god-mode-local}
+  image: ${ENGRAM_RUST_IMAGE:-engram-services:local}
   build:
     context: ../..
     dockerfile: deploy/compose/Dockerfile.rust
