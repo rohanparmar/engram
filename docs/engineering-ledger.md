@@ -2466,7 +2466,7 @@ ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   full package test, including doctests, pass without a code change.
 - **Domain decisions:** `WorldTime` and `RecordedTime` are distinct exact-
   nanosecond types; record time is lineage, never a truth tie-break. Valid time
-  is `start,end)`. Explicit transfer lineage truncates the prior effective
+  is `[start,end)`. Explicit transfer lineage truncates the prior effective
   interval without mutating or deleting its claim. The projector takes the
   complete set, canonicalizes it, and never reads the wall clock. One owner is
   only `PROVISIONAL`; this slice does not invent corroboration or evidence
@@ -2545,7 +2545,7 @@ ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   transactional current/history Belief materialization and two localhost JSON
   routes. M2-003 through M2-006 and M2-012 remain `TODO`; no formal task status,
   migration, protocol, policy, deployment, or ownership UI changed. Detailed
-  evidence is in [`task-reports/M2-006.md` (`docs/task-reports/M2-006.md`).
+  evidence is in `task-reports/M2-006.md` (`docs/task-reports/M2-006.md`).
 - **Observed receipt:** The disposable PostgreSQL tracer returned current Bob
   at probability `0.9`, Alice-to-Bob history, preserved a later-recorded Alice
   Claim without selecting it, populated one current/two history rows plus both
@@ -6618,7 +6618,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
   and signed zero.
 - **Replacement and time decision:** `CORRECTS` and `SUPERSEDES` mask their
   target only while source and target intervals overlap and both are eligible.
-  Earlier-starting sources are valid. Exact nanosecond `start,end)` semantics
+  Earlier-starting sources are valid. Exact nanosecond `[start,end)` semantics
   drive the chronological current/history timeline; arrival and recorder order
   never choose an owner. Exact evaluation seconds/nanoseconds are persisted in
   current and immutable history. A same-time changed input may advance the
@@ -7359,7 +7359,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 - **Task evidence:** The exact repair, validation receipts, compatibility
   boundary, and rollback guidance are in
-  [`M0-007-pg18-parser-repair.md` (`docs/task-reports/M0-007-pg18-parser-repair.md`).
+  `docs/task-reports/M0-007-pg18-parser-repair.md`.
 - **Completion boundary:** An isolated candidate repairs two parser-invalid,
   unreleased migrations and records exact base/old/new hashes. It remains
   blocked on Draft RFC acceptance, database inventory, fixed-point review, and
@@ -14894,12 +14894,12 @@ completed.`, including cross-language conformance and property smoke PASS.
 
 - 2026-09-08 — **E-03 native MODEL multi-selector evidence followup**
   (`task/E-03-native-proposed-claims`, base `0226f9a`): added independently
-  generated disjoint `0,1)`/`[1,2)` signed selections of one unchanged native MCAP,
+  generated disjoint `[0,1)`/`[1,2)` signed selections of one unchanged native MCAP,
   actual two-Edge canonical readback/retry, exact 45,612-byte/one-byte-below budgets,
   missing/tampered extra originals and denied-extra/post-effect atomic rollback
   without identity/Segment orphans. Controlled skipped-charge/normalization
   regressions fail the public tests and are restored, not delivered. The
-  [followup report (`docs/task-reports/E-03-native-proposed-multiselector.md`) retains every
+  followup report (`docs/task-reports/E-03-native-proposed-multiselector.md`) retains every
   original attempt and acceptance boundary. Runtime behavior and original fixtures
   stay unchanged; two selectors are one root, not independent qualification.
   Whole-owner/process restart, correction/reversal, qualification and integrated
@@ -19551,10 +19551,11 @@ Final native re-export and independent source review are still pending here.
 - **Changes:** Aligned `README.md` benchmark claims, denominators, and latency
   context strictly with sealed `benchmarks/results/*.json` artifacts; added an
   explicit component maturity table; fixed `python-fallback` implicit belief
-  correction lineage parity with `rust-pyo3`; completed root `NOTICE` for
-  vendored Foxglove `mcap` and `.agents/skills`; updated live repository URLs
-  from unprovisioned `generalrobotics/engram` links to `rohanparmar/engram`
-  without modifying locked specification decisions; hardened `.gitignore` against
-  large archives/media/3D assets/weights; and normalized dead relative links to
+  correction lineage parity with `rust-pyo3` (preserving `world_time_ns` bounds
+  and distinct conflicting frame digests); completed root `NOTICE` for vendored
+  Foxglove `mcap` and `.agents/skills`; updated live repository URLs from
+  unprovisioned `generalrobotics/engram` links to `rohanparmar/engram` without
+  modifying locked specification decisions; hardened `.gitignore` against large
+  archives/media/3D assets/weights; and normalized dead relative links to
   pre-`492c5b50` archived `docs/task-reports/` and `docs/campaigns/` paths into
-  inline code citations without altering historical claims.
+  inline code citations without altering historical claims or interval notation.

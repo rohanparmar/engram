@@ -9,7 +9,7 @@ language boundaries before they contain product logic.
 | `python/` | Python model workers, validation, training, and evaluation |
 | `adapters/` | Robot-specific adapters, including the C++ ROS 2 boundary |
 | `services/` | Site deployables around the modular core |
-| `ui/` | Zero-build single-page Time-Travel Studio (`ui/inspector`) |
+| `ui/` | Next.js Inspector applications (target; current local UI is the zero-build Time-Travel Studio in `ui/inspector`) |
 | `sdk/` | Public consumer and plugin SDKs |
 | `proto/` | Hand-edited canonical EMP Protobuf sources |
 | `db/` | Hand-edited database migrations and policies |

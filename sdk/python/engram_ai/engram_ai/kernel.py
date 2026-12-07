@@ -1144,8 +1144,18 @@ class PythonFallbackKernel:
                 if len(zones) > 1:
                     raise ValueError("Cross-zone correction requires explicit supersedes_event_id")
                 zone = zones[0] if zones else None
-                current_belief = self._project_belief_dict(entity_id, predicate, zone_filter=zone)
-                implicit_supersedes = [str(eid) for eid in current_belief.get("supporting_event_ids", [])]
+                current_belief = self._project_belief_dict(
+                    entity_id, predicate, world_time_ns=int(world_time_ns), zone_filter=zone
+                )
+                implicit_supersedes = list(
+                    dict.fromkeys(
+                        str(eid)
+                        for eid in (
+                            *current_belief.get("supporting_event_ids", []),
+                            *current_belief.get("conflicting_event_ids", []),
+                        )
+                    )
+                )
                 if not implicit_supersedes:
                     raise ValueError("correction requires an existing claim or supersedes_event_id")
                 supersedes_event_id = implicit_supersedes[-1]

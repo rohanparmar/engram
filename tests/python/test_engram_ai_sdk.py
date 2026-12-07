@@ -1306,45 +1306,80 @@ permit(principal, action == Action::"wipe_zone_b", resource);
 permit(principal, action == Action::"correct_belief", resource);
 """
     manifest = "a" * 64
-    frame = "c" * 64
+    frame_1 = "c" * 64
+    frame_2 = "d" * 64
+    frame_3 = "e" * 64
     act_hex = "5b302e312c2d302e325d"
+    t0 = time.time_ns()
 
     with engram_ai.local(robot_id="yam-arm-01", policy_cedar=policy, backend=backend) as mem:
         mem.register_predicate("ProtectedObject", {"type": "boolean"})
-        mem.set_estop(False)
-        mem.set_manifest(manifest)
+        mem.set_estop(False, world_time_ns=t0)
+        mem.set_manifest(manifest, world_time_ns=t0)
 
-        mem.observe("pill_bottle_01", "ProtectedObject", True, evidence_hash=frame, zone="zone_b")
-        mem.observe("pill_bottle_01", "ProtectedObject", False, evidence_hash=frame, zone="zone_b")
-
-        hold = mem.authorize(
-            "wipe_zone_b",
-            target_entity="pill_bottle_01",
-            predicate="ProtectedObject",
-            zone="zone_b",
-            risk_class="PROTECTED",
-            estop_active=False,
-            manifest_digest=manifest,
-            frame_hashes=[frame],
-            action_bytes_hex=act_hex,
+        # Distinct frame hashes on conflicting claims must BOTH survive implicit correction
+        mem.observe(
+            "pill_bottle_01", "ProtectedObject", True, evidence_hash=frame_1, zone="zone_b", world_time_ns=t0
         )
-        assert hold["verdict"] == "HOLD" and any(
-            r in ("BELIEF_UNRESOLVED", "BELIEF_DISPUTED_CONFLICT_PRESERVED") for r in hold["reasons"]
+        mem.observe(
+            "pill_bottle_01", "ProtectedObject", False, evidence_hash=frame_2, zone="zone_b", world_time_ns=t0 + 1_000
         )
 
-        mem.correct("pill_bottle_01", "ProtectedObject", False, authority_id="op_alice", reason="Relocated")
-        allow = mem.authorize(
-            "wipe_zone_b",
-            target_entity="pill_bottle_01",
-            predicate="ProtectedObject",
-            zone="zone_b",
-            risk_class="PROTECTED",
-            estop_active=False,
-            manifest_digest=manifest,
-            frame_hashes=[frame],
-            action_bytes_hex=act_hex,
+        for candidate_frame in (frame_1, frame_2):
+            hold = mem.authorize(
+                "wipe_zone_b",
+                target_entity="pill_bottle_01",
+                predicate="ProtectedObject",
+                zone="zone_b",
+                risk_class="PROTECTED",
+                estop_active=False,
+                manifest_digest=manifest,
+                frame_hashes=[candidate_frame],
+                action_bytes_hex=act_hex,
+                world_time_ns=t0 + 2_000,
+            )
+            assert hold["verdict"] == "HOLD" and any(
+                r in ("BELIEF_UNRESOLVED", "BELIEF_DISPUTED_CONFLICT_PRESERVED") for r in hold["reasons"]
+            )
+
+        mem.correct(
+            "pill_bottle_01",
+            "ProtectedObject",
+            False,
+            authority_id="op_alice",
+            reason="Relocated",
+            world_time_ns=t0 + 3_000,
         )
-        assert allow["verdict"] == "ALLOW" and mem.verify(allow)
+        for candidate_frame in (frame_1, frame_2):
+            allow = mem.authorize(
+                "wipe_zone_b",
+                target_entity="pill_bottle_01",
+                predicate="ProtectedObject",
+                zone="zone_b",
+                risk_class="PROTECTED",
+                estop_active=False,
+                manifest_digest=manifest,
+                frame_hashes=[candidate_frame],
+                action_bytes_hex=act_hex,
+                world_time_ns=t0 + 4_000,
+            )
+            assert allow["verdict"] == "ALLOW" and mem.verify(allow)
+
+        # Out-of-order implicit correction at an earlier world_time_ns must NEVER supersede a newer hazard claim
+        mem.observe("mug_02", "ProtectedObject", False, evidence_hash=frame_1, zone="zone_a", world_time_ns=t0)
+        mem.observe(
+            "mug_02", "ProtectedObject", True, evidence_hash=frame_3, zone="zone_a", world_time_ns=t0 + 10_000
+        )
+        mem.correct(
+            "mug_02",
+            "ProtectedObject",
+            False,
+            authority_id="op_alice",
+            reason="Backdated correction before hazard arrival",
+            world_time_ns=t0 + 5_000,
+        )
+        b_after = mem.query("mug_02", "ProtectedObject", world_at=t0 + 20_000)
+        assert not (b_after["status"] == "KNOWN" and b_after["value"] is False)
 
         with pytest.raises(ValueError):
             mem.correct("unobserved_entity", "ProtectedObject", False, authority_id="op_alice", reason="No claim")

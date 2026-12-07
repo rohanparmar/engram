@@ -42,8 +42,10 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 -------------------------------------------------------------------------------
-Foxglove MCAP Rust library (vendored under third_party/mcap, v0.25.0)
-Source: https://github.com/foxglove/mcap
+Foxglove MCAP Rust library (vendored under third_party/mcap; see
+third_party/mcap/ENGRAM-PROVENANCE.toml)
+Source: https://github.com/foxglove/mcap (commit 0e1528a3dad6942384dae40b64827567413a18cf;
+mcap-0.25.0.crate SHA-256 b215e79631de2a19ed76fda13cd52950c3057b487a2f41d9dc85c4079b969c40)
 
 MIT License
 Copyright (c) Foxglove Technologies Inc

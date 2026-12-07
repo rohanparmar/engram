@@ -15,7 +15,8 @@
     "format": "bash scripts/format.sh",
     "lint": "bash scripts/lint.sh",
     "test": "bash scripts/test.sh",
-    "test:inspector": "node --check ui/inspector/studio.js"
+    "test:identity": "node --test ui/inspector/tests/identity-workflow-contract.test.mjs && python3 tests/inspector_accessibility_contract.py",
+    "test:inspector": "node --test ui/inspector/tests/*.test.mjs && python3 tests/inspector_accessibility_contract.py"
   },
   "engines": {
     "node": ">=24.19.0 <25"

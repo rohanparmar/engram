@@ -322,9 +322,6 @@ def immutable_source_paths() -> set[str]:
             "path",
         ),
     )
-    campaigns_root = ROOT / "docs/campaigns"
-    if not campaigns_root.exists() and not campaigns_root.is_symlink():
-        return set()
     paths = set()
     for prefix, manifest_name, expected, name_key in imports:
         directory = ROOT / prefix
