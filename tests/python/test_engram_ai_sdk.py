@@ -1288,3 +1288,107 @@ def test_pass2_precision_hardening_edge_cases() -> None:
         )
         assert safe_tampered is None
         assert wrapper.steps[-1].allow is False and wrapper.steps[-1].verdict == "HOLD"
+
+
+@pytest.mark.parametrize("backend", ["python", "rust"])
+def test_readme_quickstart_implicit_correction_preserves_lineage(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """README quickstarts & implicit correct() lineage work identically across python and rust backends."""
+    import re
+    from engram_ai._native import get_native_kernel_class
+
+    if backend == "rust" and get_native_kernel_class(include_workspace_build=True) is None:
+        pytest.skip("Compiled Rust `_engram_native` extension not present in this environment")
+
+    policy = """
+permit(principal, action == Action::"wipe_zone_b", resource);
+permit(principal, action == Action::"correct_belief", resource);
+"""
+    manifest = "a" * 64
+    frame_1 = "c" * 64
+    frame_2 = "d" * 64
+    frame_3 = "e" * 64
+    act_hex = "5b302e312c2d302e325d"
+    t0 = time.time_ns()
+
+    with engram_ai.local(robot_id="yam-arm-01", policy_cedar=policy, backend=backend) as mem:
+        mem.register_predicate("ProtectedObject", {"type": "boolean"})
+        mem.set_estop(False, world_time_ns=t0)
+        mem.set_manifest(manifest, world_time_ns=t0)
+
+        # Distinct frame hashes on conflicting claims must BOTH survive implicit correction
+        mem.observe(
+            "pill_bottle_01", "ProtectedObject", True, evidence_hash=frame_1, zone="zone_b", world_time_ns=t0
+        )
+        mem.observe(
+            "pill_bottle_01", "ProtectedObject", False, evidence_hash=frame_2, zone="zone_b", world_time_ns=t0 + 1_000
+        )
+
+        for candidate_frame in (frame_1, frame_2):
+            hold = mem.authorize(
+                "wipe_zone_b",
+                target_entity="pill_bottle_01",
+                predicate="ProtectedObject",
+                zone="zone_b",
+                risk_class="PROTECTED",
+                estop_active=False,
+                manifest_digest=manifest,
+                frame_hashes=[candidate_frame],
+                action_bytes_hex=act_hex,
+                world_time_ns=t0 + 2_000,
+            )
+            assert hold["verdict"] == "HOLD" and any(
+                r in ("BELIEF_UNRESOLVED", "BELIEF_DISPUTED_CONFLICT_PRESERVED") for r in hold["reasons"]
+            )
+
+        mem.correct(
+            "pill_bottle_01",
+            "ProtectedObject",
+            False,
+            authority_id="op_alice",
+            reason="Relocated",
+            world_time_ns=t0 + 3_000,
+        )
+        for candidate_frame in (frame_1, frame_2):
+            allow = mem.authorize(
+                "wipe_zone_b",
+                target_entity="pill_bottle_01",
+                predicate="ProtectedObject",
+                zone="zone_b",
+                risk_class="PROTECTED",
+                estop_active=False,
+                manifest_digest=manifest,
+                frame_hashes=[candidate_frame],
+                action_bytes_hex=act_hex,
+                world_time_ns=t0 + 4_000,
+            )
+            assert allow["verdict"] == "ALLOW" and mem.verify(allow)
+
+        # Out-of-order implicit correction at an earlier world_time_ns must NEVER supersede a newer hazard claim
+        mem.observe("mug_02", "ProtectedObject", False, evidence_hash=frame_1, zone="zone_a", world_time_ns=t0)
+        mem.observe(
+            "mug_02", "ProtectedObject", True, evidence_hash=frame_3, zone="zone_a", world_time_ns=t0 + 10_000
+        )
+        mem.correct(
+            "mug_02",
+            "ProtectedObject",
+            False,
+            authority_id="op_alice",
+            reason="Backdated correction before hazard arrival",
+            world_time_ns=t0 + 5_000,
+        )
+        b_after = mem.query("mug_02", "ProtectedObject", world_at=t0 + 20_000)
+        assert not (b_after["status"] == "KNOWN" and b_after["value"] is False)
+
+        with pytest.raises(ValueError):
+            mem.correct("unobserved_entity", "ProtectedObject", False, authority_id="op_alice", reason="No claim")
+
+    orig_local = engram_ai.local
+    monkeypatch.setattr(engram_ai, "local", lambda *a, **kw: orig_local(*a, **{**kw, "backend": backend}))
+    for doc_rel in ("README.md", "sdk/python/engram_ai/README.md"):
+        doc_text = (REPO_ROOT / doc_rel).read_text(encoding="utf-8")
+        match = re.search(r"```python\n(.*?)```", doc_text, re.S)
+        assert match is not None, f"Missing python quickstart block in {doc_rel}"
+        exec(match.group(1), {})
+

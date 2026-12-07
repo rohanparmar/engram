@@ -35,9 +35,11 @@ unknown value and not permission for a caller to infer a default.
 
 ## Authorities and consistency
 
-[`VERSION`](https://github.com/generalrobotics/engram/blob/main/VERSION) owns the
-application identifier.
-[`config/version-metadata.toml`](https://github.com/generalrobotics/engram/blob/main/config/version-metadata.toml)
+[`VERSION`](https://github.com/rohanparmar/engram/blob/main/VERSION) owns the
+application identifier (`rohanparmar/engram` hosts the current public repository
+while `generalrobotics/engram` remains the future organization target in
+Specification §16.2 #2).
+[`config/version-metadata.toml`](https://github.com/rohanparmar/engram/blob/main/config/version-metadata.toml)
 owns the
 independent EMP, database, model, and policy identity fields. Cargo, Python, and
 Node package manifests duplicate the application version because their package

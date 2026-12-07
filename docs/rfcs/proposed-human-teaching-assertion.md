@@ -15,11 +15,11 @@ No original message, registry, Claim API, admission or projector is widened.
 
 ## Motivation
 
-Original campaign [C-02 and E-05](../campaigns/persistent-memory/sources/DEMO_TASKS.jsonl)
+Original campaign C-02 and E-05 (`docs/campaigns/persistent-memory/sources/DEMO_TASKS.jsonl`)
 assign canonical contracts and signed human teaching: a teacher statement can
 support ownership/preference; pixels alone cannot. C-03 keeps ownership separate
-from Authority. The preserved [interface checklist](../campaigns/persistent-memory/sources/INTERFACES.md)
-is a proposal, not an existing machine schema. The [implementation specification](../campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md)
+from Authority. The preserved interface checklist (`docs/campaigns/persistent-memory/sources/INTERFACES.md`)
+is a proposal, not an existing machine schema. The implementation specification (`docs/campaigns/persistent-memory/sources/IMPLEMENTATION_SPEC.md`)
 requires typed teaching through Event → Claim → validation → Belief, not a direct
 write. Canonical `NewClaim` requires `initial_confidence: Probability`, and its
 HUMAN `Proposer` does not contain model/runtime/calibration fields. Teaching v1
@@ -54,7 +54,7 @@ wire, source-role precedence and current authorization/consent are unchanged.
 Decoders accept no authority, identity, qualification or policy boolean. Receiver
 checks must be transaction-bound across future effects, not stale prechecks.
 There are no new retention rules, source ceilings, physical effects or external
-transfers. The recorded [blanket approvals](../campaigns/persistent-memory/APPROVALS.md)
+transfers. The recorded blanket approvals (`docs/campaigns/persistent-memory/APPROVALS.md`)
 and coordinator's bounded assignment cover contract creation, not release,
 empirical qualification, source activation or cross-repository acceptance.
 

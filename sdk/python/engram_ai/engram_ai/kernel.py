@@ -1122,6 +1122,7 @@ class PythonFallbackKernel:
 
             # #8: Validate explicit supersedes_event_id matches entity + predicate + zone!
             zone: str | None = None
+            implicit_supersedes: list[str] = []
             if supersedes_event_id is not None:
                 target_row = self._conn.execute(
                     "SELECT entity_id, predicate, zone FROM events WHERE event_id = ?",
@@ -1143,15 +1144,32 @@ class PythonFallbackKernel:
                 if len(zones) > 1:
                     raise ValueError("Cross-zone correction requires explicit supersedes_event_id")
                 zone = zones[0] if zones else None
+                current_belief = self._project_belief_dict(
+                    entity_id, predicate, world_time_ns=int(world_time_ns), zone_filter=zone
+                )
+                implicit_supersedes = list(
+                    dict.fromkeys(
+                        str(eid)
+                        for eid in (
+                            *current_belief.get("supporting_event_ids", []),
+                            *current_belief.get("conflicting_event_ids", []),
+                        )
+                    )
+                )
+                if not implicit_supersedes:
+                    raise ValueError("correction requires an existing claim or supersedes_event_id")
+                supersedes_event_id = implicit_supersedes[-1]
 
             event_id = f"cor_{uuid.uuid4().hex[:16]}"
             record_time_ns = self._next_record_time_ns()
             norm_value = canonical_json(value)
-            metadata = {
+            metadata: dict[str, Any] = {
                 "authorized_correction": True,
                 "policy_epoch": self._policy_epoch,
                 "policy_digest": self._policy_digest,
             }
+            if len(implicit_supersedes) > 1:
+                metadata["superseded_event_ids"] = implicit_supersedes
             body = {
                 "event_id": event_id,
                 "event_type": "correction",
@@ -1684,7 +1702,7 @@ class PythonFallbackKernel:
                     continue
                 visited.add(eid)
                 erow = self._conn.execute(
-                    "SELECT evidence_hash, supersedes_event_id, world_time_ns FROM events WHERE event_id = ?",
+                    "SELECT event_type, evidence_hash, supersedes_event_id, metadata_json, world_time_ns FROM events WHERE event_id = ?",
                     (eid,),
                 ).fetchone()
                 if erow is None:
@@ -1693,6 +1711,9 @@ class PythonFallbackKernel:
                     lineage_evidence_hashes.add(str(erow["evidence_hash"]))
                 if erow["supersedes_event_id"]:
                     frontier.append(str(erow["supersedes_event_id"]))
+                if erow["event_type"] == "correction" and erow["metadata_json"]:
+                    for extra_eid in json.loads(str(erow["metadata_json"])).get("superseded_event_ids", []):
+                        frontier.append(str(extra_eid))
 
             if (
                 not frame_hashes

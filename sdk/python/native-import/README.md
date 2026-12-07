@@ -48,7 +48,7 @@ validators and exact `config/event-integrity/draft-m1-002-profile.json` bytes as
 It does not introduce another signing algorithm or create enrolled keys.
 The same public signer also accepts the exact registered personal BRIDGE
 source-verification Event through its existing closed personal validator. See
-the [personal signing contract](../../../specs/homewalk-demo/v1/native-import-client.md#personal-device-source-and-memory-operations)
+the archived personal signing contract (`specs/homewalk-demo/v1/native-import-client.md#personal-device-source-and-memory-operations`)
 for the exact tuple, public call and separate receiver authorization requirements.
 `engram/native_import_provenance.json` records the source Git commit, sampled dirty
 state, exact source/destination map, sizes and SHA-256 hashes. These describe the
@@ -83,7 +83,7 @@ These select `/v1/homewalk/source-imports` and `engram.homewalk-source-import/v1
 the old operations never switch versions automatically. SOURCE_VERIFIED certifies
 only the receiving attempt's exact material/consent checks. There are no Entity,
 Claim, projection or observation counts in this status response. See the shared
-[source-only contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-import-without-model-input)
+archived source-only contract (`specs/homewalk-demo/v1/native-import-client.md#source-only-import-without-model-input`)
 for correlation, startup and remaining semantic limitations.
 
 `engram-evidence metadata` performs a fresh authorized source-only evidence read;
@@ -103,7 +103,7 @@ returns `SourceEvidence(metadata, mcap_bytes)` after two current owner reads wit
 one 35-second client deadline. No cached-metadata argument, automatic retry or
 whole-file fallback exists. The receiver selects original messages; the SDK
 checks bounded transport, exact scope/reference and hashes; the consumer decodes
-the media. See the shared [source evidence contract](../../../specs/homewalk-demo/v1/native-import-client.md#source-only-selected-evidence).
+the media. See the shared archived source evidence contract (`specs/homewalk-demo/v1/native-import-client.md#source-only-selected-evidence`).
 
 `engram-memory query` prints the exact fresh HUMAN teaching query response for
 `--object-name` xor `--object-id`. `engram-memory evidence` takes `--object-id`,
@@ -113,7 +113,7 @@ the existing teaching item JSON. Both take `--api` and `--scope`. Query stdin is
 closed JSON containing only `memory_capability`; evidence stdin also requires
 `evidence_capability`. The same bounded private input, typed errors and no-replace
 artifact publication apply. No cached result authorizes a later call. See the
-[shared fresh-consumer contract](../../../specs/homewalk-demo/v1/native-import-client.md#fresh-memory-tool-command)
+shared archived fresh-consumer contract (`specs/homewalk-demo/v1/native-import-client.md#fresh-memory-tool-command`)
 for exact tool inputs, output semantics, failure handling and separate acceptance.
 
 The local receiving/v7 candidate adds `engram.homewalk_image_correction_client`
@@ -123,7 +123,7 @@ commands are `engram-memory personal-history-query` and
 `engram-memory personal-history-evidence`, using the same private stdin rules.
 The history result preserves original and correcting HUMAN PROPOSED Claims;
 the selected current Claim is testimony. Current authorization is checked on
-every invocation. See the [correction/history contract](../../../specs/homewalk-demo/v1/native-import-client.md#personal-human-correction-and-complete-history)
+every invocation. See the archived correction/history contract (`specs/homewalk-demo/v1/native-import-client.md#personal-human-correction-and-complete-history`)
 for prerequisites, exact calls, retries, refusal behavior and validation status.
 
 The native identity candidate includes
@@ -134,5 +134,5 @@ from the original import receipt. The SDK sends an empty POST and checks the
 returned mapping against those expectations. Its immutable `original_wire`
 and fresh `.mapping` view preserve the correction receipt. On an unknown
 outcome, retry the same IDs and expectations under current authorization.
-See the shared [native identity operation](../../../specs/homewalk-demo/v1/native-import-client.md#native-identity-review-consumption-implementation-candidate)
+See the shared archived native identity operation (`specs/homewalk-demo/v1/native-import-client.md#native-identity-review-consumption-implementation-candidate`)
 for the supported transition, exact call and remaining acceptance work.

@@ -1,6 +1,6 @@
 [Unit]
 Description=Engram robot-local edge daemon
-Documentation=https://github.com/generalrobotics/engram
+Documentation=https://github.com/rohanparmar/engram
 After=local-fs.target
 
 [Service]

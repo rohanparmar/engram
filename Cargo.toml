@@ -33,7 +33,7 @@ exclude = ["third_party/mcap"]
 [workspace.package]
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/generalrobotics/engram"
+repository = "https://github.com/rohanparmar/engram"
 version = "0.1.0-dev.0"
 
 [workspace.lints.rust]

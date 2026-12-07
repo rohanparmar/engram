@@ -45,7 +45,7 @@ corresponding entry.
 ## 2026-08-04 — M0-001 create the monorepo skeleton
 
 - **Status:** Complete; acceptance evidence is recorded in
-  [`task-reports/M0-001.md`](task-reports/M0-001.md).
+  `task-reports/M0-001.md` (`docs/task-reports/M0-001.md`).
 - **Branch:** `task/M0-001-monorepo-skeleton`
 - **Completion:** Established the Rust, Python/uv, TypeScript/pnpm, and
   C++/colcon workspace roots; created every public repository boundary; added
@@ -102,7 +102,7 @@ corresponding entry.
 ## 2026-08-04 — M0-003 licensing, governance, and contribution contracts
 
 - **Status:** Complete; acceptance evidence is recorded in
-  [`task-reports/M0-003.md`](task-reports/M0-003.md).
+  `task-reports/M0-003.md` (`docs/task-reports/M0-003.md`).
 - **Branch:** `task/M0-003-governance`
 - **Completion:** Added canonical Apache-2.0 licensing, NOTICE, verbatim DCO 1.1,
   contribution/governance/conduct/security policies, public maintainership, an
@@ -151,7 +151,7 @@ corresponding entry.
 ## 2026-08-04 — M0-002 pin the development toolchain
 
 - **Status:** Task-local complete under D-0005; acceptance evidence is recorded
-  in [`task-reports/M0-002.md`](task-reports/M0-002.md). M0 remains open until
+  in `task-reports/M0-002.md` (`docs/task-reports/M0-002.md`). M0 remains open until
   the broad M0-006 matrix backfills milestone evidence.
 - **Branch:** `task/M0-002-pin-toolchain`
 - **Completion:** Pinned the cross-language toolchain, committed Cargo/uv/pnpm
@@ -215,7 +215,7 @@ corresponding entry.
 ## 2026-08-04 — M0-010 docs, ADR, and RFC infrastructure
 
 - **Status:** Task-local complete under D-0005; acceptance evidence is recorded
-  in [`task-reports/M0-010.md`](task-reports/M0-010.md). M0 remains open until
+  in `task-reports/M0-010.md` (`docs/task-reports/M0-010.md`). M0 remains open until
   the broad M0-006 quality matrix backfills milestone evidence.
 - **Branch:** `task/M0-010-docs-infrastructure`
 - **Completion:** Added a strict local documentation site, product principles,
@@ -274,7 +274,7 @@ corresponding entry.
 ## 2026-08-04 — M0-004 EMP Protobuf contracts and compatibility gates
 
 - **Status:** Task-local complete under D-0005; acceptance evidence is recorded
-  in [`task-reports/M0-004.md`](task-reports/M0-004.md). M0 remains open until
+  in `task-reports/M0-004.md` (`docs/task-reports/M0-004.md`). M0 remains open until
   the broad M0-006 quality matrix backfills milestone evidence.
 - **Branch and PR:** `task/M0-004-protobuf`; draft PR
   [#1](https://github.com/rohanparmar/engram/pull/1).
@@ -373,7 +373,7 @@ task/M0-004-protobuf`).
 - **Status:** Implementation frozen; local acceptance and independent
   adversarial review are complete. The task graph remains `TODO` until signed
   task commits and green branch CI provide the final receipt. Detailed evidence
-  is in [`task-reports/M0-007.md`](task-reports/M0-007.md).
+  is in `task-reports/M0-007.md` (`docs/task-reports/M0-007.md`).
 - **Branch:** `task/M0-007-database-migrations`
 - **Completion:** Added three forward-only migrations, exact checksums and
   append-only history enforcement, an explicit superuser bootstrap path,
@@ -558,7 +558,7 @@ task/M0-004-protobuf`).
 
 - **Status:** Implementation and local acceptance complete; branch CI pending.
   The task graph remains `TODO` until the draft PR's checks are green. Detailed
-  evidence is in [`task-reports/M0-005.md`](task-reports/M0-005.md).
+  evidence is in `task-reports/M0-005.md` (`docs/task-reports/M0-005.md`).
 - **Branch:** `task/M0-005-cross-language-golden-event`
 - **Completion candidate:** Added the durable `engram-golden-event-v1` signed
   vector, independent Python/Rust/TypeScript/C++ construction and verification,
@@ -774,7 +774,7 @@ conformance-offline` and CTest `engram_golden_conformance` also passed; both
 - **Status:** Candidate implementation and static adversarial review are
   complete; destructive final lifecycle, root gates, branch CI, merge, and
   post-merge receipts remain pending. M0-008 stays `TODO`. Detailed evidence and
-  limitations are in [`task-reports/M0-008.md`](task-reports/M0-008.md).
+  limitations are in `task-reports/M0-008.md` (`docs/task-reports/M0-008.md`).
 - **Checkpoint and base:** Candidate checkpoint
   `3aacd65b3480eddeec4ed9a91d59bd0021e91d3a` was reconciled with accepted
   `origin/main` merge `216dbeca7cf83b10de0ce2902275a449573c493b` by signed
@@ -2353,7 +2353,7 @@ ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   real dependency-free Inspector page for ordered event history and exact MCAP
   lookup. This is working prototype evidence, not formal `M1-009` completion;
   the task graph remains unchanged. Detailed evidence and deferrals are in
-  [`task-reports/M1-009.md`](task-reports/M1-009.md).
+  `task-reports/M1-009.md` (`docs/task-reports/M1-009.md`).
 - **Observed receipt:** The focused Node contract smoke passed one test. It
   rendered source sequence `9007199254740993`, observed time
   `1700000000000000101`, recorded time `1700000000000000202`, hash/signature
@@ -2545,7 +2545,7 @@ ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   transactional current/history Belief materialization and two localhost JSON
   routes. M2-003 through M2-006 and M2-012 remain `TODO`; no formal task status,
   migration, protocol, policy, deployment, or ownership UI changed. Detailed
-  evidence is in [`task-reports/M2-006.md`](task-reports/M2-006.md).
+  evidence is in `task-reports/M2-006.md` (`docs/task-reports/M2-006.md`).
 - **Observed receipt:** The disposable PostgreSQL tracer returned current Bob
   at probability `0.9`, Alice-to-Bob history, preserved a later-recorded Alice
   Claim without selecting it, populated one current/two history rows plus both
@@ -2817,7 +2817,7 @@ ci-contracts`, `just lint`, and the full `just test` gate passed. The latter
   core execution receipt succeeds. M6/M7/M8/Outcome tasks remain `TODO`; no
   migration, protocol, pure algorithm, UI, policy bundle, Authority grant, or
   dispatch changed. Detailed evidence is in
-  [`task-reports/M8-010.md`](task-reports/M8-010.md).
+  `task-reports/M8-010.md` (`docs/task-reports/M8-010.md`).
 - **Observed receipt:** A disposable PostgreSQL 18/API tracer first projected
   Alice→Bob. Bob matched and returned `USE`, committed, and produced exactly one
   tied `SUCCEEDED` Outcome. Alice mismatch returned `INSPECT` and commit was
@@ -7359,7 +7359,7 @@ ONLY` / authority-not-evaluated semantics. No private evidence, production
 
 - **Task evidence:** The exact repair, validation receipts, compatibility
   boundary, and rollback guidance are in
-  [`M0-007-pg18-parser-repair.md`](task-reports/M0-007-pg18-parser-repair.md).
+  `docs/task-reports/M0-007-pg18-parser-repair.md`.
 - **Completion boundary:** An isolated candidate repairs two parser-invalid,
   unreleased migrations and records exact base/old/new hashes. It remains
   blocked on Draft RFC acceptance, database inventory, fixed-point review, and
@@ -7580,7 +7580,7 @@ SHARE`. The latter preserves least privilege because the app role must not
 - **Correction and task report:** The preceding entry omitted its required
   report link and described commit/push as future even though candidate commits
   `6723ee7` and `b3f9762` were already DCO-signed and pushed. The durable detail
-  is [M2-012 implementation candidate](task-reports/M2-012.md). The candidate
+  is M2-012 implementation candidate (`docs/task-reports/M2-012.md`). The candidate
   was transplanted onto exact `origin/main@7208db2`; it was not yet merged when
   this correction batch began.
 - **Fixed-point findings closed:** Standards review found inaccurate branch
@@ -7625,7 +7625,7 @@ fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
 
 ## 2026-08-14 — M2-011 persisted shrinker-fixture closure
 
-- **Task report and boundary:** [M2-011 claims-and-beliefs properties](task-reports/M2-011.md)
+- **Task report and boundary:** M2-011 claims-and-beliefs properties (`docs/task-reports/M2-011.md`)
   is now functionally complete at its local acceptance seam. The task remains
   `TODO` because its formal dependencies remain `TODO` and GitHub Actions are
   intentionally disabled; this entry does not manufacture hosted evidence or
@@ -7682,7 +7682,7 @@ fmt`, `just lint`, and `git diff --check` passed. A fresh canonical smoke on
   `origin/main@426ba7604ceb66dcf26409ad2d59ace04ee5c77b`. It closes the working
   Belief → Claim → central Event UI/API gap and conditionally offers the existing
   private Event-plus-ordinal Evidence action. The durable detail is
-  [M2-009 implementation candidate](task-reports/M2-009.md). M2-009 remains
+  M2-009 implementation candidate (`docs/task-reports/M2-009.md`). M2-009 remains
   `TODO`: dependencies M1-009, M2-001, M2-006, and M2-008 are still `TODO`, and
   this private Draft does not satisfy the task's full general Entity,
   production Authority, accepted-contract, browser, or release obligations.
@@ -9654,7 +9654,7 @@ durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes
   not mark `M3-010` or its dependencies `DONE`, authorize a release or real-site
   deployment, or provide runtime evidence. The
   [operations contract](operations/degraded-modes.md) and
-  [implementation-pending task report](task-reports/M3-010.md) land with the
+  implementation-pending task report (`docs/task-reports/M3-010.md`) land with the
   decision; reducer, runtime wiring, fault/property/process tests, and final
   report evidence remain the next implementation PR. Fixed-point review
   evidence is recorded on PR #94 before merge.
@@ -10304,7 +10304,7 @@ durable_local_evidence_reopens_after_service_reconnect_and_rejects_changed_bytes
   a wrong-purpose boot. Required root gates were attempted: `just fmt` stopped
   at missing `clang-format`, while `just lint` and `just test` stopped at
   missing `pnpm` after their preceding checks passed. See
-  [the M3-011 report](task-reports/M3-011.md).
+  the M3-011 report (`docs/task-reports/M3-011.md`).
 - **Future guidance:** Add authenticated liveness, exact Edge queue/disk/mode
   observers, and installed artifact state before filling the visible source
   gaps. Design controls as a distinct Authority/audit task. Add pagination and
@@ -11772,7 +11772,7 @@ lint`, `just test`, and `just docs-check` all exit zero when the host's
 
 - **Task/branch status:** M1-001 remains `TODO`; branch
   `task/M1-001-closeout-refresh`. Detailed evidence is in the
-  [M1-001 task report](task-reports/M1-001.md).
+  M1-001 task report (`docs/task-reports/M1-001.md`).
 - **Completion decision:** Independent Spec and implementation audits found no
   substantive P0-P2 EventEnvelope behavior defect on current base
   `869e2da5cf08868f2409ff233f97085867341a04`. Every explicit M1-001 field,
@@ -11815,7 +11815,7 @@ lint`, `just test`, and `just docs-check` all exit zero when the host's
 
 - **Task/branch status:** M0-011 remains `TODO`; branch
   `task/M0-011-mcap-paste-remediation`. Detailed evidence is in the
-  [M0-011 task report](task-reports/M0-011.md).
+  M0-011 task report (`docs/task-reports/M0-011.md`).
 - **Completion and decision:** Remove the final Rust source-graph advisory by
   retaining the exact crates.io `mcap` 0.25.0 archive, building from its patched
   extracted tree, and moving only its
@@ -14160,7 +14160,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Homewalk validator module using canonical exact time and metric region types,
   and a same-transaction Hub check/report seam reusing the whole retained-source
   owner. Numerical and real PostgreSQL report RED/GREEN evidence is in
-  [E-05](task-reports/E-05.md). This checkpoint enables parallel journal and
+  E-05 (`docs/task-reports/E-05.md`). This checkpoint enables parallel journal and
   identity owner composition, not completed teaching/measurement qualification,
   durable validator receipts or belief projection. Frozen starter-v0 and
   canonical statuses remain unchanged; full integration/review gates follow
@@ -14321,7 +14321,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   changed sources, selectors, scope, symlinks, limits and a committed visibility
   revocation after I/O, with restored controls. An opaque-ID runtime RED/GREEN
   preserves the original contract's no-trimming semantics. See
-  [reader report](task-reports/E-03-native-document-reader.md) for exact evidence
+  reader report (`docs/task-reports/E-03-native-document-reader.md`) for exact evidence
   and source routing. The private reader is not yet consumed by the native owner;
   Clippy reports that unused composition, and full fixed gates/review remain root
   work. No native qualification, Claim/projection, COMPLETE import, task-status
@@ -14406,7 +14406,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   control and fourteen guard-removal sensitivity checks exercise the public
   seams. Shared private JSON extraction preserves AR fixtures/semantics; the
   explicitly approved existing chrono 0.4.45 core edge adds no package/version.
-  [The task report](task-reports/C-02-native-manifest.md) distinguishes observed
+  The task report (`docs/task-reports/C-02-native-manifest.md`) distinguishes observed
   narrow tests from pending independent review/full integrated gates. No Event,
   database, authority, policy, native execution or complete import/campaign
   acceptance is implied; source files and task statuses remain unchanged.
@@ -14441,7 +14441,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   historical request evaluation. Independent Python oracles and actual record/
   byte ceilings exercise ten Rust tests; ten guard mutations are killed and
   restored. No supplied list/receipt becomes current consent authority. The
-  [task report](task-reports/C-02-native-consent.md) retains exact failed and
+  task report (`docs/task-reports/C-02-native-consent.md`) retains exact failed and
   passing checks, representation/source provenance and required current Hub
   authority/recheck composition. Original task/source baselines and all Event,
   policy, native producer, retention and dispatch semantics remain unchanged.
@@ -14464,7 +14464,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   unconsumed private reader; full test stops at a missing local pinned mise cache.
   Exact binary recovery restores all four unchanged fixture tests. All failures,
   skips and narrower successes remain separate in the
-  [checkpoint report](task-reports/E-03-native-checkpoint-3958f61.md) and verified
+  checkpoint report (`docs/task-reports/E-03-native-checkpoint-3958f61.md`) and verified
   archive. Main, original source hashes, canonical statuses and Homewalk handoff
   remain unchanged; current authority and full campaign acceptance are not claimed.
 - **C-02 consent version evidence remediation at 3958f61 (2026-09-07):**
@@ -14498,7 +14498,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   or campaign acceptance is inferred. Both independent05 reviews are clear.
   Separately reviewed synthetic composition `d265b1b` is integrated as `b55d279`;
   it does not inherit the earlier full gate. The
-  [fixed gate report](task-reports/E-03-native-gate-05e86e7.md) retains all exact
+  fixed gate report (`docs/task-reports/E-03-native-gate-05e86e7.md`) retains all exact
   outputs/skips and both lane reviews. Original sources/statuses, main and the
   Homewalk handoff remain unchanged; current authority and actual import effects
   remain active implementation work.
@@ -14521,7 +14521,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   permission or native execution proof. Public tests cover 140 rehashed cases and
   real 16 KiB/64 MiB receiver boundaries; a real auth-shape RED and four independent
   guard-removal REDs are retained. No original sources, statuses, protocol/native
-  semantics or acceptance changed. The [task report](task-reports/C-02-native-installation.md)
+  semantics or acceptance changed. The task report (`docs/task-reports/C-02-native-installation.md`)
   records absent authentic inputs, quiesced rotation limits, optional-schema skip,
   known unused private-binding lint failure and the root-owned combined owner/
   current-consent/full-persistence acceptance work.
@@ -14548,7 +14548,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   isolates the opt-in receiver from ordinary import credentials. This checkpoint
   is deliberately unfinished for parallel integration: final effects checking
   fails closed, and withdrawal, revised-manifest, bridge/concurrency, schema and
-  lint qualification remain pending. The [development report](task-reports/E-03-current-consent.md)
+  lint qualification remain pending. The development report (`docs/task-reports/E-03-current-consent.md`)
   retains precise evidence and NOT_RUNs. No status, native source, authority
   activation or cross-repository acceptance is changed.
 - **E-03 joined receiver/native import inputs (2026-09-07):** Added the exact
@@ -14562,7 +14562,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   pass for the transaction-bound read bridge, same-authority imported revision2
   and authenticated cumulative ALL-purpose withdrawal across two controller
   purposes. Exact independent head oracles and behavioral REDs are retained in
-  the existing [report](task-reports/E-03-current-consent.md). Clippy cleanup,
+  the existing report (`docs/task-reports/E-03-current-consent.md`). Clippy cleanup,
   adversarial/concurrency/suspension and complete schema acceptance remain open;
   no canonical status or real native authority/deletion claim is advanced.
 - **E-03 joined fixture native scope correction (2026-09-07):** Reproduced
@@ -14572,7 +14572,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   regenerates the descriptor digest. Four Python checks pass after the retained
   RED; production scope validation and original standalone fixtures are unchanged.
   Combined owner tests, review and full acceptance remain pending as recorded in
-  the [composition report](task-reports/E-03-native-composition-fixture.md).
+  the composition report (`docs/task-reports/E-03-native-composition-fixture.md`).
 - **E-03 current-consent reviewability refactor (2026-09-07):** Extracted bounded
   source/enrollment checks, grouped exact command signature bytes with prior head
   identity, and separated standalone test defaults from the reusable enrollment
@@ -14590,7 +14590,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   consent and fourteen native import cases in the existing fresh-database full
   test harness, including all eleven individually named source-tamper cases.
   Actual retry/reopen, missing/restore, withdrawal-during-I/O and quarantine
-  regressions pass; the [gate report](task-reports/E-03-native-mandatory-gate.md)
+  regressions pass; the gate report (`docs/task-reports/E-03-native-mandatory-gate.md`)
   retains exact RED/GREEN outputs and separates working-tree checks from pending
   fixed full gates. Native verification reaches REVIEW_PENDING, not full import
   or campaign acceptance. Existing template scopes and canonical statuses remain.
@@ -14613,7 +14613,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   date-time checker; managed conformance dependencies now require it. Integrated
   native/consent test Clippy passes without suppressions. Expanded the existing
   fresh-database gate, retaining exact development failures and results in the
-  [contract report](task-reports/C-02-current-consent-contracts.md). Full fixed
+  contract report (`docs/task-reports/C-02-current-consent-contracts.md`). Full fixed
   review/gates, native adoption and complete import effects remain unclaimed.
 - **E-03 current-consent lock/history matrix (2026-09-07):** Both actual PostgreSQL
   withdrawal/effects lock orders pass with observed wait-state synchronization.
@@ -14636,7 +14636,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   reader now serializes negative receipt writes with withdrawal, and terminal
   native retries check current consent without reversing quarantine. Four narrow
   regressions and strict test Clippy pass; exact outputs and unchanged metadata
-  GET semantics are retained in the [correction report](task-reports/E-03-native-negative-receipts.md).
+  GET semantics are retained in the correction report (`docs/task-reports/E-03-native-negative-receipts.md`).
   Final fixed gates and independent review remain required; no status is advanced.
 - **E-03/C-02 intrinsic authority conformance (2026-09-07):** Correctly signed,
   actually admitted empty native baselines exposed three genuine enrollment REDs:
@@ -14644,7 +14644,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   The Hub now reuses native intrinsic authority consistency validation, preserving
   existing native semantics and exact fixture hashes. All three negatives and
   the valid empty-baseline/no-use control pass; the full native corpus regression
-  passes. The [scoped report](task-reports/E-03-consent-authority-conformance.md)
+  passes. The scoped report (`docs/task-reports/E-03-consent-authority-conformance.md`)
   retains evidence and separates local conformance from root's fixed combined
   gates, independent review and unrun native/cross-repository acceptance.
 - **E-03 consent database integration (2026-09-07):** The actual full database
@@ -14653,7 +14653,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   undeployed 0036 reuse existing bootstrap/normalization patterns; accepted
   migrations and baseline hashes are preserved. Mechanical schema regeneration
   and explicit receiver-only ACL/RLS checks pass the complete database gate in
-  development. The [report](task-reports/E-03-consent-database-gate.md) retains
+  development. The report (`docs/task-reports/E-03-consent-database-gate.md`) retains
   every failure and provisional hash. The shared gate registers 142 real cases;
   clean fixed full gates and independent review remain pending, with no task
   status advanced or cross-repository acceptance claimed.
@@ -14661,7 +14661,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   all-target lint exposes five test-style findings. Equivalent numeric literal
   spelling and standard digest formatting remove them without suppressions or
   changed assertions. Isolated workspace Clippy and all five installation tests
-  pass. The [database gate report](task-reports/E-03-consent-database-gate.md)
+  pass. The database gate report (`docs/task-reports/E-03-consent-database-gate.md`)
   distinguishes these development checks, the clean seven-test persistence pass,
   the rejected ambient-image test invocation and pending final fixed gates.
 - **E-03 native/current-consent fixed delivery (2026-09-08):** Clean immutable
@@ -14669,7 +14669,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   four-language Event conformance, 256 property cases and seven explicit
   persistence tests. Original failures, environment correction, skipped checks,
   author archives and both independent review axes are retained by the
-  [delivery report](task-reports/E-03-native-gate-d757743.md). Both original Spec
+  delivery report (`docs/task-reports/E-03-native-gate-d757743.md`). Both original Spec
   findings have independent real regression closure. The 190-file Homewalk lock
   pins this revision without implying native/Swift adoption. Native import still
   stops at REVIEW_PENDING; mappings, qualified Claim/projection composition and
@@ -14678,14 +14678,14 @@ completed.`, including cross-language conformance and property smoke PASS.
 - **E-03 delivery review closure (2026-09-08):** Independent Standards and Spec
   reviews of fixed `d757743...9d754da` find zero actionable issues. Exact reports,
   original audit failures/corrections and immutable-source/output verification
-  are archived by the [delivery report](task-reports/E-03-native-gate-d757743.md).
+  are archived by the delivery report (`docs/task-reports/E-03-native-gate-d757743.md`).
   This receipt-only append changes no tested implementation or acceptance status.
 - **E-03 explicit native HTTP composition (2026-09-08):** On
   `task/E-03-native-http`, the optional router uses the real native/current-consent
   owner while retaining all existing routes and wire contracts. Six actual PG
   cases cover exact retries, original bytes, default compatibility, current
   consent and controller checks across body reading. The
-  [report](task-reports/E-03-native-http.md) retains genuine RED/GREEN outputs and
+  report (`docs/task-reports/E-03-native-http.md`) retains genuine RED/GREEN outputs and
   distinguishes startup, downstream effects and pending combined gates. Native
   receipts still stop at REVIEW_PENDING; no canonical status or historical
   receipt/source is rewritten.
@@ -14694,7 +14694,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   implementation gate. Its size exceeds the unchanged secret-scan limit. Store
   the exact original gzip stream as three ordered, independently hashed parts;
   preserve its original aggregate hash and all contents, with the single-file
-  version recoverable in Git. The [storage note](campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md)
+  version recoverable in Git. The storage note (`docs/campaigns/persistent-memory/evidence/ARCHIVE_STORAGE.md`)
   records reconstruction and the original failed check. No security scanner
   exemption or prior gate claim is substituted for the required rerun.
 - **C-02 separate HUMAN teaching assertion (2026-09-08):** Added a separately
@@ -14704,7 +14704,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   original teaching/registries/fixtures and recovered source hashes are preserved.
   All 87 locked Homewalk Python tests, eight new/old Rust contract tests, 11 core
   doctests, strict all-target Clippy and protobuf compatibility checks pass in
-  development. The [bounded report](task-reports/C-02-human-teaching-assertion.md)
+  development. The bounded report (`docs/task-reports/C-02-human-teaching-assertion.md`)
   retains exact outputs, failures and limits. HUMAN admission, qualification,
   Claim/Edge/projection effects, independent combined review/full gates and
   Homewalk/device acceptance remain separate; no canonical status is advanced.
@@ -14713,7 +14713,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   manifest parent and native anchor/kind, without changing selected-member rules
   or granting permission. Nineteen independently rebuilt synthetic vectors,
   genuine public RED/GREEN checks, 39 focused Rust and 47 native Python tests pass;
-  BODY remains BODY. The [report](task-reports/E-04-native-observed-binding.md)
+  BODY remains BODY. The report (`docs/task-reports/E-04-native-observed-binding.md`)
   retains failures and distinguishes this prerequisite from actual MCAP/Hub
   source authentication, current consent, declaration correlation and mapping
   effects. Root fixed gates, shared manifest/handoff and both independent review
@@ -14723,7 +14723,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   consistency and real MCAP member verification on current main. Preserve both
   intents at additive ledger/test-module conflicts and regenerate the union
   consumer manifest. Register all twenty added PG cases; keep author failures
-  and exact archives. The [integration report](task-reports/E-03-native-joined.md)
+  and exact archives. The integration report (`docs/task-reports/E-03-native-joined.md`)
   separates development checks from pending independent/fixed full gates and
   mapping/qualified Claim/projection/startup acceptance. No canonical task status
   or original source/baseline is changed.
@@ -14734,14 +14734,14 @@ completed.`, including cross-language conformance and property smoke PASS.
   failed output and require final TCP readiness in both affected test harnesses.
   The regression test first fails for both old probes, then passes for all four
   database harnesses. No production, migration or assertion relaxation is made;
-  the [integration report](task-reports/E-03-native-joined.md) requires all four
+  the integration report (`docs/task-reports/E-03-native-joined.md`) requires all four
   clean fixed gates again before delivery.
 - **E-03 native HTTP/MCAP fixed delivery (2026-09-08):** On clean detached
   `3efe9691bd0848f99db1f8853d0d029eab524277`, formatting, lint, the full test gate
   (162 distinct actual PostgreSQL cases, four-language Event conformance and
   256 property histories) and all seven explicit persistence tests PASS.
   Both independent review axes and readiness followups have zero actionable
-  findings. The [delivery report](task-reports/E-03-native-gate-3efe969.md)
+  findings. The delivery report (`docs/task-reports/E-03-native-gate-3efe969.md`)
   retains exact outputs/skips and the original failed a82b3f6 gate. Homewalk's
   exact tuple pins this implementation, descriptor14 and 217 file hashes;
   later HUMAN admission/startup/mapping/guard work is not covered. REVIEW_PENDING,
@@ -14753,7 +14753,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   actual HUMAN signed-zero bytes and duplicate receipts; reject scope/role/key,
   malformed source, changed identity and expired/revoked use. Original five/nine
   registries, routes, source-policy bytes and all descriptors remain unchanged.
-  The [report](task-reports/E-02-human-assertion-admission.md) retains genuine
+  The report (`docs/task-reports/E-02-human-assertion-admission.md`) retains genuine
   RED/GREEN, setup/style/docs failures, narrow PG evidence and the expected shared
   manifest mismatch. Independent combined review, shared gate registration and
   fixed full gates remain required. No Claim/Belief/qualification, deployment,
@@ -14762,7 +14762,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   with the native prerequisites; preserve both ledger additions, register all ten
   exact new PG cases and regenerate the 216-file consumer union. All 90 managed
   Python tests and formatting pass in development; the original author manifest
-  failure and all other attempts remain archived. The [report](task-reports/E-02-human-assertion-admission.md)
+  failure and all other attempts remain archived. The report (`docs/task-reports/E-02-human-assertion-admission.md`)
   keeps fixed full gates, independent review, startup and qualified downstream
   effects separate. No canonical task or cross-repository acceptance is advanced.
 - **E-04 native reviewed mapping first effects checkpoint (2026-09-08):** Add an
@@ -14771,7 +14771,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Entity/hypothesis/HUMAN resolution and actually signed mapping Event/0033
   indexes. Eight new actual PG cases and two original default regressions pass;
   independent Python vectors and public current-time boundaries pass. The
-  [report](task-reports/E-04-native-reviewed-mapping.md) preserves original
+  report (`docs/task-reports/E-04-native-reviewed-mapping.md`) preserves original
   failures, genuine canonical-lineage RED/GREEN and partial SAME/second-view,
   correction/reversal/Claim boundaries. Shared manifest, independent review and
   clean combined full gates remain required; no task status or acceptance advance.
@@ -14780,7 +14780,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   new mapping PG cases and regenerate 228 consumer identities. A genuine
   combined-manifest failure is retained before 93 Python tests and a real
   canonical mapping-effect PG case pass. Formatting passes. The
-  [integration report](task-reports/E-03-reviewed-runtime.md) separates this
+  integration report (`docs/task-reports/E-03-reviewed-runtime.md`) separates this
   development evidence from pending startup/guard integration, independent
   review, clean fixed gates and source-bound Claim/qualified projection work.
   Canonical statuses and cross-repository acceptance remain unchanged.
@@ -14791,7 +14791,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   bounded private files precede listeners; no role/source/policy/grant/consent is
   provisioned. Actual process DOCUMENT/restart and MCAP selector pass, with
   default/HUMAN routing, live withdrawal and hostile setup/credential coverage.
-  The [report](task-reports/E-03-native-startup.md) retains genuine RED/GREEN,
+  The report (`docs/task-reports/E-03-native-startup.md`) retains genuine RED/GREEN,
   corrected test-oracle/style failures, the expected assigned-branch ancestor
   guard failure and pending shared manifest reconciliation. Existing owners,
   protocols, original bytes and canonical statuses are unchanged. REVIEW_PENDING
@@ -14801,7 +14801,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Register 190 shared PG cases and the separate 21-scenario guard suite; preserve
   startup's exact author archive. Retain zero-test harness and shared-fixture
   failures before narrow GREENs, including real Inspector and process restart.
-  The [integration report](task-reports/E-03-reviewed-runtime.md) records pending
+  The integration report (`docs/task-reports/E-03-reviewed-runtime.md`) records pending
   guard/world compatibility correction, independent review and fixed full gates.
   Source-qualified projection and campaign acceptance remain incomplete.
 - **E-04 native lookalike source cases (2026-09-08):** A separate test-only
@@ -14809,7 +14809,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   different exact MCAP frame selectors and a genuine new-revision signed consent
   binding. Real canonical owners keep HUMAN-confirmed new identities distinct and
   preserve HUMAN abstention, with stable exact retries. The
-  [report](task-reports/E-04-native-lookalikes.md) retains the failing SAME
+  report (`docs/task-reports/E-04-native-lookalikes.md`) retains the failing SAME
   experiment: genuine affected Claims and a valid value endpoint are required;
   no merge guard, source fixture, policy or acceptance status is weakened.
   Wider Claim/correction work and reviewed clean combined gates remain separate.
@@ -14818,7 +14818,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   scenarios and regenerate 260 consumer identities. All 100 Homewalk Python
   tests and both actual shared lookalike cases pass in development. Preserve
   three exact archives, original failures and two unattempted labels in the
-  [integration report](task-reports/E-03-reviewed-runtime.md). Recovered sources,
+  integration report (`docs/task-reports/E-03-reviewed-runtime.md`). Recovered sources,
   accepted migrations and canonical statuses remain unchanged. Independent
   review and a clean fixed full gate precede promotion; source-qualified Claims,
   projection, compilation and cross-repository acceptance remain separate work.
@@ -14828,7 +14828,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   and regenerate `db/schema.sql` through the existing migration owner (584
   additive lines). Snapshot restore/catalog equality then passes but the old
   security fixture fails under the new source guard; its integration remains
-  open without weakened assertions. The [report](task-reports/E-03-reviewed-runtime.md)
+  open without weakened assertions. The report (`docs/task-reports/E-03-reviewed-runtime.md`)
   records the failure and all unrun later gates. No promotion or acceptance.
 - **E-05 HUMAN source Claim RED checkpoint (2026-09-08):** A separately admitted
   HUMAN assertion and actual canonical PLACE reach the new public native owner
@@ -14836,7 +14836,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Independent exact transformation/StructuredValue/Claim vectors pass for both
   signed zeros. Private source and existing-mapping consumers are not yet wired;
   no positive Claim, qualification or Belief effect is claimed. The
-  [report](task-reports/E-05-human-source-claims.md) records exact failures,
+  report (`docs/task-reports/E-05-human-source-claims.md`) records exact failures,
   provenance, current-use composition and all unrun delivery gates.
 - **E-03 native MODEL proposed-Claim composition (2026-09-08):** Add an explicit
   unqualified receiver opt-in that appends genuine canonical normal_location
@@ -14846,7 +14846,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Claims without rewriting their original subjects. Public PostgreSQL tests
   exercise real generic projection refusal, stable retries, source withdrawal,
   rollback and denied endpoints/profiles; independent Python vectors pin IDs
-  and the one-parent read budget. The [report](task-reports/E-03-native-proposed-claims.md)
+  and the one-parent read budget. The report (`docs/task-reports/E-03-native-proposed-claims.md`)
   preserves genuine RED/GREEN and every original failed attempt, plus pending
   multi-selector/restart/reversal/qualification and clean integrated full gates.
   No canonical task status, protocol release or cross-repository acceptance moves.
@@ -14856,7 +14856,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Root observes all 105 Python and all 16 actual new database cases passing after
   retaining the stale-manifest full-gate failure. Both source-review reports and
   original development archives are independently byte-verified in the
-  [integration report](task-reports/E-03-native-claim-integration.md). Standards
+  integration report (`docs/task-reports/E-03-native-claim-integration.md`). Standards
   requires disjoint-selector source/budget/rollback evidence; restart, reversal,
   positive qualification and clean combined full gates remain open. No source
   status, consumer handoff, release or campaign acceptance advances.
@@ -14865,7 +14865,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   test observer to `observe_advisory_wait` for its actual scope. The original
   three lock counterexamples retain their expected behavior after0038; all12
   Edge kinds, actual correction NOWAIT/restart, formatting and lint pass. The
-  [latch report](task-reports/E-05-claim-edge-scope-latch.md) retains exact
+  latch report (`docs/task-reports/E-05-claim-edge-scope-latch.md`) retains exact
   review/runtime evidence and root-owned fixed full-test/persistence obligations.
   No accepted migration, qualification, positive RC projector or task status is
   changed; current-use projection remains a separately reviewed design.
@@ -14874,7 +14874,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   total guard scenarios and regenerate282 consumer identities; all105 Python
   tests and13 actual new PostgreSQL scenarios pass, including restored ACLs.
   Formatting and lint pass after the retained stale-manifest full-gate failure.
-  The [integration report](task-reports/E-05-claim-latch-integration.md) preserves
+  The integration report (`docs/task-reports/E-05-claim-latch-integration.md`) preserves
   both independent reviews verbatim, exact original and integration archives,
   protected source hashes and a separately measured fixed-build identity probe.
   Clean combined full tests/persistence and qualified RC/HUMAN projection remain
@@ -14887,7 +14887,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   independent builder vectors pass. Real tests preserve old mapping/MODEL/Event
   inventories, including MODEL opt-in installed after mapping; actual blocked
   Claim writes serialize consent and roll back on final Import expiry. The
-  [report](task-reports/E-05-human-source-claims.md) retains the initial 26/30
+  report (`docs/task-reports/E-05-human-source-claims.md`) retains the initial 26/30
   matrix, four corrected setup/baseline cases and six later currentness passes,
   compiler/lint failures and remaining genuine multi-selector/full-gate/review
   obligations. No qualification, Belief, migration or acceptance change.
@@ -14899,7 +14899,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   missing/tampered extra originals and denied-extra/post-effect atomic rollback
   without identity/Segment orphans. Controlled skipped-charge/normalization
   regressions fail the public tests and are restored, not delivered. The
-  [followup report](task-reports/E-03-native-proposed-multiselector.md) retains every
+  followup report (`docs/task-reports/E-03-native-proposed-multiselector.md`) retains every
   original attempt and acceptance boundary. Runtime behavior and original fixtures
   stay unchanged; two selectors are one root, not independent qualification.
   Whole-owner/process restart, correction/reversal, qualification and integrated
@@ -14909,7 +14909,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   reviewed faf onto8ae; preserve both ledger histories, register seven new PG
   cases (215 total) and regenerate286 consumer identities. All109 Python tests,
   all seven actual new PG cases, formatting, lint and docs pass. The
-  [integration report](task-reports/E-03-multiselector-integration.md) retains
+  integration report (`docs/task-reports/E-03-multiselector-integration.md`) retains
   both independent reviews verbatim, all original source/mutation evidence,
   source-identified receipts and the corrected archive-verifier failure.
   This closes the review's extra-selector read/budget/rollback gap, not cold
@@ -14925,7 +14925,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Edges and canonical identity/Segment inventory. Missing/tampered originals,
   current withdrawal, controller-key expiry and separate IMPORT-grant expiry
   preserve accepted history while denying new effects. The
-  [cold-owner report](task-reports/E-03-native-cold-owner.md) retains original
+  cold-owner report (`docs/task-reports/E-03-native-cold-owner.md`) retains original
   RED/GREEN attempts and explicit skips. This is not OS-process restart or
   campaign acceptance; production, protocol, original fixtures and statuses stay
   unchanged. Final clean combined gates and independent reviews remain assigned
@@ -14937,7 +14937,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   and rolls back; no unsafe effect commit was observed. Public revoke instead
   waits on the exact lock, then denies later access. Hidden-purpose/exact retry
   and unchanged historical-CAPTURE controls pass, as do formatting and lint.
-  The [test-only report](task-reports/E-05-controller-revocation-proof.md)
+  The test-only report (`docs/task-reports/E-05-controller-revocation-proof.md`)
   retains the genuine exclusion RED, setup failures, exact logs and the minimal
   proposed invoker INSERT-trigger owner for separate approval. No production,
   migration0039, role, qualification, protocol or task-status changes. Full
@@ -14950,7 +14950,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   runtime authorization. Genuine exclusion RED becomes GREEN; public revoke,
   historical CAPTURE, high-bit keys, savepoint/unlock/privilege negatives,
   migration/snapshot restore, formatting and lint pass. The
-  [implementation report](task-reports/E-05-controller-revocation-latch.md)
+  implementation report (`docs/task-reports/E-05-controller-revocation-latch.md`)
   retains exact outputs and approved direct-writer compatibility tightenings.
   Qualification/positive projection, task acceptance and final clean integrated
   test/persistence/review remain separate; no deployment or release activation.
@@ -14961,7 +14961,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   extra-source denial/reopening and full canonical Claim/lineage/uniqueness retry
   refusal. A controlled skipped-second-charge probe fails on real added I/O and
   restored production passes; the probe is not delivered. Strict Clippy passes.
-  The [report](task-reports/E-05-human-source-claims.md) retains exact receipts,
+  The report (`docs/task-reports/E-05-human-source-claims.md`) retains exact receipts,
   every prior failure and NOT_RUN boundary. Complete source-fixed focused matrix,
   sealing and independent reviews follow; root owns final integrated full gates.
   No migration, qualification, Belief, source policy or acceptance status changes.
@@ -14972,7 +14972,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   regressions, independent/canonical/actual-builder signed-zero vectors, strict
   Hub Clippy and documentation checks. Exact matrix log SHA-256:
   `10c0b3b33d47fc5be2829fc8c8debc1bb3d2ed88834699e4eb2ea708637cafa8`.
-  The [report](task-reports/E-05-human-source-claims.md) retains every earlier
+  The report (`docs/task-reports/E-05-human-source-claims.md`) retains every earlier
   failure/NOT_RUN and separates source-fixed author evidence from root-owned
   independent reviews and the final combined full certificate. Full source/log
   archive sealing verifies extracted bytes; final handoff records the digest.
@@ -14985,13 +14985,13 @@ completed.`, including cross-language conformance and property smoke PASS.
   no issues, including exact deferred execution-context verification. Preserve
   both six-attempt development archives and all three correction review reports.
   Clean fixed `2fe7840` formatting, lint and seven explicit persistence tests
-  pass; its full gate is still running. The [report](task-reports/E-03-runtime-gate-2fe7840.md)
+  pass; its full gate is still running. The report (`docs/task-reports/E-03-runtime-gate-2fe7840.md`)
   records exact partial receipts. No main/consumer promotion or acceptance change.
 
 - **E-03 corrected fixed-gate failure retained (2026-09-08):** Clean2fe passes
   formatting, lint, all seven explicit persistence tests,192 actual PostgreSQL
   cases and21 projection-guard scenarios. The full gate then fails two existing
-  process-runtime cancellation waits. The [fixed-gate report](task-reports/E-03-runtime-gate-2fe7840.md)
+  process-runtime cancellation waits. The fixed-gate report (`docs/task-reports/E-03-runtime-gate-2fe7840.md`)
   retains every output, the observed clock gap and subsequent narrow reruns,
   including25 warm binary runs with700 passing tests. Those reruns do not replace
   full-gate acceptance or establish a cold-launch cause. Remaining conformance
@@ -15002,7 +15002,7 @@ completed.`, including cross-language conformance and property smoke PASS.
   Deterministically reproduce the existing cursor1 timeout with a five-second
   synthetic Start delay, below the unchanged ten-second adapter deadline. Align
   only the test's polling timeout with that existing deadline; retain every
-  lifecycle/replay assertion and executable/identity guard. The [report](task-reports/E-06-process-cancellation-wait.md)
+  lifecycle/replay assertion and executable/identity guard. The report (`docs/task-reports/E-06-process-cancellation-wait.md`)
   records exact RED/GREEN, all42 passing execution tests, formatting and lint.
   The actual historical cold-start cause is not inferred from this fixture.
   Fixed integrated full/persistence gates, independent review and campaign
@@ -15010,14 +15010,14 @@ completed.`, including cross-language conformance and property smoke PASS.
 
 - **E-05 integrated schema-version assertion (2026-09-10):** Recovered candidate
   metadata/migration39 correctly reaches the CLI while its Python assertion
-  still expects38. Correct that explicit test pin only. The [report](task-reports/E-05-integrated-schema-version-20260910.md)
+  still expects38. Correct that explicit test pin only. The report (`docs/task-reports/E-05-integrated-schema-version-20260910.md`)
   retains the actual full-gate RED and all11 version-contract GREEN results.
   Combined gates, review and campaign acceptance remain separate.
 
 - **NP-GOV-01 source-review prerequisite (2026-09-10):** Preserve the new
   integrated plan and all55 native input files. Retain pinned2,513-path census
   and31 actual file reviews. Add public CLI verification of exact review-plan
-  links and negative fixtures, registered in root tests. The [report](task-reports/NP-GOV-01-source-review-prerequisite.md)
+  links and negative fixtures, registered in root tests. The report (`docs/task-reports/NP-GOV-01-source-review-prerequisite.md`)
   distinguishes passing ten-test tooling checks from2,482 unreviewed paths and
   pending combined gates; no task or qualification status is advanced.
 
@@ -15027,7 +15027,7 @@ Exact clean `6c407c70be1c3549083e841e559d5c75e5ab3ced` passed `just fmt`,
 `just lint`, `just test` (5,212.488 seconds) and
 `just memory-demo-persistence-test` (seven cases; 134.226-second command).
 All four before/after identities and log hashes match. The
-[final delivery report](task-reports/recovered-baseline-6c407c7-delivery-20260910.md)
+final delivery report (`docs/task-reports/recovered-baseline-6c407c7-delivery-20260910.md`)
 links the 72-member verified evidence archive, original failure/interruption
 history and both independent review axes through the final integration delta.
 
@@ -15090,7 +15090,7 @@ caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
   unmerged cf7d34e generated-closure candidate with authenticated replay-owned
   configuration/executable snapshots, a private authenticated archive snapshot,
   and bounded subprocess/owned-container failure cleanup. Preserve the original
-  dirty followup and distinguish the preexisting archive race. The [task report](task-reports/M0-011-provenance-use-bounds.md)
+  dirty followup and distinguish the preexisting archive race. The task report (`docs/task-reports/M0-011-provenance-use-bounds.md`)
   records actual RED/GREEN controls,43-case security suite after the independent
   Spec cleanup finding was corrected,400-module static validation, and unrun
   real replay/integrated gates.
@@ -15105,7 +15105,7 @@ caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
   replay at clean signed `8fbea00ed13970eae315c532b7616918f9589503` passed for
   400 modules and linux/amd64 plus linux/arm64 in 852.105870709 seconds, exit 0.
   Source hashes and clean HEAD/status remained unchanged; stderr was empty.
-  The [bounded task report](task-reports/M0-011-provenance-use-bounds.md) appends
+  The bounded task report (`docs/task-reports/M0-011-provenance-use-bounds.md`) appends
   exact receipt location, stdout hash and transient-artifact limitations without
   rewriting earlier pending checkpoints. This documentation successor does not
   repeat replay or imply deployable-image, integration, legal/security or full
@@ -15113,11 +15113,11 @@ caa52a5947c08d62f2b5b3ca898476f5cd25fd6686fee832cc8e72226474ce13`.
 
 ## 2026-09-10 — bounded Hyper PR178 integration preparation
 
-Applied reviewed Dependabot Hyper 1.11.1 update using maintainer `git cherry-pick -s -x` from 6c407c7, satisfying CONTRIBUTING.md’s explicit bot-update rule. Earlier merge-only candidate 40664f4 is preserved but superseded for delivery. Exact Edge/Inspector pins, sole root lock package delta and canonical C02 Cargo.lock hash update retain all 320 manifest members. All non-documentation source bytes match prior candidate; its nine passing C02 tests are reused as narrow evidence, with the original system-Protobuf mismatch retained in the report. Runtime, security and full gates remain pending; no main merge or canonical task completion claimed. See [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md).
+Applied reviewed Dependabot Hyper 1.11.1 update using maintainer `git cherry-pick -s -x` from 6c407c7, satisfying CONTRIBUTING.md’s explicit bot-update rule. Earlier merge-only candidate 40664f4 is preserved but superseded for delivery. Exact Edge/Inspector pins, sole root lock package delta and canonical C02 Cargo.lock hash update retain all 320 manifest members. All non-documentation source bytes match prior candidate; its nine passing C02 tests are reused as narrow evidence, with the original system-Protobuf mismatch retained in the report. Runtime, security and full gates remain pending; no main merge or canonical task completion claimed. See bounded report (`docs/task-reports/M0-011-hyper-1-11-1-20260910.md`).
 
 ## 2026-09-10 — Hyper affected runtime evidence
 
-At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge, 7 Inspector, 4 Hub gRPC, 3 mTLS and 1 actual disposable-PostgreSQL sync test (24 total). Exact source/environment/log receipts and runner are preserved in the [bounded report](task-reports/M0-011-hyper-1-11-1-20260910.md) and linked checksummed archive. This documentation successor preserves tested non-documentation bytes. Full integration gates, lock/security scans and release acceptance remain pending; draftPR187 and original bot/DCO history remain intact.
+At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge, 7 Inspector, 4 Hub gRPC, 3 mTLS and 1 actual disposable-PostgreSQL sync test (24 total). Exact source/environment/log receipts and runner are preserved in the bounded report (`docs/task-reports/M0-011-hyper-1-11-1-20260910.md`) and linked checksummed archive. This documentation successor preserves tested non-documentation bytes. Full integration gates, lock/security scans and release acceptance remain pending; draftPR187 and original bot/DCO history remain intact.
 
 - **E-05 current native identity report (2026-09-10, in review preparation):**
   Add a local public report that reopens an existing REVIEW_PENDING native import
@@ -15125,7 +15125,7 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   Preserve original observations, exact signed lineage, deterministic projection
   locks and all current source/consent/model/controller checks. No canonical
   application records are written; existing transaction-bound consent read tickets
-  remain mandatory. The [report](task-reports/E-05-current-native-identity-report.md)
+  remain mandatory. The report (`docs/task-reports/E-05-current-native-identity-report.md`)
   records actual RED/GREEN, compensation fixture correction, frozen sixteen-case
   development batch and remaining full narrow/review gates. Native/model/value
   endpoint qualification, Belief permission, Homewalk capture evidence and broader
@@ -15137,7 +15137,7 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
   Spec and Standards reviews have zero remaining implementation findings. A
   delivery audit corrected the earlier description of the38th case; the separate
   HUMAN NEW Claim compatibility check is retained explicitly in the
-  [task report](task-reports/E-05-current-native-identity-report.md). Original RED,
+  task report (`docs/task-reports/E-05-current-native-identity-report.md`). Original RED,
   fixture failure, interrupted-run and corrected receipt-checker evidence remain
   preserved. No integrated, native/model, Homewalk or campaign acceptance advances.
 
@@ -15152,7 +15152,7 @@ At clean6e74a2db, all four coordinated affected-runtime commands passed: 9 Edge,
 - **NP-GOV-02 scoped native architecture decision preparation (2026-09-10):**
   Clarify D-01/D-03 direction, D-02 nonpublic evaluation, separately gated public
   contracts/effect leases and later empirical qualification. Preserve Homewalk
-  ownership and require named arbitration before shared operation. The [report](task-reports/NP-GOV-02-native-architecture-decision.md)
+  ownership and require named arbitration before shared operation. The report (`docs/task-reports/NP-GOV-02-native-architecture-decision.md`)
   keeps RFC Draft/Pending and original specifications/plans intact; no locked
   decision, task completion, profile activation or qualification is accepted.
 
@@ -15165,7 +15165,7 @@ source-review coverage, not implementation or qualification progress by count.
 
 The new archive preserves 17 byte-verified members and the exact combined union;
 its checksum, per-file evidence and remaining boundaries are in
-[the delivery report](task-reports/NP-GOV-01-review-expansion-20260910.md).
+the delivery report (`docs/task-reports/NP-GOV-01-review-expansion-20260910.md`).
 Previous plans, source archives and receipts remain unchanged. No upstream code
 execution, native profile activation, locked-decision approval, legal clearance,
 model promotion or physical acceptance is claimed. Only documentation and
@@ -15179,7 +15179,7 @@ from the preserved 128-file archive. Combined source-plan coverage is 139 of
 an unsupported metadata field. Both original checker rejection and corrected
 receipt remain archived; neither is implementation or qualification evidence.
 
-The [increment report](task-reports/NP-GOV-01-robot-runtime-review-20260910.md)
+The increment report (`docs/task-reports/NP-GOV-01-robot-runtime-review-20260910.md`)
 links the 18-member byte-verified archive and SHA-256 manifest, exact prior-plan
 reference closure, remaining acceptance plans and lifecycle/control findings.
 Only documentation/evidence changes. Native runtime activation, policy/model
@@ -15192,7 +15192,7 @@ After PR183 merged at b26c0c1, compose reviewed OTel provenance, Hyper1.11.1,
 current native identity reporting, scoped Draft RFC and139-file source-review
 receipts. All five ledger conflicts preserve exact append-only suffixes;43 changed
 runtime paths match their reviewed input tips. Canonical C-02 regeneration verifies
-331 members. The [integration report](task-reports/NP-INTEGRATE-01-reviewed-local-slices.md)
+331 members. The integration report (`docs/task-reports/NP-INTEGRATE-01-reviewed-local-slices.md`)
 retains conflict/equivalence evidence and explicit pending combined gates.
 No canonical task completion, native architecture acceptance or physical/model/
 Homewalk qualification is implied. Independent integration review and exact
@@ -15218,7 +15218,7 @@ The integration report retains the failed checkpoint and pending complete gates.
 
 ## 2026-09-10 — Cryptography50.0.1 focused dependency integration
 
-Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The [bounded report](task-reports/M0-011-cryptography-50-0-1-20260910.md) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
+Maintainer-signed cherry-pick of PR173 preserves original bot history and advances only exact cryptography pins/lock artifacts plus canonical331-member consumer hashes. Isolated Python3.12.13 loaded cryptography50.0.1/OpenSSL4.0.2;136 focused Python tests, exact20-member golden regeneration and Python golden runtime passed. The bounded report (`docs/task-reports/M0-011-cryptography-50-0-1-20260910.md`) binds archive receipts to clean testedcdeb6a5 and retains source/license/qualification limits. Independent review, combined full gates and security/release acceptance remain pending.
 
 ## 2026-09-10 — Atomic exact world-record diff prerequisite
 
@@ -15230,7 +15230,7 @@ canonical projection, corruption/hidden parents, no-write hashes and genuine
 Homewalk-origin qualification refusal. Retain the initial missing-interface RED,
 rejected claims-policy scheduling fixture, corrected Entity gate, test-length
 Clippy failure and bounded-copy resource correction with exact receipts in the
-[new task report](task-reports/E-07-atomic-world-diff-20260910.md).
+new task report (`docs/task-reports/E-07-atomic-world-diff-20260910.md`).
 All new ignored cases are registered in their default suites; canonical C-02
 generation verifies333members. This is not E-07 completion, current consent,
 a public route, optional-native approval or field/model/Homewalk qualification.
@@ -15238,18 +15238,18 @@ Root-owned combined gates remain pending; prior reports and planning are intact.
 
 ## 2026-09-10 — UUID1.26.0 curated lock preparation
 
-Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attribution. Pinned Cargo in a private Cargo home resolves both root and fuzz graphs to UUID1.26.0 with no unrelated package changes, repairing the raw bot's stale fuzz lock. Canonical331-member manifest regenerated. [Bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) preserves authenticated source/license evidence, resolver receipts and root-owned runtime plan. No compilation/tests/full gates or main merge claimed; independent review and release/security acceptance remain pending.
+Applied PR171 with maintainer cherry-pick sign-off, preserving original bot attribution. Pinned Cargo in a private Cargo home resolves both root and fuzz graphs to UUID1.26.0 with no unrelated package changes, repairing the raw bot's stale fuzz lock. Canonical331-member manifest regenerated. Bounded report (`docs/task-reports/M0-011-uuid-1-26-0-20260910.md`) preserves authenticated source/license evidence, resolver receipts and root-owned runtime plan. No compilation/tests/full gates or main merge claimed; independent review and release/security acceptance remain pending.
 
 ## 2026-09-10 — UUID affected runtime evidence
 
-Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The [bounded report](task-reports/M0-011-uuid-1-26-0-20260910.md) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.
+Clean dab9068 passed50 Rust tests, four actual CLI UUID refusals and separate locked fuzz compilation. Initial PostgreSQL attempt15 failed before test startup due to an unavailable old image; owned image provenance and successful pinned retry18 remain separately archived. Independent source Spec/Standards reviews are clear. The bounded report (`docs/task-reports/M0-011-uuid-1-26-0-20260910.md`) retains exact tested source, failures and pending combined gates/security/release scope. Documentation delivery preserves runtime bytes and original preparation evidence; no M0-011 completion or main merge claim.
 
 ## 2026-09-10 — World-memory and dependency slices composed
 
 Compose reviewed PR190/191/192 above the frozen first integration. Three ledger
 conflicts preserve every exact append-only suffix; all24 changed runtime paths
 match their reviewed inputs and canonical C-02 regeneration verifies333members.
-The [integration report](task-reports/NP-INTEGRATE-02-memory-and-dependencies.md)
+The integration report (`docs/task-reports/NP-INTEGRATE-02-memory-and-dependencies.md`)
 retains source/composition receipts and explicit pending combined gates.
 No E-07 completion, native architecture acceptance or field/model qualification
 is implied; earlier specifications and runtime evidence remain intact.
@@ -15263,7 +15263,7 @@ cases and the existing Import retry regression passed across recorded source
 snapshots, including real grant expiry, receipt corruption, no-canonical-write
 inventories and two imports sharing one consent session. Final formatting,
 340-member canonical manifest and affected all-targets Clippy passed.
-The [new task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+The new task report (`docs/task-reports/E-07-inspector-current-world-read-20260910.md`)
 records original failures and a retracted origin-race assumption: Duplicate
 admission preserves absent attribution, so its speculative test/fixture were
 removed without changing production. Prior specifications/evidence are intact.
@@ -15280,7 +15280,7 @@ Final formatting/focused Clippy/manifest340 checks remain recorded in receipts50
 Original61 ambient-image security failure and63 local pinned-cache failure are
 preserved; exact seed65 and4-case CI fixture pass66 precede final67 success.
 The earlier0d88 Pause Protocol failure remains unresolved; its final67 case passes
-without a claimed cause/fix. The [task report](task-reports/E-07-inspector-current-world-read-20260910.md)
+without a claimed cause/fix. The task report (`docs/task-reports/E-07-inspector-current-world-read-20260910.md`)
 links the verified185-member archive, SHA256d714c08fef0e1dd763a49910408905ddc0b15c927cb3d96574e2dbaf7d03d6af,
 with prominent origin-test retraction, exact failed sources and both review axes.
 This completes the reviewed internal checkpoint's local gates, not full E-07,
@@ -15292,7 +15292,7 @@ Retain 14 individually read pinned DimOS files (2,470 lines), adding recording,
 replay, CLI lifecycle and experimental native-recorder wrapper dispositions.
 The exact union is 153/2513 source plans, with 2360 unreviewed; focused source-plan
 validation accepts every supplied row but remains BLOCKED for the incomplete
-census. [Task report](task-reports/NP-GOV-01-recording-review-20260910.md) links
+census. Task report (`docs/task-reports/NP-GOV-01-recording-review-20260910.md`) links
 safe byte-verified additive archive and per-file proposed acceptance plans.
 Previous 139 evidence is unchanged. No implementation/parity/qualification,
 native-profile approval or device acceptance is advanced. Full gates are
@@ -15313,7 +15313,7 @@ Retain the background 30-file source review (4,106 lines) of pinned storage,
 codecs, Rust recorder sources and build metadata. Exact disjoint union reaches
 183/2513 source plans, with 2330 still unreviewed. The focused checker accepts
 all supplied rows while correctly remaining BLOCKED for incomplete census.
-[Task report](task-reports/NP-GOV-01-storage-review-20260910.md) links additive
+Task report (`docs/task-reports/NP-GOV-01-storage-review-20260910.md`) links additive
 archive, exact prior153 closure and per-file proposed acceptance plans. Prior
 153/139 artifacts are preserved; no implementation, parity, runtime, license
 clearance or qualification is inferred. Full gates are deferred by the bounded
@@ -15338,7 +15338,7 @@ Event/actor/candidate/source coordinates and absent uncertainty survive the
 consuming read; numerical evaluation uses trusted database time and reopens
 existing normalization without repair. Native/model UNKNOWN, missing canonical
 Belief and final source/consent/MemoryRead checks remain intact.
-The [bounded report](task-reports/E-07-native-measured-read-20260910.md) retains
+The bounded report (`docs/task-reports/E-07-native-measured-read-20260910.md`) retains
 semantic REDs, incorrect test-domain and compile/setup failures, focused real
 PostgreSQL outcomes, both original review axes and the subsequent consent
 serialization evidence. The isolated actual-owner interleaving resolves the
@@ -15352,14 +15352,14 @@ qualified native Claim/Belief, architecture approval or empirical field proof.
 
 Signed executable source `cf01b9755bfec1d67e4def7482a2935a79e02b38` passed lint, nine registered measured PostgreSQL cases within the full test prefix, recovered property validation, and seven persistent-demo tests. The full `just test` command remains FAIL after a shared-cache property executable wrote reports under its prior build worktree. Rebuilding only that package and rerunning the exact final property step passed on unchanged clean source. Independent Standards/Spec recovery reviews support aggregate coverage without repeating the successful prefix; no single full-command PASS is claimed.
 
-The append-only evidence preserves original failures, source snapshots, reviews, recovery provenance and 215 verified members; archive SHA256 `cdf1ba06750f698e5512ca40d633b6501c0751f1a73f0acd689e9899c896e8ed`. See [task report](task-reports/E-07-native-measured-read-20260910.md). This delivery adds documentation/evidence only after tested source; no additional full suite run for that documentation delta. Public DTO, canonical native Belief/Claim, Homewalk/device and native architecture approval remain pending.
+The append-only evidence preserves original failures, source snapshots, reviews, recovery provenance and 215 verified members; archive SHA256 `cdf1ba06750f698e5512ca40d633b6501c0751f1a73f0acd689e9899c896e8ed`. See task report (`docs/task-reports/E-07-native-measured-read-20260910.md`). This delivery adds documentation/evidence only after tested source; no additional full suite run for that documentation delta. Public DTO, canonical native Belief/Claim, Homewalk/device and native architecture approval remain pending.
 
 ## 2026-09-10 - NP-GOV-01 adapter source review increment
 
 Additive source-only review of 13 pinned hardware adapter/registry/transport files,
 1,533 lines: 196 of 2,513 reviewed plans, 2,317 remaining. Prior183 evidence
 and rows preserved; no implementation or qualification credit.
-See [task report](task-reports/NP-GOV-01-adapter-review-20260910.md).
+See task report (`docs/task-reports/NP-GOV-01-adapter-review-20260910.md`).
 Focused static schema/archive/union/link/whitespace receipts retained externally;
 full gates and all runtime/hardware checks NOT_RUN. Independent review and
 delivery remain pending. No architecture or policy approval inferred.
@@ -15373,7 +15373,7 @@ Both frozen-candidate review axes completed with zero outstanding findings. Stan
 Additive source-only review of 15 pinned vendor lifecycle/topology/manifest files,
 1,981 lines: 211 of 2,513 reviewed plans, 2,302 remaining. Prior196 evidence
 and rows preserved; no implementation or qualification credit.
-See [task report](task-reports/NP-GOV-01-vendor-review-20260910.md).
+See task report (`docs/task-reports/NP-GOV-01-vendor-review-20260910.md`).
 Focused static schema/archive/union/link/whitespace receipts retained externally;
 full gates and all runtime/hardware checks NOT_RUN. Independent review and
 delivery remain pending. No architecture or policy approval inferred.
@@ -15388,7 +15388,7 @@ The internal Inspector MemoryRead consumer now reuses the existing native
 qualification/current-identity owner without requiring numerical configuration.
 Trusted current database time remains separate from historical world selectors;
 actual signed canonical reversal yields NoLongerCurrent/UNKNOWN without read
-writes. The [bounded report](task-reports/E-07-native-identity-read-20260910.md)
+writes. The bounded report (`docs/task-reports/E-07-native-identity-read-20260910.md`)
 retains the first semantic RED, measurement-only compatibility RED and corrected
 11-case focused PASS. A further actual consuming visibility-fault regression
 passes denial, restoration and no-write checks with the signed declaration and
@@ -15402,7 +15402,7 @@ root independence, model/policy or native architecture approval is inferred.
 
 ## E-07 Inspector native identity — final local gates and evidence
 
-Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The [task report](task-reports/E-07-native-identity-read-20260910.md) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
+Clean source `9015b7863a69647e6265bc51e3538109b4f9c29a` passed final lint (58.242s), full test (1946.812s) and explicit persistence (7 cases,87.812s test/88.047s runner), unchanged before/after. The actual Inspector consumes current mapping without a MeasurementProfile and refuses reversed/unavailable lineage; no positive native qualification or read repair. The task report (`docs/task-reports/E-07-native-identity-read-20260910.md`) retains the verified246-member archive (SHA256 `05a9f310e6be0860ddcfd02e9179332a63c78a0209f89c9c5a7464fba9d16fa4`), original failures/reviews, exact source/environment and honest skipped/acceptance boundaries. Delivery review and merge remain separate; no full E07, Homewalk/device/native architecture acceptance. Documentation-only publication does not rerun runtime gates.
 
 Final independent Standards and Spec delivery reviews found zero actionable findings; their complete text and hashes are retained in the task report. Both verify the bounded claim and final local evidence; no broader task or native acceptance is inferred.
 
@@ -15410,7 +15410,7 @@ Final independent Standards and Spec delivery reviews found zero actionable find
 
 Add a new [Draft/Pending RFC](rfcs/proposed-observation-lineage-and-uncertainty.md)
 for the M5-009/C02 decision gap, preserving every prior RFC and glossary meaning.
-The [report](task-reports/M5-009-observation-lineage-rfc-20260910.md) records
+The report (`docs/task-reports/M5-009-observation-lineage-rfc-20260910.md`) records
 external proposal revision01 provenance and its original review limits. Proposed
 receiver-owned acquisition lineage, derived graph and correlation assessment
 remain distinct; unknown uncertainty requires a versioned public representation.
@@ -15435,7 +15435,7 @@ Added a separate [dated planning addendum](planning/2026-09-10-integrated-produc
 comparing original `8488338` with delivered `52cd5e4`; original plan and timeline
 remain intact. Delivered local behavior, remaining qualified-memory/native
 acceptance and draft PRs #200–202 are distinct. No implementation percentage or
-revised dates inferred from census/task counts. See [task report](task-reports/PLAN-integrated-status-20260910.md).
+revised dates inferred from census/task counts. See task report (`docs/task-reports/PLAN-integrated-status-20260910.md`).
 Narrow links/whitespace checks PASS; fmt/lint/test and runtime NOT_RUN for this
 docs-only audit. Historical gate evidence retains exact revision and aggregate
 recovery limits. Independent review and delivery pending.
@@ -15444,7 +15444,7 @@ Independent Standards and Spec reviews of the integrated status addendum reporte
 
 ## Lineage RFC strict documentation link correction
 
-CRC integration lint caught ten valid repository paths that fall outside MkDocs documentation files. An isolated strict build reproduced the ten warnings; changing only the ten URL destinations to the RFC original source revision made it pass. The [task report](task-reports/DOCS-lineage-source-links-20260910.md) retains original RFC bytes, red/green logs and exact target hashes. No warning suppression, proposed semantics or approval change. Review/delivery pending; CRC final gates still pending.
+CRC integration lint caught ten valid repository paths that fall outside MkDocs documentation files. An isolated strict build reproduced the ten warnings; changing only the ten URL destinations to the RFC original source revision made it pass. The task report (`docs/task-reports/DOCS-lineage-source-links-20260910.md`) retains original RFC bytes, red/green logs and exact target hashes. No warning suppression, proposed semantics or approval change. Review/delivery pending; CRC final gates still pending.
 
 Both independent review axes found zero actionable findings. Final documentation checks passed; full reviews are retained in the correction report. The CRC lint failure remains preserved and its runtime gates remain pending.
 
@@ -15456,7 +15456,7 @@ Dedicated macOS ARM target/jobs1 consumer tests passed17 MCAP indexer and7
 native archive cases, no failures or ignored tests, at unchanged six-path cf01
 candidate. The pinned Rust1.97.1 source correction removes the earlier blanket
 hold; toolchain portability and absent x86 execution remain explicit.
-See [task report](task-reports/M0-011-crc32fast-pinned-validation-20260910.md).
+See task report (`docs/task-reports/M0-011-crc32fast-pinned-validation-20260910.md`).
 Full gates, independent final review and DCO delivery remain pending; no merge,
 M0-011 completion, runtime-wide or device qualification claimed. Historical
 preparation/failure/review evidence and six-path freeze are preserved externally.
@@ -15467,11 +15467,11 @@ CRC candidate02e98453 passed corrected lint, full just test (1930.697s), and exp
 
 ### 2026-09-11 — M0-011 BLAKE31.8.7 resolver checkpoint (not delivered)
 
-Prepared seven exact pins on unmerged CRC base02e98453, adapting Dependabot PR166 head2f4b90f with original attribution. Root-authorized metadata-only root/fuzz resolution passed; parsed closure confirmed only BLAKE3 and unused arrayref removal, retaining CRC1.5.1 and all unrelated package records. Canonical C02 generation/check passed342 members. No candidate tests, full gates, security clearance, commit/push, M0-011 completion or platform qualification claimed. See [task report](task-reports/M0-011-blake3-1-8-7-20260910.md) for primary checksum/VCS evidence and pending acceptance.
+Prepared seven exact pins on unmerged CRC base02e98453, adapting Dependabot PR166 head2f4b90f with original attribution. Root-authorized metadata-only root/fuzz resolution passed; parsed closure confirmed only BLAKE3 and unused arrayref removal, retaining CRC1.5.1 and all unrelated package records. Canonical C02 generation/check passed342 members. No candidate tests, full gates, security clearance, commit/push, M0-011 completion or platform qualification claimed. See task report (`docs/task-reports/M0-011-blake3-1-8-7-20260910.md`) for primary checksum/VCS evidence and pending acceptance.
 
 ### 2026-09-11 — BLAKE3 narrow validation (candidate only)
 
-Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero failures/ignored. Python/Rust golden runtimes matched all7 outputs and committed fixtures plus immutable forwarding; this proves only the two exercised runtimes. Own offline frozen CI/Python and pnpm --ignore-scripts setup passed; just fmt passed with frozen source unchanged. Full lint/test/security and four-runtime gates remain pending; source remains stacked on unmerged CRC. [Report](task-reports/M0-011-blake3-1-8-7-20260910.md) retains exact provenance, runtime receipts and limitations.
+Exact07 source passed9 core integrity and1 telemetry keyed identity tests, zero failures/ignored. Python/Rust golden runtimes matched all7 outputs and committed fixtures plus immutable forwarding; this proves only the two exercised runtimes. Own offline frozen CI/Python and pnpm --ignore-scripts setup passed; just fmt passed with frozen source unchanged. Full lint/test/security and four-runtime gates remain pending; source remains stacked on unmerged CRC. Report (`docs/task-reports/M0-011-blake3-1-8-7-20260910.md`) retains exact provenance, runtime receipts and limitations.
 
 ### 2026-09-11 — BLAKE3 candidate checkpoint review
 
@@ -15483,7 +15483,7 @@ Two dev pins and canonical root rcgen/pem resolution prepared on unmerged
 BLAKE/CRC base26e6e65, adapting Dependabot PR177 with exact attribution.
 Unrelated packages and fuzz lock preserved; canonical C02 generation/check PASS.
 No test/build/runtime or full gates run; fixture certificate behavior requires
-actual identity/mTLS/HTTPS tests before delivery. [Task report](task-reports/M0-011-rcgen-0-14-10-20260911.md)
+actual identity/mTLS/HTTPS tests before delivery. Task report (`docs/task-reports/M0-011-rcgen-0-14-10-20260911.md`)
 retains source/license provenance, setup failures and exact metadata receipts.
 M0-011 remains TODO; independent review, signed delivery and acceptance pending.
 
@@ -15494,19 +15494,19 @@ zero failures/ignored; exact source remained unchanged with pinned toolchain,
 base26e6e65/dirty1 and authorized warmed BLAKE target/jobs1. Own offline frozen
 Python/pnpm setup and just fmt PASS with no frozen-file changes. Both independent
 05 reviews found zero actionable findings; full review bodies/hashes are retained
-in the [report](task-reports/M0-011-rcgen-0-14-10-20260911.md). Four non-document
+in the report (`docs/task-reports/M0-011-rcgen-0-14-10-20260911.md`). Four non-document
 paths remain tested05 bytes. Combined full gates/security and signed delivery
 pending; no M0-011, hosted or production-identity acceptance inferred.
 
 ## 2026-09-11 — Combined BLAKE3/rcgen final runtime evidence
 
-Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lint (101.701 seconds), the complete test command (1967.615 seconds), and explicit persistence (89.182 seconds), with unchanged source. Added the verified 193-member combined evidence archive and separate 36-member current MinIO diagnostic archive; original failures and historical checkpoints remain retained. Both dependency task reports now carry exact results, provenance and limits. The separate MinIO adjudication failed with 69 actionable occurrences / 59 IDs; passing dependency tests do not complete M0-011 or authorize remediation/policy changes. This successor is documentation/evidence only, with no changed pins, locks or implementation. See the [BLAKE3 report](task-reports/M0-011-blake3-1-8-7-20260910.md) and [rcgen report](task-reports/M0-011-rcgen-0-14-10-20260911.md).
+Root observed clean combined `896b2fc32ce776a132e5ed0ed0dc616db3334493` pass lint (101.701 seconds), the complete test command (1967.615 seconds), and explicit persistence (89.182 seconds), with unchanged source. Added the verified 193-member combined evidence archive and separate 36-member current MinIO diagnostic archive; original failures and historical checkpoints remain retained. Both dependency task reports now carry exact results, provenance and limits. The separate MinIO adjudication failed with 69 actionable occurrences / 59 IDs; passing dependency tests do not complete M0-011 or authorize remediation/policy changes. This successor is documentation/evidence only, with no changed pins, locks or implementation. See the BLAKE3 report (`docs/task-reports/M0-011-blake3-1-8-7-20260910.md`) and rcgen report (`docs/task-reports/M0-011-rcgen-0-14-10-20260911.md`).
 
 Final combined dependency delivery review: both independent axes reported zero findings. The initial Spec review capacity failure was resolved by a completed retry; the review texts and hashes are retained in both task reports. Runtime source remains unchanged from tested 896b2fc. MinIO security acceptance remains failed and unresolved.
 
 ## Integrated planning status update — 11 September 2026
 
-Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and [task report](task-reports/PLAN-integrated-status-20260911.md) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
+Added a new [dated status supplement](planning/2026-09-10-integrated-product/STATUS_ADDENDUM_2026-09-11.md) and task report (`docs/task-reports/PLAN-integrated-status-20260911.md`) at delivered main `618e7c4`. Original planning bytes remain intact. Delivered behavior, draft PR206/207, pending independent review, failed MinIO gate, device/decision gates and unsized forecast remain distinct. No implementation or acceptance change.
 
 Correction after PR206 delivery: main f176c1b148e3781b61eaef2533ebf9f26031ffe5 now includes the validated combined dependency branch and both completed independent reviews. The preceding status entry remains its historical checkpoint. PR207 remains a candidate; MinIO, device and decision gates remain open.
 
@@ -15514,25 +15514,25 @@ Final planning review: both completed review texts/hashes and narrow documentati
 
 ## 2026-09-11 — M0-011 language runtime dependency preparation
 
-Prepared PR 182 JavaScript protobuf/noble-hashes/tsx, PR 179 Python protobuf, and PR 180 coverage updates on unmerged combined candidate `896b2fc32ce776a132e5ed0ed0dc616db3334493`. Canonical metadata resolution and C-02 regeneration succeeded; parsed uv closure preserves unrelated dependencies, and JavaScript manifests/lock exactly match the reviewed PR 182 head. Ruff, clang-format, generators, protocol and golden fixtures remain unchanged. Runtime compatibility, actual coverage report production, fmt/lint/full tests and security acceptance are NOT_RUN for this candidate; no completion or merge claim. See [task report](task-reports/M0-011-language-runtime-20260911.md).
+Prepared PR 182 JavaScript protobuf/noble-hashes/tsx, PR 179 Python protobuf, and PR 180 coverage updates on unmerged combined candidate `896b2fc32ce776a132e5ed0ed0dc616db3334493`. Canonical metadata resolution and C-02 regeneration succeeded; parsed uv closure preserves unrelated dependencies, and JavaScript manifests/lock exactly match the reviewed PR 182 head. Ruff, clang-format, generators, protocol and golden fixtures remain unchanged. Runtime compatibility, actual coverage report production, fmt/lint/full tests and security acceptance are NOT_RUN for this candidate; no completion or merge claim. See task report (`docs/task-reports/M0-011-language-runtime-20260911.md`).
 
 ### M0-011 language runtime narrow validation checkpoint
 
-On unchanged preparation source, Python and TypeScript language gates passed 2 tests each with actual coverage reports and verified report manifests; Python measured total coverage was 23%. Their golden runtimes independently matched committed fixtures and all seven outputs agreed. SDK crypto passed 18 tests, generic-gRPC passed 5, and LeRobot passed 6 using local fixtures. Pinned formatting passed without source changes. The canonical OSV dependency scan retry passed; the original pre-scan mise trust failure remains retained. Full preparation Spec/Standards review bodies and exact receipt hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Full lint/test, four-language and clean delivery acceptance remain pending; no live hardware or broader M0-011 completion claim.
+On unchanged preparation source, Python and TypeScript language gates passed 2 tests each with actual coverage reports and verified report manifests; Python measured total coverage was 23%. Their golden runtimes independently matched committed fixtures and all seven outputs agreed. SDK crypto passed 18 tests, generic-gRPC passed 5, and LeRobot passed 6 using local fixtures. Pinned formatting passed without source changes. The canonical OSV dependency scan retry passed; the original pre-scan mise trust failure remains retained. Full preparation Spec/Standards review bodies and exact receipt hashes are appended to the task report (`docs/task-reports/M0-011-language-runtime-20260911.md`). Full lint/test, four-language and clean delivery acceptance remain pending; no live hardware or broader M0-011 completion claim.
 
 ## 2026-09-11 — M0-011 language runtime checkpoint review
 
-Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the [task report](task-reports/M0-011-language-runtime-20260911.md). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
+Both independent frozen17 reviews report zero actionable findings; exact texts and hashes are appended to the task report (`docs/task-reports/M0-011-language-runtime-20260911.md`). Receipt18 documentation links, selftests and strict MkDocs PASS in3.572 seconds with source unchanged. Seven non-document candidate files retain reviewed06/17 identities. Full lint/test, four-language/security and signed delivery remain pending; no merge or M0-011 completion claim.
 
 ## Language dependency final validation — 11 September 2026
 
-Clean source 28ef5ad passed formatting, manifest verification, lint, full tests (1985.843 seconds) and seven explicit persistence tests (87.157 runner seconds). The [task report](task-reports/M0-011-language-runtime-20260911.md) links the verified 250-member evidence archive, retaining both original full-test setup failures and exact cache/integration corrections. Exercised four-runtime goldens agree; no coverage, security, hardware or native acceptance is inferred beyond recorded scope. Final documentation review and delivery remain pending.
+Clean source 28ef5ad passed formatting, manifest verification, lint, full tests (1985.843 seconds) and seven explicit persistence tests (87.157 runner seconds). The task report (`docs/task-reports/M0-011-language-runtime-20260911.md`) links the verified 250-member evidence archive, retaining both original full-test setup failures and exact cache/integration corrections. Exercised four-runtime goldens agree; no coverage, security, hardware or native acceptance is inferred beyond recorded scope. Final documentation review and delivery remain pending.
 
 Language dependency final review: both axes reported zero findings. Terminal evidence scope, original failures and both final review texts/hashes are retained in the task report. Final documentation checks passed; no source or acceptance-policy change follows the tested commit.
 
 ## 2026-09-11 — clang-format candidate preparation
 
-Prepared the bounded PR #174 formatter update on unmerged language `28ef5ad`: one CI pin, canonical uv closure limited to clang-format/root requirement, and generated C-02 manifest. Own-cache CI environment and manifest verification passed; source/configuration remain unchanged. Historical 21-input ARM compatibility evidence is preserved, not relabeled as candidate full gates. Full validation, review and signed delivery remain pending. See [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md).
+Prepared the bounded PR #174 formatter update on unmerged language `28ef5ad`: one CI pin, canonical uv closure limited to clang-format/root requirement, and generated C-02 manifest. Own-cache CI environment and manifest verification passed; source/configuration remain unchanged. Historical 21-input ARM compatibility evidence is preserved, not relabeled as candidate full gates. Full validation, review and signed delivery remain pending. See task report (`docs/task-reports/M0-011-clang-format-23-1-0-20260911.md`).
 
 ### Clang-format installed-tool checkpoint
 
@@ -15540,11 +15540,11 @@ Both independent frozen 06 reviews found zero issues; complete texts/hashes are 
 
 ## 2026-09-11 — Formatter integrated validation evidence
 
-Clean d76e928 passed formatting, manifest verification, lint, complete tests (2124.289 seconds) and seven explicit persistence tests (88.869 runner seconds). Added verified 127-member [evidence archive](campaigns/persistent-memory/evidence/clang-format-validation-20260911.tar.gz) and manifest; the [task report](task-reports/M0-011-clang-format-23-1-0-20260911.md) records exact receipts, observed skips and clean-commit versus per-file hashing limits. This successor is documentation/evidence only. Local fixture success does not waive MinIO security, native/hardware or broader M0-011 acceptance. Final review and delivery remain pending.
+Clean d76e928 passed formatting, manifest verification, lint, complete tests (2124.289 seconds) and seven explicit persistence tests (88.869 runner seconds). Added verified 127-member evidence archive (`docs/campaigns/persistent-memory/evidence/clang-format-validation-20260911.tar.gz`) and manifest; the task report (`docs/task-reports/M0-011-clang-format-23-1-0-20260911.md`) records exact receipts, observed skips and clean-commit versus per-file hashing limits. This successor is documentation/evidence only. Local fixture success does not waive MinIO security, native/hardware or broader M0-011 acceptance. Final review and delivery remain pending.
 
 ## 2026-09-11 — R1 remaining-work planning estimate
 
-Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and [planning report](task-reports/PLAN-r1-remaining-work-20260911.md) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
+Added a new dated [R1 estimate](planning/2026-09-10-integrated-product/R1_REMAINING_WORK_ESTIMATE_2026-09-11.md) and planning report (`docs/task-reports/PLAN-r1-remaining-work-20260911.md`) at delivered main 5636cf48, preserving prior plans. Five scoped slices and judgment-only engineer-week ranges make SDK/bridge ownership and later planner exclusions explicit. No calendar/implementation-percentage claim or device/security/architecture approval; no implementation changes or runtime checks. Final document review remains pending.
 
 ## 2026-09-11 — Native identity consumer implementation checkpoint
 
@@ -15555,7 +15555,7 @@ with catalog INSERT permission removed, unchanged canonical/import inventory,
 mutation refusal and the existing Hub restart regression. Executable receipt26
 passes partial and non-UTF-8 configuration refusal; receipt24 passes all16 UI
 contract tests. Original failures remain in the
-[task report](task-reports/E-07-identity-consumer-20260911.md).
+task report (`docs/task-reports/E-07-identity-consumer-20260911.md`).
 Full formatting/lint/test, persistence, final review and signed delivery remain
 pending. This is a bounded E-07/IP-M02 implementation, not full campaign/native
 acceptance. Homewalk bridge ownership remains with the other Codex via Homewalk
@@ -15566,7 +15566,7 @@ PR65; no producer, device, policy or real-site result is inferred.
 Clean add36b58 passed repository lint, the complete test gate (2242.721 seconds)
 and all seven explicit persistence tests (88.564 runner seconds). Added a verified
 archive, member manifest and terminal reconciliation in the
-[task report](task-reports/E-07-identity-consumer-20260911.md), preserving original
+task report (`docs/task-reports/E-07-identity-consumer-20260911.md`), preserving original
 failures, review evidence and historical reconstruction limitations. This change
 is documentation/evidence only; final delivery review and merge remain pending.
 Broader E-07/R1, real Homewalk capture, hardware and MinIO security acceptance
@@ -15578,7 +15578,7 @@ Started the bounded E-07/IP-M06 measurement explanation consumer from delivered
 aba1a92. Actual executable RED exposes ignored partial measurement configuration;
 actual PostgreSQL HTTP RED confirms the missing public route. Added closed wire
 examples preserving unknown uncertainty and exact source/artifact provenance.
-The [task report](task-reports/E-07-measurement-consumer-20260911.md) separates
+The task report (`docs/task-reports/E-07-measurement-consumer-20260911.md`) separates
 setup failures from product failures; implementation, gates and delivery remain
 pending. No positive canonical observations or Homewalk bridge work is claimed.
 
@@ -15589,7 +15589,7 @@ consumer. Real PostgreSQL/HTTP cases preserve provenance and uncertainty, refuse
 current withdrawal, and prove the whole-response byte bound. The bound test catches
 an isolated threshold mutation; the original guard was restored exactly. Formatting
 and lint pass; independent Standards and Spec reviews have zero open findings.
-The [task report](task-reports/E-07-measurement-consumer-20260911.md) retains original
+The task report (`docs/task-reports/E-07-measurement-consumer-20260911.md`) retains original
 failures and browser replay limitations. Full tests, persistence and delivery remain
 pending. This does not close full E-07, native qualification or Homewalk bridge work.
 
@@ -15597,7 +15597,7 @@ pending. This does not close full E-07, native qualification or Homewalk bridge 
 
 Clean84ce309 passed the complete test gate in2101.647 seconds and all seven explicit
 persistence tests in87.067 runner seconds. The
-[task report](task-reports/E-07-measurement-consumer-20260911.md) retains a verified306-member
+task report (`docs/task-reports/E-07-measurement-consumer-20260911.md`) retains a verified306-member
 archive, exact command/log hashes, implementation-byte equivalence to lint34, two
 post-lint documentation appends, original failures and four historical body gaps.
 This is evidence/documentation only; final delivery review and merge remain pending.
@@ -15610,7 +15610,7 @@ parent PR213 is still validating. Existing Inspector validators now have one
 canonical SDK source shared through an explicit local static route. Typed declarations,
 recorded-response HTTP/CLI cases, capability input limits and actual deadlines
 have narrow passing evidence in the
-[task report](task-reports/E-15-explanation-client-20260911.md).
+task report (`docs/task-reports/E-15-explanation-client-20260911.md`).
 A real configured-owner TCP/CLI test is prepared but unrun pending the shared
 runtime lease. Full E-15/R1, evidence resolution, root gates and delivery remain
 open. Homewalk bridge implementation stays with the other laptop.
@@ -15620,7 +15620,7 @@ open. Homewalk bridge implementation stays with the other laptop.
 Integrated clean4cfd927 passed default lint in 55.729 seconds, the full test gate
 in 1817.454 seconds, and all seven explicit persistence tests in 124.441 runner
 seconds, with unchanged source. The
-[task report](task-reports/E-15-explanation-client-20260911.md) retains exact
+task report (`docs/task-reports/E-15-explanation-client-20260911.md`) retains exact
 commands/log hashes and the verified 242-member archive (SHA256
 `0f3346145529098b1e2c5b94ba2cf6cbc8d0468ea5865f9b2409b43deff18964`).
 Failed full16 and narrow17 exposed a reused property's embedded checkout path;
@@ -15638,7 +15638,7 @@ and explicit Inspector action. Original-byte verification and final current-use
 checks precede buffered release; no canonical observation or qualification is
 created. The task report records boundary tests, exact-MCAP projection limits,
 source reviews and explicitly synthetic browser proof:
-[Native evidence consumer](task-reports/E-07-native-evidence-consumer-20260911.md).
+Native evidence consumer (`docs/task-reports/E-07-native-evidence-consumer-20260911.md`).
 Actual configured-owner and grant/consent race tests compile but have not yet run
 under PostgreSQL. Root gates, full acceptance and merge remain pending. The SDK
 predecessor is still validating; Homewalk bridge implementation remains with the
@@ -16929,7 +16929,7 @@ regression passes (106.280 s), including both selectors, controlled
 correction-first ordering, cold Hub, installed history/evidence and revocation.
 Canonical schema regeneration/check and root fmt pass. Exact identities,
 historical failed evidence and remaining gates are recorded in
-[the task report](task-reports/E-05-homewalk-teaching-correction-20260914.md).
+the task report (`docs/task-reports/E-05-homewalk-teaching-correction-20260914.md`).
 No device interaction, empirical LOOP-B or joint acceptance is claimed.
 
 ## 2026-09-14 — Image-history consumer and independent-grant evidence
@@ -17713,7 +17713,7 @@ Job-scoped incremental compilation is disabled only for conformance and locked
 root validation, with finite disk observations. All tests, targets, compiler
 checks and pins remain unchanged. Representative macOS target sizes are not
 hosted measurements; repaired hosted acceptance is pending. See the
-[M0-002 maintenance report](task-reports/M0-002-hosted-disk-20260912.md).
+M0-002 maintenance report (`docs/task-reports/M0-002-hosted-disk-20260912.md`).
 
 ### 2026-09-12 — M0-002 native package prerequisite candidate
 
@@ -17723,7 +17723,7 @@ package qualification then passed with a separate empty cache; isolated runtime
 proof retained the compiled upb backend. Root CI exports the existing verified
 wheelhouse input before offline tests. No pins, client behavior or selectors
 changed; actual hosted root acceptance remains pending. See the
-[package setup report](task-reports/M0-002-native-package-setup-20260912.md).
+package setup report (`docs/task-reports/M0-002-native-package-setup-20260912.md`).
 
 ### 2026-09-12 — M0-002 measured hosted disk follow-up
 
@@ -17743,7 +17743,7 @@ observations; only rejected sessions permit a missing heartbeat. Successful
 traces, refusal, no-extra-PUT and exact durable identity assertions remain.
 The six-case local lifecycle suite passed once on its recorded source delta.
 Production sync is unchanged; task statuses and hosted full acceptance remain
-open. See the [sync correction report](task-reports/M3-005-sync-refusal-trace-20260912.md).
+open. See the sync correction report (`docs/task-reports/M3-005-sync-refusal-trace-20260912.md`).
 
 ### 2026-09-12 — M0-002 observed root timeout
 
@@ -17764,7 +17764,7 @@ template stayed intact, and a live client correctly prevented ordinary deletion.
 No test, error, retention rule or caller database is bypassed. Canonical manifest
 generation refreshed only the script hash. Portable evidence excludes unrelated
 host volume names while preserving labelled scoped observations and source hashes.
-See the [storage report](task-reports/M0-002-pg-case-storage-20260912.md).
+See the storage report (`docs/task-reports/M0-002-pg-case-storage-20260912.md`).
 
 ### 2026-09-12 — M3-004 exact expiry admission after hosted replay failure
 
@@ -17777,11 +17777,11 @@ before persistence. Exact comparison, committed expired-ticket replay, SQL
 lifetime bounds and current-authority checks remain unchanged. All five existing
 Evidence PostgreSQL selectors passed on the recorded source delta. Full successor
 root acceptance and required security admission remain open; no task is promoted.
-See the [expiry correction report](task-reports/M3-004-ticket-expiry-20260912.md).
+See the expiry correction report (`docs/task-reports/M3-004-ticket-expiry-20260912.md`).
 
 ## 2026-09-12 - M0-002 projection fixture volume cleanup
 
-The normal projection-test EXIT cleanup now requests removal of its own anonymous PostgreSQL volume. One baseline case retained 82,763,776 allocated bytes; fixed positive and intentional exact-selector refusal paths both leave their captured container and volume absent. Original test exits, selectors, migrations and production retention remain unchanged. Canonical manifest regenerated; hosted ENOSPC evidence and local source-bound receipts retained in the [task report](task-reports/M0-002-projection-volume-20260912.md). Full successor and required security acceptance remain open.
+The normal projection-test EXIT cleanup now requests removal of its own anonymous PostgreSQL volume. One baseline case retained 82,763,776 allocated bytes; fixed positive and intentional exact-selector refusal paths both leave their captured container and volume absent. Original test exits, selectors, migrations and production retention remain unchanged. Canonical manifest regenerated; hosted ENOSPC evidence and local source-bound receipts retained in the task report (`docs/task-reports/M0-002-projection-volume-20260912.md`). Full successor and required security acceptance remain open.
 
 ## 2026-09-12 - M0-002 validation resource follow-up preparation
 
@@ -17793,7 +17793,7 @@ the existing manifest generator refreshed five hashes among the same 416 paths.
 Actual clean-candidate lifecycle checks, final review and full hosted acceptance
 remain pending. The preceding root failed during linking with a full disk, while
 the same source passed separate conformance; no causal attribution is inferred.
-See the [resource follow-up report](task-reports/M0-002-validation-resources-20260912.md).
+See the resource follow-up report (`docs/task-reports/M0-002-validation-resources-20260912.md`).
 
 ### 2026-09-12 - M0-002 focused resource validation completed
 
@@ -17846,7 +17846,7 @@ evidence/v3 explicitly. Original-byte and complete-lineage verification retains
 existing authority, HUMAN attribution and deadlines. The installed public SDK
 retrieves teaching and exact evidence after receiver and database restart;
 correction/history also survives database restart. All 49 public-client and
-resource-ownership checks pass. The detailed [task report](task-reports/E-05-homewalk-bounded-20260916.md)
+resource-ownership checks pass. The detailed task report (`docs/task-reports/E-05-homewalk-bounded-20260916.md`)
 records inputs, failed attempts, observed results and remaining gates. Owned test
 containers/volumes are removed; 90 preexisting volumes remain. Physical/model
 qualification and the Homewalk-owned joint runner are still unavailable.
@@ -17860,7 +17860,7 @@ collection, and passes formatted workspace/all-targets Clippy. The narrow
 manifest/seal suite passes 21 cases with two explicit original-input ignores;
 the 256/257-message projection case also passes. Final clean root validation
 remains pending. Failed receipts and source fingerprints are retained in the
-bounded [task report](task-reports/E-05-homewalk-bounded-20260916.md).
+bounded task report (`docs/task-reports/E-05-homewalk-bounded-20260916.md`).
 
 ## 2026-09-16 - E-05 bounded runtime validation and fresh consumers
 
@@ -17874,7 +17874,7 @@ Two earlier conversational runs remain failed for parent completion timing;
 no deadline or authorization rule was relaxed. Root validation's 57 owned
 containers/volumes and each conversational run's owned resources are absent;
 the original 90 volumes remain. Actions stays disabled at the user's request.
-The [task report](task-reports/E-05-homewalk-bounded-20260916.md) records exact
+The task report (`docs/task-reports/E-05-homewalk-bounded-20260916.md`) records exact
 commands, pins, hashes, failures and evidence classes. This documentation does
 not change the tested runtime. Empirical physical/model qualification and the
 Homewalk-owned actual joint LOOP-A/LOOP-B acceptance remain open.
@@ -17887,7 +17887,7 @@ The first configured HTTP journey creates a second place, retries, restarts the
 database, reopens the identity and preserves the original usual-place teaching;
 revoked memory reads fail. Migration/snapshot/security checks and focused
 cross-language checks pass. Installed-wheel, refusal and final clean root gates
-remain pending. [The task report](task-reports/E-04-homewalk-image-identity-20260916.md)
+remain pending. The task report (`docs/task-reports/E-04-homewalk-image-identity-20260916.md`)
 records limits and evidence classes. This does not qualify a physical observation
 or complete the shared Homewalk journey. Actions stays disabled; test cleanup
 remains limited to owned containers/volumes.
@@ -17903,7 +17903,7 @@ remains unchanged. The root run also passed 454 site-ledger selections, 35
 fresh-database projection guards, four-language conformance and 256 seeded
 property cases. Ten additional legacy original-input tests passed; the full
 skip inventory and failed-attempt history are retained in the
-[task report](task-reports/E-04-homewalk-image-identity-20260916.md).
+task report (`docs/task-reports/E-04-homewalk-image-identity-20260916.md`).
 Independent Standards and Spec reviews have zero active findings. PR250 pins the
 clean source and offline private wheel/sdist. No test containers remain and the
 exact 90 pre-existing Docker volumes are preserved. Actions remains disabled.
@@ -17922,7 +17922,7 @@ missing clock input. Four actual owner/Inspector cases and 41 core cases passed
 in development, along with three schema tests and provisioned formatting.
 Clean-source root gates and two-axis review are still pending. Exact failed and
 passed commands and the remaining qualification/observation/LOOP-B delta are in
-the [task report](task-reports/E-05-homewalk-clock-binding-20260916.md).
+the task report (`docs/task-reports/E-05-homewalk-clock-binding-20260916.md`).
 No policy, consent, generated EMP binding, canonical projection guard or existing
 SDK handoff is replaced. One worktree and one owned build target are used;
 Actions remains disabled and test cleanup targets only owned Docker resources.
@@ -17935,7 +17935,7 @@ The test gate passed 454 site-ledger selections, 35 fresh-database projection
 guards, four-language conformance and 256 seeded property cases. Ten additional
 legacy original-input cases passed on the same clean code pin. Independent
 Standards and Spec reviews each have zero active findings. The
-[task report](task-reports/E-05-homewalk-clock-binding-20260916.md) records
+task report (`docs/task-reports/E-05-homewalk-clock-binding-20260916.md`) records
 exact commands, failed attempts, skips, hashes and remaining acceptance limits.
 Producer inputs remain synthetic fixtures; no attended device capture,
 empirical qualification or full LOOP-A/B result is claimed. No test containers
@@ -17966,8 +17966,8 @@ handling and 645 protected existing files. Two existing immutable-import
 formatter tests and the original source validator also pass. The formatter
 uses exact hash-verified exclusions, leaving unlisted files in scope.
 
-The [interim report](task-reports/SW-00.md) and
-[development evidence](campaigns/swarm-demo/evidence/SW-00-development-20260917.manifest.json)
+The interim report (`docs/task-reports/SW-00.md`) and
+development evidence (`docs/campaigns/swarm-demo/evidence/SW-00-development-20260917.manifest.json`)
 record actual commands and failures. Root gates, baseline reconciliation,
 independent review and full acceptance remain coordinator-owned and pending.
 No external Homewalk checkout, Cargo target, database, live model, physics
@@ -17988,7 +17988,7 @@ checks passed. The pre-commit proto gate refused the uncommitted generated
 changes after its source/descriptor checks passed; fixed-commit verification and
 independent review are pending. Explicit approved native setup also passed a
 real MuJoCo contact smoke and CadQuery STEP export/re-import, without implying
-robot or construction acceptance. The [SW-01 report](task-reports/SW-01.md)
+robot or construction acceptance. The SW-01 report (`docs/task-reports/SW-01.md`)
 retains the remaining runtime provisioning and evidence requirements.
 
 ## 2026-09-17 — SW-01 fixed review and managed runner correction
@@ -18000,7 +18000,7 @@ reproduced the missing Cargo failure; routing child commands through the managed
 wrapper then passed all thirteen tests. Spec review retained three explicit
 partial requirements: trusted provisioning, remaining contract families and
 canonical admission/reconciliation. Both reviews and failed worktree root-gate
-setup attempts are retained in the [report](task-reports/SW-01.md). Root
+setup attempts are retained in the report (`docs/task-reports/SW-01.md`). Root
 implementation gates and all product acceptance remain pending. The operator's
 30-minute total LIVE limit is recorded separately from setup authorization.
 
@@ -18013,7 +18013,7 @@ it is outside model intent and observation evidence. Nine retained goldens now
 cross all four generated runtimes, including uint64 values above JavaScript's
 exact range. The thirteen-test contract suite and candidate protocol gate pass;
 failed development attempts are retained. Runtime owners, independent review
-and root implementation gates remain pending in the [SW-01 report](task-reports/SW-01.md).
+and root implementation gates remain pending in the SW-01 report (`docs/task-reports/SW-01.md`).
 
 ## 2026-09-17 — SW-11 operator time budget and local Codex probe
 
@@ -18024,7 +18024,7 @@ termination and mission integration remain outstanding. A separate seventeen-cas
 forced-provider fixture exercised the installed Codex0.154.0 process: the scoped
 dynamic tool worked; native execution/read routes were rejected; the remaining
 skills helper had an empty catalog. This used a local fake provider and no LIVE
-model calls. [SW-11](task-reports/SW-11.md) retains the tested metadata overrides,
+model calls. SW-11 (`docs/task-reports/SW-11.md`) retains the tested metadata overrides,
 remaining boundary work, exact hashes and the distinction from live acceptance.
 
 ## 2026-09-17 — SW-11 interrupted budget refund correction
@@ -18077,7 +18077,7 @@ CI formatter selector, and direct UI/SDK traversal preserves generated dist.
 Real Prettier red/green, 13 acceptance selftests, nine foundation tests, Ruff and
 shellcheck pass. The full Python suite retains 249 passes and one remaining
 derived C02 catalog mismatch for shared integration files. No catalog/protection
-receipt or imported source was changed. The [SW-35 report](task-reports/SW-35.md)
+receipt or imported source was changed. The SW-35 report (`docs/task-reports/SW-35.md`)
 keeps that separate compatibility correction, independent review and root gates
 open.
 
@@ -18240,7 +18240,7 @@ coordinator, and this does not complete G1 or SW-13.
 
 ### 2026-09-17 — Repair runtime qualification links after merged root validation
 
-Exact clean merged `c20eca0b` passed root formatting in 4.799 seconds, then lint failed in 46.225 seconds on 14 strict MkDocs links outside the docs tree. The independent root test stopped after 179.366 seconds: 249 of 250 legacy Python tests passed, and C02 found a stale shared `Cargo.lock` digest in the generated catalog. All three commands left source unchanged; later lint/test stages are explicitly unrun. A separate documentation worktree reproduced all 14 warnings in 5.055 seconds, then strict documentation passed in 3.288 seconds after replacing only those destinations with immutable `c20eca0b` GitHub file/directory URLs. All target paths and bytes were verified against the fixed Git tree; qualification wording is unchanged. The [evidence packet](campaigns/swarm-demo/evidence/runtime-doclinks-20260917/README.md) retains root failures, narrow recovery, source identities and skip inventory. Shared catalog correction, independent review and combined root gates remain coordinator-owned. No runtime, policy, dependency, canonical contract, asset, LIVE or G1 behavior changes are claimed.
+Exact clean merged `c20eca0b` passed root formatting in 4.799 seconds, then lint failed in 46.225 seconds on 14 strict MkDocs links outside the docs tree. The independent root test stopped after 179.366 seconds: 249 of 250 legacy Python tests passed, and C02 found a stale shared `Cargo.lock` digest in the generated catalog. All three commands left source unchanged; later lint/test stages are explicitly unrun. A separate documentation worktree reproduced all 14 warnings in 5.055 seconds, then strict documentation passed in 3.288 seconds after replacing only those destinations with immutable `c20eca0b` GitHub file/directory URLs. All target paths and bytes were verified against the fixed Git tree; qualification wording is unchanged. The evidence packet (`docs/campaigns/swarm-demo/evidence/runtime-doclinks-20260917/README.md`) retains root failures, narrow recovery, source identities and skip inventory. Shared catalog correction, independent review and combined root gates remain coordinator-owned. No runtime, policy, dependency, canonical contract, asset, LIVE or G1 behavior changes are claimed.
 
 ### 2026-09-17 — Reconcile merged runtime catalog and documentation
 
@@ -18273,7 +18273,7 @@ and root acceptance remain separate.
 
 ### 2026-09-17 — Journal original public native odometry before canonical admission
 
-Added the trusted `NativeOdometryCollector` with up to seven distinct declared sources, exact robot/boot/tick deduplication, original signed Event recovery and a bounded execution observation window. It reuses the existing private journal's lock, no-follow I/O and reserve-before-sync quota accounting. Actual native/PostgreSQL qualification passed six outer cases plus cold-process recovery: database rollback retained identical signed bytes, missing CAS refused recovery, and public stopped odometry passed the canonical verifier after an immutable UNKNOWN result. A separate labeled authenticated replay fixture reproduced and closed a duplicate-CAS recheck gap; it does not claim native timing or effect. Four existing report-journal privacy/FIFO/ownership/sync-quota cases and scoped static checks pass. The [qualification](campaigns/swarm-demo/odometry-collector-qualification.md) binds 483 receipts, 959 artifacts and 24 source hashes while excluding private native credentials. This remains partial SW-10/G1 work; operative policy approval, LIVE model/browser composition, independent reviews and integrated root gates remain open.
+Added the trusted `NativeOdometryCollector` with up to seven distinct declared sources, exact robot/boot/tick deduplication, original signed Event recovery and a bounded execution observation window. It reuses the existing private journal's lock, no-follow I/O and reserve-before-sync quota accounting. Actual native/PostgreSQL qualification passed six outer cases plus cold-process recovery: database rollback retained identical signed bytes, missing CAS refused recovery, and public stopped odometry passed the canonical verifier after an immutable UNKNOWN result. A separate labeled authenticated replay fixture reproduced and closed a duplicate-CAS recheck gap; it does not claim native timing or effect. Four existing report-journal privacy/FIFO/ownership/sync-quota cases and scoped static checks pass. The qualification (`docs/campaigns/swarm-demo/odometry-collector-qualification.md`) binds 483 receipts, 959 artifacts and 24 source hashes while excluding private native credentials. This remains partial SW-10/G1 work; operative policy approval, LIVE model/browser composition, independent reviews and integrated root gates remain open.
 
 ### 2026-09-17 — Compose the G1 launcher into one backend session
 
@@ -18292,7 +18292,7 @@ See `docs/campaigns/swarm-demo/g1-launcher.md` for invocation and remaining limi
 
 ### 2026-09-17 — Reconcile locked formatting of native test helpers
 
-Exact root formatting on merged 2e3603fc returned zero in 4.827 seconds but changed two C test helpers, so lint/test were not started. The bounded correction retains only clang-format 23.1.0 output and preserves all earlier immutable packets and source hashes. Three actual Apple arm64 preflight tests (eight native cases) pass in 2.684 seconds; all owned temporary directories are removed. Subsequent exact just fmt is idempotent in 4.683 seconds. The 81-entry packet a654768b retains the original stop, formatter preimages, native outputs, cleanup and source/tool identities. Both existing consent review axes are retained verbatim. No catalog, lockfile, production logic, operative policy or LIVE change occurs. Independent review and merged root qualification remain pending; this does not complete SW-35 or G1. See the [qualification](campaigns/swarm-demo/native-sync-format-qualification.md).
+Exact root formatting on merged 2e3603fc returned zero in 4.827 seconds but changed two C test helpers, so lint/test were not started. The bounded correction retains only clang-format 23.1.0 output and preserves all earlier immutable packets and source hashes. Three actual Apple arm64 preflight tests (eight native cases) pass in 2.684 seconds; all owned temporary directories are removed. Subsequent exact just fmt is idempotent in 4.683 seconds. The 81-entry packet a654768b retains the original stop, formatter preimages, native outputs, cleanup and source/tool identities. Both existing consent review axes are retained verbatim. No catalog, lockfile, production logic, operative policy or LIVE change occurs. Independent review and merged root qualification remain pending; this does not complete SW-35 or G1. See the qualification (`docs/campaigns/swarm-demo/native-sync-format-qualification.md`).
 
 ### 2026-09-17 — Reconcile synthetic withdrawal hash preimages
 
@@ -18307,7 +18307,7 @@ expected denial, original material, dependencies and catalog/guard are unchanged
 The coordinator owns the exact metadata refresh and independent review; a new
 full root run is deferred to the integrated G1 checkpoint by operator direction.
 No operative policy or LIVE work occurred. See the
-[qualification](campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md).
+qualification (`docs/campaigns/swarm-demo/consent-withdrawal-fixture-qualification.md`).
 
 ### 2026-09-17 — Bound browser CLI output while reading
 
@@ -18319,7 +18319,7 @@ including exact-limit output, nonzero exit and cancellation cleanup. Scoped
 Ruff and formatting pass; the initial formatting failure is retained. No
 browser, native, database, model, or operative approval was invoked. Integrated
 review and root checks remain coordinator-owned. See the
-[qualification](campaigns/swarm-demo/browser-output-qualification.md).
+qualification (`docs/campaigns/swarm-demo/browser-output-qualification.md`).
 
 ### 2026-09-17 — Provision audited local swarm database credentials
 
@@ -18332,13 +18332,13 @@ retry, current-audit refusal and bounded cancellation; scoped static checks pass
 The initial API red, stale-image refusal and test/static corrections are retained.
 No Homewalk runtime, policy activation, new schema, dependency or source authority
 is introduced. CLI/persistent restart/full health and root gates remain
-coordinator-owned. See the [qualification](campaigns/swarm-demo/local-database-qualification.md).
+coordinator-owned. See the qualification (`docs/campaigns/swarm-demo/local-database-qualification.md`).
 
 ## 2026-09-17 — SW-06 construction stepping reuse
 
 - **Status:** Bounded performance correction on `task/SW-06-construction-rtf`,
   base `9cb914f6`; campaign acceptance remains partial. See
-  [SW-06 report](task-reports/SW-06.md).
+  SW-06 report (`docs/task-reports/SW-06.md`).
 - **Change and cause:** Reuse the completed forward state for unchanged
   construction inputs, refresh dynamics on changed controls, and retain the
   original path for callbacks and null construction. Profiling identified the
@@ -18347,7 +18347,7 @@ coordinator-owned. See the [qualification](campaigns/swarm-demo/local-database-q
   to 0.9960 RTF (green) with identical public and integration-state hashes.
   Canonical 0.65 m/s commands measured 0.9880 RTF. All 25 native physics tests
   passed; details and bounds are in the
-  [performance qualification](campaigns/swarm-demo/construction-performance.md).
+  performance qualification (`docs/campaigns/swarm-demo/construction-performance.md`).
 - **Limits and follow-up:** This is not a wall-lease/gateway or LIVE result.
   Single-tick snapshot throughput remained below 0.9 in the exploratory probe.
   Geometry, mass, inertia, apertures, dt and lease/duration bounds are unchanged.
@@ -18369,14 +18369,14 @@ Explicit construction variant connects 28 CAD parts and 49 native bodies through
 
 - **Status:** IN_PROGRESS on `task/SW-18-fleet-integration`, under the explicitly assigned complete-demo objective. Construction/service dependencies and full campaign acceptance remain open.
 - **Change:** Scoped six-worker scheduling, exact installed v4 bootstrap, bounded LIVE entry point and aggregate presentation. Candidate provisioning and replay are inert until exact policy activation. Existing G1 constraints and the cumulative LIVE allowance are preserved.
-- **Evidence:** [Resumed SW-18 report](task-reports/SW-18-fleet-integration-20260917.md) records red/green checks, 3 owned bootstrap tests, 14 client/scheduler/provider-fixture tests, focused presentation regression, targeted Clippy and formatting. Full integrated gates and new fixed-point review remain pending; no new LIVE execution is claimed.
+- **Evidence:** Resumed SW-18 report (`docs/task-reports/SW-18-fleet-integration-20260917.md`) records red/green checks, 3 owned bootstrap tests, 14 client/scheduler/provider-fixture tests, focused presentation regression, targeted Clippy and formatting. Full integrated gates and new fixed-point review remain pending; no new LIVE execution is claimed.
 - **Safety and operations:** UNKNOWN remains blocked; provider children are cancelled and awaited before budget closure; operational verification is not CAD acceptance. Private journals remain scoped to worker identities. Roll back this code increment without deleting retained ledgers, budgets or evidence.
 
 ## 2026-09-18 — SW-18 installed construction integration checkpoint
 
 - **Status:** IN_PROGRESS; original 28 parts, 34 construction/inspection parents and 96 requirements preserved, with 35 ancillary prerequisites/service tasks.
 - **Change:** Full-profile native commands, signed inspection/service streams, finite observation journals, scoped model tools, retained-material launcher and exact catalogue binding. Verification indexes now publish atomically and preserve every original evidence link.
-- **Evidence:** [Installed launcher report](task-reports/SW-18-installed-launcher-20260918.md), [native gateway report](task-reports/SW-18-full-native-gateway-20260918.md), and [model tool report](task-reports/SW-18-full-model-tools-20260918.md) distinguish actual component results, negative cases and remaining campaign work. Full native panel carry/release is component evidence; no full construction mission acceptance is claimed.
+- **Evidence:** Installed launcher report (`docs/task-reports/SW-18-installed-launcher-20260918.md`), native gateway report (`docs/task-reports/SW-18-full-native-gateway-20260918.md`), and model tool report (`docs/task-reports/SW-18-full-model-tools-20260918.md`) distinguish actual component results, negative cases and remaining campaign work. Full native panel carry/release is component evidence; no full construction mission acceptance is claimed.
 - **Delivery:** Regular DCO checkpoints pushed to draft PR #264. Merge remains pending context/scene integration, current checks and independent review. Cumulative LIVE accounting and exact-approval boundaries are unchanged.
 
 ## 2026-09-18 — SW-18 bounded launcher pipe correction
@@ -18415,7 +18415,7 @@ tests pass, with exact raw failed/successful probes and source pins retained.
 Measured short-probe throughput improves1.33–1.44x; no deadline, full-route or
 LIVE acceptance claim. Root gates and independent review pending. No frozen
 physical tuple/limits/asset/authority changes. See
-[task report](task-reports/SW-06-native-forward-cache-20260918.md) for safety,
+task report (`docs/task-reports/SW-06-native-forward-cache-20260918.md`) for safety,
 compatibility, exact evidence, limitations and rollback.
 
 ## 2026-09-18 — SW-23 measured service-motion correction
@@ -18438,7 +18438,7 @@ Stow, native cache and guarded mechanical module replacement preserve existing
 limits and UNKNOWN semantics. Full-v7 clears one post but retains a parked-C3
 route blocker. Independent component reviews are complete; integrated gates
 remain running. No full-route or new LIVE acceptance is claimed. See
-[checkpoint report](task-reports/SW-16-release-service-integration-20260918.md).
+checkpoint report (`docs/task-reports/SW-16-release-service-integration-20260918.md`).
 
 ## 2026-09-18 — SW-21 exact policy compilation reuse
 
@@ -18449,7 +18449,7 @@ recheck and admitted history replay remains. Public validator RED to GREEN:
 211 ms per 32. Five focused validation/evaluation/timing tests pass; strict
 scoped Clippy passes. This is seam evidence, not actual HTTP latency acceptance.
 Root gates and independent review remain integration work. Report and receipts:
-[policy compilation cache](task-reports/SW-21-policy-compile-cache-20260918.md).
+policy compilation cache (`docs/task-reports/SW-21-policy-compile-cache-20260918.md`).
 
 ## 2026-09-18 — SW-16 scoped release and original-start prefix
 
@@ -18464,7 +18464,7 @@ failing the known Homewalk ReceiptMismatch. One canonical construction stage is
 verified; full parent, six-worker and LIVE acceptance remain open. No operative
 policy activation or budget change. Exact result boundaries, original failures,
 review and visual evidence are in the updated
-[integration report](task-reports/SW-16-release-service-integration-20260918.md).
+integration report (`docs/task-reports/SW-16-release-service-integration-20260918.md`).
 
 ## 2026-09-18 — SW-21 full-v9 canonical service qualification
 
@@ -18475,7 +18475,7 @@ calls without HTTP_UNAVAILABLE. Exact release binary and current v9 Python
 identities are retained with two prior debug attempts, including the original
 read-bound failure. Owned cleanup passed for all attempts. No source or bound
 changes in this evidence slice; full goal remains NOT_RUN, with no v10, LIVE or
-hardware qualification. See the [report](task-reports/SW-21-full-v9-canonical-service-20260918.md)
+hardware qualification. See the report (`docs/task-reports/SW-21-full-v9-canonical-service-20260918.md`)
 and its archive receipts; final root gates remain independently reported.
 
 ## 2026-09-18 — SW-18 owner and southern departure checkpoint
@@ -18487,7 +18487,7 @@ v7 reached 15/24 stages and v10 reached 8/24 before unchanged HTTP retries
 exhausted. The public failure packets and independent fixed-source reviews
 remain distinct from acceptance. Root gates are rerunning after a strict docs
 link correction; previous Homewalk failures remain open. No new LIVE activation
-or model call. See the [checkpoint report](task-reports/SW-18-responsive-owner-route-20260918.md).
+or model call. See the checkpoint report (`docs/task-reports/SW-18-responsive-owner-route-20260918.md`).
 
 ## 2026-09-18 — SW-29 admitted battery service across restart
 
@@ -18496,7 +18496,7 @@ an actual API SIGKILL, and in a separate fixture after API crash plus restart
 of the same owned PostgreSQL container. Original-key retries retained identical
 Outcomes. The ordinary shared-scenario baseline also passes. Public hashed
 evidence, exact source boundaries and independent Standards/Spec reviews are
-in the [restart report](task-reports/SW-29-inflight-service-restart-20260918.md).
+in the restart report (`docs/task-reports/SW-29-inflight-service-restart-20260918.md`).
 This adds test qualification only; new coordinator fencing, fresh supervisor,
 new dispatch and whole-stack restore remain open. No new LIVE call or policy
 activation occurred. Root lint passes; final root test remains separately required.
@@ -18510,7 +18510,7 @@ cut, records UNKNOWN and refuses both fresh grants and execution. All five
 actual native/owned-database cases pass; fixed Standards and Spec reviews have
 no blockers. Root fmt/lint pass. The original 24-stage parent and full-root
 checks remain separate running qualifications. See the
-[scheduling report](task-reports/SW-18-verified-stage-scheduling-20260918.md).
+scheduling report (`docs/task-reports/SW-18-verified-stage-scheduling-20260918.md`).
 The v10 fourth-parent self-ray stop and same-World battery completion remain
 retained evidence, with no full-goal or six-worker acceptance claim. No new
 LIVE call, policy activation, physical limit or cumulative budget change.
@@ -18547,7 +18547,7 @@ defect remain explicit. Dirty source subsets are not relabeled as full fixed
 source evidence. The original `ea71d46c` lint failure is retained; delayed-gap
 negative, final root gates, database restart and full SW-29 acceptance remain
 pending. See the
-[runtime restart report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+runtime restart report (`docs/task-reports/SW-29-runtime-generation-restart-20260918.md`).
 
 ### 2026-09-18 — SW-29 same-volume database and API replacement
 
@@ -18558,7 +18558,7 @@ execution and recovered its original operation key and transition. The 313-file
 public packet preserves 72 Events, 115 exact source hashes and cleanup. Final
 root gates, cumulative-deadline negative and full SW-29 restoration/provider
 acceptance remain separate. See the
-[runtime report](task-reports/SW-29-runtime-generation-restart-20260918.md).
+runtime report (`docs/task-reports/SW-29-runtime-generation-restart-20260918.md`).
 
 ### 2026-09-18 — Runtime recovery focused gates
 
@@ -18578,7 +18578,7 @@ remain unchanged. Full engram-core: 408 passed, zero failed, ten pre-existing
 private-input cases ignored, 107.369 seconds; 16 doc tests included. The owning
 manifest refreshes exactly three of 740 source pins. Original root and focused
 failures remain archived; final integrated root gates and review are pending.
-See [the report](task-reports/SW-35-homewalk-native-fixture-order-20260918.md).
+See the report (`docs/task-reports/SW-35-homewalk-native-fixture-order-20260918.md`).
 
 ### 2026-09-18 — SW-18 bounded native reconciliation pages
 
@@ -18608,7 +18608,7 @@ failures and controlled 3.505944-second idle refusal/fresh-driver same-command
 recovery are retained. All seven final native cases pass in 4.401 seconds. Prior
 `31ad` fmt/lint
 passed; new final integrated root gates remain pending. See the
-[fixture report](task-reports/SW-35-native-driver-session-fixture-20260918.md).
+fixture report (`docs/task-reports/SW-35-native-driver-session-fixture-20260918.md`).
 
 ### 2026-09-18 — SW-18 original first construction parent qualified
 
@@ -18635,7 +18635,7 @@ map iteration. Sorting only its actual key vector preserves all exact-key,
 privacy, scope and value assertions. Explicit preserve-order RED and full API
 binary GREEN (162 pass, 177 existing ignores) plus default-feature GREEN retained.
 Production unchanged; combined root rerun remains pending. See
-[report](task-reports/SW-35-inspector-key-order-20260918.md).
+report (`docs/task-reports/SW-35-inspector-key-order-20260918.md`).
 
 ### 2026-09-18 — SW-18 explicit carrier startup binding
 
@@ -18652,7 +18652,7 @@ changing older profiles or final-goal credit. Hub156/inspector20 library tests
 and strict all-test Clippy pass; 21 existing DB ignores remain explicit.
 Signed journal evidence is component-only. Actual native/owned-DB carrier,
 reviews and combined root gates remain pending. See
-[carrier report](task-reports/SW-15-carrier-canonical-20260918.md).
+carrier report (`docs/task-reports/SW-15-carrier-canonical-20260918.md`).
 
 2026-09-18 — SW-15/SW-18 native carrier v7 checkpoint: explicit commissioned
 carrier-v2 tuple/scene, authenticated joint A1/C2 participant admission and raw
@@ -18677,7 +18677,7 @@ Fresh owned-DB v7 qualification passes two checks: exact setup and current
 participant/manifest/custody refusals; zero commands or executions admitted.
 Four original Events, all three attempts,413 source pins and cleanup are retained.
 Physical carrier/full acceptance remains pending. See
-[authority report](task-reports/SW-15-carrier-owner-20260918.md).
+authority report (`docs/task-reports/SW-15-carrier-owner-20260918.md`).
 
 SW-18 carrier stage context: the exact v7 C2 skill/stage partner mismatch
 reproduced RED, then all four scoped context tests and strict Hub Clippy passed.
@@ -18743,7 +18743,7 @@ UNKNOWN after the second stage reached its5000tick deadline. Public native repla
 reproduced boundary oscillation; explicit new full-v14 inner acquisition passed
 bothcommands and full743binding admission. All oldprofilecontrol paths and final
 bounds remain; actual headed24stage/full acceptance is stillpending. See
-[report](task-reports/SW-18-navigation-settle-20260918.md).
+report (`docs/task-reports/SW-18-navigation-settle-20260918.md`).
 
 Carrier imported-scene correction: actual bootstrap refused raw/prettified
 manifest hash; exact importer canonical bytes now bound. Real import/validation
@@ -18780,7 +18780,7 @@ full rerunpending. Canonicalcarrier sixVERIFIED thenRESOURCE_SCOPE remainsopen.
 Six of eight actual operations are VERIFIED through C2 fork carry; arm-follow
 then stops at native admission. Both failed attempts, 1,677 Events, exact source
 and binary snapshots, public originals and owned cleanup are retained. No parent
-or full-goal credit. See [carrier attempt report](task-reports/SW-15-carrier-canonical-attempts-20260918.md).
+or full-goal credit. See carrier attempt report (`docs/task-reports/SW-15-carrier-canonical-attempts-20260918.md`).
 
 - 2026-09-18 SW-16: Corrected only existing v15 fixture expectations for two
   authored mast speed caps and 744 binding count. Actual 3 RED (5.776s) to
@@ -18793,7 +18793,7 @@ Explicit v7 projects only current participant robot resources into new native
 commands, retaining full owner reservations/fences and exact old history. Actual
 original-history regression RED→GREEN; nine focused and158 Hub tests pass.
 Fresh canonical carrier and combined root gates remain pending. See
-[resource report](task-reports/SW-15-carrier-command-resources-20260918.md).
+resource report (`docs/task-reports/SW-15-carrier-command-resources-20260918.md`).
 
 - 2026-09-18 SW-16: New immutable full-v16 scopes existing finite pickup balance
   to rack-01.base (+0.25 m), composes explicit navigation acquisition with v15
@@ -18815,7 +18815,7 @@ original commands, energy/wear and bounded native numerics. Ten actual tests PAS
 178.379s; separate actual docking refusal PASS0.775s. Corruption/model/history/
 energy REDs retained. Service/docking, coordinated DB cut and new-boot authority
 remain unsupported; fixed reviews and combined root gates pending. See
-[native continuation report](task-reports/SW-30-native-continuation-20260918.md).
+native continuation report (`docs/task-reports/SW-30-native-continuation-20260918.md`).
 
 - 2026-09-18 SW-16: Registered full-v16 first original rack parent passed24 native
   stages at frozen5922fe49/610 unchanged source pins,580.525s. Actual released
@@ -18829,7 +18829,7 @@ operations in521.493 seconds, retaining1,107 original Events and796 unchanged
 source pins. Original keys/Outcomes retry exactly; three unavailable reads
 recover within existing bounds. Parent remains RUNNING and floor READY, with
 zero goal credit and no LIVE/provider/full-goal claim. See
-[carrier proof](task-reports/SW-15-carrier-canonical-complete-20260918.md).
+carrier proof (`docs/task-reports/SW-15-carrier-canonical-complete-20260918.md`).
 
 - 2026-09-18 SW-30: clean f8b97019 actual11-case native continuation PASS171.881s,
   263 before/after source pins equal. Both independent source reviews closed.

@@ -1,7 +1,7 @@
 site_name: Engram
 site_description: Evidence-grounded memory, validation, and authorization for Physical AI
-repo_name: generalrobotics/engram
-repo_url: https://github.com/generalrobotics/engram
+repo_name: rohanparmar/engram
+repo_url: https://github.com/rohanparmar/engram
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: .cache/docs/site

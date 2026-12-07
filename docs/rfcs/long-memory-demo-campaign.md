@@ -12,7 +12,7 @@
 Continue the Engram-owned portion of the recovered campaign from reviewed
 checkpoint `5a6ad1c13aa30cc39367006c5d66719e2ffc5211`. Preserve the working
 E-01/E-02/E-04/E-06/E-07 foundations and their limited acceptance claims.
-Approve the [reconciliation](../campaigns/persistent-memory/RECONCILIATION.md)
+Approve the reconciliation (`docs/campaigns/persistent-memory/RECONCILIATION.md`)
 as the bounded mapping, without marking any canonical task DONE or waiving
 individual campaign acceptance. Homewalk remains on the other machine.
 
@@ -100,14 +100,14 @@ approved.
 
 Does the maintainer approve this exact Engram-only mapping and bounded sequence?
 C-02 compatibility and C-03 ontology/quality/simulation approvals remain separate
-decisions, as detailed in the [review package](../campaigns/persistent-memory/CONTRACT_REVIEW.md).
+decisions, as detailed in the review package (`docs/campaigns/persistent-memory/CONTRACT_REVIEW.md`).
 Homewalk must supply its own current-head, Swift marker and end-to-end receipts.
 
 ## Decision
 
 Accepted by maintainer Rohan Parmar on 2026-09-05 in direct response to the
 mapping/sequence approval request: "I give you all my approvals." The exact
-[approval record](../campaigns/persistent-memory/APPROVALS.md) scopes this to the
+approval record (`docs/campaigns/persistent-memory/APPROVALS.md`) scopes this to the
 Engram-owned campaign and disclosed contract/profile design. No material
 conflict was disclosed. Required implementation review and acceptance evidence
 remain separate; original and canonical task statuses are not changed by this

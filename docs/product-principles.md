@@ -1,7 +1,7 @@
 # Product principles
 
 These principles are implementation constraints, not branding language. The
-[complete product specification](https://github.com/generalrobotics/engram/blob/main/Engram_Product_Spec_v1.0.md)
+[complete product specification](https://github.com/rohanparmar/engram/blob/main/Engram_Product_Spec_v1.0.md)
 is normative.
 
 ## Product statement

@@ -2,7 +2,7 @@
 
 This is the simple version.
 
-The full detail lives in `tasks/agent_tasks.yaml`.
+The full detail lives in [`Engram_Agent_Task_Graph_v1.0.yaml`](Engram_Agent_Task_Graph_v1.0.yaml).
 
 ## The product loop
 

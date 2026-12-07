@@ -710,6 +710,6 @@ upstream base-child digests are locked, but there is no published Engram image
 or released multiarchitecture digest. Exact PGDG versions and direct package
 hash receipts improve auditability but rolling repositories can remove them;
 the build is not offline-hermetic. See the
-[container provenance boundary](https://github.com/generalrobotics/engram/blob/main/db/container/README.md)
+[container provenance boundary](https://github.com/rohanparmar/engram/blob/main/db/container/README.md)
 and the future
 M0-011/M12-006 supply-chain and signed-release gates.

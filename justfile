@@ -46,8 +46,8 @@ build-py:
     cp "$src_lib" "sdk/python/engram_ai/engram_ai/_engram_native${ext_suffix}"
     PYTHONPATH="sdk/python/engram_ai:sdk/python" "$py" -c 'import engram_ai; c = engram_ai.local(backend="rust"); assert c.kernel_kind == "rust-pyo3", f"expected rust-pyo3, got {c.kernel_kind}"; c.close(); print(f"build-py verified: kernel_kind={c.kernel_kind}")'
 
-# Run full workspace Rust tests and Python SDK/Guardrail tests.
-test: test-rust test-py
+# Run full workspace Rust tests and Python SDK/Guardrail tests (builds PyO3 extension first).
+test: build-py test-rust test-py
 
 # Run full Cargo workspace tests.
 test-rust:
@@ -122,3 +122,12 @@ conformance-lint:
 
 conformance:
     ./scripts/mise.sh exec -- ./scripts/conformance.sh check
+
+docs:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh build
+
+docs-check:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh check
+
+docs-serve:
+    ./scripts/mise.sh exec -- ./scripts/docs.sh serve

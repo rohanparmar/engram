@@ -2,7 +2,7 @@
 
 - Status: unreleased implementation draft under the bounded campaign approval.
 - Created: 2026-09-05.
-- Human scope: [recorded approval](../campaigns/persistent-memory/APPROVALS.md).
+- Human scope: recorded approval (`docs/campaigns/persistent-memory/APPROVALS.md`).
 - Canonical configuration: `config/demo/`, consumed by `engram-core`.
 - Supersedes: none; existing EMP, starter projections and Skill IR remain intact.
 

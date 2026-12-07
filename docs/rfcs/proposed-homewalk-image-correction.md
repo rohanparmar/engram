@@ -18,7 +18,7 @@ Entity and alias. Return attributed history through a new current authorized
 read. No accepted Belief or independently observed location is inferred.
 
 This is the bounded Engram/Homewalk campaign assignment under
-[the recorded approval](../campaigns/persistent-memory/APPROVALS.md), not formal
+the recorded approval (`docs/campaigns/persistent-memory/APPROVALS.md`), not formal
 completion of M2-008. Its task dependencies and accepted-Belief projection
 criteria remain open. The existing
 [owned_by correction draft](proposed-memory-correction-contract.md), including
@@ -162,7 +162,7 @@ history. No destructive down migration or automatic source-policy upgrade.
 
 The local candidate implements the migration, atomic owner and public history;
 configured restart and frozen-reader concurrency evidence is recorded in the
-[task report](../task-reports/E-05-homewalk-teaching-correction-20260914.md).
+task report (`docs/task-reports/E-05-homewalk-teaching-correction-20260914.md`).
 Independent runtime review, authorization/rollback, database restart and actual
 fresh-consumer evidence are recorded in that report and the published handoff.
 The full root test and final test-checkpoint review remain required. Source-policy
