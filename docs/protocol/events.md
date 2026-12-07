@@ -12,7 +12,7 @@ ledger under the accepted M1-001 contract. This page does not rename the draft
 as a released `v1` or claim implementation completion.
 
 The machine-readable field allocation is
-[`proto/engram/v1/event.proto`](https://github.com/generalrobotics/engram/blob/main/proto/engram/v1/event.proto). The frozen
+[`proto/engram/v1/event.proto`](https://github.com/rohanparmar/engram/blob/main/proto/engram/v1/event.proto). The frozen
 M0-005 compatibility profile remains documented in
 [`golden-event.md`](golden-event.md).
 

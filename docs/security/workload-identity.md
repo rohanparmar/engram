@@ -147,7 +147,7 @@ the new-stream revocation tests.
 ## SPIRE adapter contract
 
 The repository's
-[`deploy/spire/README.md`](https://github.com/generalrobotics/engram/blob/main/deploy/spire/README.md)
+[`deploy/spire/README.md`](https://github.com/rohanparmar/engram/blob/main/deploy/spire/README.md)
 defines the file
 materialization and registration boundary. Production roots must be pinned to
 the intended site trust domain; native/WebPKI roots, insecure bootstrap,

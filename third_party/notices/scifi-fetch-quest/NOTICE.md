@@ -11,9 +11,10 @@ text attributed to this repository, or an asset release.
 
 **Bundled asset rights remain UNKNOWN.** The code declaration does not establish
 the rights to the world splat, collider, characters, ship, or audio. No upstream
-asset is redistributed by this slice. A private unchanged-source GPU smoke is
-documented in [asset qualification](../../../docs/campaigns/swarm-demo/asset-qualification.md).
-Its screenshots remain in the operator's private evidence cache.
+asset is redistributed by this slice. A private unchanged-source GPU smoke was
+recorded in the archived `docs/campaigns/swarm-demo/asset-qualification.md` note
+(`pre-god-mode-archive` tag). Its screenshots remain in the operator's private
+evidence cache.
 
 [sources.json](sources.json) records candidate source-file hashes and intended
 adaptations. No upstream source file has been copied into the Engram viewer in

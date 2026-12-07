@@ -9,7 +9,7 @@ from pathlib import Path
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.structure.files import File, Files
 
-REPOSITORY_URL = "https://github.com/generalrobotics/engram/blob/main"
+REPOSITORY_URL = "https://github.com/rohanparmar/engram/blob/main"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DECLARATION = re.compile(
     r"^\s*(package\s+[^;]+;|(?:message|enum|service)\s+[A-Za-z_][A-Za-z0-9_]*|"

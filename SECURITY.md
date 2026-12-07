@@ -15,7 +15,7 @@ supported.
 
 Use GitHub's private vulnerability reporting for this repository:
 
-<https://github.com/generalrobotics/engram/security/advisories/new>
+<https://github.com/rohanparmar/engram/security/advisories/new>
 
 If that private form is unavailable, contact a current maintainer through the
 verified contact method on their public GitHub profile. Do not open a public

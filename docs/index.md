@@ -6,7 +6,7 @@ compiles scoped memory for different planners, and keeps truth separate from
 permission.
 
 This site is a contributor guide and generated contract view. The versioned
-[product specification](https://github.com/generalrobotics/engram/blob/main/Engram_Product_Spec_v1.0.md),
+[product specification](https://github.com/rohanparmar/engram/blob/main/Engram_Product_Spec_v1.0.md),
 machine-readable contracts, and accepted RFCs remain authoritative when a
 summary differs.
 
