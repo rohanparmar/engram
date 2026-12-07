@@ -19,19 +19,20 @@ mem.set_estop(False)
 mem.set_manifest(MANIFEST)
 
 mem.observe("pill_bottle_01", "ProtectedObject", True, evidence_hash=FRAME, zone="zone_b")
+mem.observe("pill_bottle_01", "ProtectedObject", False, evidence_hash=FRAME, zone="zone_b")
 belief = mem.query("pill_bottle_01", "ProtectedObject")
 
 decision = mem.authorize(
-    "wipe_zone_b", target_entity="pill_bottle_01", zone="zone_b",
-    risk_class="PROTECTED", estop_active=False,
+    "wipe_zone_b", target_entity="pill_bottle_01", predicate="ProtectedObject",
+    zone="zone_b", risk_class="PROTECTED", estop_active=False,
     manifest_digest=MANIFEST, frame_hashes=[FRAME], action_bytes_hex=ACT_HEX,
 )
-assert not decision["allow"]  # DENY while protected object is present
+assert decision["verdict"] == "HOLD" and not decision["allow"]  # HELD while belief is DISPUTED
 
 mem.correct("pill_bottle_01", "ProtectedObject", False, authority_id="operator_alice", reason="Relocated to cabinet")
 decision2 = mem.authorize(
-    "wipe_zone_b", target_entity="pill_bottle_01", zone="zone_b",
-    risk_class="PROTECTED", estop_active=False,
+    "wipe_zone_b", target_entity="pill_bottle_01", predicate="ProtectedObject",
+    zone="zone_b", risk_class="PROTECTED", estop_active=False,
     manifest_digest=MANIFEST, frame_hashes=[FRAME], action_bytes_hex=ACT_HEX,
 )
 assert decision2["allow"] and mem.verify(decision2)

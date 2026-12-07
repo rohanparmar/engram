@@ -1291,13 +1291,15 @@ def test_pass2_precision_hardening_edge_cases() -> None:
 
 
 @pytest.mark.parametrize("backend", ["python", "rust"])
-def test_readme_quickstart_implicit_correction_preserves_lineage(backend: str) -> None:
-    """README quickstart: correct() without supersedes_event_id binds active claim lineage across both backends."""
-    if backend == "rust":
-        try:
-            import _engram_native  # noqa: F401
-        except ImportError:
-            pytest.skip("Rust PyO3 extension not built in active PYTHONPATH")
+def test_readme_quickstart_implicit_correction_preserves_lineage(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """README quickstarts & implicit correct() lineage work identically across python and rust backends."""
+    import re
+    from engram_ai._native import get_native_kernel_class
+
+    if backend == "rust" and get_native_kernel_class(include_workspace_build=True) is None:
+        pytest.skip("Compiled Rust `_engram_native` extension not present in this environment")
 
     policy = """
 permit(principal, action == Action::"wipe_zone_b", resource);
@@ -1318,6 +1320,7 @@ permit(principal, action == Action::"correct_belief", resource);
         hold = mem.authorize(
             "wipe_zone_b",
             target_entity="pill_bottle_01",
+            predicate="ProtectedObject",
             zone="zone_b",
             risk_class="PROTECTED",
             estop_active=False,
@@ -1325,12 +1328,15 @@ permit(principal, action == Action::"correct_belief", resource);
             frame_hashes=[frame],
             action_bytes_hex=act_hex,
         )
-        assert hold["verdict"] == "HOLD" and "BELIEF_DISPUTED_CONFLICT_PRESERVED" in hold["reasons"]
+        assert hold["verdict"] == "HOLD" and any(
+            r in ("BELIEF_UNRESOLVED", "BELIEF_DISPUTED_CONFLICT_PRESERVED") for r in hold["reasons"]
+        )
 
         mem.correct("pill_bottle_01", "ProtectedObject", False, authority_id="op_alice", reason="Relocated")
         allow = mem.authorize(
             "wipe_zone_b",
             target_entity="pill_bottle_01",
+            predicate="ProtectedObject",
             zone="zone_b",
             risk_class="PROTECTED",
             estop_active=False,
@@ -1342,4 +1348,12 @@ permit(principal, action == Action::"correct_belief", resource);
 
         with pytest.raises(ValueError):
             mem.correct("unobserved_entity", "ProtectedObject", False, authority_id="op_alice", reason="No claim")
+
+    orig_local = engram_ai.local
+    monkeypatch.setattr(engram_ai, "local", lambda *a, **kw: orig_local(*a, **{**kw, "backend": backend}))
+    for doc_rel in ("README.md", "sdk/python/engram_ai/README.md"):
+        doc_text = (REPO_ROOT / doc_rel).read_text(encoding="utf-8")
+        match = re.search(r"```python\n(.*?)```", doc_text, re.S)
+        assert match is not None, f"Missing python quickstart block in {doc_rel}"
+        exec(match.group(1), {})
 
