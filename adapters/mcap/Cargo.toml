@@ -17,7 +17,7 @@ mcap = { path = "../../third_party/mcap", version = "=0.25.0" }
 sha2 = "=0.10.9"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "=1.1.4", features = ["fs"] }
+rustix = { version = "=1.1.5", features = ["fs"] }
 
 [lints]
 workspace = true
