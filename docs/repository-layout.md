@@ -9,7 +9,7 @@ language boundaries before they contain product logic.
 | `python/` | Python model workers, validation, training, and evaluation |
 | `adapters/` | Robot-specific adapters, including the C++ ROS 2 boundary |
 | `services/` | Site deployables around the modular core |
-| `ui/` | Next.js Inspector applications |
+| `ui/` | Zero-build single-page Time-Travel Studio (`ui/inspector`) |
 | `sdk/` | Public consumer and plugin SDKs |
 | `proto/` | Hand-edited canonical EMP Protobuf sources |
 | `db/` | Hand-edited database migrations and policies |
@@ -38,3 +38,8 @@ API or database adapter. Its `claims/` and `beliefs/` directories own reviewed
 regression fixtures and public-seam property tests; generated failure candidates
 remain below `.cache/ci/property/` until a maintainer reviews and promotes the
 minimized semantic JSON unchanged.
+
+Large binary archives, video captures, 3D scene meshes, and model weights are
+excluded via `.gitignore` and must never be committed directly or as split
+chunks; attach release bundles to GitHub Releases or reference external
+content-addressed artifacts by SHA-256 digest.

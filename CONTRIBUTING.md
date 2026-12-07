@@ -98,6 +98,12 @@ approval described in the specification.
 - Do not bundle third-party model weights in this repository. Reference an
   external, content-addressed artifact only after its license, provenance,
   redistribution rights, security review, and integrity digest are recorded.
+- Do not commit large binary archives (`.tar.gz`, `.zip`, split `.part*` chunks),
+  compressed run logs (`.jsonl.gz`, `.log.gz`), video recordings, 3D scene/mesh
+  assets (`.glb`, `.usd*`, `.rad`, `.ply`), or array dumps (`.npy`, `.npz`) to
+  git. Keep committed test fixtures small and self-contained; publish large
+  evidence bundles or demo assets via GitHub Releases or external
+  content-addressed storage with pinned SHA-256 digests.
 - Do not add datasets or model-generated fixtures without their source,
   consent/usage basis, license, transformation history, and deletion lineage.
 - A URL or model-provider name is not evidence of redistribution permission.

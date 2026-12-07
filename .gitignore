@@ -15,15 +15,51 @@ build/
 .ruff_cache/
 *.so
 *.dylib
+*.pyd
+*.whl
+.coverage
+coverage.xml
+htmlcov/
 /sdk/python/engram_ai/engram_ai/_engram_native*.so
 /sdk/python/engram_ai/_engram_native*.so
 
-# On-Demand Generated C++ Protobufs & Archive Bloat
+# On-Demand Generated C++ Protobufs, Archives, Media, 3D Assets & Model Weights
 /gen/cpp/
+*.tar
 *.tar.gz
 *.tar.gz.*
+*.tgz
+*.zip
+*.7z
+*.xz
+*.zst
+*.bz2
+*.jsonl.gz
+*.log.gz
 *.part*
 *.tmp
+*.glb
+*.gltf
+*.obj
+*.fbx
+*.usd
+*.usda
+*.usdc
+*.usdz
+*.rad
+*.ply
+*.splat
+*.mp4
+*.mov
+*.webm
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.npy
+*.npz
 
 # JavaScript / TypeScript
 node_modules/
