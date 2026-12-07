@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 axum = "=0.8.9"
 base64 = { version = "=0.23.1", default-features = false, features = ["std"] }
-cedar-policy = { version = "=4.12.0", default-features = false }
+cedar-policy = { version = "=4.13.0", default-features = false }
 chrono = "=0.4.45"
 ed25519-dalek = "=3.0.0"
 engram-append = { path = "../../crates/engram-append", version = "=0.1.0-dev.0" }
