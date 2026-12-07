@@ -2,22 +2,42 @@
 
 Zero-Docker, zero-Postgres Physical AI memory, bitemporal belief projection, L0–L3 perception guardrails, and signed action authorization.
 
-## 12-Line Quickstart
+## Quickstart
 
 ```python
 import engram_ai
 
-mem = engram_ai.local(robot_id="yam-arm-01")
-mem.observe("pill_bottle_01", "ProtectedObject", True, zone="zone_b")
+POLICY = """
+permit(principal, action == Action::"wipe_zone_b", resource);
+permit(principal, action == Action::"correct_belief", resource);
+"""
+MANIFEST, FRAME, ACT_HEX = "a" * 64, "c" * 64, "5b302e312c2d302e325d"
+
+mem = engram_ai.local(robot_id="yam-arm-01", policy_cedar=POLICY)
+mem.register_predicate("ProtectedObject", {"type": "boolean"})
+mem.set_estop(False)
+mem.set_manifest(MANIFEST)
+
+mem.observe("pill_bottle_01", "ProtectedObject", True, evidence_hash=FRAME, zone="zone_b")
 belief = mem.query("pill_bottle_01", "ProtectedObject")
 
-decision = mem.authorize("wipe_zone_b", entity_id="pill_bottle_01", zone="zone_b", risk="PROTECTED")
-assert not decision["allow"]  # HOLD while protected object is present
+decision = mem.authorize(
+    "wipe_zone_b", target_entity="pill_bottle_01", zone="zone_b",
+    risk_class="PROTECTED", estop_active=False,
+    manifest_digest=MANIFEST, frame_hashes=[FRAME], action_bytes_hex=ACT_HEX,
+)
+assert not decision["allow"]  # DENY while protected object is present
 
 mem.correct("pill_bottle_01", "ProtectedObject", False, authority_id="operator_alice", reason="Relocated to cabinet")
-decision2 = mem.authorize("wipe_zone_b", entity_id="pill_bottle_01", zone="zone_b", risk="PROTECTED")
+decision2 = mem.authorize(
+    "wipe_zone_b", target_entity="pill_bottle_01", zone="zone_b",
+    risk_class="PROTECTED", estop_active=False,
+    manifest_digest=MANIFEST, frame_hashes=[FRAME], action_bytes_hex=ACT_HEX,
+)
 assert decision2["allow"] and mem.verify(decision2)
 ```
+
+`engram_ai.local(...)` defaults to the pure-Python kernel (`python-fallback`, SQLite WAL + strict Cedar subset + Ed25519 via `cryptography` or dev HMAC fallback). Build the native Rust PyO3 extension (`just build-py`) to run on `rust-pyo3` (`cedar-policy` 4.12 + `ed25519-dalek` + SQLite WAL). The VLA chunk handoff adapters below (`OpenVLAOFTAdapter`, `SmolVLAAdapter`) require the `rust-pyo3` backend.
 
 ## 60-Second Zero-Docker Interactive Studio
 

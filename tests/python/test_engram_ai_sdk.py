@@ -1288,3 +1288,58 @@ def test_pass2_precision_hardening_edge_cases() -> None:
         )
         assert safe_tampered is None
         assert wrapper.steps[-1].allow is False and wrapper.steps[-1].verdict == "HOLD"
+
+
+@pytest.mark.parametrize("backend", ["python", "rust"])
+def test_readme_quickstart_implicit_correction_preserves_lineage(backend: str) -> None:
+    """README quickstart: correct() without supersedes_event_id binds active claim lineage across both backends."""
+    if backend == "rust":
+        try:
+            import _engram_native  # noqa: F401
+        except ImportError:
+            pytest.skip("Rust PyO3 extension not built in active PYTHONPATH")
+
+    policy = """
+permit(principal, action == Action::"wipe_zone_b", resource);
+permit(principal, action == Action::"correct_belief", resource);
+"""
+    manifest = "a" * 64
+    frame = "c" * 64
+    act_hex = "5b302e312c2d302e325d"
+
+    with engram_ai.local(robot_id="yam-arm-01", policy_cedar=policy, backend=backend) as mem:
+        mem.register_predicate("ProtectedObject", {"type": "boolean"})
+        mem.set_estop(False)
+        mem.set_manifest(manifest)
+
+        mem.observe("pill_bottle_01", "ProtectedObject", True, evidence_hash=frame, zone="zone_b")
+        mem.observe("pill_bottle_01", "ProtectedObject", False, evidence_hash=frame, zone="zone_b")
+
+        hold = mem.authorize(
+            "wipe_zone_b",
+            target_entity="pill_bottle_01",
+            zone="zone_b",
+            risk_class="PROTECTED",
+            estop_active=False,
+            manifest_digest=manifest,
+            frame_hashes=[frame],
+            action_bytes_hex=act_hex,
+        )
+        assert hold["verdict"] == "HOLD" and "BELIEF_DISPUTED_CONFLICT_PRESERVED" in hold["reasons"]
+
+        mem.correct("pill_bottle_01", "ProtectedObject", False, authority_id="op_alice", reason="Relocated")
+        allow = mem.authorize(
+            "wipe_zone_b",
+            target_entity="pill_bottle_01",
+            zone="zone_b",
+            risk_class="PROTECTED",
+            estop_active=False,
+            manifest_digest=manifest,
+            frame_hashes=[frame],
+            action_bytes_hex=act_hex,
+        )
+        assert allow["verdict"] == "ALLOW" and mem.verify(allow)
+
+        with pytest.raises(ValueError):
+            mem.correct("unobserved_entity", "ProtectedObject", False, authority_id="op_alice", reason="No claim")
+
