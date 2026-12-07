@@ -89,8 +89,7 @@ the pinned headless wheel and checks the imported cv2 build. A later
 Before the rollout it
 executes a CUDA tensor operation and renders both cameras from a real LIBERO
 initial state with EGL. The first run downloads build dependencies, simulation
-assets and model weights. Runtime on T4, L4 and A100 is unmeasured. On T4 the
-loader converts model parameters to float32 for inference. The launcher saves
+assets and model weights. Runtime on T4 and L4 is unmeasured; the committed 40-rollout A100-SXM4-40GB run in [`results/paper3_smolvla_libero_a100_measured_cuda.json`](results/paper3_smolvla_libero_a100_measured_cuda.json) completed in 3,251.5 s wall time. On T4 the loader converts model parameters to float32 for inference. The launcher saves
 `paper3_smolvla_libero_gpu.json`, verifies its SHA-256 seal and prints it between
 `===ENGRAM_PAPER3_GPU_JSON_START===` and `===ENGRAM_PAPER3_GPU_JSON_END===`.
 [LeRobot release](https://pypi.org/project/lerobot/0.4.4/) ·
